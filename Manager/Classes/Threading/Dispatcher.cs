@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
+
+using Manager.Extensions;
 
 namespace Manager.Classes.Threading
 {
@@ -36,7 +37,8 @@ namespace Manager.Classes.Threading
         #region Variables
         private NetThread theOwnerThread;
         private ConcurrentQueue<Action> queuedWork;
-        private Dictionary<Guid, DispatchResult> dispatchedEventResults;
+        // Written by the owner thread, read by the dispatching thread: must be concurrent
+        private ConcurrentDictionary<Guid, DispatchResult> dispatchedEventResults;
         #endregion
 
         #region Constructor
@@ -44,19 +46,18 @@ namespace Manager.Classes.Threading
         {
             theOwnerThread = ownerThread;
             queuedWork = new ConcurrentQueue<Action>();
-            dispatchedEventResults = new Dictionary<Guid, DispatchResult>(32);
+            dispatchedEventResults = new ConcurrentDictionary<Guid, DispatchResult>(2, 32);
         }
         #endregion
 
+        /// <summary>
+        /// Runs the work queued before this call (work queued meanwhile runs on the next tick, so this always ends).
+        /// An exception is logged and does not reach the thread loop: it used to end the script's thread for good.
+        /// </summary>
         public void ProcessQueue()
         {
-            while (queuedWork.Count > 0)
-            {
-                if (queuedWork.TryDequeue(out Action a))
-                {
-                    a.Invoke();
-                }
-            }
+            queuedWork.DrainPending(a => a?.Invoke(),
+                ex => Logger.LogError(string.Format("[Dispatcher] Work queued for thread {0} threw an exception and was skipped. Details: {1}", theOwnerThread.ThreadName, ex)));
         }
         
         /// <summary>
@@ -93,25 +94,23 @@ namespace Manager.Classes.Threading
                 try
                 {
                     a();
-                    dispatchedEventResults.Add(eventId, new DispatchResult(null, null));
+                    dispatchedEventResults[eventId] = new DispatchResult(null, null);
                 }
                 catch (Exception ex)
                 {
-                    dispatchedEventResults.Add(eventId, new DispatchResult(ex));
+                    dispatchedEventResults[eventId] = new DispatchResult(ex);
                 }
             });
 
-            // Wait for result
-            while (!dispatchedEventResults.ContainsKey(eventId))
+            // Wait for result. Stop waiting if the owner thread died: it will never run the work (the old loop spun forever).
+            DispatchResult result;
+            while (!dispatchedEventResults.TryRemove(eventId, out result))
             {
+                if (!theOwnerThread.IsThreadAlive)
+                    return new DispatchResult(new InvalidOperationException(string.Format("Thread {0} ended before it ran the dispatched work.", theOwnerThread.ThreadName)));
+
                 theOwnerThread.Wait(0);
             }
-
-            // Retrieve the result
-            DispatchResult result = dispatchedEventResults[eventId];
-
-            // Remove event result from dict
-            dispatchedEventResults.Remove(eventId);
 
             // Return the result
             return result;
@@ -136,25 +135,23 @@ namespace Manager.Classes.Threading
                 try
                 {
                     T funcResult = func();
-                    dispatchedEventResults.Add(eventId, new DispatchResult(null, funcResult));
+                    dispatchedEventResults[eventId] = new DispatchResult(null, funcResult);
                 }
                 catch (Exception ex)
                 {
-                    dispatchedEventResults.Add(eventId, new DispatchResult(ex));
+                    dispatchedEventResults[eventId] = new DispatchResult(ex);
                 }
             });
 
-            // Wait for result
-            while (!dispatchedEventResults.ContainsKey(eventId))
+            // Wait for result. Stop waiting if the owner thread died: it will never run the work (the old loop spun forever).
+            DispatchResult result;
+            while (!dispatchedEventResults.TryRemove(eventId, out result))
             {
+                if (!theOwnerThread.IsThreadAlive)
+                    return new DispatchResult(new InvalidOperationException(string.Format("Thread {0} ended before it ran the dispatched work.", theOwnerThread.ThreadName)));
+
                 theOwnerThread.Wait(0);
             }
-
-            // Retrieve the result
-            DispatchResult result = dispatchedEventResults[eventId];
-
-            // Remove event result from dict
-            dispatchedEventResults.Remove(eventId);
 
             // Return the result
             return result;

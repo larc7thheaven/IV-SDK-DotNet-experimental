@@ -186,6 +186,9 @@ private:
 	static bool m_bWasInitialized;
 	static array<String^>^ m_SplitStr = gcnew array<String^>(1) { Environment::NewLine };
 	static List<tLogItem>^ m_LogItems;
+	// Scripts, tasks and the game threads log at the same time and the console reads m_LogItems: every change of
+	// m_LogItems and every write to m_StreamWriter happens under this lock.
+	static Object^ s_LogLock = gcnew Object();
 	//static FileStream^ m_FileStream;
 	static StreamWriter^ m_StreamWriter;
 };

@@ -94,6 +94,7 @@
     <Compile Include="Classes\Tasks\MainThreadTaskScheduler.cs" />
     <Compile Include="Classes\Threading\GenericThread.cs" />
     <Compile Include="Classes\Threading\ThreadData.cs" />
+    <Compile Include="Extensions\ConcurrentQueueExtensions.cs" />
     <Compile Include="Extensions\IntPtrExtensions.cs" />
     <Compile Include="Managers\DelayedActionManager.cs" />
     <Compile Include="Managers\FileCacheManager.cs" />

@@ -237,7 +237,7 @@ namespace Manager.Classes
             T result = default;
 
             int outArgCount = 0;
-            Dictionary<int, IntPtr> outArguments = new Dictionary<int, IntPtr>(args.Length);
+            Dictionary<int, IntPtr> outArguments = new Dictionary<int, IntPtr>(args != null ? args.Length : 0); // args is checked for null below
 
             List<IntPtr> allocatedMemoryList = new List<IntPtr>();
             List<GCHandle> allocatedGCHandles = new List<GCHandle>();

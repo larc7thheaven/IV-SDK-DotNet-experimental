@@ -143,53 +143,46 @@ namespace Manager.Managers
             }
         }
 
+        // Runs on a thread pool thread (FileSystemWatcher). An exception escaping from here ends the whole game process,
+        // so everything is caught and logged. Possible before: cachedFiles null (file event during Shutdown), a folder
+        // without a cached entry (SequenceEqual(null) threw), or an OnDirectoryChanged handler that throws.
         private static void RaiseChangedEvent(object sender, WatcherChangeTypes eventType, EventArgs e)
         {
-            FileSystemWatcher theWatcher = sender as FileSystemWatcher;
-            FileSystemEventArgs eventArgs = e as FileSystemEventArgs;
-
-            Helper.WriteToDebugOutput(Priority.Default, "[FileSystemWatcher] Element '{0}' was '{1}' in path '{2}'.", eventArgs.Name, eventType, theWatcher.Path);
-
-            // Update cached files
-            if (theWatcher.Path == currDir)
+            try
             {
-                // Get the new files in dir
-                string[] newFiles = Helper.GetFilesInDirectoryNoThrow(currDir, GENERAL_FILTER, SearchOption.TopDirectoryOnly);
+                FileSystemWatcher theWatcher = sender as FileSystemWatcher;
+                FileSystemEventArgs eventArgs = e as FileSystemEventArgs;
+                ConcurrentDictionary<Folder, string[]> cache = cachedFiles;
 
-                // Get the currently stored files array
-                cachedFiles.TryGetValue(Folder.Main, out string[] oldFiles);
+                if (theWatcher == null || cache == null)
+                    return;
 
-                // Only update if the sequences are different
-                if (!newFiles.SequenceEqual(oldFiles))
-                    cachedFiles.TryUpdate(Folder.Main, newFiles, oldFiles);
+                Helper.WriteToDebugOutput(Priority.Default, "[FileSystemWatcher] Element '{0}' was '{1}' in path '{2}'.", eventArgs?.Name, eventType, theWatcher.Path);
+
+                // Update cached files
+                if (theWatcher.Path == currDir)
+                    RefreshCachedFolder(cache, Folder.Main, currDir, GENERAL_FILTER);
+                else if (theWatcher.Path == scriptsFolder)
+                    RefreshCachedFolder(cache, Folder.Scripts, scriptsFolder, SCRIPTS_FILTER);
+                else if (theWatcher.Path == ivsdkdotnetScriptsFolder)
+                    RefreshCachedFolder(cache, Folder.IVSDKDotNet_Scripts, ivsdkdotnetScriptsFolder, SCRIPTS_FILTER);
+
+                // Invoke event
+                OnDirectoryChanged?.Invoke(eventType, e);
             }
-            else if (theWatcher.Path == scriptsFolder)
+            catch (Exception ex)
             {
-                // Get the new files in dir
-                string[] newFiles = Helper.GetFilesInDirectoryNoThrow(scriptsFolder, SCRIPTS_FILTER, SearchOption.TopDirectoryOnly);
-
-                // Get the currently stored files array
-                cachedFiles.TryGetValue(Folder.Scripts, out string[] oldFiles);
-
-                // Only update if the sequences are different
-                if (!newFiles.SequenceEqual(oldFiles))
-                    cachedFiles.TryUpdate(Folder.Scripts, newFiles, oldFiles);
+                Logger.LogError(string.Format("[FileCacheManager] Could not update the file cache after a '{0}' change. Details: {1}", eventType, ex));
             }
-            else if (theWatcher.Path == ivsdkdotnetScriptsFolder)
-            {
-                // Get the new files in dir
-                string[] newFiles = Helper.GetFilesInDirectoryNoThrow(ivsdkdotnetScriptsFolder, SCRIPTS_FILTER, SearchOption.TopDirectoryOnly);
+        }
+        private static void RefreshCachedFolder(ConcurrentDictionary<Folder, string[]> cache, Folder folder, string path, string filter)
+        {
+            // Get the new files in dir
+            string[] newFiles = Helper.GetFilesInDirectoryNoThrow(path, filter, SearchOption.TopDirectoryOnly) ?? Array.Empty<string>();
 
-                // Get the currently stored files array
-                cachedFiles.TryGetValue(Folder.IVSDKDotNet_Scripts, out string[] oldFiles);
-
-                // Only update if the sequences are different
-                if (!newFiles.SequenceEqual(oldFiles))
-                    cachedFiles.TryUpdate(Folder.IVSDKDotNet_Scripts, newFiles, oldFiles);
-            }
-
-            // Invoke event
-            OnDirectoryChanged?.Invoke(eventType, e);
+            // Only update if the sequences are different (the latest scan always wins)
+            if (!cache.TryGetValue(folder, out string[] oldFiles) || oldFiles == null || !newFiles.SequenceEqual(oldFiles))
+                cache[folder] = newFiles;
         }
         #endregion
 

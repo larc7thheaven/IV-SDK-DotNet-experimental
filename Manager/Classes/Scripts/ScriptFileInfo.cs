@@ -75,20 +75,17 @@ namespace Manager.Classes.Scripts
         /// <returns><see langword="true"/> if matches with either the <see cref="FileName"/> or <see cref="FileNameWithoutExtension"/>, Otherwise, <see langword="false"/>.</returns>
         public bool DoesStringMatchWithAnyFileName(string str, bool makeLowercase = false, bool relaxedComparison = false)
         {
-            string fileName = FileName;
-            string fileNameWithoutExtension = FileNameWithoutExtension;
+            if (str == null)
+                return false;
 
-            if (makeLowercase)
-            {
-                fileName = FileName.ToLower();
-                fileNameWithoutExtension = FileNameWithoutExtension.ToLower();
-                str = str.ToLower();
-            }
+            // Ordinal comparison: ToLower() depended on the system culture and allocated three strings per call (this runs
+            // every frame per registered hook through ScriptManager.DoesFoundScriptExists)
+            System.StringComparison comparison = makeLowercase ? System.StringComparison.OrdinalIgnoreCase : System.StringComparison.Ordinal;
 
             if (relaxedComparison)
-                return fileName.Contains(str) || fileNameWithoutExtension.Contains(str);
+                return FileName.IndexOf(str, comparison) >= 0 || FileNameWithoutExtension.IndexOf(str, comparison) >= 0;
             else
-                return str == fileName || str == fileNameWithoutExtension;
+                return string.Equals(str, FileName, comparison) || string.Equals(str, FileNameWithoutExtension, comparison);
         }
 
         public FileStream OpenStream()

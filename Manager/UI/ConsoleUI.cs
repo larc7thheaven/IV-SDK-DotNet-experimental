@@ -326,8 +326,8 @@ namespace Manager.UI
             if (string.IsNullOrWhiteSpace(input))
                 return false;
 
-            // Parse input
-            string[] args = Regex.Split(input, @"\s+");
+            // Parse input (trimmed: leading spaces made the command name empty)
+            string[] args = Regex.Split(input.Trim(), @"\s+");
             string command = args[0].ToLower();
 
             lastConsoleCommand = command;
@@ -335,8 +335,16 @@ namespace Manager.UI
             // Skip first console command argument (which is the command name and we do not care about that we want the actual arguments)
             args = args.Skip(1).ToArray();
 
-            // Raise event and let subscribers know
-            OnConsoleCommand?.Invoke(command, args);
+            // Raise event and let subscribers know. Commands run inside the console's ImGui window (or from a script):
+            // an exception must not escape from here, it left the ImGui frame half built.
+            try
+            {
+                OnConsoleCommand?.Invoke(command, args);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(string.Format("[ConsoleUI] A handler of the console command '{0}' threw an exception. Details: {1}", command, ex));
+            }
 
             // Check if this is a local command
             LocalConsoleCommand localCommand = GetLocalConsoleCommand(command);
@@ -359,7 +367,14 @@ namespace Manager.UI
                 }
 
                 // Execute local command
-                localCommand.Invoke(args);
+                try
+                {
+                    localCommand.Invoke(args);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(string.Format("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex.InnerException ?? ex));
+                }
                 return true;
             }
 
@@ -375,7 +390,16 @@ namespace Manager.UI
 
                 // Execute script command
                 if (x.ConsoleCommands.TryGetValue(command, out Action<string[]> cmd))
-                    cmd?.Invoke(args);
+                {
+                    try
+                    {
+                        cmd?.Invoke(args);
+                    }
+                    catch (Exception ex)
+                    {
+                        ScriptManager.HandleScriptException(x, string.Format("ConsoleCommand '{0}'", command), ex);
+                    }
+                }
             }
 
             return true;

@@ -781,7 +781,7 @@ namespace Manager.UI
                     ImGuiIV.SeparatorText("Lists");
                     ImGuiIV.TextUnformatted("Active Scripts: {0}", ScriptManager.GetActiveScriptsCount());
                     ImGuiIV.TextUnformatted("Action Queue: {0}", ThreadManager.GetMainThreadActionQueueCount());
-                    ImGuiIV.TextUnformatted("Active Tasks: {0}", Main.Instance.ActiveTasks.Count);
+                    ImGuiIV.TextUnformatted("Active Tasks: {0}", Main.Instance.GetActiveTasksCount());
                     ImGuiIV.TextUnformatted("Delayed Actions: {0}", DelayedActionManager.GetDelayedActionsCount());
 
 
@@ -1483,7 +1483,7 @@ namespace Manager.UI
                                 ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath); // Path
                                 ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
 
-                                ImGuiIV.TextUnformatted(Main.Instance.ActiveTasks.Count(x => x.OwnerID == fs.ID).ToString()); // Active Tasks
+                                ImGuiIV.TextUnformatted(Main.Instance.GetActiveTasksSnapshot().Count(x => x.OwnerID == fs.ID).ToString()); // Active Tasks
                                 ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString()); // Uses Threaded Tick
 
                                 if (fs.IsIVSDKDotNetScript && fs.IsScriptReady())
@@ -1665,7 +1665,7 @@ SKIP_TO_END:
                 ImGuiIV.SeparatorText("Active plugins");
                 /// @end Separator
 
-                if (PluginManager.ActivePlugins.Count == 0)
+                if (PluginManager.GetActivePluginsCount() == 0)
                 {
                     /// @begin Text
                     ImGuiIV.TextDisabled("There are currently no active plugins.");
@@ -1679,9 +1679,10 @@ SKIP_TO_END:
 
                     ImGuiIV.Spacing(2);
 
-                    for (int i = 0; i < PluginManager.ActivePlugins.Count; i++)
+                    FoundPlugin[] pluginsToShow = PluginManager.GetActivePluginsSnapshot();
+                    for (int i = 0; i < pluginsToShow.Length; i++)
                     {
-                        FoundPlugin plugin = PluginManager.ActivePlugins[i];
+                        FoundPlugin plugin = pluginsToShow[i];
 
                         if (!plugin.IsReady())
                             continue;

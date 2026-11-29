@@ -43,15 +43,32 @@ void Logger::LogError(String^ str, bool alsoShowInConsole)
 
 void Logger::ForceFlush()
 {
-    if (!AreStreamsCreated())
-        return;
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        if (!AreStreamsCreated())
+            return;
 
-    m_StreamWriter->Flush();
+        m_StreamWriter->Flush();
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }
 
 void Logger::ClearLogItems()
 {
-    m_LogItems->Clear();
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        if (m_LogItems)
+            m_LogItems->Clear();
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }
 List<Logger::tLogItem>^ Logger::GetLogItems()
 {
@@ -59,17 +76,25 @@ List<Logger::tLogItem>^ Logger::GetLogItems()
 }
 array<String^>^ Logger::GetLogItemsAsString()
 {
-    if (m_LogItems == nullptr)
-        return Array::Empty<String^>();
-    if (m_LogItems->Count == 0)
-        return Array::Empty<String^>();
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        if (m_LogItems == nullptr)
+            return Array::Empty<String^>();
+        if (m_LogItems->Count == 0)
+            return Array::Empty<String^>();
 
-    array<String^>^ items = gcnew array<String^>(m_LogItems->Count);
+        array<String^>^ items = gcnew array<String^>(m_LogItems->Count);
 
-    for (int i = 0; i < items->Length; i++)
-        items[i] = m_LogItems[i].ToString();
+        for (int i = 0; i < items->Length; i++)
+            items[i] = m_LogItems[i].ToString();
 
-    return items;
+        return items;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }
 
 void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
@@ -95,14 +120,22 @@ void Logger::Shutdown()
     if (!m_bWasInitialized)
         return;
 
-    m_bWasInitialized = false;
-
-    CloseStream();
-
-    if (m_LogItems)
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
     {
-        m_LogItems->Clear();
-        m_LogItems = nullptr;
+        m_bWasInitialized = false;
+
+        CloseStream();
+
+        if (m_LogItems)
+        {
+            m_LogItems->Clear();
+            m_LogItems = nullptr;
+        }
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
     }
 }
 
@@ -138,23 +171,40 @@ void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
     if (str == nullptr)
         return;
 
-    if (String::IsNullOrWhiteSpace(str))
-    {
-        tLogItem item = tLogItem(DateTime::UtcNow, style, str, alsoShowInConsole);
-        m_LogItems->Add(item);
-        m_StreamWriter->WriteLine(item.ToString());
-        return;
-    }
-
     String^ fixedStr = str;
 
-    // Check for unsupported characters
-    if (fixedStr->Contains("{"))
-        fixedStr = fixedStr->Replace("{", "");
-    if (fixedStr->Contains("}"))
-        fixedStr = fixedStr->Replace("}", "");
+    if (!String::IsNullOrWhiteSpace(str))
+    {
+        // Check for unsupported characters
+        if (fixedStr->Contains("{"))
+            fixedStr = fixedStr->Replace("{", "");
+        if (fixedStr->Contains("}"))
+            fixedStr = fixedStr->Replace("}", "");
+    }
 
     tLogItem item = tLogItem(DateTime::UtcNow, style, fixedStr, alsoShowInConsole);
-    m_LogItems->Add(item);
-    m_StreamWriter->WriteLine(item.ToString());
+    String^ line = item.ToString();
+
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        if (!m_bWasInitialized || m_LogItems == nullptr) // Shutdown ran meanwhile
+            return;
+
+        m_LogItems->Add(item);
+
+        if (AreStreamsCreated())
+        {
+            m_StreamWriter->WriteLine(line);
+
+            // The writer is buffered: without this the last lines before a crash (the interesting ones) never reached
+            // IVSDKDotNet.log. Warnings and errors are rare, normal lines stay buffered.
+            if (style == eConsoleLogStyle::Warning || style == eConsoleLogStyle::Error)
+                m_StreamWriter->Flush();
+        }
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }

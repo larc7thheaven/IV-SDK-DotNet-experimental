@@ -8,6 +8,7 @@ using GTAObject = GTA.Object;
 using bObject = GTA.@base.Object;
 
 using Manager.Classes.ScriptHookDotNet;
+using Manager.Extensions;
 
 namespace Manager.Managers
 {
@@ -49,7 +50,7 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            if (cachedEntities == null)
+            if (cachedEntities != null) // was '== null': threw NullReferenceException or never cleared the cache
             {
                 cachedEntities.Clear();
                 cachedEntities = null;
@@ -70,11 +71,12 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            // Process delete queue
-            while (deleteQueue.TryDequeue(out Action deleteAction))
-            {
-                deleteAction.Invoke();
-            }
+            // Process delete queue (only what was queued before this call; one failing delete must not stop the rest)
+            ConcurrentQueue<Action> queue = deleteQueue;
+            if (queue == null) // Shutdown ran meanwhile
+                return;
+
+            queue.DrainPending(deleteAction => deleteAction.Invoke(), ex => LogProcessError("deleting a cached entity", ex));
 
             if (blockCacheProcessing)
                 return;
@@ -125,10 +127,21 @@ namespace Manager.Managers
 
 #if !DEBUG
             }
-            catch (Exception)
+            catch (Exception ex)
 		    {
+                // Was swallowed without a trace
+                LogProcessError("processing the cache", ex);
             }
 #endif
+        }
+
+        private static int processErrorCount;
+        private static void LogProcessError(string what, Exception ex)
+        {
+            // Rate limited: this runs every frame
+            processErrorCount++;
+            if (processErrorCount <= 5 || processErrorCount % 600 == 0)
+                Logger.LogError(string.Format("[SHDNContentCacheManager] Error #{0} while {1}. Details: {2}", processErrorCount, what, ex));
         }
 
         public static void ForceRemoveAll()

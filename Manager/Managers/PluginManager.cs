@@ -19,6 +19,11 @@ namespace Manager.Managers
 
         // Lists
         public static List<FoundPlugin> ActivePlugins;
+
+        // Copy-on-write snapshot of ActivePlugins for raising events: a plugin that throws gets unloaded (removed from the
+        // list) while the event loop runs, and the UI can unload plugins from the render thread. Changes to ActivePlugins
+        // happen under activePluginsLockObj and rebuild the snapshot (RebuildSnapshot).
+        private static volatile FoundPlugin[] activePluginsSnapshot = new FoundPlugin[0];
         
         // Other
         private static readonly object activePluginsLockObj = new object();
@@ -32,7 +37,11 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            ActivePlugins = new List<FoundPlugin>();
+            lock (activePluginsLockObj)
+            {
+                ActivePlugins = new List<FoundPlugin>();
+                RebuildSnapshot();
+            }
 
             wasInitialized = true;
         }
@@ -43,10 +52,14 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            if (ActivePlugins != null)
+            lock (activePluginsLockObj)
             {
-                ActivePlugins.Clear();
-                ActivePlugins = null;
+                if (ActivePlugins != null)
+                {
+                    ActivePlugins.Clear();
+                    ActivePlugins = null;
+                }
+                RebuildSnapshot();
             }
         }
 
@@ -138,7 +151,11 @@ namespace Manager.Managers
                     //script.ScriptDomain.AssemblyResolve += ScriptDomain_AssemblyResolve;
 
                     // Add plugin to activePlugins list.
-                    ActivePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, scriptType));
+                    lock (activePluginsLockObj)
+                    {
+                        ActivePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, scriptType));
+                        RebuildSnapshot();
+                    }
 
                     return true;
                 }
@@ -186,19 +203,23 @@ namespace Manager.Managers
             }
 
             // Unload plugins
-            FoundPlugin[] arr = ActivePlugins.Where(x => !x.ThePluginInstance.ForceNoAbort).ToArray();
+            FoundPlugin[] arr = activePluginsSnapshot.Where(x => !x.ThePluginInstance.ForceNoAbort).ToArray();
 
             for (int i = 0; i < arr.Length; i++)
                 arr[i].Abort(reason, showMessage);
 
-            ActivePlugins.RemoveAll(x =>
+            lock (activePluginsLockObj)
             {
-                // Dont remove plugin from list if it cannot be aborted
-                if (x.ThePluginInstance.ForceNoAbort)
-                    return false;
+                ActivePlugins.RemoveAll(x =>
+                {
+                    // Dont remove plugin from list if it cannot be aborted
+                    if (x.ThePluginInstance.ForceNoAbort)
+                        return false;
 
-                return true;
-            });
+                    return true;
+                });
+                RebuildSnapshot();
+            }
 
             // Unload plugins
             //ActivePlugins.ForEach(x => x.Abort(reason, showMessage));
@@ -238,12 +259,33 @@ namespace Manager.Managers
         #endregion
 
         #region Functions
+        /// <summary>
+        /// Runs the action for every loaded plugin, iterating a snapshot: plugins unloaded meanwhile (also by the action,
+        /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so their Raise* calls return.
+        /// </summary>
+        // Must be called with activePluginsLockObj held
+        private static void RebuildSnapshot()
+        {
+            activePluginsSnapshot = ActivePlugins == null ? new FoundPlugin[0] : ActivePlugins.ToArray();
+        }
+
+        private static void ForEachPlugin(Action<FoundPlugin> action)
+        {
+            FoundPlugin[] arr = activePluginsSnapshot;
+            for (int i = 0; i < arr.Length; i++)
+                action(arr[i]);
+        }
+
+        internal static FoundPlugin[] GetActivePluginsSnapshot()
+        {
+            return activePluginsSnapshot;
+        }
         public static int GetActivePluginsCount()
         {
             if (!wasInitialized)
                 return 0;
 
-            return ActivePlugins.Count;
+            return activePluginsSnapshot.Length;
         }
 
         public static FoundPlugin GetFoundPlugin(string name)
@@ -253,29 +295,16 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            FoundPlugin fp = null;
-
-            lock (activePluginsLockObj)
-            {
-                fp = ActivePlugins.Where(x => x.FileName.ToLower() == name.ToLower()
-                    || x.EntryPoint.FullName.ToLower() == name.ToLower()).FirstOrDefault();
-            }
-
-            return fp;
+            // Ordinal: ToLower() depends on the system culture (Turkish 'I' -> dotless 'ı' did not match)
+            return activePluginsSnapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
         }
         public static FoundPlugin GetFoundPlugin(Guid id)
         {
             if (!wasInitialized)
                 return null;
 
-            FoundPlugin fp = null;
-
-            lock (activePluginsLockObj)
-            {
-                fp = ActivePlugins.Where(x => x.ID == id).FirstOrDefault();
-            }
-
-            return fp;
+            return activePluginsSnapshot.FirstOrDefault(x => x.ID == id);
         }
 
         public static bool UnloadPlugin(AbortReason reason, FoundPlugin plugin, bool showMessage)
@@ -290,7 +319,12 @@ namespace Manager.Managers
 
                 plugin.Abort(reason, showMessage);
 
-                bool result = ActivePlugins.Remove(plugin);
+                bool result;
+                lock (activePluginsLockObj)
+                {
+                    result = ActivePlugins != null && ActivePlugins.Remove(plugin);
+                    RebuildSnapshot();
+                }
                 GC.Collect();
                 return result;
             }
@@ -356,7 +390,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -373,7 +407,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -390,7 +424,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -407,7 +441,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -425,7 +459,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -462,7 +496,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -480,7 +514,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -497,7 +531,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -515,7 +549,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {
@@ -532,7 +566,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ActivePlugins.ForEach(x =>
+            ForEachPlugin(x =>
             {
                 try
                 {

@@ -9,6 +9,7 @@ using IVSDKDotNet.Internal;
 
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
+using Manager.Extensions;
 
 namespace Manager.Managers
 {
@@ -136,24 +137,8 @@ namespace Manager.Managers
         /// </summary>
         private static void DrainActionQueue(ConcurrentQueue<Action> queue, string threadName)
         {
-            if (queue == null) // Shutdown may have run meanwhile
-                return;
-
-            int pending = queue.Count;
-            for (int i = 0; i < pending; i++)
-            {
-                if (!queue.TryDequeue(out Action a))
-                    break;
-
-                try
-                {
-                    a?.Invoke();
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogErrorEx("[ThreadManager] An action queued for the {0} thread threw an exception and was skipped: {1}", threadName, ex);
-                }
-            }
+            queue.DrainPending(a => a?.Invoke(),
+                ex => Logger.LogErrorEx("[ThreadManager] An action queued for the {0} thread threw an exception and was skipped: {1}", threadName, ex));
         }
 
         /// <summary>

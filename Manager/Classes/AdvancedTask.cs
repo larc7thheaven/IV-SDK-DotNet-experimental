@@ -470,7 +470,7 @@ namespace Manager.Classes
             if (st != null)
             {
                 st.Dispose();
-                Main.Instance.ActiveTasks.Remove(st);
+                Main.Instance.RemoveActiveTask(st);
             }
         }
 

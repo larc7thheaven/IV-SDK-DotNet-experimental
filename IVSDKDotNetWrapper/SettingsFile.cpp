@@ -80,7 +80,11 @@ namespace IVSDKDotNet
 				line = line->Replace("]", "");
 				line = line->TrimStart()->TrimEnd();
 
-				m_dSections->Add(line, nullptr);
+				// A section that appears twice is merged into the first one (Add threw, and the script's ini failed to load)
+				if (m_dSections->ContainsKey(line))
+					Logger::LogWarning(String::Format("[SettingsFile] {0}: section [{1}] appears more than once (line {2}). Its keys are merged.", FilePath, line, i + 1));
+				else
+					m_dSections->Add(line, nullptr);
 				currentSection = line;
 
 				continue;
@@ -89,7 +93,8 @@ namespace IVSDKDotNet
 			// Section values
 			if (line->Contains("="))
 			{
-				array<String^>^ values = line->Split(s_aSeparator, StringSplitOptions::None);
+				// Split at the first '=' only, so values that contain '=' are kept whole
+				array<String^>^ values = line->Split(s_aSeparator, 2, StringSplitOptions::None);
 
 				String^ key = values[0]->TrimStart()->TrimEnd();
 				String^ value = values[1]->TrimStart()->TrimEnd();
@@ -99,8 +104,13 @@ namespace IVSDKDotNet
 					IniSectionValue^ c = m_dSections[currentSection];
 
 					if (c)
-						// Add key and value to SectionValue because it already exists.
-						c->Values->Add(key, value);
+					{
+						// Add key and value to SectionValue because it already exists. A key that appears twice keeps the
+						// last value (Add threw, and the script's ini failed to load).
+						if (c->Values->ContainsKey(key))
+							Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once in [{2}] (line {3}). The last value is used.", FilePath, key, currentSection, i + 1));
+						c->Values[key] = value;
+					}
 					else
 						// Create new SectionValue and add key and value because it does not exists yet.
 						m_dSections[currentSection] = gcnew IniSectionValue(key, value);
@@ -113,7 +123,9 @@ namespace IVSDKDotNet
 						continue;
 					}
 
-					m_dSections["$Default"]->Values->Add(key, value);
+					if (m_dSections["$Default"]->Values->ContainsKey(key))
+						Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once outside a section (line {2}). The last value is used.", FilePath, key, i + 1));
+					m_dSections["$Default"]->Values[key] = value;
 				}
 			}
 

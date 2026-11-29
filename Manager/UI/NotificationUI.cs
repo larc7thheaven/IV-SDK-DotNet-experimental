@@ -33,6 +33,9 @@ namespace Manager.UI
 
         #region Variables
         private static List<NotificationItem> items;
+        // Notifications are added from any thread (script errors are reported from script threads) and drawn on the
+        // render thread: every access to items locks itemsLock, drawing uses a snapshot.
+        private static readonly object itemsLock = new object();
         #endregion
 
         #region Classes
@@ -69,14 +72,18 @@ namespace Manager.UI
         #region Methods
         public static void Init()
         {
-            items = new List<NotificationItem>(4);
+            lock (itemsLock)
+                items = new List<NotificationItem>(4);
         }
         public static void Shutdown()
         {
-            if (items != null)
+            lock (itemsLock)
             {
-                items.Clear();
-                items = null;
+                if (items != null)
+                {
+                    items.Clear();
+                    items = null;
+                }
             }
         }
         #endregion
@@ -98,7 +105,13 @@ namespace Manager.UI
 
             // Add notification to list
             NotificationItem item = new NotificationItem(type, content.Title, content.Description, content.AdditionalContent, tag);
-            items.Add(item);
+            lock (itemsLock)
+            {
+                if (items == null) // Not initialized or already shut down
+                    return false;
+
+                items.Add(item);
+            }
 
             // Start delayed action to remove the notification item
             DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Removing notification", showTime, (DelayedAction dA, object obj) =>
@@ -127,7 +140,13 @@ namespace Manager.UI
 
             // Add notification to list
             NotificationItem item = new NotificationItem(type, title, description, null, tag);
-            items.Add(item);
+            lock (itemsLock)
+            {
+                if (items == null) // Not initialized or already shut down
+                    return false;
+
+                items.Add(item);
+            }
 
             // Start delayed action to remove the notification item
             DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Removing notification", showTime, (DelayedAction dA, object obj) =>
@@ -143,15 +162,18 @@ namespace Manager.UI
 
         private static bool DoesNotificationExistsWithTag(string tag)
         {
-            for (int i = 0; i < items.Count; i++)
+            lock (itemsLock)
             {
-                NotificationItem item = items[i];
-
-                if (string.IsNullOrEmpty(item.Tag))
+                if (items == null)
                     return false;
 
-                if (item.Tag == tag)
-                    return true;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    // Untagged notifications are skipped (the original returned false here, so a tagged error shown after
+                    // any untagged notification was never recognised as a duplicate and stacked up)
+                    if (items[i].Tag == tag)
+                        return true;
+                }
             }
 
             return false;
@@ -181,20 +203,25 @@ namespace Manager.UI
 
         public static void DoUI()
         {
-            if (items == null)
-                return;
+            NotificationItem[] toDraw;
+            lock (itemsLock)
+            {
+                if (items == null)
+                    return;
+
+                items.RemoveAll(x => x.CanBeRemoved);
+
+                if (items.Count == 0)
+                    return;
+
+                toDraw = items.ToArray();
+            }
 
             bool open = true;
 
-            for (int i = 0; i < items.Count; i++)
+            for (int i = 0; i < toDraw.Length; i++)
             {
-                NotificationItem item = items[i];
-
-                if (item.CanBeRemoved)
-                {
-                    items.RemoveAt(i);
-                    continue;
-                }
+                NotificationItem item = toDraw[i];
 
                 // Fading
                 if (item.FadeIn)

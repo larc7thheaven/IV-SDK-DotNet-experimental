@@ -406,7 +406,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            AdvancedTask[] tasks = Main.Instance.ActiveTasks.Where(x => x.OwnerID == scriptId).ToArray();
+            AdvancedTask[] tasks = Main.Instance.GetActiveTasksSnapshot().Where(x => x.OwnerID == scriptId).ToArray();
 
             if (tasks.Length == 0)
                 return;
@@ -641,8 +641,8 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            return activeScriptsSnapshot.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
-                    || x.EntryPoint.FullName.ToLower() == name.ToLower()).FirstOrDefault();
+            return activeScriptsSnapshot.FirstOrDefault(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
+                    || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool DoesFoundScriptExists(Guid id)
@@ -657,8 +657,11 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
+            if (string.IsNullOrEmpty(name))
+                return false;
+
             return activeScriptsSnapshot.Any(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
-                || x.EntryPoint.FullName.ToLower() == name.ToLower());
+                || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool AddFoundScript(FoundScript script)

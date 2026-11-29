@@ -23,18 +23,23 @@ namespace Manager.Classes
             Keys parsedModifier = Keys.None;
             Keys parsedKey = Keys.None;
 
+            if (string.IsNullOrWhiteSpace(keyString))
+                return false;
+
+            // Case-insensitive: 'control+f8' in the ini disabled the hotkey, and 'CONTROL+F8' made it fire on F8 alone
+            // (the modifier did not parse). Enum.TryParse already ignores surrounding spaces.
             if (keyString.Contains("+"))
             {
                 string[] arr = keyString.Split('+');
 
-                if (Enum.TryParse(arr[0], out Keys result))
+                if (Enum.TryParse(arr[0], true, out Keys result))
                     parsedModifier = result;
-                if (Enum.TryParse(arr[1], out Keys result2))
+                if (Enum.TryParse(arr[1], true, out Keys result2))
                     parsedKey = result2;
             }
             else
             {
-                if (Enum.TryParse(keyString, out Keys result))
+                if (Enum.TryParse(keyString, true, out Keys result))
                     parsedKey = result;
             }
 

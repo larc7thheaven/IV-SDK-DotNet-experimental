@@ -430,6 +430,7 @@ namespace Manager.Classes.Threading
             catch (Exception ex)
             {
                 Helper.WriteToDebugOutput(Priority.High, "Exception caught in NetThread entry point! Details: {0}", ex);
+                Logger.LogError(string.Format("Thread {0} ({1}) stopped because of an unhandled exception. Details: {2}", ThreadId, ThreadName, ex));
             }
 
             ThreadEnd();

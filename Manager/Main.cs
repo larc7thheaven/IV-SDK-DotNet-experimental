@@ -33,7 +33,10 @@ namespace Manager
         internal static Main Instance;
 
         // Lists
+        // ActiveTasks is changed from script threads (StartNewTask/StartNewTimer), the render thread (TaskDisposer via
+        // DelayedActionManager) and read by the UI: only touch it through the helpers below, which lock activeTasksLock.
         public List<AdvancedTask> ActiveTasks;
+        private readonly object activeTasksLock = new object();
         private Queue<ImPopup> pendingPopups;
 
         public List<string> TierOneSupporters;
@@ -795,7 +798,7 @@ namespace Manager
 
             if (r)
             {
-                ActiveTasks.Add(task);
+                AddActiveTask(task);
                 return task.ID;
             }
 
@@ -865,11 +868,12 @@ namespace Manager
                 }
 
                 // Stop all active task
-                if (ActiveTasks.Count != 0)
+                AdvancedTask[] activeTasksAtShutdown = GetActiveTasksSnapshot();
+                if (activeTasksAtShutdown.Length != 0)
                 {
                     double waitAllTimeout = 3.5d;
                     DateTime taskCleanUpStartTime = DateTime.UtcNow;
-                    int activeTasksCount = ActiveTasks.Count;
+                    int activeTasksCount = activeTasksAtShutdown.Length;
 
                     try
                     {
@@ -878,7 +882,7 @@ namespace Manager
                         // Put all active tasks in task array and cancel them
                         for (int i = 0; i < activeTasksCount; i++)
                         {
-                            AdvancedTask advancedTask = ActiveTasks[i];
+                            AdvancedTask advancedTask = activeTasksAtShutdown[i];
 
                             // Put actual task in task array
                             tasksToCancel[i] = advancedTask.ActualTask.Task;
@@ -891,7 +895,8 @@ namespace Manager
                         if (Task.WaitAll(tasksToCancel, TimeSpan.FromSeconds(waitAllTimeout)))
                         {
                             // Dispose all tasks
-                            ActiveTasks.ForEach(x => x.Dispose());
+                            for (int i = 0; i < activeTasksAtShutdown.Length; i++)
+                                activeTasksAtShutdown[i].Dispose();
 
                             // Log how long this process took
                             TimeSpan timeResult = (DateTime.UtcNow - taskCleanUpStartTime);
@@ -907,7 +912,8 @@ namespace Manager
                         Logger.LogError(string.Format("Stopping {0} active tasks failed. Details: {1}", activeTasksCount, ex));
                     }
 
-                    ActiveTasks.Clear();
+                    lock (activeTasksLock)
+                        ActiveTasks.Clear();
                 }
 
                 // Clear lists
@@ -1053,7 +1059,7 @@ namespace Manager
                 if (r)
                 {
                     //s.ScriptTasks.Add(task);
-                    ActiveTasks.Add(task);
+                    AddActiveTask(task);
                     return task.ID;
                 }
 
@@ -1087,7 +1093,7 @@ namespace Manager
                 if (r)
                 {
                     //s.ScriptTasks.Add(task);
-                    ActiveTasks.Add(task);
+                    AddActiveTask(task);
                     return task.ID;
                 }
 
@@ -1396,37 +1402,55 @@ namespace Manager
         #endregion
 
         #region Tasks
+        // Task list helpers (thread safe). The snapshot is iterated outside the lock, so a task that blocks (Wait) or
+        // ends meanwhile cannot break the loop or hold up other threads.
+        internal void AddActiveTask(AdvancedTask task)
+        {
+            lock (activeTasksLock)
+                ActiveTasks.Add(task);
+        }
+        internal bool RemoveActiveTask(AdvancedTask task)
+        {
+            lock (activeTasksLock)
+                return ActiveTasks.Remove(task);
+        }
+        internal AdvancedTask[] GetActiveTasksSnapshot()
+        {
+            lock (activeTasksLock)
+                return ActiveTasks == null ? new AdvancedTask[0] : ActiveTasks.ToArray();
+        }
+        internal int GetActiveTasksCount()
+        {
+            lock (activeTasksLock)
+                return ActiveTasks == null ? 0 : ActiveTasks.Count;
+        }
+        private AdvancedTask FindActiveTask(Guid id)
+        {
+            lock (activeTasksLock)
+                return ActiveTasks?.Find(x => x.ID == id);
+        }
+
         public override void WaitInTask(Guid id, int waitTimeInMilliseconds)
         {
-            ActiveTasks.ForEach(x =>
-            {
-                if (x.ID == id)
-                    x.Wait(waitTimeInMilliseconds);
-            });
+            FindActiveTask(id)?.Wait(waitTimeInMilliseconds);
         }
         public override void AbortTaskOrTimer(Guid id)
         {
-            ActiveTasks.ForEach(x =>
-            {
-                if (x.ID == id)
-                    x.RequestCancellation();
-            });
+            AdvancedTask t = FindActiveTask(id);
+            if (t != null)
+                t.RequestCancellation();
         }
         public override void ChangeTimerState(Guid id, bool pause)
         {
-            ActiveTasks.ForEach(x =>
-            {
-                if (x.ID == id)
-                    x.PauseTimer = pause;
-            });
+            AdvancedTask t = FindActiveTask(id);
+            if (t != null)
+                t.PauseTimer = pause;
         }
         public override void ChangeTimerInterval(Guid id, int interval)
         {
-            ActiveTasks.ForEach(x =>
-            {
-                if (x.ID == id)
-                    x.TimerInterval = interval;
-            });
+            AdvancedTask t = FindActiveTask(id);
+            if (t != null)
+                t.TimerInterval = interval;
         }
         #endregion
 

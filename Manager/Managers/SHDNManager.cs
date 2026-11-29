@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 
 using GTA;
+
+using Manager.Extensions;
 
 using static IVSDKDotNet.Native.Natives;
 
@@ -15,7 +18,8 @@ namespace Manager.Managers
         private static bool wasInitialized;
 
         // Lists
-        private static Queue<Font> fontsToBeCreated;
+        // Filled from script threads, emptied on the render thread
+        private static ConcurrentQueue<Font> fontsToBeCreated;
 
         // States
         public static bool EnableVerboseLogging;
@@ -44,7 +48,7 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            fontsToBeCreated = new Queue<Font>();
+            fontsToBeCreated = new ConcurrentQueue<Font>();
 
             // Get current ScriptHookDotNet Version
             CurrentSHDNVersion = typeof(GTA.Blip).Assembly.GetName().Version;
@@ -60,7 +64,6 @@ namespace Manager.Managers
 
             if (fontsToBeCreated != null)
             {
-                fontsToBeCreated.Clear();
                 fontsToBeCreated = null;
             }
         }
@@ -85,8 +88,8 @@ namespace Manager.Managers
                 return;
 
             // Create fonts that wait to be created and added
-            while (fontsToBeCreated.Count != 0)
-                fontsToBeCreated.Dequeue().Reload();
+            fontsToBeCreated.DrainPending(font => font.Reload(),
+                ex => Logger.LogError(string.Format("[SHDNManager] Could not create a ScriptHookDotNet font. Details: {0}", ex)));
         }
 
         public static void AddFont(object obj)
@@ -94,7 +97,14 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            fontsToBeCreated.Enqueue(obj as Font);
+            Font font = obj as Font;
+            if (font == null) // Not a font: used to be queued as null and throw on the render thread
+            {
+                Logger.LogWarning(string.Format("[SHDNManager] AddFont was called with {0} instead of a font. Ignored.", obj == null ? "null" : obj.GetType().FullName));
+                return;
+            }
+
+            fontsToBeCreated?.Enqueue(font);
         }
 
         public static void SetCurrentScript(int forEvent, object script)
