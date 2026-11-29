@@ -311,6 +311,9 @@ namespace Manager
         }
         #endregion
 
+        // How long the loading screen waits for all scripts to construct before the game continues anyway
+        private const int ScriptConstructionTimeoutSeconds = 120;
+
         #region Raisers
         public override void RaiseTick()
         {
@@ -380,8 +383,23 @@ namespace Manager
                 // Wait for all scripts to finish constructing so that this method is not leaving the stack and
                 // potentionally corrupt certain things because the gtathread is switching from the dummy thread
                 // back to its original thread.
+                // Never wait forever: a constructor that deadlocks or never returns would otherwise keep the game on this
+                // loading screen. After the timeout the game continues; such scripts start once their constructor returns.
+                DateTime constructDeadline = DateTime.UtcNow.AddSeconds(ScriptConstructionTimeoutSeconds);
                 while (!ScriptManager.AreAllScriptsConstructed())
                 {
+                    if (DateTime.UtcNow > constructDeadline)
+                    {
+                        string[] stillConstructing = ScriptManager.GetActiveScriptsSnapshot()
+                            .Where(x => !x.RemovedFromManager && !x.WasConstructed())
+                            .Select(x => x.TheFileInfo.FileName)
+                            .ToArray();
+
+                        Logger.LogWarningEx("Stopped waiting for scripts to finish constructing after {0} seconds. Still constructing: {1}. The game continues; these scripts start when their constructor returns.",
+                            ScriptConstructionTimeoutSeconds, string.Join(", ", stillConstructing));
+                        break;
+                    }
+
                     IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
 
                     // Show progress to user

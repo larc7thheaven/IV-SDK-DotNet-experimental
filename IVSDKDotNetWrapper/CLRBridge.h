@@ -2,6 +2,11 @@
 
 using namespace IVSDKDotNet;
 
+// Runs a managed call that is made from a native game hook. A managed exception must never reach the game's native
+// code (it ends the process), so it is caught and logged instead (rate-limited per call site).
+#define IVSDK_GUARD_MANAGED(where, call) \
+	do { static int s_guardCount = 0; try { call; } catch (System::Exception^ guardEx) { CLR::CLRBridge::ReportManagedException(where, s_guardCount, guardEx); } } while (0)
+
 namespace CLR
 {
 
@@ -231,6 +236,12 @@ namespace CLR
 		static void InvokeIngameStartupEvent();
 
 	internal:
+		/// <summary>
+		/// Logs a managed exception that was caught at a native -> managed boundary (rate-limited: the first 5 per call
+		/// site, then every 600th with the running count). Used by IVSDK_GUARD_MANAGED.
+		/// </summary>
+		static void ReportManagedException(const char* where, int& count, System::Exception^ ex);
+
 		static bool DoEarlyChecks();
 		static void DoAdditionalChecks();
 		static bool DoEarlyAdditionalAssemblyLoading();

@@ -49,6 +49,11 @@ namespace Manager.Classes.Scripts
 
         // Other
         public bool Running;
+
+        /// <summary>
+        /// Set when the script was removed from the ScriptManager's active scripts (aborted). Loops over a snapshot skip such scripts.
+        /// </summary>
+        internal volatile bool RemovedFromManager;
         private bool initEventCalled;
         private bool hasOnFirstD3D9FrameEventBeenRaised;
         private DateTime nextTick;

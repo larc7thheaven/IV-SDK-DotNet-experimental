@@ -91,10 +91,7 @@ namespace Manager.Managers
                 return;
 
             // Process the main thread queue
-            while (mainThreadActionQueue.TryDequeue(out Action a))
-            {
-                a?.Invoke();
-            }
+            DrainActionQueue(mainThreadActionQueue, "main");
 
             // Process threads
             DateTime dtNow = DateTime.UtcNow;
@@ -129,9 +126,33 @@ namespace Manager.Managers
                 return;
 
             // Process the render thread queue
-            while (renderThreadActionQueue.TryDequeue(out Action a))
+            DrainActionQueue(renderThreadActionQueue, "render");
+        }
+
+        /// <summary>
+        /// Runs the actions that were queued before this call. Actions queued meanwhile (also by an action itself, for
+        /// example to retry next frame) run on the next call, so the loop always ends. An action that throws is logged
+        /// and does not stop the others or reach the game.
+        /// </summary>
+        private static void DrainActionQueue(ConcurrentQueue<Action> queue, string threadName)
+        {
+            if (queue == null) // Shutdown may have run meanwhile
+                return;
+
+            int pending = queue.Count;
+            for (int i = 0; i < pending; i++)
             {
-                a?.Invoke();
+                if (!queue.TryDequeue(out Action a))
+                    break;
+
+                try
+                {
+                    a?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogErrorEx("[ThreadManager] An action queued for the {0} thread threw an exception and was skipped: {1}", threadName, ex);
+                }
             }
         }
 

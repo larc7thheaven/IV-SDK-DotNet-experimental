@@ -157,7 +157,7 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 
 	// Invoke on before ImGui new frame event
 	if (IVSDKDotNet::Manager::ManagerScript::HasInstance())
-		IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnBeforeNewImGuiFrame(d3d9DevicePointer);
+		IVSDK_GUARD_MANAGED("OnBeforeNewImGuiFrame", IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnBeforeNewImGuiFrame(d3d9DevicePointer));
 
 	// Rebuild the font atlas if not built yet
 	if (!io.Fonts->IsBuilt())
@@ -180,7 +180,7 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 	if (IVSDKDotNet::Manager::ManagerScript::HasInstance())
 	{
 		ImDrawList* drawList = ImGui::GetBackgroundDrawList();
-		IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnD3D9Frame(d3d9DevicePointer, ImGuiIV_DrawingContext(drawList, true));
+		IVSDK_GUARD_MANAGED("OnD3D9Frame", IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnD3D9Frame(d3d9DevicePointer, ImGuiIV_DrawingContext(drawList, true)));
 	}
 
 	if (ImGuiIV::DoesAnyWindowHasThisAdditionalFlag("DisableControllerInput"))

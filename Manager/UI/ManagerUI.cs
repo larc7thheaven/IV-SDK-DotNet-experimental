@@ -644,9 +644,10 @@ namespace Manager.UI
         }
         private static void ShowPublicFieldsWindow()
         {
-            for (int i = 0; i < ScriptManager.GetActiveScriptsCount(); i++)
+            FoundScript[] activeScripts = ScriptManager.GetActiveScriptsSnapshot(); // snapshot: safe if scripts are removed meanwhile
+            for (int i = 0; i < activeScripts.Length; i++)
             {
-                FoundScript fs = ScriptManager.GetActiveScripts()[i];
+                FoundScript fs = activeScripts[i];
 
                 if (fs.PublicFieldsWindowOpen)
                 {
@@ -1317,9 +1318,10 @@ namespace Manager.UI
                 }
                 else
                 {
-                    for (int i = 0; i < ScriptManager.GetActiveScriptsCount(); i++)
+                    FoundScript[] activeScripts = ScriptManager.GetActiveScriptsSnapshot(); // snapshot: safe if scripts are removed meanwhile
+                    for (int i = 0; i < activeScripts.Length; i++)
                     {
-                        FoundScript fs = ScriptManager.GetActiveScripts()[i];
+                        FoundScript fs = activeScripts[i];
 
                         // Filter
                         if (showOnlyConstructedScripts && !fs.WasConstructed())

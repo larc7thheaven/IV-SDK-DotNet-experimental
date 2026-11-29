@@ -365,12 +365,18 @@ namespace Manager.UI
 
             // Command is not a local command, go through each registered script commands
             // TODO: This can be made better
-            ScriptManager.GetActiveScripts().ForEach(x =>
+            // Iterate a snapshot: a command may abort or reload scripts while this loop runs
+            FoundScript[] activeScripts = ScriptManager.GetActiveScriptsSnapshot();
+            for (int i = 0; i < activeScripts.Length; i++)
             {
+                FoundScript x = activeScripts[i];
+                if (x.RemovedFromManager)
+                    continue;
+
                 // Execute script command
-                if (x.ConsoleCommands.ContainsKey(command))
-                    x.ConsoleCommands[command]?.Invoke(args);
-            });
+                if (x.ConsoleCommands.TryGetValue(command, out Action<string[]> cmd))
+                    cmd?.Invoke(args);
+            }
 
             return true;
         }

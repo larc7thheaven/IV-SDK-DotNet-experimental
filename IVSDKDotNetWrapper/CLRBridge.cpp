@@ -11,13 +11,14 @@ LRESULT __stdcall WndProcHook(const HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 	if (uMsg == WM_CLOSE || uMsg == WM_DESTROY) // WM_DESTROY
 	{
 		// Invoke event for scripts
-		RAGE::RaiseOnExit();
+		IVSDK_GUARD_MANAGED("OnExit", RAGE::RaiseOnExit());
 
 		// Cleanup internal things
 		CLR::CLRBridge::Cleanup();
 
-		// Wait for cleanup process to finish
-		while (!CLR::CLRBridge::CanTerminate)
+		// Wait for cleanup process to finish (bounded: a cleanup that hangs must not keep the game from closing)
+		ULONGLONG waitUntil = GetTickCount64() + 15000;
+		while (!CLR::CLRBridge::CanTerminate && GetTickCount64() < waitUntil)
 		{
 			Sleep(1);
 		}
@@ -27,7 +28,7 @@ LRESULT __stdcall WndProcHook(const HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 	}
 
 	// Invoke event
-	RAGE::RaiseOnWndProcMessageReceived(IntPtr(hWnd), uMsg, UIntPtr(wParam), IntPtr(lParam));
+	IVSDK_GUARD_MANAGED("OnWndProcMessageReceived", RAGE::RaiseOnWndProcMessageReceived(IntPtr(hWnd), uMsg, UIntPtr(wParam), IntPtr(lParam)));
 
 	// Invoke ImGui WndProc
 	if (ImGuiDraw::OnWndProc(hWnd, uMsg, wParam, lParam))
@@ -189,7 +190,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseTick();
+			IVSDK_GUARD_MANAGED("Tick", ManagerScript::GetInstance()->RaiseTick());
 	}
 	void CLRBridge::InvokeGameLoadEvents()
 	{
@@ -197,7 +198,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseGameLoad();
+			IVSDK_GUARD_MANAGED("GameLoad", ManagerScript::GetInstance()->RaiseGameLoad());
 	}
 	void CLRBridge::InvokeGameLoadPriorityEvents()
 	{
@@ -205,7 +206,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseGameLoadPriority();
+			IVSDK_GUARD_MANAGED("GameLoadPriority", ManagerScript::GetInstance()->RaiseGameLoadPriority());
 
 		// Initialize native function hooks
 		Native::Hooks::Initialize();
@@ -218,7 +219,7 @@ namespace CLR
 			return;
 		
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseMountDevice();
+			IVSDK_GUARD_MANAGED("MountDevice", ManagerScript::GetInstance()->RaiseMountDevice());
 	}
 	void CLRBridge::InvokeDrawingEvents()
 	{
@@ -226,7 +227,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseDrawing();
+			IVSDK_GUARD_MANAGED("Drawing", ManagerScript::GetInstance()->RaiseDrawing());
 	}
 	void CLRBridge::InvokeProcessCameraEvents()
 	{
@@ -234,7 +235,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseProcessCamera();
+			IVSDK_GUARD_MANAGED("ProcessCamera", ManagerScript::GetInstance()->RaiseProcessCamera());
 	}
 	void CLRBridge::InvokeProcessAutomobileEvents(uint32_t* vehPtr)
 	{
@@ -242,7 +243,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseProcessAutomobile(UIntPtr(vehPtr));
+			IVSDK_GUARD_MANAGED("ProcessAutomobile", ManagerScript::GetInstance()->RaiseProcessAutomobile(UIntPtr(vehPtr)));
 	}
 	void CLRBridge::InvokeProcessPadEvents(uint32_t* padPtr)
 	{
@@ -371,7 +372,7 @@ namespace CLR
 		}
 
 		// Raise event for all subscribers
-		ManagerScript::GetInstance()->RaiseProcessPad(UIntPtr(padPtr));
+		IVSDK_GUARD_MANAGED("ProcessPad", ManagerScript::GetInstance()->RaiseProcessPad(UIntPtr(padPtr)));
 	}
 	void CLRBridge::InvokeIngameStartupEvent()
 	{
@@ -379,7 +380,7 @@ namespace CLR
 			return;
 
 		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->RaiseIngameStartup();
+			IVSDK_GUARD_MANAGED("IngameStartup", ManagerScript::GetInstance()->RaiseIngameStartup());
 	}
 
 	bool CLRBridge::DoEarlyChecks()
@@ -576,28 +577,51 @@ namespace CLR
 		// Log
 		Logger::Log("Application is closing, starting cleanup process...");
 
-		// Start shutting down the manager script
-		if (ManagerScript::HasInstance())
-			ManagerScript::GetInstance()->Shutdown();
-
-		// MinHook
-		ShutdownMinHook();
-
-		// ImGui
-		ImGuiDraw::UninitializeImGui();
-
-		// Other
-		if (Settings)
+		try
 		{
-			Settings->Clear();
-			Settings = nullptr;
+			// Start shutting down the manager script
+			if (ManagerScript::HasInstance())
+				IVSDK_GUARD_MANAGED("Manager Shutdown", ManagerScript::GetInstance()->Shutdown());
+
+			// MinHook
+			ShutdownMinHook();
+
+			// ImGui
+			ImGuiDraw::UninitializeImGui();
+
+			// Other
+			if (Settings)
+			{
+				Settings->Clear();
+				Settings = nullptr;
+			}
+
+			// Logger
+			Logger::Log("Cleanup process finished!");
+			Logger::Shutdown();
 		}
+		finally
+		{
+			// Always let the window procedure continue closing the game, even if a cleanup step failed
+			CanTerminate = true;
+		}
+	}
 
-		// Logger
-		Logger::Log("Cleanup process finished!");
-		Logger::Shutdown();
+	void CLRBridge::ReportManagedException(const char* where, int& count, System::Exception^ ex)
+	{
+		count++;
+		if (count > 5 && (count % 600) != 0)
+			return;
 
-		CanTerminate = true;
+		try
+		{
+			Logger::LogError(String::Format("[CLRBridge] Caught an exception in '{0}' (occurrence {1}) so it does not crash the game: {2}",
+				gcnew String(where), count, ex));
+		}
+		catch (...)
+		{
+			// Logging must never throw back into native code
+		}
 	}
 
 }

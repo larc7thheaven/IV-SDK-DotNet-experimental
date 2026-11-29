@@ -26,6 +26,13 @@ namespace Manager.Managers
         private static object lockObj = new object();
         private static List<FoundScript> activeScripts;
 
+        // Copy-on-write snapshot of activeScripts. Every add/remove/clear happens under listLock and rebuilds this array,
+        // so events, queries and the UI can iterate it from any thread while scripts are added or removed (for example
+        // when a script throws inside an event and gets aborted, or a constructor fails on a script thread).
+        // listLock is only held for the list operation itself, never while calling out.
+        private static readonly object listLock = new object();
+        private static volatile FoundScript[] activeScriptsSnapshot = new FoundScript[0];
+
         public static DateTime TimeSinceLastScriptLoad;
         #endregion
 
@@ -36,7 +43,11 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            activeScripts = new List<FoundScript>();
+            lock (listLock)
+            {
+                activeScripts = new List<FoundScript>();
+                activeScriptsSnapshot = new FoundScript[0];
+            }
 
             wasInitialized = true;
         }
@@ -47,10 +58,15 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            if (activeScripts != null)
+            lock (listLock)
             {
-                activeScripts.Clear();
-                activeScripts = null;
+                if (activeScripts != null)
+                {
+                    MarkRemoved(activeScripts);
+                    activeScripts.Clear();
+                    activeScripts = null;
+                }
+                activeScriptsSnapshot = new FoundScript[0];
             }
         }
 
@@ -59,7 +75,62 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.Clear();
+            lock (listLock)
+            {
+                if (activeScripts == null) // Shutdown ran meanwhile
+                    return;
+
+                MarkRemoved(activeScripts);
+                activeScripts.Clear();
+                RebuildSnapshot();
+            }
+        }
+
+        // Must be called with listLock held
+        private static void RebuildSnapshot()
+        {
+            activeScriptsSnapshot = activeScripts.ToArray();
+        }
+        private static void MarkRemoved(IEnumerable<FoundScript> scripts)
+        {
+            foreach (FoundScript fs in scripts)
+                fs.RemovedFromManager = true;
+        }
+        private static int RemoveActiveScriptsWhere(Predicate<FoundScript> match)
+        {
+            lock (listLock)
+            {
+                if (activeScripts == null) // Shutdown ran meanwhile
+                    return 0;
+
+                int removed = activeScripts.RemoveAll(x =>
+                {
+                    if (!match(x))
+                        return false;
+
+                    x.RemovedFromManager = true;
+                    return true;
+                });
+                RebuildSnapshot();
+                return removed;
+            }
+        }
+
+        /// <summary>
+        /// Runs the action for every active script, iterating a snapshot: scripts may be added or removed meanwhile
+        /// (also by the action itself) without breaking the loop. Scripts removed during the loop are skipped.
+        /// </summary>
+        private static void ForEachActive(Action<FoundScript> action)
+        {
+            FoundScript[] arr = activeScriptsSnapshot;
+            for (int i = 0; i < arr.Length; i++)
+            {
+                FoundScript fs = arr[i];
+                if (fs.RemovedFromManager)
+                    continue;
+
+                action(fs);
+            }
         }
 
         public static void LoadScriptsInternal()
@@ -194,7 +265,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 fs.CreateAndLaunchThread();
             });
@@ -221,7 +292,7 @@ namespace Manager.Managers
                 {
                     case ScriptType.All:
                         {
-                            FoundScript[] arr = activeScripts.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
+                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
 
                             // Let plugins know
                             PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
@@ -266,7 +337,7 @@ namespace Manager.Managers
                         break;
                     case ScriptType.IVSDKDotNet:
                         {
-                            FoundScript[] arr = activeScripts.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
+                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
 
                             // Let plugins know
                             PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
@@ -281,7 +352,7 @@ namespace Manager.Managers
                             //        x.Abort(reason, showMessage);
                             //});
 
-                            activeScripts.RemoveAll(x =>
+                            RemoveActiveScriptsWhere(x =>
                             {
                                 // Dont remove script from list if it cannot be aborted
                                 if (!x.CanScriptBeAborted(reason, false))
@@ -296,7 +367,7 @@ namespace Manager.Managers
                         break;
                     case ScriptType.ScriptHookDotNet:
                         {
-                            FoundScript[] arr = activeScripts.Where(x => x.IsScriptHookDotNetScript).ToArray();
+                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).ToArray();
 
                             // Let plugins know
                             PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
@@ -311,7 +382,7 @@ namespace Manager.Managers
                             //        x.Abort(reason, showMessage);
                             //});
 
-                            activeScripts.RemoveAll(x => x.IsScriptHookDotNetScript);
+                            RemoveActiveScriptsWhere(x => x.IsScriptHookDotNetScript);
 
                             // Let plugins know
                             PluginManager.RaiseOnAfterScriptsAbort();
@@ -462,19 +533,32 @@ namespace Manager.Managers
 
         #region Functions
 
+        /// <summary>
+        /// Returns a copy of the active scripts list. Changing it does not change the active scripts.
+        /// </summary>
         public static List<FoundScript> GetActiveScripts()
         {
             if (!wasInitialized)
                 return null;
 
-            return activeScripts;
+            return new List<FoundScript>(activeScriptsSnapshot);
+        }
+        /// <summary>
+        /// Returns the current snapshot of the active scripts (do not modify). Safe to iterate from any thread.
+        /// </summary>
+        public static FoundScript[] GetActiveScriptsSnapshot()
+        {
+            if (!wasInitialized)
+                return new FoundScript[0];
+
+            return activeScriptsSnapshot;
         }
         public static int GetActiveScriptsCount()
         {
             if (!wasInitialized)
                 return 0;
 
-            return activeScripts.Count;
+            return activeScriptsSnapshot.Length;
         }
 
         public static bool AreAllScriptsConstructed()
@@ -482,7 +566,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.All(x => x.WasConstructed());
+            return activeScriptsSnapshot.All(x => x.WasConstructed());
         }
         public static bool GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct)
         {
@@ -493,8 +577,8 @@ namespace Manager.Managers
                 return false;
             }
 
-            constructedScripts = activeScripts.Count(x => x.WasConstructed());
-            scriptsToConstruct = activeScripts.Count(x => !x.CanScriptConstructInstantly());
+            constructedScripts = activeScriptsSnapshot.Count(x => x.WasConstructed());
+            scriptsToConstruct = activeScriptsSnapshot.Count(x => !x.CanScriptConstructInstantly());
             return true;
         }
 
@@ -503,14 +587,14 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return Array.Empty<Script>();
 
-            return activeScripts.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).ToArray();
+            return activeScriptsSnapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).ToArray();
         }
         public static GTA.Script[] GetScriptHookDotNetScripts()
         {
             if (!wasInitialized)
                 return Array.Empty<GTA.Script>();
 
-            return activeScripts.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).ToArray();
+            return activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).ToArray();
         }
 
         public static Script GetIVSDKDotNetScript(Guid id)
@@ -525,7 +609,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return null;
 
-            return activeScripts.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name) || x.EntryPoint.FullName == name || x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).FirstOrDefault();
+            return activeScriptsSnapshot.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name) || x.EntryPoint.FullName == name || x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).FirstOrDefault();
         }
         public static GTA.Script GetScriptHookDotNetScript(Guid id)
         {
@@ -540,7 +624,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return null;
 
-            return activeScripts.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
+            return activeScriptsSnapshot.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
         }
 
         public static FoundScript GetFoundScript(Guid id)
@@ -548,7 +632,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return null;
 
-            return activeScripts.Where(x => x.ID == id).FirstOrDefault();
+            return activeScriptsSnapshot.Where(x => x.ID == id).FirstOrDefault();
         }
         public static FoundScript GetFoundScript(string name)
         {
@@ -557,7 +641,7 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            return activeScripts.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
+            return activeScriptsSnapshot.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
                     || x.EntryPoint.FullName.ToLower() == name.ToLower()).FirstOrDefault();
         }
 
@@ -566,14 +650,14 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.Any(x => x.ID == id);
+            return activeScriptsSnapshot.Any(x => x.ID == id);
         }
         public static bool DoesFoundScriptExists(string name)
         {
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.Any(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
+            return activeScriptsSnapshot.Any(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
                 || x.EntryPoint.FullName.ToLower() == name.ToLower());
         }
 
@@ -581,10 +665,15 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return false;
-            if (ContainsFoundScript(script))
-                return false;
+            lock (listLock)
+            {
+                if (activeScripts == null || activeScripts.Contains(script)) // null: Shutdown ran meanwhile
+                    return false;
 
-            activeScripts.Add(script);
+                script.RemovedFromManager = false;
+                activeScripts.Add(script);
+                RebuildSnapshot();
+            }
             return true;
         }
         public static bool ContainsFoundScript(FoundScript script)
@@ -592,14 +681,26 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.Contains(script);
+            return Array.IndexOf(activeScriptsSnapshot, script) >= 0;
         }
         public static bool RemoveFoundScript(FoundScript script)
         {
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.Remove(script);
+            lock (listLock)
+            {
+                if (activeScripts == null) // Shutdown ran meanwhile
+                    return false;
+
+                bool removed = activeScripts.Remove(script);
+                if (removed)
+                {
+                    script.RemovedFromManager = true;
+                    RebuildSnapshot();
+                }
+                return removed;
+            }
         }
 
         public static bool AbortScriptInternal(AbortReason reason, FoundScript script, bool showMessage, bool forceAbort = false)
@@ -913,7 +1014,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -930,7 +1031,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -947,7 +1048,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -964,7 +1065,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -981,7 +1082,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -998,7 +1099,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -1015,7 +1116,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -1032,7 +1133,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -1049,7 +1150,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -1067,7 +1168,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
@@ -1088,7 +1189,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 if (fs.IsScriptHookDotNetScript)
                 {
@@ -1122,7 +1223,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 if (fs.IsScriptHookDotNetScript)
                 {
@@ -1157,7 +1258,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 if (fs.IsScriptHookDotNetScript)
                 {
@@ -1181,7 +1282,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            activeScripts.ForEach(fs =>
+            ForEachActive(fs =>
             {
                 try
                 {
