@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Text;
 using System.Windows.Forms;
 
@@ -130,6 +132,24 @@ namespace Manager.Managers
                     continue;
 
                 action(fs);
+            }
+        }
+
+        /// <summary>
+        /// Raises one event of one script. Any exception, including an access violation from a native or game function the
+        /// script called (which a plain catch does not get on .NET 4), stops only that script: it is logged with its stack
+        /// trace and the game goes on, instead of the fault going up through the game's hook and closing the game.
+        /// </summary>
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
+        private static void InvokeScriptEvent(FoundScript fs, string eventName, Action<FoundScript> raise)
+        {
+            try
+            {
+                raise(fs);
+            }
+            catch (Exception ex)
+            {
+                HandleScriptException(fs, eventName, ex);
             }
         }
 
@@ -448,6 +468,10 @@ namespace Manager.Managers
             else if (ex is NotImplementedException)
             {
                 possibleSolution = "Let the mod developer know that something was marked as not implemented yet.";
+            }
+            else if (ex is AccessViolationException)
+            {
+                possibleSolution = "The script called a native or game function that crashed (Access Violation): usually a handle or pointer that is no longer valid, for example right after a save was loaded. Let the mod developer know; the stack trace below names the call.";
             }
             else if (ex is IVSDKDotNet.Exceptions.NativeNotFoundException)
             {
@@ -1017,153 +1041,63 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseTick();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "Tick", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "Tick", s => s.RaiseTick()));
         }
         public static void RaiseGameLoad()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseGameLoad();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "GameLoad", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "GameLoad", s => s.RaiseGameLoad()));
         }
         public static void RaiseGameLoadPriority()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseGameLoadPriority();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "GameLoadPriority", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "GameLoadPriority", s => s.RaiseGameLoadPriority()));
         }
         public static void RaiseMountDevice()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseMountDevice();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "MountDevice", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "MountDevice", s => s.RaiseMountDevice()));
         }
         public static void RaiseDrawing()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseDrawing();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "Drawing", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "Drawing", s => s.RaiseDrawing()));
         }
         public static void RaiseProcessCamera()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessCamera();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessCamera", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "ProcessCamera", s => s.RaiseProcessCamera()));
         }
         public static void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessAutomobile(vehPtr);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessAutomobile", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "ProcessAutomobile", s => s.RaiseProcessAutomobile(vehPtr)));
         }
         public static void RaiseProcessPad(UIntPtr padPtr)
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessPad(padPtr);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessPad", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "ProcessPad", s => s.RaiseProcessPad(padPtr)));
         }
         public static void RaiseIngameStartup()
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseIngameStartup();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "IngameStartup", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "IngameStartup", s => s.RaiseIngameStartup()));
         }
 
         public static void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -1285,17 +1219,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseBoundPhoneNumberAction(currentNumberInput);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "RaiseBoundPhoneNumberAction", ex);
-                }
-            });
+            ForEachActive(fs => InvokeScriptEvent(fs, "RaiseBoundPhoneNumberAction", s => s.RaiseBoundPhoneNumberAction(currentNumberInput)));
         }
         #endregion
 
