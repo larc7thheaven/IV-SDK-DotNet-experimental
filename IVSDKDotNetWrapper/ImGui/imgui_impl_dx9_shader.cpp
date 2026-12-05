@@ -38,6 +38,7 @@
 // DirectX
 #include <d3d9.h>
 #include <d3dx9shader.h>
+#include <stdio.h>
 
 // DirectX data
 struct ImGui_ImplDX9_Data
@@ -135,6 +136,12 @@ void ImGui_ImplDX9_RenderDrawData(ImDrawData* draw_data)
 
     // Create and grow buffers if needed
     ImGui_ImplDX9_Data* bd = ImGui_ImplDX9_GetBackendData();
+
+    // Without the shaders and the vertex declaration everything would be drawn with whatever the game left bound
+    // (= invisible). NewFrame retries creating them.
+    if (!bd || !ImGui_ImplDX9_DeviceObjectsReady())
+        return;
+
     if (!bd->pVB || bd->VertexBufferSize < draw_data->TotalVtxCount)
     {
         if (bd->pVB) { bd->pVB->Release(); bd->pVB = nullptr; }
@@ -305,15 +312,32 @@ bool ImGui_ImplDX9_CreateFontsTexture()
     if (bd->FontTexture)
     {
         bd->FontTexture->Release();
+        bd->FontTexture = nullptr;
+        io.Fonts->SetTexID(0);
     }
 
     // Upload texture to graphics system
     bd->FontTexture = nullptr;
     if (bd->pd3dDevice->CreateTexture(width, height, 1, D3DUSAGE_DYNAMIC, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &bd->FontTexture, nullptr) < 0)
+    {
+        bd->FontTexture = nullptr;
+#ifndef IMGUI_USE_BGRA_PACKED_COLOR
+        if (io.Fonts->TexPixelsUseColors)
+            ImGui::MemFree(pixels);
+#endif
         return false;
+    }
     D3DLOCKED_RECT tex_locked_rect;
     if (bd->FontTexture->LockRect(0, &tex_locked_rect, nullptr, 0) != D3D_OK)
+    {
+        bd->FontTexture->Release();
+        bd->FontTexture = nullptr;
+#ifndef IMGUI_USE_BGRA_PACKED_COLOR
+        if (io.Fonts->TexPixelsUseColors)
+            ImGui::MemFree(pixels);
+#endif
         return false;
+    }
     for (int y = 0; y < height; y++)
         memcpy((unsigned char*)tex_locked_rect.pBits + (size_t)tex_locked_rect.Pitch * y, pixels + (size_t)width * bytes_per_pixel * y, (size_t)width * bytes_per_pixel);
     bd->FontTexture->UnlockRect(0);
@@ -329,13 +353,44 @@ bool ImGui_ImplDX9_CreateFontsTexture()
     return true;
 }
 
+// Why the last ImGui_ImplDX9_CreateDeviceObjects call failed (empty when it worked). Read by ImGuiIV.cpp for the log.
+static char g_LastDeviceObjectsError[512] = "";
+
+static void ImGui_ImplDX9_SetError(const char* stage, HRESULT hr, LPD3DXBUFFER errors)
+{
+    const char* details = (errors && errors->GetBufferPointer()) ? (const char*)errors->GetBufferPointer() : "";
+    _snprintf_s(g_LastDeviceObjectsError, sizeof(g_LastDeviceObjectsError), _TRUNCATE, "%s failed (HRESULT 0x%08X) %s", stage, (unsigned)hr, details);
+}
+
+const char* ImGui_ImplDX9_GetLastDeviceObjectsError()
+{
+    return g_LastDeviceObjectsError;
+}
+
+bool ImGui_ImplDX9_DeviceObjectsReady()
+{
+    ImGui_ImplDX9_Data* bd = ImGui_ImplDX9_GetBackendData();
+    return bd && bd->pd3dDevice && bd->FontTexture && bd->pVertexShader && bd->pPixelShader && bd->pVertexDeclaration;
+}
+
 bool ImGui_ImplDX9_CreateDeviceObjects()
 {
     ImGui_ImplDX9_Data* bd = ImGui_ImplDX9_GetBackendData();
     if (!bd || !bd->pd3dDevice)
+    {
+        ImGui_ImplDX9_SetError("ImGui_ImplDX9_Init (no device)", E_FAIL, NULL);
         return false;
+    }
+
+    // Start from a clean slate so a partial earlier attempt (or a font texture made on its own) does not leak or
+    // leave a half-made set behind.
+    ImGui_ImplDX9_InvalidateDeviceObjects();
+
     if (!ImGui_ImplDX9_CreateFontsTexture())
+    {
+        ImGui_ImplDX9_SetError("Creating the font texture", E_FAIL, NULL);
         return false;
+    }
 
     HRESULT hr;
     const char* vertex_shader_source =
@@ -365,15 +420,27 @@ bool ImGui_ImplDX9_CreateDeviceObjects()
         }"
     };
     LPD3DXBUFFER vertex_shader_buffer = NULL;
+    LPD3DXBUFFER errors = NULL;
 
-    hr = D3DXCompileShader(vertex_shader_source, strlen(vertex_shader_source), NULL, NULL, "main", "vs_3_0", NULL, &vertex_shader_buffer, NULL, NULL);
+    hr = D3DXCompileShader(vertex_shader_source, strlen(vertex_shader_source), NULL, NULL, "main", "vs_3_0", NULL, &vertex_shader_buffer, &errors, NULL);
     if (hr != D3D_OK)
+    {
+        ImGui_ImplDX9_SetError("D3DXCompileShader (vertex shader)", hr, errors);
+        if (errors) errors->Release();
+        if (vertex_shader_buffer) vertex_shader_buffer->Release();
+        ImGui_ImplDX9_InvalidateDeviceObjects();
         return false;
+    }
+    if (errors) { errors->Release(); errors = NULL; }
     hr = bd->pd3dDevice->CreateVertexShader((DWORD*)vertex_shader_buffer->GetBufferPointer(), &bd->pVertexShader);
-    if (hr != D3D_OK)
-        return false;
-
     vertex_shader_buffer->Release();
+    if (hr != D3D_OK)
+    {
+        bd->pVertexShader = nullptr;
+        ImGui_ImplDX9_SetError("IDirect3DDevice9::CreateVertexShader", hr, NULL);
+        ImGui_ImplDX9_InvalidateDeviceObjects();
+        return false;
+    }
 
     const char* pixel_shader_source =
     {
@@ -393,14 +460,25 @@ bool ImGui_ImplDX9_CreateDeviceObjects()
     };
     LPD3DXBUFFER pixel_shader_buffer = NULL;
 
-    hr = D3DXCompileShader(pixel_shader_source, strlen(pixel_shader_source), NULL, NULL, "main", "ps_3_0", NULL, &pixel_shader_buffer, NULL, NULL);
+    hr = D3DXCompileShader(pixel_shader_source, strlen(pixel_shader_source), NULL, NULL, "main", "ps_3_0", NULL, &pixel_shader_buffer, &errors, NULL);
     if (hr != D3D_OK)
+    {
+        ImGui_ImplDX9_SetError("D3DXCompileShader (pixel shader)", hr, errors);
+        if (errors) errors->Release();
+        if (pixel_shader_buffer) pixel_shader_buffer->Release();
+        ImGui_ImplDX9_InvalidateDeviceObjects();
         return false;
+    }
+    if (errors) { errors->Release(); errors = NULL; }
     hr = bd->pd3dDevice->CreatePixelShader((DWORD*)pixel_shader_buffer->GetBufferPointer(), &bd->pPixelShader);
-    if (hr != D3D_OK)
-        return false;
-
     pixel_shader_buffer->Release();
+    if (hr != D3D_OK)
+    {
+        bd->pPixelShader = nullptr;
+        ImGui_ImplDX9_SetError("IDirect3DDevice9::CreatePixelShader", hr, NULL);
+        ImGui_ImplDX9_InvalidateDeviceObjects();
+        return false;
+    }
 
     D3DVERTEXELEMENT9 vertexDeclElements[] =
     {
@@ -410,8 +488,16 @@ bool ImGui_ImplDX9_CreateDeviceObjects()
         D3DDECL_END()
     };
 
-    bd->pd3dDevice->CreateVertexDeclaration(vertexDeclElements, &bd->pVertexDeclaration);
+    hr = bd->pd3dDevice->CreateVertexDeclaration(vertexDeclElements, &bd->pVertexDeclaration);
+    if (hr != D3D_OK)
+    {
+        bd->pVertexDeclaration = nullptr;
+        ImGui_ImplDX9_SetError("IDirect3DDevice9::CreateVertexDeclaration", hr, NULL);
+        ImGui_ImplDX9_InvalidateDeviceObjects();
+        return false;
+    }
 
+    g_LastDeviceObjectsError[0] = 0;
     return true;
 }
 
@@ -433,6 +519,19 @@ void ImGui_ImplDX9_NewFrame()
     ImGui_ImplDX9_Data* bd = ImGui_ImplDX9_GetBackendData();
     IM_ASSERT(bd != nullptr && "Did you call ImGui_ImplDX9_Init()?");
 
-    if (!bd->FontTexture)
-        ImGui_ImplDX9_CreateDeviceObjects();
+    // Check every object, not only the font texture: the font texture can exist on its own (it is rebuilt by itself
+    // when a script adds a font), and then the shaders and the vertex declaration were never made and nothing showed
+    // until the game happened to reset its device. A failed attempt is retried every 120 frames, not every frame.
+    static int s_FramesUntilRetry = 0;
+    if (!ImGui_ImplDX9_DeviceObjectsReady())
+    {
+        if (s_FramesUntilRetry > 0)
+            s_FramesUntilRetry--;
+        else if (!ImGui_ImplDX9_CreateDeviceObjects())
+            s_FramesUntilRetry = 120;
+    }
+    else
+    {
+        s_FramesUntilRetry = 0;
+    }
 }

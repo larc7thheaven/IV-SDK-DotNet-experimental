@@ -54,7 +54,7 @@ void ImGuiDraw::InitializeImGui(IDirect3DDevice9* d3d9Device)
 	// Set flag
 	ImGuiIV::WasImGuiInitialized = true;
 
-	Logger::LogDebug("[ImGuiIV] Finished initializing ImGui.");
+	Logger::Log("[ImGuiIV] ImGui initialized.");
 }
 void ImGuiDraw::UninitializeImGui()
 {
@@ -159,15 +159,24 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 	if (IVSDKDotNet::Manager::ManagerScript::HasInstance())
 		IVSDK_GUARD_MANAGED("OnBeforeNewImGuiFrame", IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnBeforeNewImGuiFrame(d3d9DevicePointer));
 
-	// Rebuild the font atlas if not built yet
+	// Rebuild the font atlas if a script added a font. Only when the other device objects exist: otherwise
+	// ImGui_ImplDX9_NewFrame creates all of them (font texture included). Making only the font texture here on the
+	// first frame was why nothing ImGui drew showed up until the game reset its device (what IVOverlayFix.asi forced).
+	if (ImGui_ImplDX9_DeviceObjectsReady() && !io.Fonts->IsBuilt())
+		ImGui_ImplDX9_CreateFontsTexture();
+
+	// Create new ImGui Frame (also creates or re-creates the DX9 device objects when they are missing)
+	ImGui_ImplDX9_NewFrame();
+	ReportDeviceObjectsState("EndScene");
+
+	// ImGui::NewFrame needs a built font atlas even while the DX9 objects could not be made (the CPU side only;
+	// the texture is uploaded once they exist). Before, the font-only upload above did this on every first frame.
 	if (!io.Fonts->IsBuilt())
 	{
-		//if (io.Fonts->Build())
-		ImGui_ImplDX9_CreateFontsTexture();
+		unsigned char* pixels;
+		int width, height;
+		io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
 	}
-
-	// Create new ImGui Frame
-	ImGui_ImplDX9_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
 
@@ -247,6 +256,35 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 }
 
 
+// Logs (also in release builds) when ImGui's DX9 objects become usable or fail, so IVSDKDotNet.log shows whether the
+// overlay can draw. Logs only changes, never every frame.
+void ImGuiDraw::ReportDeviceObjectsState(const char* when)
+{
+	static int s_LastState = -1; // -1 unknown, 0 not ready, 1 ready
+	static char s_LastError[512] = "";
+
+	if (!ImGuiIV::WasImGuiInitialized)
+		return;
+
+	bool ready = ImGui_ImplDX9_DeviceObjectsReady();
+	const char* error = ready ? "" : ImGui_ImplDX9_GetLastDeviceObjectsError();
+
+	if ((ready ? 1 : 0) == s_LastState && strcmp(error, s_LastError) == 0)
+		return;
+
+	if (ready)
+	{
+		Logger::Log(String::Format("[ImGuiIV] DX9 device objects (font texture, shaders, vertex declaration) are ready ({0}). ImGui drawing is active.", gcnew String(when)));
+	}
+	else if (error[0])
+	{
+		Logger::LogWarning(String::Format("[ImGuiIV] Could not create the DX9 device objects ({0}): {1}. ImGui drawing stays off; retrying every 120 frames.", gcnew String(when), gcnew String(error)));
+	}
+
+	s_LastState = ready ? 1 : 0;
+	strncpy_s(s_LastError, sizeof(s_LastError), error, _TRUNCATE);
+}
+
 void ImGuiDraw::OnBeforeD3D9DeviceReset(IDirect3DDevice9* d3d9Device)
 {
 	WRITE_TO_DEBUG_OUTPUT("A D3D9 device reset is about to happen.");
@@ -261,6 +299,10 @@ void ImGuiDraw::OnAfterD3D9DeviceReset()
 {
 	WRITE_TO_DEBUG_OUTPUT("The D3D9 device was reset.");
 
-	// Create device objects for ImGui
-	ImGui_ImplDX9_CreateDeviceObjects();
+	// Create device objects for ImGui (if this fails, e.g. because the reset failed, NewFrame retries)
+	if (ImGuiIV::WasImGuiInitialized)
+	{
+		ImGui_ImplDX9_CreateDeviceObjects();
+		ReportDeviceObjectsState("after a device reset");
+	}
 }
