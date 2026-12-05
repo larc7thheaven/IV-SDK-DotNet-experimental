@@ -1107,14 +1107,7 @@ namespace Manager.Managers
 
             ForEachActive(fs =>
             {
-                try
-                {
-                    fs.RaiseOnImGuiRendering(devicePtr, ctx);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "OnImGuiRendering", ex);
-                }
+                InvokeScriptEvent(fs, "OnImGuiRendering", s => s.RaiseOnImGuiRendering(devicePtr, ctx));
 
                 // The script itself might've changed the style of ImGui so we need to reset it for the next script
                 UIStyles.ResetImGuiStyle();
@@ -1132,26 +1125,12 @@ namespace Manager.Managers
                 {
                     fs.QueueOnThreadDispatcher(() =>
                     {
-                        try
-                        {
-                            fs.RaiseKeyDown(sender, e);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "KeyDown", ex);
-                        }
+                        InvokeScriptEvent(fs, "KeyDown", s => s.RaiseKeyDown(sender, e));
                     });
                 }
                 else
                 {
-                    try
-                    {
-                        fs.RaiseKeyDown(sender, e);
-                    }
-                    catch (Exception ex)
-                    {
-                        HandleScriptException(fs, "KeyDown", ex);
-                    }
+                    InvokeScriptEvent(fs, "KeyDown", s => s.RaiseKeyDown(sender, e));
                 }
             });
         }
@@ -1166,26 +1145,12 @@ namespace Manager.Managers
                 {
                     fs.QueueOnThreadDispatcher(() =>
                     {
-                        try
-                        {
-                            fs.RaiseKeyUp(sender, e);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "KeyUp", ex);
-                        }
+                        InvokeScriptEvent(fs, "KeyUp", s => s.RaiseKeyUp(sender, e));
                     });
                 }
                 else
                 {
-                    try
-                    {
-                        fs.RaiseKeyUp(sender, e);
-                    }
-                    catch (Exception ex)
-                    {
-                        HandleScriptException(fs, "KeyUp", ex);
-                    }
+                    InvokeScriptEvent(fs, "KeyUp", s => s.RaiseKeyUp(sender, e));
                 }
             });
         }
@@ -1201,14 +1166,7 @@ namespace Manager.Managers
                 {
                     fs.QueueOnThreadDispatcher(() =>
                     {
-                        try
-                        {
-                            fs.RaiseOnConsoleCommand(command, args);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "OnConsoleCommand", ex);
-                        }
+                        InvokeScriptEvent(fs, "OnConsoleCommand", s => s.RaiseOnConsoleCommand(command, args));
                     });
                 }
             });

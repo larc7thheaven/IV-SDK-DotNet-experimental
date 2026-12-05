@@ -79,7 +79,7 @@ namespace Manager
 
         // Per-frame script events are held back from IngameStartup (a save is about to load, a new game starts, the
         // episode changes) until the player exists again and the scripts have ticked a few times. While the game
-        // rebuilds the world, ProcessCamera/ProcessAutomobile/ProcessPad/Drawing keep firing, but the player ped and
+        // rebuilds the world, ProcessCamera/ProcessAutomobile/ProcessPad/Drawing/ImGui drawing/KeyDown keep firing, but the player ped and
         // vehicles a script cached in its Tick are already deleted: a native given one of their handles reads freed
         // memory and crashes the game (LibertyTweaks' ShakeWhenBulletsAreNear did exactly that in ProcessCamera).
         private const int FrameEventHoldTicksAfterPlayer = 2;
@@ -256,8 +256,9 @@ namespace Manager
                 ThreadManager.StoreCurrentThreadTlsContext();
                 ThreadManager.ChangeTlsContextOfCurrentThreadToContextOfTargetThread(GameThread.RenderThread);
 
-                // Raise all script OnImGuiRendering events
-                ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), Main.Instance.GlobalDrawCtx);
+                // Raise all script OnImGuiRendering events (not while a save loads: see holdFrameEvents)
+                if (!holdFrameEvents)
+                    ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), Main.Instance.GlobalDrawCtx);
 
                 ThreadManager.RestoreTlsContextForCurrentThread();
 
@@ -564,7 +565,7 @@ namespace Manager
             frameEventHoldStartedAt = DateTime.UtcNow;
             holdFrameEvents = true;
 
-            Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad and Drawing are held back from scripts until the player exists again.");
+            Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad, Drawing, OnImGuiRendering and KeyDown are held back from scripts until the player exists again.");
         }
         /// <summary>
         /// Called after every script Tick: ends the hold once the player has existed for a few ticks, so scripts have
@@ -678,6 +679,10 @@ namespace Manager
             KeyChecker.CheckAll(e);
 
             if (DisableKeyEvents)
+                return;
+
+            // Not while a save loads (see holdFrameEvents). KeyUp still goes through, so no key stays held in a script.
+            if (holdFrameEvents)
                 return;
 
             // Raise all script KeyDown events
