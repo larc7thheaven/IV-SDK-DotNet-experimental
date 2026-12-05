@@ -77,6 +77,17 @@ namespace Manager
         public bool OnWindowFocusChangedEventCalled;
         private bool wasBoundPhoneNumbersProcessed;
 
+        // Per-frame script events are held back from IngameStartup (a save is about to load, a new game starts, the
+        // episode changes) until the player exists again and the scripts have ticked a few times. While the game
+        // rebuilds the world, ProcessCamera/ProcessAutomobile/ProcessPad/Drawing keep firing, but the player ped and
+        // vehicles a script cached in its Tick are already deleted: a native given one of their handles reads freed
+        // memory and crashes the game (LibertyTweaks' ShakeWhenBulletsAreNear did exactly that in ProcessCamera).
+        private const int FrameEventHoldTicksAfterPlayer = 2;
+        private const double FrameEventHoldMaxSeconds = 60d;
+        private volatile bool holdFrameEvents;
+        private int frameEventHoldTicksWithPlayer;
+        private DateTime frameEventHoldStartedAt;
+
         public int PlayerPedHandle;
         public int PlayerVehicleHandle;
 
@@ -428,6 +439,9 @@ namespace Manager
             // Raise all script Tick events
             ScriptManager.RaiseTick();
 
+            // The scripts ticked: see if the per-frame events can go to them again
+            UpdateFrameEventHold();
+
             // Process bound phone numbers of scripts
             IVPhoneInfo phoneInfo = IVPhoneInfo.ThePhoneInfo;
 
@@ -485,6 +499,8 @@ namespace Manager
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
+            if (holdFrameEvents)
+                return;
 
             // Raise all script Drawing events
             ScriptManager.RaiseDrawing();
@@ -493,6 +509,8 @@ namespace Manager
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
+            if (holdFrameEvents)
+                return;
 
             // Raise all script ProcessCamera events
             ScriptManager.RaiseProcessCamera();
@@ -500,6 +518,8 @@ namespace Manager
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+                return;
+            if (holdFrameEvents)
                 return;
 
             // Raise all script ProcessAutomobile events
@@ -531,7 +551,47 @@ namespace Manager
                 keyWatchDog.Process();
 
             // Raise all script ProcessPad events
-            ScriptManager.RaiseProcessPad(padPtr);
+            if (!holdFrameEvents)
+                ScriptManager.RaiseProcessPad(padPtr);
+        }
+
+        /// <summary>
+        /// Starts holding back the per-frame script events (see <see cref="holdFrameEvents"/>).
+        /// </summary>
+        private void BeginFrameEventHold()
+        {
+            frameEventHoldTicksWithPlayer = 0;
+            frameEventHoldStartedAt = DateTime.UtcNow;
+            holdFrameEvents = true;
+
+            Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad and Drawing are held back from scripts until the player exists again.");
+        }
+        /// <summary>
+        /// Called after every script Tick: ends the hold once the player has existed for a few ticks, so scripts have
+        /// refreshed what they cached in their Tick before any per-frame event reaches them again.
+        /// </summary>
+        private void UpdateFrameEventHold()
+        {
+            if (!holdFrameEvents)
+                return;
+
+            double heldSeconds = (DateTime.UtcNow - frameEventHoldStartedAt).TotalSeconds;
+
+            if (IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
+                frameEventHoldTicksWithPlayer++;
+            else
+                frameEventHoldTicksWithPlayer = 0;
+
+            if (frameEventHoldTicksWithPlayer >= FrameEventHoldTicksAfterPlayer)
+            {
+                holdFrameEvents = false;
+                Logger.Log(string.Format("[Manager] The player exists again and scripts ticked {0} times: per-frame script events resume ({1:0.0} s after the load began).", frameEventHoldTicksWithPlayer, heldSeconds));
+            }
+            else if (heldSeconds > FrameEventHoldMaxSeconds)
+            {
+                holdFrameEvents = false;
+                Logger.LogWarning(string.Format("[Manager] Per-frame script events resume after {0:0} s although the player was not found: the hold does not last longer than that.", heldSeconds));
+            }
         }
         public override void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
@@ -596,6 +656,8 @@ namespace Manager
         public override void RaiseIngameStartup()
         {
             wasLoadingMessageShown = false;
+
+            BeginFrameEventHold();
 
             if (Config.ReloadScriptsOnReload)
                 ScriptManager.LoadIVSDKDotNetScripts();
