@@ -249,12 +249,77 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 		}
 	}
 
+	ReportInputBlockState();
+
 	// End ImGui Frame and draw
 	ImGui::EndFrame();
 	ImGui::Render();
 	ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
 }
 
+
+// Names of the windows GetActiveWindowCount counts (same filter), for the log.
+static void DescribeActiveWindows(char* out, size_t outSize)
+{
+	out[0] = 0;
+	ImGuiContext* ctx = ImGui::GetCurrentContext();
+	if (!ctx)
+		return;
+
+	size_t used = 0;
+	for (int i = 0; i < ctx->Windows.Size; i++)
+	{
+		ImGuiWindow* window = ctx->Windows[i];
+
+		if (window->IsFallbackWindow || (window->Flags & ImGuiWindowFlags_DockNodeHost) || window->ID == ImGuiIV::DockspaceWindowID)
+			continue;
+		if (window->StateStorage.GetBool(ImGui::GetIDWithSeed("eImGuiWindowFlagsEx_NoMouseEnable", nullptr, 0)))
+			continue;
+
+		bool isTopLevel = (window->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip)) == 0;
+		if (!isTopLevel || !window->Active || window->Collapsed || window->Hidden)
+			continue;
+
+		int n = _snprintf_s(out + used, outSize - used, _TRUNCATE, "%s'%s'", used ? ", " : "", window->Name ? window->Name : "?");
+		if (n < 0)
+			break; // truncated
+		used += n;
+	}
+
+	if (!out[0])
+		strcpy_s(out, outSize, "none");
+}
+
+// Logs (also in release builds) every time IV-SDK .NET starts or stops keeping keyboard / mouse input from the game, and
+// why (the windows that count as open, the forced cursor, ImGui text input). While the keyboard is blocked the game sees
+// no key but movement (the pause menu included), so this is what shows why e.g. Esc did nothing.
+void ImGuiDraw::ReportInputBlockState()
+{
+	static bool s_known = false;
+	static bool s_keyboard, s_mouse, s_forceCursor;
+
+	bool keyboard = ImGuiIV::DisableKeyboardInput;
+	bool mouse = ImGuiIV::DisableMouseInput;
+	bool forceCursor = ImGuiIV::ForceCursor;
+
+	if (s_known && keyboard == s_keyboard && mouse == s_mouse && forceCursor == s_forceCursor)
+		return;
+
+	s_known = true;
+	s_keyboard = keyboard;
+	s_mouse = mouse;
+	s_forceCursor = forceCursor;
+
+	char windows[512];
+	DescribeActiveWindows(windows, sizeof(windows));
+
+	Logger::Log(String::Format("[ImGuiIV] Input to the game: keyboard {0}, mouse {1}. Open windows: {2}. Forced cursor (SwitchCursorKey): {3}. ImGui text input: {4}.",
+		keyboard ? "BLOCKED" : "passes",
+		mouse ? "BLOCKED" : "passes",
+		gcnew String(windows),
+		forceCursor ? "on" : "off",
+		ImGui::GetIO().WantTextInput ? "yes" : "no"));
+}
 
 // Logs (also in release builds) when ImGui's DX9 objects become usable or fail, so IVSDKDotNet.log shows whether the
 // overlay can draw. Logs only changes, never every frame.
