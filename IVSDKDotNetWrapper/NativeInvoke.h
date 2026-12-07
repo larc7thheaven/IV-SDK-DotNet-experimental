@@ -123,15 +123,99 @@ public:
 	}
 };
 
+#pragma managed(push, off)
+// What a native was given and where it faulted, gathered without managed code (game functions are called, so a second
+// fault in here must be survivable: __try needs a native frame).
+struct NativeAccessViolationInfo
+{
+	uint32_t argCount;
+	uint32_t args[3];
+	uint32_t playerPedHandle;	// handle of the current player ped, 0 if none
+	uint32_t arg0AsPed;			// what the ped pool returns for args[0] (0 = no such ped: a stale or wrong handle)
+	char faultModule[MAX_PATH];
+	uint32_t faultOffset;
+	bool gathered;
+};
+static void GatherNativeAccessViolationInfo(CNativeCallContext* ctx, EXCEPTION_POINTERS* ep, NativeAccessViolationInfo* out)
+{
+	memset(out, 0, sizeof(*out));
+	__try
+	{
+		uintptr_t eip = (uintptr_t)ep->ExceptionRecord->ExceptionAddress;
+		HMODULE mod = nullptr;
+		if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)eip, &mod) && mod)
+		{
+			char path[MAX_PATH];
+			DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
+			const char* name = path;
+			if (len > 0 && len < MAX_PATH)
+			{
+				const char* slash = strrchr(path, '\\');
+				if (slash)
+					name = slash + 1;
+				strcpy_s(out->faultModule, name);
+			}
+			out->faultOffset = (uint32_t)(eip - (uintptr_t)mod);
+		}
+		else
+		{
+			strcpy_s(out->faultModule, "no module");
+			out->faultOffset = (uint32_t)eip;
+		}
+
+		if (ctx)
+		{
+			out->argCount = ctx->m_nArgCount;
+			uint32_t* args = (uint32_t*)ctx->m_pArgs;
+			for (uint32_t i = 0; args && i < 3 && i < ctx->m_nArgCount; i++)
+				out->args[i] = args[i];
+		}
+
+		CPed* player = FindPlayerPed();
+		if (player && CPools::ms_pPedPool)
+			out->playerPedHandle = CPools::ms_pPedPool->GetIndex(player);
+		if (CPools::ms_pPedPool && out->argCount > 0)
+			out->arg0AsPed = (uint32_t)CPools::ms_pPedPool->GetAt(out->args[0]);
+
+		out->gathered = true;
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+	}
+}
+#pragma managed(pop)
+
 class NativeInvoke
 {
 private:
 	typedef void(_cdecl* NativeCall)(CNativeCallContext* pNativeContext);
 
-	static int AccessViolationFilter(DWORD code, EXCEPTION_POINTERS* ep, uint32_t nativeHash, int32_t callingThread)
+	static int AccessViolationFilter(DWORD code, EXCEPTION_POINTERS* ep, uint32_t nativeHash, int32_t callingThread, CNativeCallContext* pNativeContext)
 	{
 		if (code == EXCEPTION_ACCESS_VIOLATION)
 		{
+			// Diagnostics (release builds too, first 30 per session): which native, with what, where it faulted, and
+			// whether its first argument is still a ped. "first argument is no ped" + "player ped is 0x..." different from
+			// it means a script passed a stale handle.
+			static volatile LONG s_logged = 0;
+			if (InterlockedIncrement(&s_logged) <= 30)
+			{
+				NativeAccessViolationInfo info;
+				GatherNativeAccessViolationInfo(pNativeContext, ep, &info);
+
+				ULONG_PTR kind = ep->ExceptionRecord->NumberParameters >= 2 ? ep->ExceptionRecord->ExceptionInformation[0] : 0;
+				ULONG_PTR target = ep->ExceptionRecord->NumberParameters >= 2 ? ep->ExceptionRecord->ExceptionInformation[1] : 0;
+
+				Logger::LogWarning(String::Format("[NativeInvoke] Access violation in native 0x{0:X8} ({1} args: 0x{2:X8} 0x{3:X8} 0x{4:X8}) at {5}+0x{6:X}, {7} 0x{8:X8}. Thread {9}. First argument as a ped: {10}. Current player ped handle: 0x{11:X8}.{12}",
+					nativeHash, info.argCount, info.args[0], info.args[1], info.args[2],
+					gcnew String(info.faultModule), info.faultOffset,
+					kind == 0 ? "reading" : (kind == 1 ? "writing" : "executing"), (uint32_t)target,
+					callingThread,
+					info.arg0AsPed ? String::Format("0x{0:X8}", info.arg0AsPed) : gcnew String("no such ped (stale or not a ped handle)"),
+					info.playerPedHandle,
+					info.gathered ? "" : " (gathering the details faulted too)"));
+			}
+
 			WRITE_TO_DEBUG_OUTPUT("================== ACCESS VIOLATION CAUGHT WHILE TRYING TO INVOKE NATIVE FUNCTION! ==================");
 			
 			// Access type: 0 = read, 1 = write, 8 = DEP (execute)
@@ -176,7 +260,7 @@ public:
 		{
 			NativeFunc(pNativeContext);
 		}
-		__except (AccessViolationFilter(GetExceptionCode(), GetExceptionInformation(), uiHash, callingThread))
+		__except (AccessViolationFilter(GetExceptionCode(), GetExceptionInformation(), uiHash, callingThread, pNativeContext))
 		{
 			// It's pretty dirty to do this, but a bunch of ScriptHookDotNet scripts call natives from the render thread,
 			// and certain natives might crash with an access violation... Or natives return a weird value, and this value
