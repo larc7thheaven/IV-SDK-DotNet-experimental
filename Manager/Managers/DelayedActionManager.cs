@@ -40,8 +40,7 @@ namespace Manager.Managers
         {
             DateTime dtNow = DateTime.UtcNow;
 
-            // Take the due actions out of the list. (The NULL entries the original code had to skip came from
-            // StartDelayedAction racing with this loop on another thread; with the lock there are none, the check stays.)
+            // Take the due actions out of the list
             dueActions.Clear();
             lock (listLock)
             {
@@ -52,11 +51,10 @@ namespace Manager.Managers
                 {
                     DelayedAction dA = delayedActions[i];
 
-                    if (dA == null || dtNow >= dA.ExecuteIn)
+                    if (dtNow >= dA.ExecuteIn)
                     {
                         delayedActions.RemoveAt(i);
-                        if (dA != null)
-                            dueActions.Add(dA);
+                        dueActions.Add(dA);
                     }
                 }
             }

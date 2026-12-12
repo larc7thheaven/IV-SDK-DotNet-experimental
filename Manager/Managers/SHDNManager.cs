@@ -94,7 +94,7 @@ namespace Manager.Managers
                 return;
 
             Font font = obj as Font;
-            if (font == null) // Not a font: used to be queued as null and throw on the render thread
+            if (font == null) // A null entry in the queue would throw on the render thread
             {
                 Logger.LogWarning(string.Format("[SHDNManager] AddFont was called with {0} instead of a font. Ignored.", obj == null ? "null" : obj.GetType().FullName));
                 return;

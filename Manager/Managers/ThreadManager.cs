@@ -27,7 +27,6 @@ namespace Manager.Managers
         private static volatile int mainThreadId = -1;
 
         private static ConcurrentQueue<Action> mainThreadActionQueue;
-        private static ConcurrentQueue<Action> renderThreadActionQueue;
         #endregion
 
         #region Methods
@@ -42,7 +41,6 @@ namespace Manager.Managers
             gameThreadDataStorage = new ConcurrentDictionary<GameThread, ThreadData>(1, (int)GameThread.COUNT);
 
             mainThreadActionQueue = new ConcurrentQueue<Action>();
-            renderThreadActionQueue = new ConcurrentQueue<Action>();
 
             wasInitialized = true;
         }
@@ -78,10 +76,6 @@ namespace Manager.Managers
             if (mainThreadActionQueue != null)
             {
                 mainThreadActionQueue = null;
-            }
-            if (renderThreadActionQueue != null)
-            {
-                renderThreadActionQueue = null;
             }
         }
 
@@ -120,16 +114,6 @@ namespace Manager.Managers
             }
         }
 
-        // NEEDS TO BE CALLED FROM THE RENDER THREAD!
-        public static void ProcessRenderThread()
-        {
-            if (!wasInitialized)
-                return;
-
-            // Process the render thread queue
-            DrainActionQueue(renderThreadActionQueue, "render");
-        }
-
         /// <summary>
         /// Runs the actions that were queued before this call. Actions queued meanwhile (also by an action itself, for
         /// example to retry next frame) run on the next call, so the loop always ends. An action that throws is logged
@@ -151,17 +135,6 @@ namespace Manager.Managers
                 return;
 
             mainThreadActionQueue.Enqueue(a);
-        }
-        /// <summary>
-        /// Adds something to the render thread queue.
-        /// </summary>
-        /// <param name="a">The action to execute on the render thread.</param>
-        public static void AddToRenderThreadQueue(Action a)
-        {
-            if (!wasInitialized)
-                return;
-
-            renderThreadActionQueue.Enqueue(a);
         }
 
         /// <summary>
@@ -384,14 +357,6 @@ namespace Manager.Managers
         {
             return mainThreadId != -1;
         }
-        /// <summary>
-        /// Checks if the current thread is the render thread.
-        /// </summary>
-        /// <returns><see langword="true"/>if the current thread is the main thread. Otherwise, <see langword="false"/>.</returns>
-        public static bool IsCurrentThreadTheRenderThread()
-        {
-            return GetCurrentThreadID() == GetGameThreadData(GameThread.RenderThread).ThreadID;
-        }
 
         /// <summary>
         /// Creates a new script thread, adds it to the global threads list and returns the ID of the new thread.
@@ -484,47 +449,7 @@ namespace Manager.Managers
             return threads.TryGetValue(threadId, out thread);
         }
 
-        /// <summary>
-        /// Gets the thread with the given ID, and tries to cast it to the given type.
-        /// </summary>
-        /// <typeparam name="T">The type to cast the thread to.</typeparam>
-        /// <param name="threadId">The ID of the target thread to get.</param>
-        /// <returns>The thread if found and castable. Otherwise, <see langword="null"/>.</returns>
-        public static T GetThreadAs<T>(int threadId) where T : NetThread
-        {
-            if (!wasInitialized)
-                return default;
-            if (threadId < 0)
-                return default;
 
-            if (threads.TryGetValue(threadId, out NetThread thread))
-            {
-                return thread as T;
-            }
-
-            return default;
-        }
-
-        /// <summary>
-        /// Checks if the thread with the given ID is of the given type.
-        /// </summary>
-        /// <param name="threadId">The type to cast the thread to.</param>
-        /// <param name="type">The type to check.</param>
-        /// <returns><see langword="true"/> if the thread is of the given type. Otherwise, <see langword="false"/>.</returns>
-        public static bool IsThreadOfType(int threadId, ThreadType type)
-        {
-            if (!wasInitialized)
-                return false;
-            if (threadId < 0)
-                return false;
-
-            if (threads.TryGetValue(threadId, out NetThread thread))
-            {
-                return thread.Type == type;
-            }
-
-            return false;
-        }
 
         /// <summary>
         /// Tries to wait in the thread with the given ID.

@@ -547,7 +547,7 @@ namespace Manager.UI
         [LocalCommandDesc("Aborts all currently running scripts.")]
         private static void AbortScriptsCommand(string[] args)
         {
-            ScriptManager.AbortScripts(ScriptType.All, AbortReason.Console, true);
+            ScriptManager.AbortScripts(null, AbortReason.Console, true);
         }
 
         [LocalCommandName("abortscript")]
@@ -560,7 +560,7 @@ namespace Manager.UI
             FoundScript fs = ScriptManager.GetFoundScript(scriptName);
 
             if (fs != null)
-                ScriptManager.AbortScriptInternal(AbortReason.Console, fs, true);
+                ScriptManager.AbortScript(AbortReason.Console, fs, true);
             else
                 Logger.LogWarning(string.Format("Could not find script {0}. Script might already be aborted.", scriptName));
         }
@@ -569,7 +569,7 @@ namespace Manager.UI
         [LocalCommandDesc("Reloads all scripts.")]
         private static void ReloadScriptsCommand(string[] args)
         {
-            ScriptManager.LoadScriptsInternal();
+            ScriptManager.LoadAllScripts();
         }
 
         [LocalCommandName("loadscript")]

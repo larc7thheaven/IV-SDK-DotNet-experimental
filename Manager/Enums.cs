@@ -182,10 +182,8 @@
     }
     public enum ScriptType
     {
-        All,
         IVSDKDotNet,
-        ScriptHookDotNet,
-        Unknown
+        ScriptHookDotNet
     }
 
     public enum SupportedPublicFields

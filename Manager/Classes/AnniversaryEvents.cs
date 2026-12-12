@@ -4,7 +4,7 @@ using static IVSDKDotNet.Native.Natives;
 
 namespace Manager.Classes
 {
-    internal class Secrittzzz
+    internal static class AnniversaryEvents
     {
 
         #region Variables

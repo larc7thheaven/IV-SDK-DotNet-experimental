@@ -1180,7 +1180,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Abort all Scripts", new Vector2(150f, 0f)))
                 {
-                    ScriptManager.AbortScripts(ScriptType.All, AbortReason.Manager);
+                    ScriptManager.AbortScripts(null, AbortReason.Manager);
                 }
                 /// @end Button
 
@@ -1212,7 +1212,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Reload all Scripts", new Vector2(150f, 0f)))
                 {
-                    ScriptManager.LoadScriptsInternal();
+                    ScriptManager.LoadAllScripts();
                 }
                 /// @end Button
 
@@ -1287,40 +1287,24 @@ namespace Manager.UI
                         if (showOnlyConstructedScripts && !fs.WasConstructed())
                             continue;
 
-                        if (fs.ScriptType != ScriptType.Unknown) // Skip type filter if script type is unknown
+                        if (string.IsNullOrWhiteSpace(scriptNameFilter))
                         {
-                            if (string.IsNullOrWhiteSpace(scriptNameFilter))
+                            if (!showIVSDKDotNetScripts || !showScriptHookDotNetScripts)
                             {
-                                if (!showIVSDKDotNetScripts || !showScriptHookDotNetScripts)
-                                {
-                                    if (showIVSDKDotNetScripts && !fs.IsIVSDKDotNetScript)
-                                        continue;
-                                    if (showScriptHookDotNetScripts && !fs.IsScriptHookDotNetScript)
-                                        continue;
-                                }
-                            }
-                            else
-                            {
-                                string searchStringLower = scriptNameFilter.ToLower();
-
-                                if (!fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
-                                    && !fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true))
-                                {
+                                if (showIVSDKDotNetScripts && !fs.IsIVSDKDotNetScript)
                                     continue;
-                                }
+                                if (showScriptHookDotNetScripts && !fs.IsScriptHookDotNetScript)
+                                    continue;
                             }
                         }
                         else
                         {
-                            if (!string.IsNullOrWhiteSpace(scriptNameFilter))
-                            {
-                                string searchStringLower = scriptNameFilter.ToLower();
+                            string searchStringLower = scriptNameFilter.ToLower();
 
-                                if (!fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
-                                    && !fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true))
-                                {
-                                    continue;
-                                }
+                            if (!fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
+                                && !fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true))
+                            {
+                                continue;
                             }
                         }
 
@@ -1357,7 +1341,7 @@ namespace Manager.UI
                             /// @begin Button
                             if (ImGuiIV.Button("Abort this script", new Vector2(150f, 0f)))
                             {
-                                ScriptManager.AbortScriptInternal(AbortReason.Manual, fs, false, true);
+                                ScriptManager.AbortScript(AbortReason.Manual, fs, false, true);
                                 goto SKIP_TO_END;
                             }
                             /// @end Button
@@ -1368,7 +1352,7 @@ namespace Manager.UI
                             {
                                 string fullPath = fs.TheFileInfo.FullPath;
                                 string actualName = fs.EntryPoint.FullName;
-                                if (ScriptManager.AbortScriptInternal(AbortReason.Manual, fs, true))
+                                if (ScriptManager.AbortScript(AbortReason.Manual, fs, true))
                                 {
                                     if (!ScriptManager.LoadAssembly(fullPath))
                                     {
@@ -1751,7 +1735,7 @@ SKIP_TO_END:
                 /// @begin CollapsingHeader
                 if (ImGuiIV.CollapsingHeader("Keys"))
                 {
-                    Helper.AskToOpenWebPageButton(true, "Click here to find a list of all key names (Links to docs.microsoft.com).", Vector2.Zero, new Uri("https://docs.microsoft.com/en-us/dotnet/api/system.windows.forms.keys?view=windowsdesktop-6.0"));
+                    WebPagePrompt.AskToOpenWebPageButton(true, "Click here to find a list of all key names (Links to docs.microsoft.com).", Vector2.Zero, new Uri("https://docs.microsoft.com/en-us/dotnet/api/system.windows.forms.keys?view=windowsdesktop-6.0"));
                     ImGuiIV.TextUnformatted("Recommended modifiers that can be used with all keys: Control, Alt, Shift.");
                     ImGuiIV.Spacing(2);
 
@@ -1934,7 +1918,7 @@ SKIP_TO_END:
 
                     /// @begin Button
                     ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                    Helper.AskToOpenWebPageButton(true, "GitHub", Vector2.Zero, new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet"));
+                    WebPagePrompt.AskToOpenWebPageButton(true, "GitHub", Vector2.Zero, new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet"));
                     /// @end Button
 
                     /// @begin Text
@@ -1944,11 +1928,11 @@ SKIP_TO_END:
 
                     /// @begin Button
                     ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                    Helper.AskToOpenWebPageButton(true, "gtaforums", Vector2.Zero, new Uri("https://gtaforums.com/topic/986510-iv-sdk-net/"));
+                    WebPagePrompt.AskToOpenWebPageButton(true, "gtaforums", Vector2.Zero, new Uri("https://gtaforums.com/topic/986510-iv-sdk-net/"));
                     /// @end Button
 
                     /// @begin Button
-                    Helper.AskToOpenWebPageButton(false, "Check out cool projects made with IV-SDK .NET", Vector2.Zero, new Uri("https://github.com/topics/iv-sdk-net"));
+                    WebPagePrompt.AskToOpenWebPageButton(false, "Check out cool projects made with IV-SDK .NET", Vector2.Zero, new Uri("https://github.com/topics/iv-sdk-net"));
                     /// @end Button
 
                     /// @separator
@@ -1978,17 +1962,17 @@ SKIP_TO_END:
                 /// @end Separator
 
                 /// @begin Button
-                Helper.AskToOpenWebPageButton(false, "IV-SDK", new Vector2(200f, 0f), new Uri("https://github.com/Zolika1351/iv-sdk"));
+                WebPagePrompt.AskToOpenWebPageButton(false, "IV-SDK", new Vector2(200f, 0f), new Uri("https://github.com/Zolika1351/iv-sdk"));
                 /// @end Button
 
                 /// @begin Button
                 ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                Helper.AskToOpenWebPageButton(false, "InGameTimecycEditor", new Vector2(200f, 0f), new Uri("https://github.com/akifle47/InGameTimecycEditor"));
+                WebPagePrompt.AskToOpenWebPageButton(false, "InGameTimecycEditor", new Vector2(200f, 0f), new Uri("https://github.com/akifle47/InGameTimecycEditor"));
                 /// @end Button
 
                 /// @begin Button
                 ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                Helper.AskToOpenWebPageButton(false, "Dear ImGui", new Vector2(200f, 0f), new Uri("https://github.com/ocornut/imgui"));
+                WebPagePrompt.AskToOpenWebPageButton(false, "Dear ImGui", new Vector2(200f, 0f), new Uri("https://github.com/ocornut/imgui"));
                 /// @end Button
 
                 /// @begin Separator
@@ -2001,9 +1985,9 @@ SKIP_TO_END:
                 /// @end Text
 
                 /// @begin Button
-                Helper.AskToOpenWebPageButton(false, "Visit Patreon", new Vector2(250f, 0f), new Uri("https://www.patreon.com/itsclonkandre"));
+                WebPagePrompt.AskToOpenWebPageButton(false, "Visit Patreon", new Vector2(250f, 0f), new Uri("https://www.patreon.com/itsclonkandre"));
                 ImGuiIV.SameLine();
-                Helper.AskToOpenWebPageButton(false, "Visit Ko-fi", new Vector2(250f, 0f), new Uri("https://ko-fi.com/itsclonkandre"));
+                WebPagePrompt.AskToOpenWebPageButton(false, "Visit Ko-fi", new Vector2(250f, 0f), new Uri("https://ko-fi.com/itsclonkandre"));
                 /// @end Button
 
                 /// @begin CollapsingHeader

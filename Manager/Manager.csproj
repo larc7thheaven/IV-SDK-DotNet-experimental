@@ -90,7 +90,7 @@
     <Compile Include="Classes\Reflection.cs" />
     <Compile Include="Classes\ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="Classes\Scripts\ScriptFileInfo.cs" />
-    <Compile Include="Classes\Secrittzzz.cs" />
+    <Compile Include="Classes\AnniversaryEvents.cs" />
     <Compile Include="Classes\Threading\GenericThread.cs" />
     <Compile Include="Classes\Threading\ThreadData.cs" />
     <Compile Include="Extensions\ConcurrentQueueExtensions.cs" />
@@ -115,6 +115,9 @@
     <Compile Include="UI\ConsoleUI.cs" />
     <Compile Include="Enums.cs" />
     <Compile Include="Helper.cs" />
+    <Compile Include="ProcessHelper.cs" />
+    <Compile Include="VersionHelper.cs" />
+    <Compile Include="UI\WebPagePrompt.cs" />
     <Compile Include="Main.cs" />
     <Compile Include="UI\NotificationUI.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

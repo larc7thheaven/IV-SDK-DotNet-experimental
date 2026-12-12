@@ -242,7 +242,7 @@ namespace Manager.Managers
                 return;
             }
 
-            if (!ScriptManager.AbortScriptInternal(AbortReason.API, fs, true))
+            if (!ScriptManager.AbortScript(AbortReason.API, fs, true))
             {
                 SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed,
                     new InvalidOperationException(string.Format("Script {0} could not be aborted.", scriptName)));

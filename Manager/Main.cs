@@ -269,7 +269,7 @@ namespace Manager
                 Logger.LogDebug("Failed to initialize Reflection class!");
 
             // Start process in focus checker timer
-            processCheckerTimerID = StartNewTimerInternal(1000, () =>
+            processCheckerTimerID = StartManagerTimer(1000, () =>
             {
 
                 if (!Reflection.LocalRAGE.IsRaiseOnWindowFocusChangedAvailable())
@@ -278,7 +278,7 @@ namespace Manager
                     return;
                 }
 
-                IsGTAIVWindowInFocus = Helper.ProcessHelper.IsProcessInFocus(GTAIVProcess);
+                IsGTAIVWindowInFocus = ProcessHelper.IsProcessInFocus(GTAIVProcess);
 
                 // Invoke focus changed event
                 if (IsGTAIVWindowInFocus)
@@ -300,7 +300,7 @@ namespace Manager
 
             });
 
-            Secrittzzz.Init();
+            AnniversaryEvents.Init();
 
             // First Start stuff
             CheckFirstStart();
@@ -337,7 +337,7 @@ namespace Manager
             // Process ScriptHookDotNet stuff
             SHDNManager.Process();
 
-            Secrittzzz.Process();
+            AnniversaryEvents.Process();
 
             // Start constructing all scripts
             if (!wasLoadingMessageShown && !Natives.IS_SCREEN_FADED_OUT() && !ScriptManager.AreAllScriptsConstructed())
@@ -517,9 +517,6 @@ namespace Manager
             // Adjust global font scale dynamically
             ImGuiIV_IO imguiIO = ImGuiIV.GetIO();
             imguiIO.FontGlobalScale = Config.GlobalFontScale;
-
-            // Process the thread manager
-            ThreadManager.ProcessRenderThread();
 
             GlobalDrawCtx = ctx;
 
@@ -759,7 +756,7 @@ namespace Manager
 
         #region Functions
 
-        public Guid StartNewTimerInternal(int interval, Action actionToExecute)
+        public Guid StartManagerTimer(int interval, Action actionToExecute)
         {
             AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.Empty, TaskUseCase.Timer, interval);
             return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Manager");
@@ -826,7 +823,7 @@ namespace Manager
             // Automatically load scripts
             if (!Config.DisableScriptLoadOnStartup)
             {
-                ScriptManager.LoadScriptsInternal();
+                ScriptManager.LoadAllScripts();
             }
 
             allowDrawing = true;
@@ -847,7 +844,7 @@ namespace Manager
                 ConnectionManager.Dispose();
 
                 // Abort all currently running scripts
-                ScriptManager.AbortScripts(ScriptType.All, AbortReason.Manager);
+                ScriptManager.AbortScripts(null, AbortReason.Manager);
 
                 // Abort all currently running plugins
                 PluginManager.UnloadPlugins(AbortReason.Manager, false);
@@ -941,12 +938,12 @@ namespace Manager
         #region Script Stuff
         public override void LoadScripts()
         {
-            ScriptManager.LoadScriptsInternal();
+            ScriptManager.LoadAllScripts();
         }
 
         public override bool AbortScript(Guid id)
         {
-            return ScriptManager.AbortScriptInternal(AbortReason.Script, id, true);
+            return ScriptManager.AbortScript(AbortReason.Script, id, true);
         }
 
         public override Script GetScript(Guid id)

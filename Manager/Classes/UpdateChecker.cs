@@ -78,7 +78,7 @@ namespace Manager.Classes
 
                         string latestVersion = e.Result.Trim();
 
-                        if (Helper.CompareVersions(currentVersion, latestVersion) < 0) // Update available
+                        if (VersionHelper.CompareVersions(currentVersion, latestVersion) < 0) // Update available
                             vci.UpdateInfos(true, silentCheck, latestVersion, currentVersion);
                         else // No update available
                             vci.UpdateInfos(false, silentCheck, string.Empty, currentVersion);

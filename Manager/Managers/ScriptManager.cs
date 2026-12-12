@@ -115,7 +115,7 @@ namespace Manager.Managers
             }
         }
 
-        public static void LoadScriptsInternal()
+        public static void LoadAllScripts()
         {
             if (!wasInitialized)
                 return;
@@ -235,26 +235,11 @@ namespace Manager.Managers
             });
         }
 
-        private static bool IsOfType(FoundScript script, ScriptType type)
-        {
-            switch (type)
-            {
-                case ScriptType.All:
-                    return true;
-                case ScriptType.IVSDKDotNet:
-                    return script.IsIVSDKDotNetScript;
-                case ScriptType.ScriptHookDotNet:
-                    return script.IsScriptHookDotNetScript;
-                default:
-                    return false;
-            }
-        }
-
         /// <summary>
-        /// Aborts every active script of <paramref name="scriptsToAbort"/> that allows it for <paramref name="reason"/>,
+        /// Aborts every active script of <paramref name="onlyType"/> (null: of any type) that allows it for <paramref name="reason"/>,
         /// and removes exactly those from the active list.
         /// </summary>
-        public static void AbortScripts(ScriptType scriptsToAbort, AbortReason reason, bool showMessage = false)
+        public static void AbortScripts(ScriptType? onlyType, AbortReason reason, bool showMessage = false)
         {
             if (!wasInitialized)
                 return;
@@ -267,14 +252,14 @@ namespace Manager.Managers
                 return;
             }
 
-            Helper.WriteToDebugOutput(Priority.High, "- - - About to abort all scripts of type '{0}'! Reason: {1} - - -", scriptsToAbort, reason);
+            Helper.WriteToDebugOutput(Priority.High, "- - - About to abort all scripts of type '{0}'! Reason: {1} - - -", onlyType?.ToString() ?? "All", reason);
 
             // Serializes whole abort passes, so two callers (console, API, reload) never abort the same scripts at once.
             // The list itself is guarded by listLock inside RemoveActiveScriptsWhere.
             lock (abortLock)
             {
                 FoundScript[] toAbort = activeScriptsSnapshot
-                    .Where(x => IsOfType(x, scriptsToAbort) && x.CanScriptBeAborted(reason, false))
+                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanScriptBeAborted(reason, false))
                     .ToArray();
                 HashSet<FoundScript> aborted = new HashSet<FoundScript>(toAbort);
 
@@ -289,10 +274,10 @@ namespace Manager.Managers
                 PluginManager.RaiseOnAfterScriptsAbort();
 
                 // Get rid of registered textures that couldn't be assigned to any script
-                if (scriptsToAbort == ScriptType.All)
+                if (onlyType == null)
                     Main.Instance.DestroyGlobalRegisteredTextures();
 
-                if (scriptsToAbort == ScriptType.All || scriptsToAbort == ScriptType.ScriptHookDotNet)
+                if (onlyType == null || onlyType == ScriptType.ScriptHookDotNet)
                     SHDNContentCacheManager.ForceRemoveAll();
             }
 
@@ -386,7 +371,7 @@ namespace Manager.Managers
             }
 
             // Abort script
-            AbortScriptInternal(AbortReason.Manager, target, true, true);
+            AbortScript(AbortReason.Manager, target, true, true);
         }
         public static void HandleScriptIdConflict(ScriptType scriptType, object script, string fullName)
         {
@@ -614,7 +599,7 @@ namespace Manager.Managers
             }
         }
 
-        public static bool AbortScriptInternal(AbortReason reason, FoundScript script, bool showMessage, bool forceAbort = false)
+        public static bool AbortScript(AbortReason reason, FoundScript script, bool showMessage, bool forceAbort = false)
         {
             if (!wasInitialized)
                 return false;
@@ -633,12 +618,12 @@ namespace Manager.Managers
 
             return false;
         }
-        public static bool AbortScriptInternal(AbortReason reason, Guid id, bool showMessage, bool forceAbort = false)
+        public static bool AbortScript(AbortReason reason, Guid id, bool showMessage, bool forceAbort = false)
         {
             if (!wasInitialized)
                 return false;
 
-            return AbortScriptInternal(reason, GetFoundScript(id), showMessage, forceAbort);
+            return AbortScript(reason, GetFoundScript(id), showMessage, forceAbort);
         }
 
         private static bool HandleScriptHookDotNetAssemblyLoading(ScriptFileInfo scriptFileInfo, Assembly assembly)

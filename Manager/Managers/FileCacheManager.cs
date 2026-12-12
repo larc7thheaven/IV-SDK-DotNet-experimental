@@ -305,7 +305,7 @@ namespace Manager.Managers
             {
                 foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
                 {
-                    if (item.Value.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
+                    if (item.Value.Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
                         return true;
                 }
             }
@@ -313,7 +313,7 @@ namespace Manager.Managers
             {
                 if (CurrentCache.TryGetValue(folderToLookInto, out string[] files))
                 {
-                    return files.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
+                    return files.Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
                 }
             }
 

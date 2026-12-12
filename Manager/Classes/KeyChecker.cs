@@ -26,8 +26,8 @@ namespace Manager.Classes
             if (string.IsNullOrWhiteSpace(keyString))
                 return false;
 
-            // Case-insensitive: 'control+f8' in the ini disabled the hotkey, and 'CONTROL+F8' made it fire on F8 alone
-            // (the modifier did not parse). Enum.TryParse already ignores surrounding spaces.
+            // Case-insensitive, so any ini casing ('control+f8', 'CONTROL+F8') parses both the modifier and the key.
+            // Enum.TryParse already ignores surrounding spaces.
             if (keyString.Contains("+"))
             {
                 string[] arr = keyString.Split('+');
