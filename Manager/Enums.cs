@@ -186,33 +186,4 @@
         ScriptHookDotNet
     }
 
-    public enum SupportedPublicFields
-    {
-        Unknown,
-        _byte,
-        _sbyte,
-        _short,
-        _ushort,
-        _int,
-        _uint,
-        _long,
-        _ulong,
-        _float,
-        _double,
-        _decimal,
-        _bool,
-        _string,
-        _Vector2,
-        _Vector3,
-        _Vector4,
-        _Quaternion,
-        _Color,
-        _Size,
-        _SizeF,
-        _Point,
-        _PointF,
-        _IList,
-        _ICollection
-    }
-
 }

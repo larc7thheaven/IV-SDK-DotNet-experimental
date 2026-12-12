@@ -117,6 +117,7 @@
     <Compile Include="Classes\Threading\NetThread.cs" />
     <Compile Include="Classes\Threading\ScriptThread.cs" />
     <Compile Include="UI\ManagerUI.cs" />
+    <Compile Include="UI\ScriptFieldEditor.cs" />
     <Compile Include="UI\ConsoleUI.cs" />
     <Compile Include="Enums.cs" />
     <Compile Include="Helper.cs" />
