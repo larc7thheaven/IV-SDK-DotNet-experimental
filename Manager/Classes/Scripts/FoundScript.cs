@@ -552,7 +552,9 @@ namespace Manager.Classes.Scripts
 
             if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
             {
-                thread.GetDispatcher().DispatchAndForget(a);
+                // Dropping is intended (events would pile up while the script waits), but say so for debugging
+                if (!thread.GetDispatcher().DispatchAndForget(a))
+                    Helper.WriteToDebugOutput(Priority.Default, "Dropped an event for script {0} because its thread is currently waiting.", TheFileInfo.FileName);
             }
             else
             {

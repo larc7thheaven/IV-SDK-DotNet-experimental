@@ -311,34 +311,46 @@ namespace Manager.Classes.Threading
         }
         private void ThreadContinue(bool waitForEnd = true)
         {
+            // Dispose nulls the fields, so work on local copies
+            AutoResetEvent runFlag = threadRunFlag;
+            ManualResetEvent stopFlag = threadStopFlag;
+            if (runFlag == null || stopFlag == null)
+                return;
+
             try
             {
                 // Signal thread it can continue
-                threadStopFlag.Reset();
+                stopFlag.Reset();
+                runFlag.Set();
 
                 if (waitForEnd)
-                {
-                    threadRunFlag.Set();
-                    threadStopFlag.WaitOne();
-                }
-                else
-                {
-                    threadRunFlag.Set();
-                }
+                    stopFlag.WaitOne();
             }
-            catch (Exception){}
+            catch (ObjectDisposedException)
+            {
+                // The flags were disposed because the thread ended meanwhile; there is nothing left to continue
+            }
         }
         private void ThreadWaitForContinue()
         {
             IsThreadAbleToTick = false;
 
+            AutoResetEvent runFlag = threadRunFlag;
+            ManualResetEvent stopFlag = threadStopFlag;
+
             // Signal thread to wait
             try
             {
-                threadStopFlag.Set();
-                threadRunFlag.WaitOne();
+                if (runFlag != null && stopFlag != null)
+                {
+                    stopFlag.Set();
+                    runFlag.WaitOne();
+                }
             }
-            catch (Exception){}
+            catch (ObjectDisposedException)
+            {
+                // The flags were disposed while this thread waited, which happens when the thread is shut down
+            }
 
             IsThreadAbleToTick = true;
         }

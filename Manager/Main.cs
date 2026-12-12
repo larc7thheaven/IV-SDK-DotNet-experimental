@@ -649,7 +649,11 @@ namespace Manager
                     previewDatFile.AddKeyToSection("Preview", "Version");
                     canShowDialog = true;
                 }
-                catch (Exception) { }
+                catch (Exception ex)
+                {
+                    // Only means the preview notice is not shown
+                    Logger.LogWarning(string.Format("Could not create {0}. Details: {1}", previewDatFilePath, ex.Message));
+                }
             }
 
             if (canShowDialog)
@@ -1371,10 +1375,19 @@ namespace Manager
                 .Where(x => x.GetCustomAttribute<ExcludeFromJsonSerializationAttribute>() != null)
                 .Select(x => x.Name);
 
-            return JsonConvert.SerializeObject(
-                obj,
-                useFormatting ? Formatting.Indented : Formatting.None,
-                new JsonSerializerSettings() { ContractResolver = new JsonHelper.IgnorePropertiesResolver(fieldsToIgnore) });
+            // Like the deserializing sibling: a failure is logged and the script gets the 'no result' value
+            try
+            {
+                return JsonConvert.SerializeObject(
+                    obj,
+                    useFormatting ? Formatting.Indented : Formatting.None,
+                    new JsonSerializerSettings() { ContractResolver = new JsonHelper.IgnorePropertiesResolver(fieldsToIgnore) });
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(string.Format("Could not convert {0} to JSON. Details: {1}", obj.GetType().FullName, ex));
+                return string.Empty;
+            }
         }
         public override object Helper_ConvertJsonStringToObject(string str, Type targetType)
         {
@@ -1385,8 +1398,9 @@ namespace Manager
             {
                 return JsonConvert.DeserializeObject(str, targetType);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Logger.LogWarning(string.Format("Could not convert JSON to {0}. Details: {1}", targetType, ex.Message));
                 return null;
             }
         }

@@ -64,14 +64,16 @@ namespace Manager.Classes.Threading
         /// Dispatches a <see cref="Action"/> to this dispatcher without waiting for its results or anything.
         /// </summary>
         /// <param name="a">The action to dispatch.</param>
-        public void DispatchAndForget(Action a)
+        /// <returns>False when the action was dropped because the thread is currently waiting.</returns>
+        public bool DispatchAndForget(Action a)
         {
             // Don't allow anything to be added to the queue when the thread is currently waiting to
             // avoid multiple actions being queued up and invoked as soon as the thread no longer waits.
             if (theOwnerThread.IsCurrentlyWaiting)
-                return;
+                return false;
 
             queuedWork.Enqueue(a);
+            return true;
         }
 
         /// <summary>
