@@ -64,9 +64,7 @@
   <ItemGroup>
     <Compile Include="Consts.cs" />
     <Compile Include="DelayedCalling.cs" />
-    <Compile Include="JoaatHash.cs" />
     <Compile Include="LightHelper.cs" />
-    <Compile Include="ListExtensions.cs" />
     <Compile Include="Main.cs" />
     <Compile Include="Main.TickExperiments.cs" />
     <Compile Include="NetworkBroadcastStructs.cs" />
