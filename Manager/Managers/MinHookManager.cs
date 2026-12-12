@@ -82,6 +82,7 @@ namespace Manager.Managers
 
         public static bool RegisterHook(string ownerScript, uint address)
         {
+            // Scripts only run after Init, so this is only hit by a script registering during shutdown, which is ignored
             if (!wasInitialized)
                 return false;
             if (registeredHooks.ContainsKey(address))

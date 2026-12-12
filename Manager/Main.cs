@@ -201,10 +201,8 @@ namespace Manager
         #region Constructor
         public Main()
         {
-            // Set instance
             Instance = this;
 
-            // Subscribe to AppDomain events
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
 
             // Lists
@@ -221,7 +219,11 @@ namespace Manager
             ConsoleUI.Init();
             ConsoleUI.OnConsoleCommand += Console_OnConsoleCommand;
 
-            // Managers
+            // Managers. Boot order (the creation and loading paths throw when it is broken):
+            // - ThreadManager before the draw thread below and before any script thread is created.
+            // - FileCacheManager before scripts or plugins are loaded (LoadScripts/LoadPlugins, called by the wrapper after this constructor).
+            // - SHDNManager and SHDNContentCacheManager only in InitializationFinished, once the game settings exist.
+            // Shutdown stops ThreadManager last, after every user of its threads.
             DelayedActionManager.Init();
             FileCacheManager.Init();
             MinHookManager.Init();

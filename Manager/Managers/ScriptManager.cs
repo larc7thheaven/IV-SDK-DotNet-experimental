@@ -36,6 +36,17 @@ namespace Manager.Managers
 
         #region Methods
 
+        /// <summary>
+        /// Creation and loading paths call this, so calling them before <see cref="Init"/> (a boot-order mistake in Main) fails
+        /// here instead of showing up later as a null thread or as no scripts being loaded. Query and per-frame methods stay quiet,
+        /// because the UI and shutdown legitimately reach them while the manager is not running.
+        /// </summary>
+        private static void ThrowIfNotInitialized(string caller)
+        {
+            if (!wasInitialized)
+                throw new InvalidOperationException("ScriptManager." + caller + " was called before ScriptManager.Init() or after ScriptManager.Shutdown().");
+        }
+
         public static void Init()
         {
             if (wasInitialized)
@@ -117,8 +128,7 @@ namespace Manager.Managers
 
         public static void LoadAllScripts()
         {
-            if (!wasInitialized)
-                return;
+            ThrowIfNotInitialized(nameof(LoadAllScripts));
 
             Helper.WriteToDebugOutput(Priority.Default, "- - - About to load both IV-SDK .NET and ScriptHookDotNet scripts... - - -");
 
@@ -127,8 +137,7 @@ namespace Manager.Managers
         }
         public static void LoadIVSDKDotNetScripts()
         {
-            if (!wasInitialized)
-                return;
+            ThrowIfNotInitialized(nameof(LoadIVSDKDotNetScripts));
 
             Helper.WriteToDebugOutput(Priority.Default, "- About to load IV-SDK .NET scripts... -");
 
@@ -136,7 +145,6 @@ namespace Manager.Managers
             AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager);
 
             // Load IV-SDK .NET scripts
-            //string[] scriptFiles = Directory.GetFiles(CLR.CLRBridge.IVSDKDotNetScriptsPath, "*.ivsdk.dll", SearchOption.TopDirectoryOnly).OrderBy(x => Path.GetFileName(x)).ToArray();
             string[] scriptFiles = FileCacheManager.GetCachedFiles(Folder.IVSDKDotNet_Scripts).OrderBy(x => Path.GetFileName(x)).ToArray();
 
             int count = 0;
@@ -155,8 +163,7 @@ namespace Manager.Managers
         }
         public static void LoadSHDNScripts()
         {
-            if (!wasInitialized)
-                return;
+            ThrowIfNotInitialized(nameof(LoadSHDNScripts));
 
             if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
             {
@@ -168,16 +175,10 @@ namespace Manager.Managers
 
             Helper.WriteToDebugOutput(Priority.Default, "- About to load ScriptHookDotNet scripts... -");
 
-            //string shdnScriptsPath = string.Format("{0}\\scripts", IVGame.GameStartupPath);
-
-            //if (!Directory.Exists(shdnScriptsPath))
-            //    return;
-
             // Abort currently loaded ScriptHookDotNet scripts
             AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager);
 
             // Load ScriptHookDotNet scripts
-            //string[] scriptFiles = Directory.GetFiles(shdnScriptsPath, "*.net.dll", SearchOption.TopDirectoryOnly).OrderBy(x => Path.GetFileName(x)).ToArray();
             string[] scriptFiles = FileCacheManager.GetCachedFiles(Folder.Scripts).OrderBy(x => Path.GetFileName(x)).ToArray();
 
             int count = 0;
@@ -201,8 +202,7 @@ namespace Manager.Managers
         /// </summary>
         public static LoadScriptResult LoadScript(string name)
         {
-            if (!wasInitialized)
-                return LoadScriptResult.Failed;
+            ThrowIfNotInitialized(nameof(LoadScript));
 
             if (GetFoundScript(name) != null)
             {
@@ -226,8 +226,7 @@ namespace Manager.Managers
 
         public static void CreateAndLaunchAllScriptThreads()
         {
-            if (!wasInitialized)
-                return;
+            ThrowIfNotInitialized(nameof(CreateAndLaunchAllScriptThreads));
 
             ForEachActive(fs =>
             {

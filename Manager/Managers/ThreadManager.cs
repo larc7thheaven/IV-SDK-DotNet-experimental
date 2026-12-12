@@ -31,6 +31,17 @@ namespace Manager.Managers
 
         #region Methods
 
+        /// <summary>
+        /// Creation and loading paths call this, so calling them before <see cref="Init"/> (a boot-order mistake in Main) fails
+        /// here instead of showing up later as a null thread or as no scripts being loaded. Query and per-frame methods stay quiet,
+        /// because the UI and shutdown legitimately reach them while the manager is not running.
+        /// </summary>
+        private static void ThrowIfNotInitialized(string caller)
+        {
+            if (!wasInitialized)
+                throw new InvalidOperationException("ThreadManager." + caller + " was called before ThreadManager.Init() or after ThreadManager.Shutdown().");
+        }
+
         public static void Init()
         {
             if (wasInitialized)
@@ -363,11 +374,11 @@ namespace Manager.Managers
         /// </summary>
         /// <param name="fs">The script this thread should be created for.</param>
         /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
-        /// <returns>The ID of the new thread. -1 if given script is null.</returns>
+        /// <returns>The ID of the new thread. -1 if given script is null or the thread could not be added.</returns>
+        /// <exception cref="InvalidOperationException">The manager is not initialized.</exception>
         public static int CreateScriptThread(SHDNFoundScript fs, bool launchThread = false)
         {
-            if (!wasInitialized)
-                return -1;
+            ThrowIfNotInitialized(nameof(CreateScriptThread));
             if (fs == null)
                 return -1;
 
@@ -399,10 +410,10 @@ namespace Manager.Managers
         /// </summary>
         /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
         /// <returns>The thread if successful. Otherwise, <see langword="null"/>.</returns>
+        /// <exception cref="InvalidOperationException">The manager is not initialized.</exception>
         public static GenericThread CreateGenericThread(Action onTick, Action onStartup = null, Action onEnd = null, string threadName = null, bool launchThread = false)
         {
-            if (!wasInitialized)
-                return null;
+            ThrowIfNotInitialized(nameof(CreateGenericThread));
 
             // Create thread
             GenericThread thread = new GenericThread(onTick, onStartup, onEnd);
