@@ -1189,7 +1189,9 @@ namespace Manager
                 return LateInitializeNullScript;
             }
 
-            FoundScript fs = ScriptManager.GetFoundScript(name);
+            // The wrapper passes the type's full name; prefer the exact entry point, since a file can hold several scripts
+            // and a file-name match could hand this instance to another script of the same file
+            FoundScript fs = ScriptManager.GetSHDNScriptForLateInitialization(name);
 
             if (fs is SHDNFoundScript shdnScript)
             {

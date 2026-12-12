@@ -226,7 +226,7 @@ namespace Manager.UI
 
                 // Show the description of the command when hovering over this item
                 if (ImGuiIV.IsItemHovered())
-                    ImGuiIV.SetTooltip(GetLocalConsoleCommand(autoCompleteCommandsFiltered[i]).Description);
+                    ImGuiIV.SetTooltip(ImText.ForFormatted(GetLocalConsoleCommand(autoCompleteCommandsFiltered[i]).Description));
 
             }
 
@@ -731,7 +731,7 @@ namespace Manager.UI
 
                     // Add item to ListBox with the right color
                     ImGuiIV.PushStyleColor(eImGuiCol.Text, GetColorFromConsoleLogStyle(255, item.Style));
-                    ImGuiIV.TextUnformatted(item.ToString());
+                    ImGuiIV.TextUnformatted(ImText.ForUnformatted(item.ToString()));
                     ImGuiIV.PopStyleColor();
                 }
 

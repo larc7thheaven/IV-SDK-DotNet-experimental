@@ -602,6 +602,23 @@ namespace Manager.Managers
                 || string.Equals(fs.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// Finds the ScriptHookDotNet script a new <see cref="GTA.Script"/> instance of type <paramref name="typeFullName"/> belongs to:
+        /// the one with exactly that entry point that has no instance yet, else the usual name lookup.
+        /// </summary>
+        public static FoundScript GetSHDNScriptForLateInitialization(string typeFullName)
+        {
+            if (!wasInitialized || string.IsNullOrWhiteSpace(typeFullName))
+                return null;
+
+            FoundScript[] scripts = activeScriptsSnapshot;
+            return scripts.FirstOrDefault(x => x.IsScriptHookDotNetScript && x.GetTheScriptObject() == null
+                    && string.Equals(x.GetEntryPointName(), typeFullName, StringComparison.Ordinal))
+                ?? scripts.FirstOrDefault(x => x.IsScriptHookDotNetScript
+                    && string.Equals(x.GetEntryPointName(), typeFullName, StringComparison.Ordinal))
+                ?? GetFoundScript(typeFullName);
+        }
+
         public static bool DoesFoundScriptExists(Guid id)
         {
             if (!wasInitialized)

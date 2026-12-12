@@ -600,7 +600,7 @@ namespace TestScript
                         synthesizer.Volume = 80;
 
                         string streetName = NativeWorld.GetStreetName(playerPos).Replace("St", "Street").Replace("Ave", "Avenue").Replace("RD", "Road");
-                        synthesizer.Speak(string.Format("We're approaching the last stop, please make sure you have all your belongings.", streetName));
+                        synthesizer.Speak("We're approaching the last stop, please make sure you have all your belongings.");
                         synthesizer.Speak(string.Format("The next stop is, {0}.", streetName));
                     }
 

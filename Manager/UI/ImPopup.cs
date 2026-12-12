@@ -25,7 +25,7 @@ namespace Manager.UI
         public ImPopup(string title, string desc, Vector2 size, bool centerInMiddleOfScreen, string btnOneText, string btnTwoText, Action btnOneAct, Action btnTwoAct)
         {
             this.title = title;
-            description = desc;
+            description = ImText.ForFormatted(desc); // drawn with ImGuiIV.Text
             windowSize = size;
             autoResizeWindow = false;
             this.centerInMiddleOfScreen = centerInMiddleOfScreen;
@@ -37,7 +37,7 @@ namespace Manager.UI
         public ImPopup(string title, string desc, bool centerInMiddleOfScreen, string btnOneText, string btnTwoText, Action btnOneAct, Action btnTwoAct)
         {
             this.title = title;
-            description = desc;
+            description = ImText.ForFormatted(desc); // drawn with ImGuiIV.Text
             autoResizeWindow = true;
             this.centerInMiddleOfScreen = centerInMiddleOfScreen;
             buttonOneText = btnOneText;

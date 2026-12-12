@@ -25,6 +25,8 @@
     <Compile Include="..\Manager\Classes\Tasks\DelayedAction.cs" Link="Linked\DelayedAction.cs" />
     <Compile Include="..\Manager\Classes\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
     <Compile Include="..\Manager\Classes\Threading\Dispatcher.cs" Link="Linked\Dispatcher.cs" />
+    <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
+    <Compile Include="..\Manager\UI\ImText.cs" Link="Linked\ImText.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -41,7 +41,7 @@ namespace Manager.Classes
                 catch (Exception ex)
                 {
                     Logger.LogErrorEx("Unexpected error while trying to find RAGE methods! Some features of IV-SDK .NET might be unavailable, and certain scripts that use that specific feature, might not work as expected.{0}" +
-                        "Details: {0}", Environment.NewLine, ex);
+                        "Details: {1}", Environment.NewLine, ex);
                 }
 
                 return false;
@@ -81,7 +81,7 @@ namespace Manager.Classes
                 catch (Exception ex)
                 {
                     Logger.LogErrorEx("Unexpected error while trying to find ImGuiIV methods! Some features of IV-SDK .NET might be unavailable, and certain scripts that use that specific feature, might not work as expected.{0}" +
-                        "Details: {0}", Environment.NewLine, ex);
+                        "Details: {1}", Environment.NewLine, ex);
                 }
 
                 return false;

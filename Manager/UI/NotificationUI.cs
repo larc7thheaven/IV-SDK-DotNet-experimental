@@ -257,17 +257,17 @@ namespace Manager.UI
                     ImGuiIV.Begin(string.Format("##IVSDKDotNetNotification_{0}", i), ref open, eImGuiWindowFlags.NoDecoration | eImGuiWindowFlags.NoInputs | eImGuiWindowFlags.NoNavFocus | eImGuiWindowFlags.NoFocusOnAppearing, eImGuiWindowFlagsEx.NoMouseEnable);
 
                     // Title
-                    ImGuiIV.Text(item.Title);
+                    ImGuiIV.Text(ImText.ForFormatted(item.Title));
 
                     ImGuiIV.Separator();
                     ImGuiIV.Spacing();
 
                     // Description
-                    ImGuiIV.Text(item.Description);
+                    ImGuiIV.Text(ImText.ForFormatted(item.Description));
 
                     // Additional Content
                     if (!string.IsNullOrEmpty(item.AdditionalContent))
-                        ImGuiIV.Text(item.AdditionalContent);
+                        ImGuiIV.Text(ImText.ForFormatted(item.AdditionalContent));
 
                     ImGuiIV.Dummy();
 

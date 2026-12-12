@@ -8,6 +8,9 @@ namespace Manager.Classes.Scripts
     public class ScriptFileInfo
     {
 
+        private const string IVSDKDotNetSuffix = ".ivsdk";
+        private const string SHDNSuffix = ".net";
+
         #region Variables
         public string FullPath;
         public string FileName;
@@ -42,9 +45,10 @@ namespace Manager.Classes.Scripts
             // Removes the last extensions of the file name which would be .dll in this case leaving only the .ivsdk or .net part
             string fileNameWithoutBaseExtension = Path.GetFileNameWithoutExtension(FullPath);
 
-            // Check for which SDK this script is supposed to be
-            IsIVSDKDotNetScript =       fileNameWithoutBaseExtension.Contains(".ivsdk");
-            IsScriptHookDotNetScript =  fileNameWithoutBaseExtension.Contains(".net");
+            // Check for which SDK this script is supposed to be. By suffix and ignoring case, like the file cache filters
+            // (*.ivsdk.dll, *.net.dll): Contains(".net") also matched "my.netcode.ivsdk" and missed "Foo.NET".
+            IsIVSDKDotNetScript =       fileNameWithoutBaseExtension.EndsWith(IVSDKDotNetSuffix, System.StringComparison.OrdinalIgnoreCase);
+            IsScriptHookDotNetScript =  fileNameWithoutBaseExtension.EndsWith(SHDNSuffix, System.StringComparison.OrdinalIgnoreCase);
 
             // Check if fileName contains both the .ivsdk AND .net part
             if (IsIVSDKDotNetScript && IsScriptHookDotNetScript)
@@ -60,8 +64,9 @@ namespace Manager.Classes.Scripts
                 return false;
             }
 
-            // Remove extensions from file because we figured out for which SDK this script is
-            FileNameWithoutExtension = fileNameWithoutBaseExtension.Replace(".ivsdk", "").Replace(".net", "");
+            // Remove the SDK suffix (only that one: Replace also removed ".net" inside the name)
+            string suffix = IsIVSDKDotNetScript ? IVSDKDotNetSuffix : SHDNSuffix;
+            FileNameWithoutExtension = fileNameWithoutBaseExtension.Substring(0, fileNameWithoutBaseExtension.Length - suffix.Length);
 
             return true;
         }

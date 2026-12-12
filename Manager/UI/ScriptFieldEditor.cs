@@ -126,6 +126,9 @@ namespace Manager.UI
                 }
             },
         };
+
+        /// <summary>Fields whose editor already failed once; the window is drawn every frame, so each failure is logged only once.</summary>
+        private static readonly HashSet<FieldInfo> loggedFailures = new HashSet<FieldInfo>();
         #endregion
 
         #region Functions
@@ -232,10 +235,22 @@ namespace Manager.UI
                 ImGuiIV.SetNextItemWidth(ImGuiIV.GetContentRegionAvail().X);
                 if (ImGuiIV.BeginListBox(id))
                 {
-                    foreach (object item in items)
-                        ImGuiIV.Selectable(item == null ? "null" : item.ToString());
-
-                    ImGuiIV.EndListBox();
+                    try
+                    {
+                        // "##index" keeps the ids unique: equal items (or empty strings) would otherwise share one
+                        int index = 0;
+                        foreach (object item in items)
+                            ImGuiIV.Selectable(string.Format("{0}##{1}", item?.ToString() ?? "null", index++));
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // The script thread changed the collection while it was drawn: show it again next frame
+                        ImGuiIV.TextDisabled("The content changed while it was drawn.");
+                    }
+                    finally
+                    {
+                        ImGuiIV.EndListBox();
+                    }
                 }
                 ImGuiIV.TreePop();
             }
@@ -266,9 +281,10 @@ namespace Manager.UI
             if (editor == null)
                 return;
 
-            ImGuiIV.Text(info.Name);
+            ImGuiIV.Text(ImText.ForFormatted(info.Name));
 
-            bool readOnly = GetAttribute(info, out ReadOnlyInInspectorAttribute readOnlyAttribute);
+            // A const field cannot be written (SetValue throws), so it is always shown read-only
+            bool readOnly = info.IsLiteral || GetAttribute(info, out ReadOnlyInInspectorAttribute readOnlyAttribute);
             if (readOnly)
                 ImGuiIV.BeginDisabled();
 
@@ -282,10 +298,23 @@ namespace Manager.UI
             }
 
             ImGuiIV.SameLine(0f, 30f);
-            editor(foundScript.GetTheScriptObject(), info, "##" + info.Name, speed, min, max);
-
-            if (readOnly)
-                ImGuiIV.EndDisabled();
+            try
+            {
+                editor(foundScript.GetTheScriptObject(), info, "##" + info.Name, speed, min, max);
+            }
+            catch (Exception ex)
+            {
+                // Reading or writing the field failed (for example a static field whose type initializer threw).
+                // It must not escape: the window and the disabled block would be left open for the rest of the frame.
+                ImGuiIV.TextDisabled("(could not be read or written)");
+                if (loggedFailures.Add(info))
+                    Logger.LogErrorEx("[ScriptFieldEditor] The field {0} of script {1} could not be shown. Details: {2}", info.Name, foundScript.GetEntryPointName(), ex);
+            }
+            finally
+            {
+                if (readOnly)
+                    ImGuiIV.EndDisabled();
+            }
 
             ImGuiIV.SetItemTooltip(string.Format("This field is a {0}.", info.FieldType.Name));
 
@@ -298,7 +327,7 @@ namespace Manager.UI
 
 #if DEBUG
             ImGuiIV.SameLine();
-            ImGuiIV.TextDisabled(info.FieldType.FullName);
+            ImGuiIV.TextDisabled(ImText.ForFormatted(info.FieldType.FullName));
 #endif
         }
 

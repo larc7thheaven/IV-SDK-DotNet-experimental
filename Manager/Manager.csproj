@@ -73,6 +73,7 @@
     <Compile Include="UI\ConsoleCommands\LocalCommandSuggestionsAttribute.cs" />
     <Compile Include="Classes\Scripts\BoundPhoneNumber.cs" />
     <Compile Include="UI\ImPopup.cs" />
+    <Compile Include="UI\ImText.cs" />
     <Compile Include="UI\HotkeyParser.cs" />
     <Compile Include="UI\KeyChecker.cs" />
     <Compile Include="Classes\Config.cs" />

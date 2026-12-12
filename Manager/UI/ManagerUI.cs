@@ -532,7 +532,7 @@ namespace Manager.UI
             ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
 
             for (int i = 0; i < files.Length; i++)
-                ImGuiIV.TextUnformatted(files[i]);
+                ImGuiIV.TextUnformatted(ImText.ForUnformatted(files[i]));
         }
         private static void DebugMinHookNode()
         {
@@ -613,12 +613,12 @@ namespace Manager.UI
                 DrawRegisteredList("console command(s)", "console commands", fs.ConsoleCommands?.Count, fs.ID, () =>
                 {
                     foreach (string key in fs.ConsoleCommands.Keys.ToArray())
-                        ImGuiIV.BulletText(key);
+                        ImGuiIV.BulletText(ImText.ForFormatted(key));
                 });
                 DrawRegisteredList("phone number(s)", "phone numbers", fs.BoundPhoneNumbers?.Count, fs.ID, () =>
                 {
                     foreach (string key in fs.BoundPhoneNumbers.Keys.ToArray())
-                        ImGuiIV.BulletText(key);
+                        ImGuiIV.BulletText(ImText.ForFormatted(key));
                 });
                 DrawRegisteredList("texture(s)", "textures", fs.Textures?.Count, fs.ID, () => DrawTextureGrid(fs.GetTexturesSnapshot()));
             }
@@ -694,10 +694,10 @@ namespace Manager.UI
 
             ImGuiIV.TextUnformatted(fs.ScriptType.ToString());
             ImGuiIV.TextUnformatted(fs.ID.ToString());
-            ImGuiIV.TextUnformatted(fs.GetEntryPointName() ?? "-");
-            ImGuiIV.TextUnformatted(fs.TheFileInfo.FileName);
-            ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath);
-            ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
+            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.GetEntryPointName() ?? "-"));
+            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.TheFileInfo.FileName));
+            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.TheFileInfo.FullPath));
+            ImGuiIV.SetItemTooltip(ImText.ForFormatted(fs.TheFileInfo.FullPath));
             ImGuiIV.TextUnformatted(TaskManager.GetActiveTasksCountOf(fs.ID).ToString());
             ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString());
             if (showNoAbortForced)
@@ -1103,7 +1103,7 @@ namespace Manager.UI
                     /// @end Input
 
                     /// @begin Input
-                    ImGuiIV.HelpMarker(string.Format("Defines the key that is used to open/close the IV-SDK .NET manager window.", Environment.NewLine));
+                    ImGuiIV.HelpMarker("Defines the key that is used to open/close the IV-SDK .NET manager window.");
                     ImGuiIV.SameLine();
                     ImGuiIV.SetNextItemWidth(200);
                     ImGuiIV.InputText("OpenManagerWindowKey", ref Config.OpenManagerWindowKey);
@@ -1174,7 +1174,7 @@ namespace Manager.UI
                 {
                     ImGuiIV.Spacing(2);
 
-                    ImGuiIV.HelpMarker("Sets the style of the ImGui windows.\n\rAvailable styles: dark, classic, light");
+                    ImGuiIV.HelpMarker("Sets the style of the ImGui windows.\nAvailable styles: dark, classic, light");
                     ImGuiIV.SameLine();
                     ImGuiIV.SetNextItemWidth(200);
                     ImGuiIV.InputText("ImGuiStyle", ref Config.ImGuiStyle);
@@ -1255,7 +1255,7 @@ namespace Manager.UI
                 ImGuiIV.TextUnformatted("No one here yet!");
 
             for (int i = 0; i < names.Length; i++)
-                ImGuiIV.BulletText(names[i]);
+                ImGuiIV.BulletText(ImText.ForFormatted(names[i]));
 
             ImGuiIV.Spacing(2);
         }
