@@ -149,7 +149,15 @@ namespace Manager.Classes.Tasks
                     ReportFault(t.Exception.InnerException);
 
                 bool succeeded = t.Status == TaskStatus.RanToCompletion;
-                continueWithAction?.Invoke(new TaskData(this, succeeded ? t.Result : null, succeeded));
+                try
+                {
+                    continueWithAction?.Invoke(new TaskData(this, succeeded ? t.Result : null, succeeded));
+                }
+                catch (Exception ex)
+                {
+                    // Without this the exception would only fault the continuation task, which nobody observes
+                    ReportFault(ex);
+                }
             });
 
             return true;

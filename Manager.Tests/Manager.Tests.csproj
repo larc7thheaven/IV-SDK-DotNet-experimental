@@ -1,7 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Unit tests for the Manager code that does not need the game or the wrapper.
-       The tested files are compiled in directly, so the tests run without IVSDKDotNetWrapper.dll.
+       The tested files are compiled in directly, so the tests run without IVSDKDotNetWrapper.dll;
+       TestDoubles/ replaces the few wrapper/Manager types they call (Logger, Helper).
        Run with: dotnet test Manager.Tests/Manager.Tests.csproj -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
@@ -16,6 +17,14 @@
     <Compile Include="..\Manager\UI\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
     <Compile Include="..\Manager\Managers\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
     <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
+    <Compile Include="..\Manager\JsonHelper.cs" Link="Linked\JsonHelper.cs" />
+    <Compile Include="..\Manager\Extensions\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
+    <Compile Include="..\Manager\Managers\UserNotices.cs" Link="Linked\UserNotices.cs" />
+    <Compile Include="..\Manager\Managers\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />
+    <Compile Include="..\Manager\Classes\Tasks\AdvancedTask.cs" Link="Linked\AdvancedTask.cs" />
+    <Compile Include="..\Manager\Classes\Tasks\DelayedAction.cs" Link="Linked\DelayedAction.cs" />
+    <Compile Include="..\Manager\Classes\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
+    <Compile Include="..\Manager\Classes\Threading\Dispatcher.cs" Link="Linked\Dispatcher.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +33,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

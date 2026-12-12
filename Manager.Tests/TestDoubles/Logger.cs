@@ -1,0 +1,22 @@
+﻿using System.Collections.Concurrent;
+
+// Stands in for the wrapper's global Logger (IVSDKDotNetWrapper/Logger.h) so the linked Manager
+// sources compile and run without the game. Messages are recorded so tests can assert on them.
+public static class Logger
+{
+    public static readonly ConcurrentQueue<string> Messages = new ConcurrentQueue<string>();
+
+    public static void LogDebugEx(string format, params object[] args) => Messages.Enqueue("DEBUG " + string.Format(format, args));
+    public static void LogWarningEx(string format, params object[] args) => Messages.Enqueue("WARNING " + string.Format(format, args));
+    public static void LogErrorEx(string format, params object[] args) => Messages.Enqueue("ERROR " + string.Format(format, args));
+
+    public static bool Contains(string fragment)
+    {
+        foreach (string message in Messages)
+        {
+            if (message.Contains(fragment))
+                return true;
+        }
+        return false;
+    }
+}

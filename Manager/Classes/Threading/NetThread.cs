@@ -12,11 +12,12 @@ namespace Manager.Classes.Threading
 
         #region Variables and Properties
         // Variables
-        private bool wasDisposed;
-        private bool isInLoop;
-        private bool isThreadAbleToTick;
-        private bool isCurrentlyWaiting;
-        private bool blockWait;
+        // Written by the thread itself and read by the main thread (TickNow, the dispatcher)
+        private volatile bool wasDisposed;
+        private volatile bool isInLoop;
+        private volatile bool isThreadAbleToTick;
+        private volatile bool isCurrentlyWaiting;
+        private volatile bool blockWait;
         private DateTime expectShutdownAt;
         private DateTime waitUntil;
         private ThreadType type;
@@ -51,7 +52,11 @@ namespace Manager.Classes.Threading
         /// </summary>
         public bool IsRunning
         {
-            get => theThread.IsAlive && !WasShutdownRequested;
+            get
+            {
+                Thread thread = theThread;
+                return thread != null && thread.IsAlive && !WasShutdownRequested;
+            }
         }
 
         public bool IsInLoop
@@ -91,10 +96,11 @@ namespace Manager.Classes.Threading
         {
             get
             {
-                if (theThread == null)
+                Thread thread = theThread;
+                if (thread == null)
                     return 0;
 
-                return theThread.ManagedThreadId;
+                return thread.ManagedThreadId;
             }
         }
 
@@ -105,12 +111,13 @@ namespace Manager.Classes.Threading
         {
             get
             {
-                if (WasDisposed)
+                Thread thread = theThread;
+                if (WasDisposed || thread == null)
                     return false;
-                if (ThreadState == ThreadState.Unstarted)
+                if (IsUnstarted(thread.ThreadState))
                     return true;
 
-                return theThread.IsAlive;
+                return thread.IsAlive;
             }
         }
 
@@ -121,7 +128,7 @@ namespace Manager.Classes.Threading
         {
             get
             {
-                string name = theThread.Name;
+                string name = theThread?.Name;
 
                 if (string.IsNullOrEmpty(name))
                     return "NULL";
@@ -146,10 +153,11 @@ namespace Manager.Classes.Threading
         {
             get
             {
-                if (theThread == null)
+                Thread thread = theThread;
+                if (thread == null)
                     return ThreadState.Aborted;
 
-                return theThread.ThreadState;
+                return thread.ThreadState;
             }
         }
         #endregion
@@ -180,7 +188,7 @@ namespace Manager.Classes.Threading
         /// </summary>
         public void Launch()
         {
-            if (WasDisposed)
+            if (WasDisposed || !IsUnstarted(ThreadState))
                 return;
 
             theThread.Start();
@@ -191,10 +199,11 @@ namespace Manager.Classes.Threading
         /// </summary>
         public void TryShutdown()
         {
-            if (!IsRunning)
+            CancellationTokenSource cts = cancellationTokenSource;
+            if (!IsRunning || cts == null)
                 return;
 
-            cancellationTokenSource.Cancel();
+            cts.Cancel();
             ExpectShutdownAt = DateTime.UtcNow.AddSeconds(2.5d);
         }
         /// <summary>
@@ -202,10 +211,11 @@ namespace Manager.Classes.Threading
         /// </summary>
         public void ForceShutdown()
         {
-            if (!IsRunning)
+            Thread thread = theThread;
+            if (!IsRunning || thread == null)
                 return;
 
-            theThread.Abort();
+            thread.Abort();
         }
 
         /// <summary>
@@ -216,9 +226,17 @@ namespace Manager.Classes.Threading
             if (WasDisposed)
                 return;
 
-            if (theThread != null)
+            // A thread parked in ThreadWaitForContinue would otherwise block forever: disposing a wait handle
+            // does not release a pending WaitOne. Waking it after theThread is cleared makes IsRunning false,
+            // so the loop exits through OnEnd.
+            theThread = null;
+            try
             {
-                theThread = null;
+                cancellationTokenSource?.Cancel();
+                threadRunFlag?.Set();
+            }
+            catch (ObjectDisposedException)
+            {
             }
             if (threadRunFlag != null)
             {
@@ -297,10 +315,11 @@ namespace Manager.Classes.Threading
         /// <param name="name">The name of the thread.</param>
         public void SetThreadName(string name)
         {
-            if (string.IsNullOrEmpty(name))
+            Thread thread = theThread;
+            if (string.IsNullOrEmpty(name) || thread == null)
                 return;
 
-            theThread.Name = name;
+            thread.Name = name;
         }
 
         private void ThreadBegin()
@@ -359,12 +378,27 @@ namespace Manager.Classes.Threading
             Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) ends.", ThreadId, ThreadName);
             IsThreadAbleToTick = false;
             IsInLoop = false;
-            threadStopFlag.Set();
+
+            // Runs outside the entry point's try: an exception here would end the whole process.
+            // Dispose may have run meanwhile (for example after a shutdown timed out).
+            try
+            {
+                threadStopFlag?.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         #endregion
 
         #region Functions
+        // ThreadState is a flags enum: an unstarted background thread reports Unstarted | Background.
+        private static bool IsUnstarted(ThreadState state)
+        {
+            return (state & ThreadState.Unstarted) != 0;
+        }
+
         /// <summary>
         /// Gets the <see cref="Dispatcher"/> of this <see cref="NetThread"/>.
         /// </summary>
@@ -394,8 +428,7 @@ namespace Manager.Classes.Threading
                 ThreadWaitForContinue();
                 do
                 {
-                    // Process dispatcher queue
-                    dispatcher.ProcessQueue();
+                    dispatcher?.ProcessQueue();
 
                     OnTick();
                     ThreadWaitForContinue();
