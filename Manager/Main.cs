@@ -143,6 +143,22 @@ namespace Manager
         }
 
         // DownloadClient
+        /// <summary>Reads a downloaded supporters list (a JSON string array). Keeps <paramref name="current"/> when the data is empty, "null" or malformed.</summary>
+        private static List<string> ParseSupporters(string data, string tierName, List<string> current)
+        {
+            if (string.IsNullOrWhiteSpace(data))
+                return current;
+
+            try
+            {
+                return JsonConvert.DeserializeObject<List<string>>(data) ?? current;
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogWarningEx("Could not read the {0} supporters list: {1}", tierName, ex.Message);
+                return current;
+            }
+        }
         private void DownloadClient_DownloadStringCompleted(object sender, DownloadStringCompletedEventArgs e)
         {
             if (e.Error != null)
@@ -153,36 +169,28 @@ namespace Manager
                 return;
             }
 
+            // A bad list is logged and skipped by ParseSupporters, so the download chain still continues to the next tier
             try
             {
                 switch (e.UserState.ToString())
                 {
                     case "GET_TIER_ONE_SUPPORTERS":
                         {
-                            string data = e.Result;
-
-                            if (!string.IsNullOrWhiteSpace(data))
-                                TierOneSupporters = JsonConvert.DeserializeObject<List<string>>(data);
+                            TierOneSupporters = ParseSupporters(e.Result, "tier one", TierOneSupporters);
 
                             downloadClient.DownloadStringAsync(new Uri("https://www.dropbox.com/scl/fi/lvt1vd1uvkn7noalsw483/TierTwoSupporter.json?rlkey=7kdoynmiep0nilnyqqbib4s1e&dl=1"), "GET_TIER_TWO_SUPPORTERS");
                         }
                         break;
                     case "GET_TIER_TWO_SUPPORTERS":
                         {
-                            string data = e.Result;
-
-                            if (!string.IsNullOrWhiteSpace(data))
-                                TierTwoSupporters = JsonConvert.DeserializeObject<List<string>>(data);
+                            TierTwoSupporters = ParseSupporters(e.Result, "tier two", TierTwoSupporters);
 
                             downloadClient.DownloadStringAsync(new Uri("https://www.dropbox.com/scl/fi/6ey0rb7uib8bxd8t0suy3/TierThreeSupporter.json?rlkey=33svhsggspdvbwdnpcnx684j4&dl=1"), "GET_TIER_THREE_SUPPORTERS");
                         }
                         break;
                     case "GET_TIER_THREE_SUPPORTERS":
                         {
-                            string data = e.Result;
-
-                            if (!string.IsNullOrWhiteSpace(data))
-                                TierThreeSupporters = JsonConvert.DeserializeObject<List<string>>(data);
+                            TierThreeSupporters = ParseSupporters(e.Result, "tier three", TierThreeSupporters);
 
                             Logger.LogDebug("Got all supporters!");
                         }

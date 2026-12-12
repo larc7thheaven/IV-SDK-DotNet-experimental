@@ -155,439 +155,596 @@ namespace Manager.UI
             {
                 /// @separator
 
-                // Threads
-                if (ImGuiIV.TreeNode("Threads"))
-                {
-                    ImGuiIV.SeparatorText("Game Thread IDs");
-
-                    foreach(KeyValuePair<GameThread, ThreadData> pairs in ThreadManager.GetDataOfGameThreads())
-                    {
-                        ImGuiIV.TextUnformatted("{0} - ID: {1}, TlsContext: {2}", pairs.Key, pairs.Value.ThreadID, pairs.Value.TlsContext);
-                    }
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("Managed Threads");
-
-                    NetThread[] activeThreads = ThreadManager.GetActiveThreads();
-                    ImGuiIV.TextUnformatted("Active Threads: {0}", activeThreads.Length);
-
-                    for (int i = 0; i < activeThreads.Length; i++)
-                    {
-                        NetThread thread = activeThreads[i];
-
-                        if (ImGuiIV.TreeNode(string.Format("Thread #{0} - {1}", thread.ThreadId, thread.ThreadName)))
-                        {
-                            if (ImGuiIV.Button("Try shutdown (Request cancellation)"))
-                            {
-                                thread.TryShutdown();
-                            }
-
-                            ImGuiIV.Spacing(2);
-                            ImGuiIV.TextDisabled("Details");
-                            ImGuiIV.TextUnformatted("ID: {0}", thread.ThreadId);
-                            ImGuiIV.TextUnformatted("Name: {0}", thread.ThreadName);
-                            ImGuiIV.TextUnformatted("Type: {0}", thread.Type);
-
-                            ImGuiIV.Spacing();
-                            ImGuiIV.TextDisabled("States");
-                            ImGuiIV.TextUnformatted("ThreadState: {0}", thread.ThreadState);
-                            ImGuiIV.TextUnformatted("IsRunning: {0}", thread.IsRunning);
-                            ImGuiIV.TextUnformatted("IsInLoop: {0}", thread.IsInLoop);
-                            ImGuiIV.TextUnformatted("IsThreadAbleToTick: {0}", thread.IsThreadAbleToTick);
-                            ImGuiIV.TextUnformatted("WasShutdownRequested: {0}", thread.WasShutdownRequested);
-                            ImGuiIV.TreePop();
-                        }
-                    }
-
-                    ImGuiIV.Spacing(3);
-                    ImGuiIV.TreePop();
-                }
-
-                // IV-SDK .NET
-                if (ImGuiIV.TreeNode("IVSDKDotNet"))
-                {
-
-                    // General Debug
-                    ImGuiIV.SeparatorText("Debug");
-                    ImGuiIV.CheckBox("Disable Key Events", ref Main.Instance.DisableKeyEvents);
-                    ImGuiIV.CheckBox("Allow Write To Debug Output", ref Main.Instance.AllowWriteToDebugOutput);
-                    ImGuiIV.TextUnformatted("Console Log Items: {0}", Logger.GetLogItems().Count);
-                    ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleUI.GetLastConsoleCommand());
-
-                    // Lists
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("Lists");
-                    ImGuiIV.TextUnformatted("Active Scripts: {0}", ScriptManager.GetActiveScriptsCount());
-                    ImGuiIV.TextUnformatted("Action Queue: {0}", ThreadManager.GetMainThreadActionQueueCount());
-                    ImGuiIV.TextUnformatted("Active Tasks: {0}", Main.Instance.GetActiveTasksCount());
-                    ImGuiIV.TextUnformatted("Delayed Actions: {0}", DelayedActionManager.GetDelayedActionsCount());
-
-
-                    ImGuiIV.TreePop();
-                }
-
-                // ScriptHookDotNet
-                if (ImGuiIV.TreeNode("ScriptHookDotNet"))
-                {
-
-                    ImGuiIV.SeparatorText("Debug");
-                    ImGuiIV.CheckBox("Enable Verbose Logging", ref SHDNManager.EnableVerboseLogging);
-                    ImGuiIV.CheckBox("Enable Native Call Logging", ref SHDNManager.NativeCallLoggingEnabled);
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("Current Running Scripts");
-                    foreach (GTA.ScriptEvent scriptEvent in Enum.GetValues(typeof(GTA.ScriptEvent)))
-                    {
-                        GTA.Script current = SHDNManager.GetCurrentScript(scriptEvent);
-                        ImGuiIV.TextUnformatted("Current {0} script: {1}", scriptEvent, current != null ? current.GUID : Guid.Empty);
-                    }
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("Testing");
-
-                    ImGuiIV.TextDisabled("Message");
-                    ImGuiIV.InputText("shdnMessageContent", ref shdnMessageContent);
-                    ImGuiIV.DragInt("shdnMessageTimeMS", ref shdnMessageTimeMS);
-                    if (ImGuiIV.Button("Set message"))
-                        Main.Instance.SHDN_ShowMessage(shdnMessageContent, shdnMessageTimeMS);
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("ContentCache");
-                    ImGuiIV.TextUnformatted("Current Cached Entity Count: {0}", SHDNContentCacheManager.GetCachedEntityCount());
-                    ImGuiIV.TextUnformatted("Current Cached Players Count: {0}", SHDNContentCacheManager.GetCachedPlayersCount());
-                    ImGuiIV.TextUnformatted("(LEGACY) metadata Count: {0}", GTA.ContentCache.metadata.Count);
-
-                    if (ImGuiIV.TreeNode("Cached entities"))
-                    {
-                        ImGuiIV.CheckBox("ShowCachedEntitiesWithOwnerOnly", ref shdn_cc_showCachedEntitiesWithOwnerOnly);
-                        ImGuiIV.SliderInt("ShowCachedEntitiesOfThisTypeOnly", ref shdn_cc_showCachedEntitiesOfThisTypeOnly, 0, 9);
-
-                        ImGuiIV.TextDisabled("Show entities of type: {0}", shdn_cc_showCachedEntitiesOfThisTypeOnly == 0 ? "ALL" : ((GTA.HandleType)shdn_cc_showCachedEntitiesOfThisTypeOnly).ToString());
-
-                        CachedEntity[] cachedEntities = SHDNContentCacheManager.GetCachedEntities();
-                        for (int i = 0; i < cachedEntities.Length; i++)
-                        {
-                            CachedEntity cachedEntity = cachedEntities[i];
-
-                            // Filter
-                            if (shdn_cc_showCachedEntitiesWithOwnerOnly && cachedEntity.OwnerScriptID == Guid.Empty)
-                                continue;
-                            if (shdn_cc_showCachedEntitiesOfThisTypeOnly != 0)
-                            {
-                                if ((int)cachedEntity.TheEntity.Type != shdn_cc_showCachedEntitiesOfThisTypeOnly)
-                                    continue;
-                            }
-
-                            if (ImGuiIV.TreeNode(string.Format("Cached Entity {0} (Type: {1})", cachedEntity.TheEntity.UID, cachedEntity.TheEntity.Type)))
-                            {
-                                ImGuiIV.TextUnformatted("OwnerScriptID: {0}", cachedEntity.OwnerScriptID);
-                                ImGuiIV.TextUnformatted("Entity Type: {0}", cachedEntity.TheEntity.Type);
-                                ImGuiIV.TextUnformatted("Entity Handle: {0}", cachedEntity.TheEntity.UID);
-
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    if (ImGuiIV.TreeNode("Cached players"))
-                    {
-                        GTA.Player[] cachedPlayers = SHDNContentCacheManager.GetCachedPlayers();
-
-                        if (cachedPlayers != null)
-                        {
-                            for (int i = 0; i < cachedPlayers.Length; i++)
-                            {
-                                GTA.Player cachedPlayer = cachedPlayers[i];
-
-                                if (ImGuiIV.TreeNode(string.Format("Cached Player {0} (IsLocalPlayer: {1})", i, cachedPlayer.isLocalPlayer)))
-                                {
-                                    ImGuiIV.TextUnformatted("ID: {0}", cachedPlayer.ID);
-                                    ImGuiIV.TextUnformatted("Index: {0}", cachedPlayer.Index);
-                                    ImGuiIV.TextUnformatted("PedHandle: {0}", cachedPlayer.PedHandle);
-                                    ImGuiIV.TextUnformatted("Name: {0}", cachedPlayer.Name);
-                                    ImGuiIV.TextUnformatted("isActive: {0}", cachedPlayer.isActive);
-                                    ImGuiIV.TextUnformatted("isLocalPlayer: {0}", cachedPlayer.isLocalPlayer);
-
-                                    ImGuiIV.TreePop();
-                                }
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    ImGuiIV.TreePop();
-                }
-
-                // Game
-                if (ImGuiIV.TreeNode("Game"))
-                {
-
-                    ImGuiIV.SeparatorText("States");
-                    ImGuiIV.BeginDisabled();
-                    ImGuiIV.CheckBox("FirstFrame", ref Main.Instance.FirstFrame);
-                    ImGuiIV.CheckBox("IsGTAIVWindowInFocus", ref Main.Instance.IsGTAIVWindowInFocus);
-                    ImGuiIV.CheckBox("OnWindowFocusChangedEventCalled", ref Main.Instance.OnWindowFocusChangedEventCalled);
-                    ImGuiIV.EndDisabled();
-
-                    ImGuiIV.Spacing();
-
-                    // Pad
-                    if (ImGuiIV.TreeNode("Pad"))
-                    {
-                        IVPad pad = IVPad.GetPad();
-                        ImGuiIV.TextUnformatted("Pad Pointer: {0} ({1})", pad.GetUIntPtr(), pad.GetUIntPtr().ToUInt32().ToString("X"));
-
-                        unsafe
-                        {
-                            bool isUsingController = *(bool*)(pad.GetUIntPtr().ToUInt32() + 0x328C);
-                            ImGuiIV.TextUnformatted("isUsingController: {0}", isUsingController);
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    // Player
-                    if (ImGuiIV.TreeNode("Player"))
-                    {
-                        UIntPtr playerPedPtr = IVPlayerInfo.FindThePlayerPed();
-                        
-                        if (playerPedPtr != UIntPtr.Zero)
-                        {
-                            ImGuiIV.TextUnformatted("Player Ped Pointer: {0} ({1})", playerPedPtr, playerPedPtr.ToUInt32().ToString("X"));
-                            ImGuiIV.TextUnformatted("PlayerHandle: {0}", Main.Instance.PlayerPedHandle);
-                            ImGuiIV.TextUnformatted("PlayerVehicleHandle: {0}", Main.Instance.PlayerVehicleHandle);
-                            ImGuiIV.TextUnformatted("DoesPlayerCharExists: {0}", IVSDKDotNet.Native.Natives.DOES_CHAR_EXIST(Main.Instance.PlayerPedHandle));
-                        }
-                        else
-                        {
-                            ImGuiIV.TextDisabled("Player does not exist yet");
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    // Players
-                    if (ImGuiIV.TreeNode("Players"))
-                    {
-                        for (int i = 0; i < 32; i++)
-                        {
-                            ImGuiIV.TextUnformatted("Is player {0} active: {1}", i, IVPlayerInfo.IsPlayerActive(i));
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    // Phone
-                    if (ImGuiIV.TreeNode("Phone"))
-                    {
-
-                        IVPhoneInfo thePhoneInfo = IVPhoneInfo.ThePhoneInfo;
-
-                        if (thePhoneInfo != null && IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
-                        {
-                            ImGuiIV.TextUnformatted("Current Phone Number: {0}", thePhoneInfo.CurrentNumberInput);
-                            ImGuiIV.TextUnformatted("Phone State: {0}", (ePhoneState)thePhoneInfo.State);
-                        }
-                        else
-                        {
-                            ImGuiIV.TextDisabled("Phone is not initialized yet");
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    // Zones
-                    if (ImGuiIV.TreeNode("Zones"))
-                    {
-                        ImGuiIV.TextDisabled("TotalNumberOfMapZones: {0}", IVTheZones.TotalNumberOfMapZones);
-                        ImGuiIV.TextDisabled("ZonesRevealed: {0}", IVTheZones.ZonesRevealed);
-
-                        if (ImGuiIV.Button("Reset"))
-                            IVTheZones.Reset();
-
-                        if (ImGuiIV.CollapsingHeader("Add new zone##ManagerZonesHeader"))
-                        {
-                            if (ImGuiIV.Button("Add"))
-                                Logger.LogDebugEx("Added new zone. Index: {0}", IVTheZones.Add(zoneInfoLabel, zoneTextLabel, zoneMin, zoneMax));
-
-                            ImGuiIV.InputText("InfoLabel", ref zoneInfoLabel);
-                            ImGuiIV.InputText("TextLabel", ref zoneTextLabel);
-                            ImGuiIV.DragFloat3("Min", ref zoneMin);
-                            ImGuiIV.DragFloat3("Max", ref zoneMax);
-                        }
-
-                        IVZone[] zones = IVTheZones.MapZoneArray;
-                        for (int i = 0; i < zones.Length; i++)
-                        {
-                            IVZone zone = zones[i];
-
-                            if (ImGuiIV.TreeNode(string.Format("Zone #{0} ({1})", i, zone.InfoLabel)))
-                            {
-                                ImGuiIV.TextUnformatted("InfoLabel: {0}", zone.InfoLabel);
-                                ImGuiIV.TextUnformatted("TextLabel: {0}", zone.TextLabel);
-                                ImGuiIV.TextUnformatted("MinX: {0}", zone.MinX);
-                                ImGuiIV.TextUnformatted("MinY: {0}", zone.MinY);
-                                ImGuiIV.TextUnformatted("MinZ: {0}", zone.MinZ);
-                                ImGuiIV.TextUnformatted("MaxX: {0}", zone.MaxX);
-                                ImGuiIV.TextUnformatted("MaxY: {0}", zone.MaxY);
-                                ImGuiIV.TextUnformatted("MaxZ: {0}", zone.MaxZ);
-                                ImGuiIV.TextUnformatted("Unk1: {0}", zone.Unk1);
-                                ImGuiIV.TextUnformatted("Unk2: {0}", zone.Unk2);
-                                ImGuiIV.TextUnformatted("PopulationType: {0}", zone.PopulationType);
-                                ImGuiIV.TextUnformatted("Scumminess: {0}", zone.Scumminess);
-
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    
-                    ImGuiIV.TreePop();
-                }
-
-                // ImGui
-                if (ImGuiIV.TreeNode("ImGui"))
-                {
-                    IntPtr rageD3D9DevicePtr = RAGE.GetDirect3DDevice9();
-                    ImGuiIV.TextUnformatted("RAGE Direct3D Device 9:        {0} ({1})", rageD3D9DevicePtr, rageD3D9DevicePtr.ToInt32().ToString("X"));
-                    ImGuiIV.TextUnformatted("EndScene Direct3D Device 9:    {0} ({1})", devicePtr, devicePtr.ToInt32().ToString("X"));
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("ImGuiIV States");
-                    ImGuiIV.TextUnformatted("ActiveScriptWindows: {0}", ImGuiIV.ActiveScriptWindows);
-
-                    ImGuiIV.Spacing();
-                    ImGuiIV.SeparatorText("IO States");
-                    ImGuiIV_IO io = ImGuiIV.GetIO();
-                    ImGuiIV.TextUnformatted("WantCaptureKeyboard: {0}", io.WantCaptureKeyboard);
-                    ImGuiIV.TextUnformatted("WantCaptureMouse: {0}", io.WantCaptureMouse);
-                    ImGuiIV.TextUnformatted("WantTextInput: {0}", io.WantTextInput);
-
-                    ImGuiIV.TreePop();
-                }
-
-                // File Cache Manager
-                if (ImGuiIV.TreeNode("File Cache Manager"))
-                {
-                    ImGuiIV.TextUnformatted("View all the currently cached files in the following directories");
-
-                    if (ImGuiIV.Button("Get full path of file"))
-                    {
-                        string scriptPath = FileCacheManager.GetFullPathOfCachedFile("Businesses.net.dll", Folder.Scripts | Folder.IVSDKDotNet_Scripts);
-                        
-                        if (scriptPath == null)
-                        {
-                            Logger.LogWarning("could not find file");
-                        }
-                        else
-                        {
-                            Logger.LogWarning(scriptPath);
-                        }
-                    }
-                    if (ImGuiIV.Button("Test IsFilePresentWithVersionCheck"))
-                    {
-                        Logger.LogWarningEx("No wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "1.9.0.38745"));
-                        Logger.LogWarningEx("No wildcard wrong version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "1.9.0"));
-                        Logger.Log("-");
-                        Logger.LogWarningEx("Equal wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "= 1.9.0.38745"));
-                        Logger.LogWarningEx("Double equal wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "== 1.9.0.38745"));
-                        Logger.Log("-");
-                        Logger.LogWarningEx("Lower wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "< 1.9.0.38745"));
-                        Logger.LogWarningEx("Lower wildcard with version 2.0: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "< 2.0"));
-                        Logger.Log("-");
-                        Logger.LogWarningEx("Higher wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "> 1.9.0.38745"));
-                        Logger.LogWarningEx("Higher wildcard with version 1.5: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "> 1.5"));
-                        Logger.Log("-");
-                        Logger.LogWarningEx("Lower or equal wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "<= 1.9.0.38745"));
-                        Logger.LogWarningEx("Lower or equal wildcard with version 2.0: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", "<= 2.0"));
-                        Logger.Log("-");
-                        Logger.LogWarningEx("Higher or equal wildcard exact version: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", ">= 1.9.0.38745"));
-                        Logger.LogWarningEx("Higher or equal wildcard with version 1.5: {0}", FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, "ClonksCodingLib.GTAIV.dll", ">= 1.5"));
-                    }
-
-                    if (ImGuiIV.CollapsingHeader("Main Folder"))
-                    {
-                        string[] files = FileCacheManager.GetCachedFiles(Folder.Main);
-
-                        ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
-
-                        for (int i = 0; i < files.Length; i++)
-                        {
-                            string file = files[i];
-                            ImGuiIV.TextUnformatted(file);
-                        }
-                    }
-                    if (ImGuiIV.CollapsingHeader("Scripts Folder"))
-                    {
-                        string[] files = FileCacheManager.GetCachedFiles(Folder.Scripts);
-
-                        ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
-
-                        for (int i = 0; i < files.Length; i++)
-                        {
-                            string file = files[i];
-                            ImGuiIV.TextUnformatted(file);
-                        }
-                    }
-                    if (ImGuiIV.CollapsingHeader("Plugins Folder"))
-                    {
-                        string[] files = FileCacheManager.GetCachedFiles(Folder.Plugins);
-
-                        ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
-
-                        for (int i = 0; i < files.Length; i++)
-                        {
-                            string file = files[i];
-                            ImGuiIV.TextUnformatted(file);
-                        }
-                    }
-                    if (ImGuiIV.CollapsingHeader("Update Folder"))
-                    {
-                        string[] files = FileCacheManager.GetCachedFiles(Folder.Update);
-
-                        ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
-
-                        for (int i = 0; i < files.Length; i++)
-                        {
-                            string file = files[i];
-                            ImGuiIV.TextUnformatted(file);
-                        }
-                    }
-                    if (ImGuiIV.CollapsingHeader("IVSDKDotNet\\Scripts Folder"))
-                    {
-                        string[] files = FileCacheManager.GetCachedFiles(Folder.IVSDKDotNet_Scripts);
-
-                        ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
-
-                        for (int i = 0; i < files.Length; i++)
-                        {
-                            string file = files[i];
-                            ImGuiIV.TextUnformatted(file);
-                        }
-                    }
-
-                    ImGuiIV.TreePop();
-                }
-
-                // MinHook Manager
-                if (ImGuiIV.TreeNode("MinHook Manager"))
-                {
-                    ImGuiIV.TextUnformatted("Registered Hooks count: {0}", MinHookManager.GetRegisteredHooksCount());
-                    ImGuiIV.TreePop();
-                }
+                DebugThreadsNode();
+                DebugIVSDKDotNetNode();
+                DebugSHDNNode();
+                DebugGameNode();
+                DebugImGuiNode(devicePtr);
+                DebugFileCacheNode();
+                DebugMinHookNode();
 
                 /// @separator
                 ImGuiIV.EndTabItem();
             }
             /// @end TabItem
         }
+        private static void DebugThreadsNode()
+        {
+            if (!ImGuiIV.TreeNode("Threads"))
+                return;
+
+            ImGuiIV.SeparatorText("Game Thread IDs");
+
+            foreach(KeyValuePair<GameThread, ThreadData> pairs in ThreadManager.GetDataOfGameThreads())
+            {
+                ImGuiIV.TextUnformatted("{0} - ID: {1}, TlsContext: {2}", pairs.Key, pairs.Value.ThreadID, pairs.Value.TlsContext);
+            }
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Managed Threads");
+
+            NetThread[] activeThreads = ThreadManager.GetActiveThreads();
+            ImGuiIV.TextUnformatted("Active Threads: {0}", activeThreads.Length);
+
+            for (int i = 0; i < activeThreads.Length; i++)
+            {
+                NetThread thread = activeThreads[i];
+
+                if (ImGuiIV.TreeNode(string.Format("Thread #{0} - {1}", thread.ThreadId, thread.ThreadName)))
+                {
+                    if (ImGuiIV.Button("Try shutdown (Request cancellation)"))
+                    {
+                        thread.TryShutdown();
+                    }
+
+                    ImGuiIV.Spacing(2);
+                    ImGuiIV.TextDisabled("Details");
+                    ImGuiIV.TextUnformatted("ID: {0}", thread.ThreadId);
+                    ImGuiIV.TextUnformatted("Name: {0}", thread.ThreadName);
+                    ImGuiIV.TextUnformatted("Type: {0}", thread.Type);
+
+                    ImGuiIV.Spacing();
+                    ImGuiIV.TextDisabled("States");
+                    ImGuiIV.TextUnformatted("ThreadState: {0}", thread.ThreadState);
+                    ImGuiIV.TextUnformatted("IsRunning: {0}", thread.IsRunning);
+                    ImGuiIV.TextUnformatted("IsInLoop: {0}", thread.IsInLoop);
+                    ImGuiIV.TextUnformatted("IsThreadAbleToTick: {0}", thread.IsThreadAbleToTick);
+                    ImGuiIV.TextUnformatted("WasShutdownRequested: {0}", thread.WasShutdownRequested);
+                    ImGuiIV.TreePop();
+                }
+            }
+
+            ImGuiIV.Spacing(3);
+            ImGuiIV.TreePop();
+        }
+
+        private static void DebugIVSDKDotNetNode()
+        {
+            if (!ImGuiIV.TreeNode("IVSDKDotNet"))
+                return;
+
+            // General Debug
+            ImGuiIV.SeparatorText("Debug");
+            ImGuiIV.CheckBox("Disable Key Events", ref Main.Instance.DisableKeyEvents);
+            ImGuiIV.CheckBox("Allow Write To Debug Output", ref Main.Instance.AllowWriteToDebugOutput);
+            ImGuiIV.TextUnformatted("Console Log Items: {0}", Logger.GetLogItems().Count);
+            ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleUI.GetLastConsoleCommand());
+
+            // Lists
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Lists");
+            ImGuiIV.TextUnformatted("Active Scripts: {0}", ScriptManager.GetActiveScriptsCount());
+            ImGuiIV.TextUnformatted("Action Queue: {0}", ThreadManager.GetMainThreadActionQueueCount());
+            ImGuiIV.TextUnformatted("Active Tasks: {0}", Main.Instance.GetActiveTasksCount());
+            ImGuiIV.TextUnformatted("Delayed Actions: {0}", DelayedActionManager.GetDelayedActionsCount());
+
+
+            ImGuiIV.TreePop();
+        }
+
+        private static void DebugSHDNNode()
+        {
+            if (!ImGuiIV.TreeNode("ScriptHookDotNet"))
+                return;
+
+            ImGuiIV.SeparatorText("Debug");
+            ImGuiIV.CheckBox("Enable Verbose Logging", ref SHDNManager.EnableVerboseLogging);
+            ImGuiIV.CheckBox("Enable Native Call Logging", ref SHDNManager.NativeCallLoggingEnabled);
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Current Running Scripts");
+            foreach (GTA.ScriptEvent scriptEvent in Enum.GetValues(typeof(GTA.ScriptEvent)))
+            {
+                GTA.Script current = SHDNManager.GetCurrentScript(scriptEvent);
+                ImGuiIV.TextUnformatted("Current {0} script: {1}", scriptEvent, current != null ? current.GUID : Guid.Empty);
+            }
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Testing");
+
+            ImGuiIV.TextDisabled("Message");
+            ImGuiIV.InputText("shdnMessageContent", ref shdnMessageContent);
+            ImGuiIV.DragInt("shdnMessageTimeMS", ref shdnMessageTimeMS);
+            if (ImGuiIV.Button("Set message"))
+                Main.Instance.SHDN_ShowMessage(shdnMessageContent, shdnMessageTimeMS);
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("ContentCache");
+            ImGuiIV.TextUnformatted("Current Cached Entity Count: {0}", SHDNContentCacheManager.GetCachedEntityCount());
+            ImGuiIV.TextUnformatted("Current Cached Players Count: {0}", SHDNContentCacheManager.GetCachedPlayersCount());
+            ImGuiIV.TextUnformatted("(LEGACY) metadata Count: {0}", GTA.ContentCache.metadata.Count);
+
+            if (ImGuiIV.TreeNode("Cached entities"))
+            {
+                ImGuiIV.CheckBox("ShowCachedEntitiesWithOwnerOnly", ref shdn_cc_showCachedEntitiesWithOwnerOnly);
+                ImGuiIV.SliderInt("ShowCachedEntitiesOfThisTypeOnly", ref shdn_cc_showCachedEntitiesOfThisTypeOnly, 0, 9);
+
+                ImGuiIV.TextDisabled("Show entities of type: {0}", shdn_cc_showCachedEntitiesOfThisTypeOnly == 0 ? "ALL" : ((GTA.HandleType)shdn_cc_showCachedEntitiesOfThisTypeOnly).ToString());
+
+                CachedEntity[] cachedEntities = SHDNContentCacheManager.GetCachedEntities();
+                for (int i = 0; i < cachedEntities.Length; i++)
+                {
+                    CachedEntity cachedEntity = cachedEntities[i];
+
+                    // Filter
+                    if (shdn_cc_showCachedEntitiesWithOwnerOnly && cachedEntity.OwnerScriptID == Guid.Empty)
+                        continue;
+                    if (shdn_cc_showCachedEntitiesOfThisTypeOnly != 0)
+                    {
+                        if ((int)cachedEntity.TheEntity.Type != shdn_cc_showCachedEntitiesOfThisTypeOnly)
+                            continue;
+                    }
+
+                    if (ImGuiIV.TreeNode(string.Format("Cached Entity {0} (Type: {1})", cachedEntity.TheEntity.UID, cachedEntity.TheEntity.Type)))
+                    {
+                        ImGuiIV.TextUnformatted("OwnerScriptID: {0}", cachedEntity.OwnerScriptID);
+                        ImGuiIV.TextUnformatted("Entity Type: {0}", cachedEntity.TheEntity.Type);
+                        ImGuiIV.TextUnformatted("Entity Handle: {0}", cachedEntity.TheEntity.UID);
+
+                        ImGuiIV.TreePop();
+                    }
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            if (ImGuiIV.TreeNode("Cached players"))
+            {
+                GTA.Player[] cachedPlayers = SHDNContentCacheManager.GetCachedPlayers();
+
+                if (cachedPlayers != null)
+                {
+                    for (int i = 0; i < cachedPlayers.Length; i++)
+                    {
+                        GTA.Player cachedPlayer = cachedPlayers[i];
+
+                        if (ImGuiIV.TreeNode(string.Format("Cached Player {0} (IsLocalPlayer: {1})", i, cachedPlayer.isLocalPlayer)))
+                        {
+                            ImGuiIV.TextUnformatted("ID: {0}", cachedPlayer.ID);
+                            ImGuiIV.TextUnformatted("Index: {0}", cachedPlayer.Index);
+                            ImGuiIV.TextUnformatted("PedHandle: {0}", cachedPlayer.PedHandle);
+                            ImGuiIV.TextUnformatted("Name: {0}", cachedPlayer.Name);
+                            ImGuiIV.TextUnformatted("isActive: {0}", cachedPlayer.isActive);
+                            ImGuiIV.TextUnformatted("isLocalPlayer: {0}", cachedPlayer.isLocalPlayer);
+
+                            ImGuiIV.TreePop();
+                        }
+                    }
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            ImGuiIV.TreePop();
+        }
+
+        private static void DebugGameNode()
+        {
+            if (!ImGuiIV.TreeNode("Game"))
+                return;
+
+            ImGuiIV.SeparatorText("States");
+            ImGuiIV.BeginDisabled();
+            ImGuiIV.CheckBox("FirstFrame", ref Main.Instance.FirstFrame);
+            ImGuiIV.CheckBox("IsGTAIVWindowInFocus", ref Main.Instance.IsGTAIVWindowInFocus);
+            ImGuiIV.CheckBox("OnWindowFocusChangedEventCalled", ref Main.Instance.OnWindowFocusChangedEventCalled);
+            ImGuiIV.EndDisabled();
+
+            ImGuiIV.Spacing();
+
+            // Pad
+            if (ImGuiIV.TreeNode("Pad"))
+            {
+                IVPad pad = IVPad.GetPad();
+                UIntPtr padPtr = pad == null ? UIntPtr.Zero : pad.GetUIntPtr();
+
+                if (padPtr == UIntPtr.Zero)
+                {
+                    ImGuiIV.TextDisabled("Pad does not exist yet");
+                }
+                else
+                {
+                    ImGuiIV.TextUnformatted("Pad Pointer: {0} ({1})", padPtr, padPtr.ToUInt32().ToString("X"));
+
+                    unsafe
+                    {
+                        bool isUsingController = *(bool*)(padPtr.ToUInt32() + 0x328C);
+                        ImGuiIV.TextUnformatted("isUsingController: {0}", isUsingController);
+                    }
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            // Player
+            if (ImGuiIV.TreeNode("Player"))
+            {
+                UIntPtr playerPedPtr = IVPlayerInfo.FindThePlayerPed();
+
+                if (playerPedPtr != UIntPtr.Zero)
+                {
+                    ImGuiIV.TextUnformatted("Player Ped Pointer: {0} ({1})", playerPedPtr, playerPedPtr.ToUInt32().ToString("X"));
+                    ImGuiIV.TextUnformatted("PlayerHandle: {0}", Main.Instance.PlayerPedHandle);
+                    ImGuiIV.TextUnformatted("PlayerVehicleHandle: {0}", Main.Instance.PlayerVehicleHandle);
+                    ImGuiIV.TextUnformatted("DoesPlayerCharExists: {0}", IVSDKDotNet.Native.Natives.DOES_CHAR_EXIST(Main.Instance.PlayerPedHandle));
+                }
+                else
+                {
+                    ImGuiIV.TextDisabled("Player does not exist yet");
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            // Players
+            if (ImGuiIV.TreeNode("Players"))
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    ImGuiIV.TextUnformatted("Is player {0} active: {1}", i, IVPlayerInfo.IsPlayerActive(i));
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            // Phone
+            if (ImGuiIV.TreeNode("Phone"))
+            {
+
+                IVPhoneInfo thePhoneInfo = IVPhoneInfo.ThePhoneInfo;
+
+                if (thePhoneInfo != null && IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
+                {
+                    ImGuiIV.TextUnformatted("Current Phone Number: {0}", thePhoneInfo.CurrentNumberInput);
+                    ImGuiIV.TextUnformatted("Phone State: {0}", (ePhoneState)thePhoneInfo.State);
+                }
+                else
+                {
+                    ImGuiIV.TextDisabled("Phone is not initialized yet");
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+            // Zones
+            if (ImGuiIV.TreeNode("Zones"))
+            {
+                ImGuiIV.TextDisabled("TotalNumberOfMapZones: {0}", IVTheZones.TotalNumberOfMapZones);
+                ImGuiIV.TextDisabled("ZonesRevealed: {0}", IVTheZones.ZonesRevealed);
+
+                if (ImGuiIV.Button("Reset"))
+                    IVTheZones.Reset();
+
+                if (ImGuiIV.CollapsingHeader("Add new zone##ManagerZonesHeader"))
+                {
+                    if (ImGuiIV.Button("Add"))
+                        Logger.LogDebugEx("Added new zone. Index: {0}", IVTheZones.Add(zoneInfoLabel, zoneTextLabel, zoneMin, zoneMax));
+
+                    ImGuiIV.InputText("InfoLabel", ref zoneInfoLabel);
+                    ImGuiIV.InputText("TextLabel", ref zoneTextLabel);
+                    ImGuiIV.DragFloat3("Min", ref zoneMin);
+                    ImGuiIV.DragFloat3("Max", ref zoneMax);
+                }
+
+                IVZone[] zones = IVTheZones.MapZoneArray;
+                for (int i = 0; i < zones.Length; i++)
+                {
+                    IVZone zone = zones[i];
+
+                    if (ImGuiIV.TreeNode(string.Format("Zone #{0} ({1})", i, zone.InfoLabel)))
+                    {
+                        ImGuiIV.TextUnformatted("InfoLabel: {0}", zone.InfoLabel);
+                        ImGuiIV.TextUnformatted("TextLabel: {0}", zone.TextLabel);
+                        ImGuiIV.TextUnformatted("MinX: {0}", zone.MinX);
+                        ImGuiIV.TextUnformatted("MinY: {0}", zone.MinY);
+                        ImGuiIV.TextUnformatted("MinZ: {0}", zone.MinZ);
+                        ImGuiIV.TextUnformatted("MaxX: {0}", zone.MaxX);
+                        ImGuiIV.TextUnformatted("MaxY: {0}", zone.MaxY);
+                        ImGuiIV.TextUnformatted("MaxZ: {0}", zone.MaxZ);
+                        ImGuiIV.TextUnformatted("Unk1: {0}", zone.Unk1);
+                        ImGuiIV.TextUnformatted("Unk2: {0}", zone.Unk2);
+                        ImGuiIV.TextUnformatted("PopulationType: {0}", zone.PopulationType);
+                        ImGuiIV.TextUnformatted("Scumminess: {0}", zone.Scumminess);
+
+                        ImGuiIV.TreePop();
+                    }
+                }
+
+                ImGuiIV.TreePop();
+            }
+
+
+            ImGuiIV.TreePop();
+        }
+
+        private static void DebugImGuiNode(IntPtr devicePtr)
+        {
+            if (!ImGuiIV.TreeNode("ImGui"))
+                return;
+
+            IntPtr rageD3D9DevicePtr = RAGE.GetDirect3DDevice9();
+            ImGuiIV.TextUnformatted("RAGE Direct3D Device 9:        {0} ({1})", rageD3D9DevicePtr, rageD3D9DevicePtr.ToInt32().ToString("X"));
+            ImGuiIV.TextUnformatted("EndScene Direct3D Device 9:    {0} ({1})", devicePtr, devicePtr.ToInt32().ToString("X"));
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("ImGuiIV States");
+            ImGuiIV.TextUnformatted("ActiveScriptWindows: {0}", ImGuiIV.ActiveScriptWindows);
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("IO States");
+            ImGuiIV_IO io = ImGuiIV.GetIO();
+            ImGuiIV.TextUnformatted("WantCaptureKeyboard: {0}", io.WantCaptureKeyboard);
+            ImGuiIV.TextUnformatted("WantCaptureMouse: {0}", io.WantCaptureMouse);
+            ImGuiIV.TextUnformatted("WantTextInput: {0}", io.WantTextInput);
+
+            ImGuiIV.TreePop();
+        }
+
+        private static void DebugFileCacheNode()
+        {
+            if (!ImGuiIV.TreeNode("File Cache Manager"))
+                return;
+
+            ImGuiIV.TextUnformatted("View all the currently cached files in the following directories");
+
+            DebugCachedFilesHeader("Main Folder", Folder.Main);
+            DebugCachedFilesHeader("Scripts Folder", Folder.Scripts);
+            DebugCachedFilesHeader("Plugins Folder", Folder.Plugins);
+            DebugCachedFilesHeader("Update Folder", Folder.Update);
+            DebugCachedFilesHeader("IVSDKDotNet\\Scripts Folder", Folder.IVSDKDotNet_Scripts);
+
+            ImGuiIV.TreePop();
+        }
+        private static void DebugCachedFilesHeader(string label, Folder folder)
+        {
+            if (!ImGuiIV.CollapsingHeader(label))
+                return;
+
+            string[] files = FileCacheManager.GetCachedFiles(folder);
+
+            ImGuiIV.TextColored(Color.Yellow, "{0} cached files.", files.Length);
+
+            for (int i = 0; i < files.Length; i++)
+                ImGuiIV.TextUnformatted(files[i]);
+        }
+        private static void DebugMinHookNode()
+        {
+            if (!ImGuiIV.TreeNode("MinHook Manager"))
+                return;
+
+            ImGuiIV.TextUnformatted("Registered Hooks count: {0}", MinHookManager.GetRegisteredHooksCount());
+            ImGuiIV.TreePop();
+        }
 #endif
 
+
+        private static bool PassesScriptFilter(FoundScript fs)
+        {
+            if (showOnlyConstructedScripts && !fs.WasConstructed())
+                return false;
+
+            if (fs.IsIVSDKDotNetScript ? !showIVSDKDotNetScripts : !showScriptHookDotNetScripts)
+                return false;
+
+            if (string.IsNullOrWhiteSpace(scriptNameFilter))
+                return true;
+
+            string searchStringLower = scriptNameFilter.ToLower();
+            return fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
+                || fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true);
+        }
+
+        /// <summary>Draws the collapsing header of one script and, when open, its controls and details.</summary>
+        /// <returns>True when the script was aborted, so the caller stops drawing the rest of the list this frame.</returns>
+        private static bool DrawScriptEntry(FoundScript fs)
+        {
+            bool constructed = fs.WasConstructed();
+
+            // Make it obvious when a script was not yet constructed
+            if (!constructed)
+            {
+                ImGuiIV.PushStyleColor(eImGuiCol.Header,        Color.FromArgb(100, 255, 255, 0));
+                ImGuiIV.PushStyleColor(eImGuiCol.HeaderHovered, Color.FromArgb(150, 255, 255, 0));
+                ImGuiIV.PushStyleColor(eImGuiCol.HeaderActive,  Color.FromArgb(165, 255, 255, 0));
+            }
+
+            bool open = ImGuiIV.CollapsingHeader(string.Format("{0} ({1} - {2})", fs.EntryPoint.FullName, fs.ScriptType, fs.ID));
+
+            if (!constructed)
+                ImGuiIV.PopStyleColor(3);
+
+            if (!open)
+                return false;
+
+            if (!constructed)
+            {
+                ImGuiIV.TextColored(Color.Yellow, "This script was not constructed yet.");
+                ImGuiIV.TextColored(Color.Yellow, "More things will be available here once the script was constructed.");
+                ImGuiIV.Spacing();
+            }
+
+            if (DrawScriptControls(fs, constructed))
+                return true;
+
+            ImGuiIV.Spacing(4);
+            ImGuiIV.SeparatorText("Details");
+            DrawScriptDetailsTable(fs);
+
+            if (constructed)
+            {
+                ImGuiIV.Spacing(3);
+                ImGuiIV.CheckBox("Show public field(s)", ref fs.PublicFieldsWindowOpen);
+
+                ImGuiIV.Spacing(4);
+                ImGuiIV.SeparatorText("Registered Stuff");
+
+                DrawRegisteredList("console command(s)", "console commands", fs.ConsoleCommands?.Count, fs.ID, () =>
+                {
+                    foreach (string key in fs.ConsoleCommands.Keys.ToArray())
+                        ImGuiIV.BulletText(key);
+                });
+                DrawRegisteredList("phone number(s)", "phone numbers", fs.BoundPhoneNumbers?.Count, fs.ID, () =>
+                {
+                    foreach (string key in fs.BoundPhoneNumbers.Keys.ToArray())
+                        ImGuiIV.BulletText(key);
+                });
+                DrawRegisteredList("texture(s)", "textures", fs.Textures?.Count, fs.ID, () => DrawTextureGrid(fs.Textures.ToArray()));
+            }
+
+            ImGuiIV.Spacing(3);
+            return false;
+        }
+
+        /// <returns>True when the script was aborted (also when reloading), so the caller stops drawing the list this frame.</returns>
+        private static bool DrawScriptControls(FoundScript fs, bool constructed)
+        {
+            ImGuiIV.SeparatorText("Control");
+
+            if (ImGuiIV.Button("Abort this script", new Vector2(150f, 0f)))
+            {
+                ScriptManager.AbortScript(AbortReason.Manual, fs, false, true);
+                return true;
+            }
+
+            ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
+            if (ImGuiIV.Button("Reload this script", new Vector2(170f, 0f)))
+            {
+                string fullPath = fs.TheFileInfo.FullPath;
+                string actualName = fs.EntryPoint.FullName;
+
+                if (!ScriptManager.AbortScript(AbortReason.Manual, fs, true))
+                    Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
+                else if (!ScriptManager.LoadAssembly(fullPath))
+                    Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
+
+                return true;
+            }
+
+            if (constructed)
+            {
+                ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
+                if (ImGuiIV.Button(fs.Running ? "Pause this script" : "Resume this script", new Vector2(170f, 0f)))
+                    fs.Running = !fs.Running;
+            }
+
+            return false;
+        }
+
+        private static void DrawScriptDetailsTable(FoundScript fs)
+        {
+            if (!ImGuiIV.BeginTable("table2", 2, eImGuiTableFlags.BordersInnerH | eImGuiTableFlags.BordersInnerV | eImGuiTableFlags.BordersOuterH | eImGuiTableFlags.BordersOuterV))
+                return;
+
+            bool showNoAbortForced = fs.IsIVSDKDotNetScript && fs.IsScriptReady();
+
+            ImGuiIV.TableSetupColumn("Property", eImGuiTableColumnFlags.WidthFixed, 150);
+            ImGuiIV.TableSetupColumn("Value");
+            ImGuiIV.TableHeadersRow();
+            ImGuiIV.TableNextRow(0, 0);
+            ImGuiIV.TableSetColumnIndex(0);
+
+            // Property names
+            ImGuiIV.TextUnformatted("Type");
+            ImGuiIV.TextUnformatted("ID");
+            ImGuiIV.TextUnformatted("Actual Name");
+            ImGuiIV.TextUnformatted("File Name");
+            ImGuiIV.TextUnformatted("Path");
+            ImGuiIV.TextUnformatted("Active Tasks");
+            ImGuiIV.TextUnformatted("Uses Threaded Tick");
+            if (showNoAbortForced)
+                ImGuiIV.TextUnformatted("No Abort Forced");
+            ImGuiIV.TextUnformatted("Was Constructed");
+            ImGuiIV.TextUnformatted("Is Ready");
+            ImGuiIV.TextUnformatted("Is Running");
+
+            // Values, in the same order
+            ImGuiIV.TableNextColumn(1);
+
+            ImGuiIV.TextUnformatted(fs.ScriptType.ToString());
+            ImGuiIV.TextUnformatted(fs.ID.ToString());
+            ImGuiIV.TextUnformatted(fs.EntryPoint.FullName);
+            ImGuiIV.TextUnformatted(fs.TheFileInfo.FileName);
+            ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath);
+            ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
+            ImGuiIV.TextUnformatted(Main.Instance.GetActiveTasksSnapshot().Count(x => x.OwnerID == fs.ID).ToString());
+            ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString());
+            if (showNoAbortForced)
+                ImGuiIV.TextUnformatted(fs.GetScriptAs<Script>().ForceNoAbort.ToString());
+            ImGuiIV.TextUnformatted(fs.WasConstructed().ToString());
+            ImGuiIV.TextUnformatted(fs.IsScriptReady().ToString());
+            ImGuiIV.TextUnformatted(fs.Running.ToString());
+
+            ImGuiIV.EndTable();
+        }
+
+        /// <summary>
+        /// Draws a "N registered X" collapsing header that is disabled when empty. <paramref name="count"/> is read once, so a script
+        /// thread registering something meanwhile cannot unbalance BeginDisabled/EndDisabled.
+        /// </summary>
+        /// <param name="count">Item count, or null when the script's list is not initialized.</param>
+        private static void DrawRegisteredList(string itemsLabel, string listName, int? count, Guid scriptId, Action drawItems)
+        {
+            if (!count.HasValue)
+            {
+                ImGuiIV.TextUnformatted(string.Format("List of {0} is not initialized.", listName));
+                return;
+            }
+
+            bool empty = count.Value == 0;
+            if (empty)
+                ImGuiIV.BeginDisabled();
+
+            if (ImGuiIV.CollapsingHeader(string.Format("{0} registered {1}##{2}", count.Value, itemsLabel, scriptId)) && !empty)
+                drawItems();
+
+            if (empty)
+                ImGuiIV.EndDisabled();
+        }
+
+        /// <summary>Draws the textures as 64px thumbnails that wrap to the next line at the window edge.</summary>
+        private static void DrawTextureGrid(IntPtr[] textures)
+        {
+            Vector2 buttonSize = new Vector2(64f);
+            float windowVisibleX2 = ImGuiIV.GetWindowPos().X + ImGuiIV.GetWindowContentRegionMax().X;
+
+            for (int c = 0; c < textures.Length; c++)
+            {
+                IntPtr txtPtr = textures[c];
+
+                ImGuiIV.PushID(c);
+
+                Vector2 pos = ImGuiIV.GetCursorScreenPos();
+                ImGuiIV.Image(txtPtr, buttonSize);
+                ImGuiIV.ImagePreviewToolTip(txtPtr, buttonSize, pos, 32f, 5f);
+
+                // Stay on this line if the next thumbnail still fits
+                float nextButtonX2 = ImGuiIV.GetItemRectMax().X + 10f + buttonSize.X;
+                if (c + 1 < textures.Length && nextButtonX2 < windowVisibleX2)
+                    ImGuiIV.SameLine();
+
+                ImGuiIV.PopID();
+            }
+        }
 
         private static void ScriptsTab()
         {
@@ -723,274 +880,14 @@ namespace Manager.UI
                     {
                         FoundScript fs = activeScripts[i];
 
-                        // Filter
-                        if (showOnlyConstructedScripts && !fs.WasConstructed())
+                        if (!PassesScriptFilter(fs))
                             continue;
 
-                        if (string.IsNullOrWhiteSpace(scriptNameFilter))
-                        {
-                            if (!showIVSDKDotNetScripts || !showScriptHookDotNetScripts)
-                            {
-                                if (showIVSDKDotNetScripts && !fs.IsIVSDKDotNetScript)
-                                    continue;
-                                if (showScriptHookDotNetScripts && !fs.IsScriptHookDotNetScript)
-                                    continue;
-                            }
-                        }
-                        else
-                        {
-                            string searchStringLower = scriptNameFilter.ToLower();
-
-                            if (!fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
-                                && !fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true))
-                            {
-                                continue;
-                            }
-                        }
-
-                        // Make it obvious when a script was not yet constructed
-                        bool wasCustomHeaderStylePushed = false;
-                        if (!fs.WasConstructed())
-                        {
-                            ImGuiIV.PushStyleColor(eImGuiCol.Header,        Color.FromArgb(100, 255, 255, 0));
-                            ImGuiIV.PushStyleColor(eImGuiCol.HeaderHovered, Color.FromArgb(150, 255, 255, 0));
-                            ImGuiIV.PushStyleColor(eImGuiCol.HeaderActive,  Color.FromArgb(165, 255, 255, 0));
-                            wasCustomHeaderStylePushed = true;
-                        }
-
-                        /// @begin CollapsingHeader
-                        if (ImGuiIV.CollapsingHeader(string.Format("{0} ({1} - {2})", fs.EntryPoint.FullName, fs.ScriptType, fs.ID)))
-                        {
-                            if (wasCustomHeaderStylePushed)
-                            {
-                                ImGuiIV.PopStyleColor(3);
-                                wasCustomHeaderStylePushed = false;
-                            }
-
-                            if (!fs.WasConstructed())
-                            {
-                                ImGuiIV.TextColored(Color.Yellow, "This script was not constructed yet.");
-                                ImGuiIV.TextColored(Color.Yellow, "More things will be available here once the script was constructed.");
-                                ImGuiIV.Spacing();
-                            }
-
-                            /// @begin Separator
-                            ImGuiIV.SeparatorText("Control");
-                            /// @end Separator
-
-                            /// @begin Button
-                            if (ImGuiIV.Button("Abort this script", new Vector2(150f, 0f)))
-                            {
-                                ScriptManager.AbortScript(AbortReason.Manual, fs, false, true);
-                                goto SKIP_TO_END;
-                            }
-                            /// @end Button
-
-                            /// @begin Button
-                            ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                            if (ImGuiIV.Button("Reload this script", new Vector2(170f, 0f)))
-                            {
-                                string fullPath = fs.TheFileInfo.FullPath;
-                                string actualName = fs.EntryPoint.FullName;
-                                if (ScriptManager.AbortScript(AbortReason.Manual, fs, true))
-                                {
-                                    if (!ScriptManager.LoadAssembly(fullPath))
-                                    {
-                                        Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
-                                    }
-                                }
-                                else
-                                {
-                                    Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
-                                }
-
-                                continue;
-                            }
-                            /// @end Button
-
-                            if (fs.WasConstructed())
-                            {
-                                /// @begin Button
-                                ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
-                                if (ImGuiIV.Button(fs.Running ? "Pause this script" : "Resume this script", new Vector2(170f, 0f)))
-                                {
-                                    fs.Running = !fs.Running;
-                                }
-                                /// @end Button
-                            }
-
-                            /// @begin Separator
-                            ImGuiIV.Spacing(4);
-                            ImGuiIV.SeparatorText("Details");
-                            /// @end Separator
-
-                            /// @begin Table
-                            if (ImGuiIV.BeginTable("table2", 2, eImGuiTableFlags.BordersInnerH | eImGuiTableFlags.BordersInnerV | eImGuiTableFlags.BordersOuterH | eImGuiTableFlags.BordersOuterV))
-                            {
-                                ImGuiIV.TableSetupColumn("Property", eImGuiTableColumnFlags.WidthFixed, 150);
-                                ImGuiIV.TableSetupColumn("Value");
-                                ImGuiIV.TableHeadersRow();
-                                ImGuiIV.TableNextRow(0, 0);
-                                ImGuiIV.TableSetColumnIndex(0);
-                                /// @separator
-
-                                // ===========================================
-                                // ================ COLUMN 0 =================
-                                // ===========================================
-                                ImGuiIV.TextUnformatted("Type");
-                                ImGuiIV.TextUnformatted("ID");
-                                ImGuiIV.TextUnformatted("Actual Name");
-                                ImGuiIV.TextUnformatted("File Name");
-                                ImGuiIV.TextUnformatted("Path");
-                                ImGuiIV.TextUnformatted("Active Tasks");
-                                ImGuiIV.TextUnformatted("Uses Threaded Tick");
-
-                                if (fs.IsIVSDKDotNetScript && fs.IsScriptReady())
-                                {
-                                    ImGuiIV.TextUnformatted("No Abort Forced");
-                                }
-
-                                ImGuiIV.TextUnformatted("Was Constructed");
-                                ImGuiIV.TextUnformatted("Is Ready");
-                                ImGuiIV.TextUnformatted("Is Running");
-
-                                // ===========================================
-                                // ================ COLUMN 1 =================
-                                // ===========================================
-                                ImGuiIV.TableNextColumn(1);
-
-                                ImGuiIV.TextUnformatted(fs.ScriptType.ToString()); // Type
-                                ImGuiIV.TextUnformatted(fs.ID.ToString()); // ID
-                                ImGuiIV.TextUnformatted(fs.EntryPoint.FullName); // Actual Name
-                                ImGuiIV.TextUnformatted(fs.TheFileInfo.FileName); // File Name
-
-                                ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath); // Path
-                                ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
-
-                                ImGuiIV.TextUnformatted(Main.Instance.GetActiveTasksSnapshot().Count(x => x.OwnerID == fs.ID).ToString()); // Active Tasks
-                                ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString()); // Uses Threaded Tick
-
-                                if (fs.IsIVSDKDotNetScript && fs.IsScriptReady())
-                                {
-                                    ImGuiIV.TextUnformatted(fs.GetScriptAs<Script>().ForceNoAbort.ToString()); // No Abort Forced
-                                }
-
-                                ImGuiIV.TextUnformatted(fs.WasConstructed().ToString()); // Was Constructed
-                                ImGuiIV.TextUnformatted(fs.IsScriptReady().ToString()); // Is Ready
-                                ImGuiIV.TextUnformatted(fs.Running.ToString()); // Is Running
-
-                                /// @separator
-                                ImGuiIV.EndTable();
-                            }
-                            /// @end Table
-
-                            if (fs.WasConstructed())
-                            {
-                                /// @begin CheckBox
-                                ImGuiIV.Spacing(3);
-                                ImGuiIV.CheckBox("Show public field(s)", ref fs.PublicFieldsWindowOpen);
-                                /// @end CheckBox
-
-                                /// @begin Separator
-                                ImGuiIV.Spacing(4);
-                                ImGuiIV.SeparatorText("Registered Stuff");
-                                /// @end Separator
-
-                                /// @begin CollapsingHeader
-                                if (fs.ConsoleCommands != null)
-                                {
-                                    if (fs.ConsoleCommands.Count == 0)
-                                        ImGuiIV.BeginDisabled();
-                                    if (ImGuiIV.CollapsingHeader(string.Format("{0} registered console command(s)##{1}", fs.ConsoleCommands.Count, fs.ID)))
-                                    {
-                                        string[] keys = fs.ConsoleCommands.Keys.ToArray();
-                                        for (int c = 0; c < keys.Length; c++)
-                                        {
-                                            ImGuiIV.BulletText(keys[c]);
-                                        }
-                                    }
-                                    if (fs.ConsoleCommands.Count == 0)
-                                        ImGuiIV.EndDisabled();
-                                }
-                                else
-                                {
-                                    ImGuiIV.TextUnformatted("List of console commands is not initialized.");
-                                }
-                                /// @end CollapsingHeader
-
-                                /// @begin CollapsingHeader
-                                if (fs.BoundPhoneNumbers != null)
-                                {
-                                    if (fs.BoundPhoneNumbers.Count == 0)
-                                        ImGuiIV.BeginDisabled();
-                                    if (ImGuiIV.CollapsingHeader(string.Format("{0} registered phone number(s)##{1}", fs.BoundPhoneNumbers.Count, fs.ID)))
-                                    {
-                                        string[] keys = fs.BoundPhoneNumbers.Keys.ToArray();
-                                        for (int c = 0; c < keys.Length; c++)
-                                        {
-                                            ImGuiIV.BulletText(keys[c]);
-                                        }
-                                    }
-                                    if (fs.BoundPhoneNumbers.Count == 0)
-                                        ImGuiIV.EndDisabled();
-                                }
-                                else
-                                {
-                                    ImGuiIV.TextUnformatted("List of phone numbers is not initialized.");
-                                }
-                                /// @end CollapsingHeader
-
-                                /// @begin CollapsingHeader
-                                if (fs.Textures != null)
-                                {
-                                    if (fs.Textures.Count == 0)
-                                        ImGuiIV.BeginDisabled();
-                                    if (ImGuiIV.CollapsingHeader(string.Format("{0} registered texture(s)##{1}", fs.Textures.Count, fs.ID)))
-                                    {
-                                        Vector2 button_sz = new Vector2(64f);
-                                        float window_visible_x2 = ImGuiIV.GetWindowPos().X + ImGuiIV.GetWindowContentRegionMax().X;
-
-                                        for (int c = 0; c < fs.Textures.Count; c++)
-                                        {
-                                            IntPtr txtPtr = fs.Textures[c];
-
-                                            ImGuiIV.PushID(c);
-
-                                            Vector2 pos = ImGuiIV.GetCursorScreenPos();
-                                            ImGuiIV.Image(txtPtr, button_sz);
-                                            ImGuiIV.ImagePreviewToolTip(txtPtr, button_sz, pos, 32f, 5f);
-
-                                            float last_button_x2 = ImGuiIV.GetItemRectMax().X;
-                                            float next_button_x2 = last_button_x2 + 10f + button_sz.X; // Expected position if next button was on same line
-                                            if (c + 1 < fs.Textures.Count && next_button_x2 < window_visible_x2)
-                                                ImGuiIV.SameLine();
-
-                                            ImGuiIV.PopID();
-                                        }
-                                    }
-                                    if (fs.Textures.Count == 0)
-                                        ImGuiIV.EndDisabled();
-                                }
-                                else
-                                {
-                                    ImGuiIV.TextUnformatted("List of textures is not initialized.");
-                                }
-                                /// @end CollapsingHeader
-                            }
-
-                            ImGuiIV.Spacing(3);
-                        }
-                        /// @end CollapsingHeader
-                        
-                        if (wasCustomHeaderStylePushed)
-                        {
-                            ImGuiIV.PopStyleColor(3);
-                            wasCustomHeaderStylePushed = false;
-                        }
+                        // Aborting changes the active scripts, so stop drawing this frame's (now stale) list
+                        if (DrawScriptEntry(fs))
+                            break;
                     }
                 }
-
-SKIP_TO_END:
 
                 /// @separator
                 ImGuiIV.EndTabItem();
@@ -1327,6 +1224,23 @@ SKIP_TO_END:
                 ImGuiIV.EndTabItem();
             }
         }
+        /// <summary>Draws one supporters tier. The list is copied first, since the supporters download fills it from another thread.</summary>
+        private static void SupportersTierHeader(string label, List<string> supporters)
+        {
+            if (!ImGuiIV.CollapsingHeader(label))
+                return;
+
+            ImGuiIV.Spacing(2);
+
+            string[] names = supporters.ToArray();
+            if (names.Length == 0)
+                ImGuiIV.TextUnformatted("No one here yet!");
+
+            for (int i = 0; i < names.Length; i++)
+                ImGuiIV.BulletText(names[i]);
+
+            ImGuiIV.Spacing(2);
+        }
         private static void AboutTab()
         {
             /// @begin TabItem
@@ -1438,84 +1352,12 @@ SKIP_TO_END:
                 WebPagePrompt.AskToOpenWebPageButton(false, "Visit Ko-fi", new Vector2(250f, 0f), new Uri("https://ko-fi.com/itsclonkandre"));
                 /// @end Button
 
-                /// @begin CollapsingHeader
                 ImGuiIV.Spacing(2);
-                if (ImGuiIV.CollapsingHeader("Tier 3"))
-                {
-                    /// @separator
+                SupportersTierHeader("Tier 3", Main.Instance.TierThreeSupporters);
 
-                    ImGuiIV.Spacing(2);
+                SupportersTierHeader("Tier 2", Main.Instance.TierTwoSupporters);
 
-                    if (Main.Instance.TierThreeSupporters.Count == 0)
-                    {
-                        ImGuiIV.TextUnformatted("No one here yet!");
-                    }
-                    else
-                    {
-                        for (int i = 0; i < Main.Instance.TierThreeSupporters.Count; i++)
-                        {
-                            string name = Main.Instance.TierThreeSupporters[i];
-                            ImGuiIV.BulletText(name);
-                        }
-                    }
-
-                    ImGuiIV.Spacing(2);
-
-                    /// @separator
-                }
-                /// @end CollapsingHeader
-
-                /// @begin CollapsingHeader
-                if (ImGuiIV.CollapsingHeader("Tier 2"))
-                {
-                    /// @separator
-
-                    ImGuiIV.Spacing(2);
-
-                    if (Main.Instance.TierTwoSupporters.Count == 0)
-                    {
-                        ImGuiIV.TextUnformatted("No one here yet!");
-                    }
-                    else
-                    {
-                        for (int i = 0; i < Main.Instance.TierTwoSupporters.Count; i++)
-                        {
-                            string name = Main.Instance.TierTwoSupporters[i];
-                            ImGuiIV.BulletText(name);
-                        }
-                    }
-
-                    ImGuiIV.Spacing(2);
-
-                    /// @separator
-                }
-                /// @end CollapsingHeader
-
-                /// @begin CollapsingHeader
-                if (ImGuiIV.CollapsingHeader("Tier 1"))
-                {
-                    /// @separator
-
-                    ImGuiIV.Spacing(2);
-
-                    if (Main.Instance.TierOneSupporters.Count == 0)
-                    {
-                        ImGuiIV.TextUnformatted("No one here yet!");
-                    }
-                    else
-                    {
-                        for (int i = 0; i < Main.Instance.TierOneSupporters.Count; i++)
-                        {
-                            string name = Main.Instance.TierOneSupporters[i];
-                            ImGuiIV.BulletText(name);
-                        }
-                    }
-
-                    ImGuiIV.Spacing(2);
-
-                    /// @separator
-                }
-                /// @end CollapsingHeader
+                SupportersTierHeader("Tier 1", Main.Instance.TierOneSupporters);
 
                 /// @separator
                 ImGuiIV.EndTabItem();
