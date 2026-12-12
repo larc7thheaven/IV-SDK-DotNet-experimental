@@ -16,18 +16,21 @@ using Manager.Managers;
 
 namespace Manager.Classes.Scripts
 {
-    public class FoundScript
+    /// <summary>
+    /// A script the manager loaded, with the lifecycle both script kinds share (file info, console commands, phone numbers,
+    /// textures, abort). <see cref="IVSDKDotNetFoundScript"/> and <see cref="SHDNFoundScript"/> implement what differs.
+    /// </summary>
+    public abstract class FoundScript
     {
 
         #region Variables and Properties
         // Script stuff
         public ScriptFileInfo TheFileInfo;
-        public ScriptConfig Config;
 
         // Assembly stuff
-        private Assembly theAssembly;
+        protected readonly Assembly theAssembly;
         public Type EntryPoint;
-        private object theScriptObject;
+        protected object theScriptObject;
         private bool wasConstructed;
 
         // Public Fields
@@ -38,7 +41,7 @@ namespace Manager.Classes.Scripts
         public Dictionary<string, Action<string[]>> ConsoleCommands;
         public Dictionary<string, BoundPhoneNumber> BoundPhoneNumbers;
 
-        // Dear ImGui
+        // Direct3D9
         public List<IntPtr> Textures;
 
         // Manager
@@ -54,68 +57,17 @@ namespace Manager.Classes.Scripts
         /// Set when the script was removed from the ScriptManager's active scripts (aborted). Loops over a snapshot skip such scripts.
         /// </summary>
         internal volatile bool RemovedFromManager;
-        private bool initEventCalled;
-        private bool hasOnFirstD3D9FrameEventBeenRaised;
-        private DateTime nextTick;
 
         // Properties
-        public Guid ID
-        {
-            get
-            {
-                if (theScriptObject == null)
-                    return Guid.Empty;
+        public Guid ID => theScriptObject == null ? Guid.Empty : GetScriptID();
 
-                if (IsScriptHookDotNetScript)
-                    return GetScriptAs<GTA.Script>().GUID;
-                else
-                    return GetScriptAs<Script>().ID;
-            }
-        }
-        public bool IsScriptHookDotNetScript
-        {
-            get
-            {
-                if (theScriptObject == null)
-                    return TheFileInfo.IsScriptHookDotNetScript;
-
-                return theScriptObject.GetType().BaseType == typeof(GTA.Script);
-            }
-        }
-        public bool IsIVSDKDotNetScript
-        {
-            get
-            {
-                if (theScriptObject == null)
-                    return TheFileInfo.IsIVSDKDotNetScript;
-
-                return theScriptObject.GetType().BaseType == typeof(Script);
-            }
-        }
-        public ScriptType ScriptType
-        {
-            get
-            {
-                if (theScriptObject == null)
-                {
-                    if (TheFileInfo.IsIVSDKDotNetScript)
-                        return ScriptType.IVSDKDotNet;
-                    else if (TheFileInfo.IsScriptHookDotNetScript)
-                        return ScriptType.ScriptHookDotNet;
-                    else
-                        return ScriptType.Unknown;
-                }
-
-                if (IsScriptHookDotNetScript)
-                    return ScriptType.ScriptHookDotNet;
-
-                return ScriptType.IVSDKDotNet;
-            }
-        }
+        public abstract ScriptType ScriptType { get; }
+        public bool IsScriptHookDotNetScript => ScriptType == ScriptType.ScriptHookDotNet;
+        public bool IsIVSDKDotNetScript => ScriptType == ScriptType.IVSDKDotNet;
         #endregion
 
         #region Constructor
-        public FoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint)
+        protected FoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint)
         {
             TheFileInfo = fileInfo;
             theAssembly = assembly;
@@ -129,229 +81,54 @@ namespace Manager.Classes.Scripts
         }
         #endregion
 
+        #region Per-kind behaviour
+        /// <summary>The ID of the constructed script object.</summary>
+        protected abstract Guid GetScriptID();
+        /// <summary>Creates the script object. Called once by <see cref="ConstructScript"/>; false when construction failed.</summary>
+        protected abstract bool Construct();
+        protected abstract void SaveSettingsFile();
+        protected abstract void DisposeScript();
+        protected abstract void OnKeyDown(object sender, KeyEventArgs e);
+        protected abstract void OnKeyUp(object sender, KeyEventArgs e);
+        protected abstract object OnScriptCommandReceived(Guid sender, string command, object[] args);
+        protected abstract void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx);
+        #endregion
+
         #region Raisers
-        // IV-SDK .NET only
-        public void RaiseInitialized()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
+        // Events only IV-SDK .NET scripts have. ScriptHookDotNet scripts ignore them.
+        public virtual void RaiseInitialized() { }
+        public virtual void RaiseUninitialize() { }
+        public virtual void RaiseGameLoad() { }
+        public virtual void RaiseGameLoadPriority() { }
+        public virtual void RaiseMountDevice() { }
+        public virtual void RaiseDrawing() { }
+        public virtual void RaiseProcessCamera() { }
+        public virtual void RaiseProcessAutomobile(UIntPtr vehPtr) { }
+        public virtual void RaiseProcessPad(UIntPtr padPtr) { }
+        public virtual void RaiseIngameStartup() { }
 
-            if (!initEventCalled)
-            {
-                GetScriptAs<Script>().RaiseInitialized();
-                initEventCalled = true;
-            }
-        }
-        public void RaiseUninitialize()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
+        // Events only ScriptHookDotNet scripts have
+        public virtual void RaiseThreadedTick() { }
+        public virtual void RaiseOnConsoleCommand(string command, string[] args) { }
 
-            // Raise uninitialized event
-            GetScriptAs<Script>().RaiseUninitialize();
-        }
+        // Both kinds
+        public abstract void RaiseTick();
 
         public void RaiseBoundPhoneNumberAction(string number)
         {
             if (BoundPhoneNumbers.TryGetValue(number, out BoundPhoneNumber num))
                 num.DialedAction?.Invoke();
         }
-
-        // IV-SDK .NET and ScriptHookDotNet
-        public void RaiseTick()
-        {
-            // Raise tick
-            if (IsScriptHookDotNetScript)
-            {
-                if (Natives.IS_PAUSE_MENU_ACTIVE())
-                    return;
-
-                // Always allow the thread to tick
-                if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
-                {
-                    thread.TickNow();
-                }
-
-            }
-            else
-            {
-                if (!IsScriptReady())
-                    return;
-
-                Script script = GetScriptAs<Script>();
-
-                script.RaiseTick();
-
-                // Raise WaitTick if can tick
-                DateTime utcNow = DateTime.UtcNow;
-
-                if (nextTick == DateTime.MinValue)
-                    nextTick = utcNow.AddMilliseconds(script.WaitTickInterval);
-
-                if (!(utcNow > nextTick))
-                    // Tick is not allowed yet
-                    return;
-                else
-                    // Set next tick
-                    nextTick = DateTime.UtcNow.AddMilliseconds(script.WaitTickInterval);
-
-                script.RaiseWaitTick();
-            }
-        }
-        public void RaiseThreadedTick()
-        {
-            if (!IsScriptReady())
-                return;
-
-            // Raise tick
-            if (IsScriptHookDotNetScript)
-            {
-                GTA.Script script = GetScriptAs<GTA.Script>();
-
-                SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, script);
-
-                // Invoke Tick event
-                try
-                {
-                    script.DoTick();
-                }
-                catch (Exception ex)
-                {
-                    ScriptManager.HandleScriptException(this, "Tick", ex);
-                }
-
-                SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
-            }
-        }
-        public void RaiseGameLoad()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseGameLoad();
-        }
-        public void RaiseGameLoadPriority()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseGameLoadPriority();
-        }
-        public void RaiseMountDevice()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseMountDevice();
-        }
-        public void RaiseDrawing()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseDrawing();
-        }
-        public void RaiseProcessCamera()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseProcessCamera();
-        }
-        public void RaiseProcessAutomobile(UIntPtr vehPtr)
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseProcessAutomobile(vehPtr);
-        }
-        public void RaiseProcessPad(UIntPtr padPtr)
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseProcessPad(padPtr);
-        }
-        public void RaiseIngameStartup()
-        {
-            if (IsScriptHookDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            Script script = GetScriptAs<Script>();
-            script.RaiseIngameStartup();
-        }
-
         public void RaiseKeyDown(object sender, KeyEventArgs e)
         {
-            if (!IsScriptReady())
-                return;
-
-            if (IsScriptHookDotNetScript)
-            {
-
-                GTA.Script script = GetScriptAs<GTA.Script>();
-
-                script.DoKeyDown(new GTA.KeyEventArgs(e.KeyData));
-                script.ProcessBoundKeys(e.KeyData);
-            }
-            else
-            {
-
-                Script script = GetScriptAs<Script>();
-
-                if (script.OnlyRaiseKeyEventsWhenInGame && IVPlayerInfo.FindThePlayerPed() == UIntPtr.Zero)
-                    return;
-
-                script.RaiseKeyDown(e);
-            }
+            if (IsScriptReady())
+                OnKeyDown(sender, e);
         }
         public void RaiseKeyUp(object sender, KeyEventArgs e)
         {
-            if (!IsScriptReady())
-                return;
-
-            if (IsScriptHookDotNetScript)
-            {
-
-                GTA.Script script = GetScriptAs<GTA.Script>();
-
-                script.DoKeyUp(new GTA.KeyEventArgs(e.KeyData));
-            }
-            else
-            {
-
-                Script script = GetScriptAs<Script>();
-
-                if (script.OnlyRaiseKeyEventsWhenInGame && IVPlayerInfo.FindThePlayerPed() == UIntPtr.Zero)
-                    return;
-
-                script.RaiseKeyUp(e);
-            }
+            if (IsScriptReady())
+                OnKeyUp(sender, e);
         }
-
         public bool RaiseScriptCommandReceived(Guid sender, string command, object[] args, out object result)
         {
             if (!IsScriptReady())
@@ -360,91 +137,17 @@ namespace Manager.Classes.Scripts
                 return false;
             }
 
-            if (IsScriptHookDotNetScript)
-            {
-                // Get the command sender
-                GTA.Script senderScript = ScriptManager.GetScriptHookDotNetScript(sender);
-
-                // Send script command to ScriptHookDotNet script
-                GetScriptAs<GTA.Script>().ScriptCommandReceived(new GTA.ScriptCommandEventArgs(senderScript, command, args));
-
-                result = null;
-                return true;
-            }
-            else
-            {
-                // Get the command sender
-                Script senderScript = ScriptManager.GetIVSDKDotNetScript(sender);
-
-                // Send script command to IVSDKDotNet script
-                result = GetScriptAs<Script>().RaiseScriptCommandReceived(senderScript, args, command);
-                return true;
-            }
+            result = OnScriptCommandReceived(sender, command, args);
+            return true;
         }
-        public void RaiseOnConsoleCommand(string command, string[] args)
-        {
-            if (IsIVSDKDotNetScript)
-                return;
-            if (!IsScriptReady())
-                return;
-
-            GTA.Script script = GetScriptAs<GTA.Script>();
-
-            script.ConsoleCommandReceived(command, args);
-        }
-
-        // Direct3D9 (IV-SDK .NET and ScriptHookDotNet)
         public void RaiseOnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            if (!IsScriptReady())
-                return;
-
-            if (IsScriptHookDotNetScript)
-            {
-                if (Natives.IS_PAUSE_MENU_ACTIVE() || Natives.IS_SCREEN_FADING_OUT() || Natives.IS_SCREEN_FADED_OUT())
-                    return;
-
-                GTA.Script script = GetScriptAs<GTA.Script>();
-
-                SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, script);
-
-                try
-                {
-                    script.DoPerFrameDrawing(ctx);
-                    script.DoPerFrameScriptDrawing();
-                }
-                catch (Exception ex)
-                {
-                    ScriptManager.HandleScriptException(this, "PerFrameDrawing", ex);
-                }
-
-                SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);
-            }
-            else
-            {
-                Script script = GetScriptAs<Script>();
-
-                // Raise on first D3D9 frame event
-                if (!hasOnFirstD3D9FrameEventBeenRaised)
-                {
-                    script.RaiseOnFirstD3D9Frame(devicePtr);
-
-                    hasOnFirstD3D9FrameEventBeenRaised = true;
-                }
-
-                script.RaiseOnImGuiRendering(devicePtr, ctx);
-            }
+            if (IsScriptReady())
+                OnImGuiRendering(devicePtr, ctx);
         }
         #endregion
 
         #region Methods
-        // - - - Only for ScriptHookDotNet scripts - - -
-        public void LateInitialize(object scriptObject)
-        {
-            theScriptObject = scriptObject;
-            CollectPublicFields();
-        }
-
         public void Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
             if (!WasConstructed())
@@ -510,10 +213,7 @@ namespace Manager.Classes.Scripts
             PluginManager.RaiseOnScriptAbort(ID);
 
             // Cleanup other script things
-            if (IsScriptHookDotNetScript)
-                GetScriptAs<GTA.Script>().Dispose();
-            else
-                GetScriptAs<Script>().Dispose();
+            DisposeScript();
 
             EntryPoint = null;
         }
@@ -522,16 +222,8 @@ namespace Manager.Classes.Scripts
             Running = false;
         }
 
-        public void CreateAndLaunchThread()
-        {
-            if (ThreadID != -1)
-                return;
-            if (IsIVSDKDotNetScript) // Add this feature for IV-SDK .NET scripts too in a future update
-                return;
-
-            // Launch ScriptHookDotNet thread which will then also construct the script
-            ThreadID = ThreadManager.CreateScriptThread(this, true);
-        }
+        /// <summary>Starts the script's own thread. Only ScriptHookDotNet scripts have one (for now).</summary>
+        public virtual void CreateAndLaunchThread() { }
 
         public void Wait(int milliseconds)
         {
@@ -562,58 +254,10 @@ namespace Manager.Classes.Scripts
             }
         }
 
-        private void CollectPublicFields()
+        protected virtual void CollectPublicFields()
         {
             // Get public fields of entry point
             EntryPointPublicFields = EntryPoint.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
-
-            // Get public fields of types which got the "ShowStaticFieldsInInspector" attribute
-            if (IsIVSDKDotNetScript)
-            {
-                Type[] scriptTypesWithStaticFieldsAttribute = theAssembly.GetTypes().Where(x => x.GetCustomAttribute<ShowStaticFieldsInInspector>() != null).ToArray();
-
-                if (scriptTypesWithStaticFieldsAttribute.Length != 0)
-                    OtherPublicFields = new List<FieldInfo[]>();
-
-                // Find fields of types
-                for (int i = 0; i < scriptTypesWithStaticFieldsAttribute.Length; i++)
-                {
-                    Type t = scriptTypesWithStaticFieldsAttribute[i];
-
-                    FieldInfo[] fields = t.GetFields(BindingFlags.Public | BindingFlags.Static);
-
-                    if (fields == null || fields.Length == 0)
-                        continue;
-
-                    OtherPublicFields.Add(fields);
-                }
-            }
-        }
-
-        private void SaveSettingsFile()
-        {
-            if (IsIVSDKDotNetScript)
-            {
-                Script s = GetScriptAs<Script>();
-
-                if (s.SaveSettingsOnUnload)
-                {
-                    SettingsFile settings = s.Settings;
-
-                    if (settings != null)
-                        settings.Save();
-                }
-
-                return;
-            }
-
-            if (IsScriptHookDotNetScript)
-            {
-                GTA.SettingsFile settings = GetScriptAs<GTA.Script>().pSettings;
-
-                if (settings != null)
-                    settings.Save();
-            }
         }
 
         private void DestroyScriptTextures()
@@ -682,22 +326,17 @@ namespace Manager.Classes.Scripts
 
         /// <summary>
         /// Gets if this script can construct instantly the moment it was loaded by <see cref="ScriptManager.LoadAssembly(string)"/>.
-        /// <para>ScriptHookDotNet script will always return <see langword="false"/>.</para>
+        /// <para>ScriptHookDotNet scripts always return <see langword="false"/>: their thread constructs them.</para>
         /// </summary>
-        /// <returns><see langword="true"/> if this script can construct instantly. Otherwise, <see langword="false"/>.</returns>
-        public bool CanScriptConstructInstantly()
+        public virtual bool CanScriptConstructInstantly()
         {
-            if (IsScriptHookDotNetScript)
-                return false;
-
-            // TODO: Add option for if IV-SDK .NET script to only construct once in-game, just like ScriptHookDotNet scripts
             return true;
         }
 
         /// <summary>
         /// Tries to construct the script aslong as <see cref="CanScriptConstructInstantly"/> allows it.
         /// </summary>
-        /// <returns><see langword="true"/> if the script was successfully constructed. <see langword="false"/> when the script could not construct yet, it was already constructed, the construction failed or the script type couldn't be determined.</returns>
+        /// <returns><see langword="true"/> if the script was successfully constructed. <see langword="false"/> when the script could not construct yet, it was already constructed or the construction failed.</returns>
         public bool TryConstructScript()
         {
             if (CanScriptConstructInstantly())
@@ -707,9 +346,9 @@ namespace Manager.Classes.Scripts
         }
 
         /// <summary>
-        /// Starts constructing the script using the <see cref="Assembly.CreateInstance(string)"/> function.
+        /// Constructs the script object.
         /// </summary>
-        /// <returns><see langword="true"/> if the script was successfully constructed. <see langword="false"/> when the script was already constructed, the construction failed or the script type couldn't be determined.</returns>
+        /// <returns><see langword="true"/> if the script was successfully constructed. <see langword="false"/> when the script was already constructed or the construction failed.</returns>
         public bool ConstructScript()
         {
             if (WasConstructed())
@@ -717,110 +356,8 @@ namespace Manager.Classes.Scripts
 
             Helper.WriteToDebugOutput(Priority.Default, "About to construct script {0} (Type: {1}, ScriptThreadID: {2}).", TheFileInfo.FileName, ScriptType, ThreadID);
 
-            switch (ScriptType)
-            {
-                case ScriptType.IVSDKDotNet:
-                    {
-                        // Log
-                        Logger.LogEx("Constructing IV-SDK .NET script: {0} ({1})...", EntryPoint.FullName, TheFileInfo.FileName);
-
-                        try
-                        {
-                            // Create new instance
-                            Script script = (Script)theAssembly.CreateInstance(EntryPoint.FullName);
-
-                            if (script == null)
-                            {
-                                Logger.LogErrorEx("An unknown error occured while trying to create new instance of IV-SDK .NET script '{0}'.", TheFileInfo.FileName);
-                                return false;
-                            }
-
-                            // Assign newly created instance to the script object
-                            theScriptObject = script;
-
-                            // Check if script ID is already assigned to another script
-                            FoundScript possibleConflictingScript = ScriptManager.GetFoundScript(script.ID);
-                            if (possibleConflictingScript != null && possibleConflictingScript.TheFileInfo.FileName != TheFileInfo.FileName)
-                            {
-                                Helper.WriteToDebugOutput(Priority.High, "ID of script '{0}' conflicts with script '{1}'!", TheFileInfo.FileName, possibleConflictingScript.TheFileInfo.FileName);
-                                ScriptManager.HandleScriptIdConflict(ScriptType.IVSDKDotNet, script, EntryPoint.FullName);
-                                return false;
-                            }
-
-                            // Check for script settings file
-                            string settingsFilePath = string.Format("{0}\\{1}.ini", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
-                            if (File.Exists(settingsFilePath))
-                            {
-                                script.Settings = new SettingsFile(settingsFilePath);
-                                script.Settings.Load();
-                            }
-
-                            // Check for script resource folder
-                            string resourceFolderPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
-                            if (Directory.Exists(resourceFolderPath))
-                            {
-                                script.ScriptResourceFolder = resourceFolderPath;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Logger.LogError("=======================================================================================");
-                            Logger.LogErrorEx("An exception occured while trying to construct IV-SDK .NET script '{0}'!", TheFileInfo.FileName);
-                            Logger.LogErrorEx("Details: {0}", ex);
-                            Logger.LogError("=======================================================================================");
-
-                            ScriptManager.HandleScriptException(this, string.Empty, ex, true);
-
-                            return false;
-                        }
-
-                        // Get the public fields of the script
-                        CollectPublicFields();
-
-                        // Let plugins know a new script was loaded
-                        PluginManager.RaiseOnScriptLoad(ID);
-
-                        // Raise Initialize
-                        try
-                        {
-                            RaiseInitialized();
-                        }
-                        catch (Exception ex)
-                        {
-                            ScriptManager.HandleScriptException(this, "Initialized", ex);
-                        }
-                    }
-                    break;
-                case ScriptType.ScriptHookDotNet:
-                    {
-                        // Log
-                        Logger.LogEx("Constructing ScriptHookDotNet script: {0} ({1})...", EntryPoint.FullName, TheFileInfo.FileName);
-
-                        try
-                        {
-                            // Create the script
-                            theAssembly.CreateInstance(EntryPoint.FullName);
-                        }
-                        catch (Exception ex)
-                        {
-                            Logger.LogError("=======================================================================================");
-                            Logger.LogErrorEx("An exception occured while trying to construct ScriptHookDotNet script '{0}'!", TheFileInfo.FileName);
-                            Logger.LogErrorEx("Details: {0}", ex);
-                            Logger.LogError("=======================================================================================");
-
-                            ScriptManager.HandleScriptException(this, string.Empty, ex, true);
-
-                            return false;
-                        }
-
-                        // Reset current constructing shdn script
-                        SHDNManager.SetCurrentScript(GTA.ScriptEvent.ctor, null);
-                    }
-                    break;
-                case ScriptType.Unknown:
-                    Logger.LogWarningEx("Could not construct script '{0}' because the type couldn't be determined!", TheFileInfo.FileName);
-                    return false;
-            }
+            if (!Construct())
+                return false;
 
             // If this gets here we can safely say the script got constructed
             wasConstructed = true;
@@ -834,105 +371,30 @@ namespace Manager.Classes.Scripts
         }
 
         /// <summary>
+        /// Logs a construction failure and lets <see cref="ScriptManager.HandleScriptException"/> handle it.
+        /// </summary>
+        protected void HandleConstructionException(string kindName, Exception ex)
+        {
+            Logger.LogError("=======================================================================================");
+            Logger.LogErrorEx("An exception occured while trying to construct {0} script '{1}'!", kindName, TheFileInfo.FileName);
+            Logger.LogErrorEx("Details: {0}", ex);
+            Logger.LogError("=======================================================================================");
+
+            ScriptManager.HandleScriptException(this, string.Empty, ex, true);
+        }
+
+        /// <summary>
         /// Gets if the script is ready.
         /// </summary>
         /// <returns><see langword="true"/> if the script is ready. Otherwise, <see langword="false"/>.</returns>
-        public bool IsScriptReady()
+        public virtual bool IsScriptReady()
         {
-            if (!WasConstructed())
-                return false;
-
-            if (IsScriptHookDotNetScript)
-                return Running;
-
-            return Running && initEventCalled;
+            return WasConstructed() && Running;
         }
 
-        public bool CanScriptBeAborted(AbortReason reason, bool forceAbort)
+        public virtual bool CanScriptBeAborted(AbortReason reason, bool forceAbort)
         {
-            if (IsIVSDKDotNetScript && !forceAbort)
-            {
-                if (!GetScriptAs<Script>().ForceNoAbort)
-                    return true;
-
-                return reason == AbortReason.Manual;
-            }
-
             return true;
-        }
-
-        // ScriptConfig stuff
-        public bool TryLoadScriptConfig()
-        {
-            if (IsScriptHookDotNetScript)
-                return false;
-
-            try
-            {
-                string rawConfig = Helper.GetContentOfEmbeddedResource(theAssembly, "scriptConfig.json");
-
-                if (string.IsNullOrEmpty(rawConfig))
-                    return false;
-
-                // Remove all the comments from the json string
-                rawConfig = string.Join(Environment.NewLine,
-                    rawConfig.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None)
-                    .Where(line => !line.TrimStart().StartsWith("//")));
-
-                // Deserialize the string to a object
-                Config = JsonConvert.DeserializeObject<ScriptConfig>(rawConfig);
-
-                Logger.LogDebugEx("Loaded script config of script {0}!", TheFileInfo.FileName);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogErrorEx("Failed to read script config of script {0}! Details: {1}", TheFileInfo.FileName, ex);
-            }
-
-            return false;
-        }
-        public bool AreScriptConfigDependenciesPresent()
-        {
-            if (IsScriptHookDotNetScript)
-                return true;
-            if (Config == null)
-                return true;
-            if (!Config.HasDependencyInfo())
-                return true;
-
-            int count = 0;
-
-            // Check dependencies
-            for (int i = 0; i < Config.Dependencies.Count; i++)
-            {
-                ScriptDependencyInfo dependencyInfo = Config.Dependencies[i];
-
-                if (FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, dependencyInfo.FileName, dependencyInfo.SpecificVersion))
-                    count++;
-            }
-
-            return count == Config.Dependencies.Count;
-        }
-        public bool AreScriptConfigIncompatibleModsPresent()
-        {
-            if (IsScriptHookDotNetScript)
-                return false;
-            if (Config == null)
-                return false;
-            if (!Config.HasIncompatibleMods())
-                return false;
-
-            // Check incompatible mods
-            for (int i = 0; i < Config.IncompatibleMods.Count; i++)
-            {
-                string incompatibleMod = Config.IncompatibleMods[i];
-
-                if (FileCacheManager.IsFilePresent(Folder.Any, incompatibleMod))
-                    return true;
-            }
-
-            return false;
         }
 
         // Phone stuff

@@ -399,7 +399,7 @@ namespace Manager.Managers
         /// <param name="fs">The script this thread should be created for.</param>
         /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
         /// <returns>The ID of the new thread. -1 if given script is null.</returns>
-        public static int CreateScriptThread(FoundScript fs, bool launchThread = false)
+        public static int CreateScriptThread(SHDNFoundScript fs, bool launchThread = false)
         {
             if (!wasInitialized)
                 return -1;

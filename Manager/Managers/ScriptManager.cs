@@ -661,7 +661,7 @@ namespace Manager.Managers
                 // Create new FoundScript object for each script inside the given assembly
                 // The FoundScript object does not actually get initialized fully.
                 // When the constructor of the GTA.Script gets called, it will handle the initialization of the FoundScript object (SHDN_LateInitializeScript function will get called).
-                FoundScript foundScript = new FoundScript(scriptFileInfo, assembly, entryPointType);
+                FoundScript foundScript = new SHDNFoundScript(scriptFileInfo, assembly, entryPointType);
 
                 // We need to put it in the list early for ScriptHookDotNet so the SHDN_LateInitializeScript function can find the script in the ActiveScripts list.
                 AddFoundScript(foundScript);
@@ -745,25 +745,25 @@ namespace Manager.Managers
                     }
 
                     // Create new FoundScript object
-                    foundScript = new FoundScript(scriptFileInfo, assembly, entryPointType);
+                    IVSDKDotNetFoundScript newScript = new IVSDKDotNetFoundScript(scriptFileInfo, assembly, entryPointType);
 
                     // Instantly add to active scripts list
-                    AddFoundScript(foundScript);
+                    AddFoundScript(newScript);
 
                     // Try get the script config
-                    if (foundScript.TryLoadScriptConfig())
+                    if (newScript.TryLoadScriptConfig())
                     {
                         // Check if required dependencies are present
-                        if (!foundScript.AreScriptConfigDependenciesPresent())
+                        if (!newScript.AreScriptConfigDependenciesPresent())
                         {
-                            RemoveFoundScript(foundScript);
+                            RemoveFoundScript(newScript);
 
                             // Show message to user
                             string desc = "Could not load this script because it requires some dependencies which are not present in your main directory.";
                             StringBuilder sb = new StringBuilder(desc);
                             sb.AppendLine(Environment.NewLine);
                             sb.AppendLine("Required Dependencies");
-                            sb.AppendLine(string.Join(Environment.NewLine, foundScript.Config.Dependencies));
+                            sb.AppendLine(string.Join(Environment.NewLine, newScript.Config.Dependencies));
 
                             Main.Instance.AddPendingPopup(new ImPopup(scriptFileInfo.FileName, sb.ToString(), true, "OK", null, null, null));
 
@@ -773,7 +773,7 @@ namespace Manager.Managers
                         }
 
                         // Check if incompatible mods are present
-                        if (foundScript.AreScriptConfigIncompatibleModsPresent())
+                        if (newScript.AreScriptConfigIncompatibleModsPresent())
                         {
                             string scriptFileName = scriptFileInfo.FileName;
 
@@ -782,12 +782,12 @@ namespace Manager.Managers
                             sb.Append("You can try to load this script anyway, but you might encounter some bugs or incompatibilities.");
                             sb.AppendLine(Environment.NewLine);
                             sb.AppendLine("Incompatible Modifications");
-                            sb.AppendLine("- " + string.Join(", ", foundScript.Config.IncompatibleMods));
+                            sb.AppendLine("- " + string.Join(", ", newScript.Config.IncompatibleMods));
 
                             Main.Instance.AddPendingPopup(new ImPopup(scriptFileInfo.FileName, sb.ToString(), new System.Numerics.Vector2(600f, 0f), true, "OK", "Load anyway", 
                                 () =>
                                 {
-                                    RemoveFoundScript(foundScript);
+                                    RemoveFoundScript(newScript);
                                     Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", scriptFileName);
                                 },
                                 () =>
@@ -795,11 +795,11 @@ namespace Manager.Managers
                                     Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", scriptFileName);
 
                                     // Construct script instantly if allowed to
-                                    if (foundScript.CanScriptConstructInstantly())
+                                    if (newScript.CanScriptConstructInstantly())
                                     {
                                         // Try construct the script
-                                        if (!foundScript.ConstructScript())
-                                            RemoveFoundScript(foundScript); // Construction failed. Remove from active scripts list
+                                        if (!newScript.ConstructScript())
+                                            RemoveFoundScript(newScript); // Construction failed. Remove from active scripts list
                                     }
                                     else
                                     {
@@ -812,12 +812,12 @@ namespace Manager.Managers
                     }
 
                     // Construct script instantly if allowed to
-                    if (foundScript.CanScriptConstructInstantly())
+                    if (newScript.CanScriptConstructInstantly())
                     {
                         // Try construct the script
-                        if (!foundScript.ConstructScript())
+                        if (!newScript.ConstructScript())
                         {
-                            RemoveFoundScript(foundScript); // Construction failed. Remove from active scripts list
+                            RemoveFoundScript(newScript); // Construction failed. Remove from active scripts list
                             return false;
                         }
                     }

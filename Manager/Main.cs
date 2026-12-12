@@ -1425,11 +1425,11 @@ namespace Manager
 
             FoundScript fs = ScriptManager.GetFoundScript(name);
 
-            if (fs != null)
+            if (fs is SHDNFoundScript shdnScript)
             {
                 Helper.WriteToDebugOutput(Priority.Default, "Found FoundScript object for late initialization of ScriptHookDotNet script {0}!", name);
                 assemblyFullPath = fs.TheFileInfo.FullPath;
-                fs.LateInitialize(script);
+                shdnScript.LateInitialize(script);
                 return LateInitializeOk;
             }
             else

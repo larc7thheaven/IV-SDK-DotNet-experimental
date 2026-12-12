@@ -1,0 +1,172 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+
+using Newtonsoft.Json;
+
+using IVSDKDotNet;
+using IVSDKDotNet.Native;
+using IVSDKDotNet.Attributes;
+
+using Manager.Classes.Json.Script;
+using Manager.Managers;
+
+namespace Manager.Classes.Scripts
+{
+    /// <summary>
+    /// A ScriptHookDotNet script (<see cref="GTA.Script"/>). Runs on its own <see cref="Threading.ScriptThread"/>, which constructs it once in-game;
+    /// the script's constructor then hands the instance back through <see cref="LateInitialize"/>.
+    /// </summary>
+    public class SHDNFoundScript : FoundScript
+    {
+
+        #region Constructor
+        public SHDNFoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint) : base(fileInfo, assembly, entryPoint)
+        {
+        }
+        #endregion
+
+        public override ScriptType ScriptType => ScriptType.ScriptHookDotNet;
+
+        private GTA.Script TheScript => GetScriptAs<GTA.Script>();
+
+        protected override Guid GetScriptID()
+        {
+            return TheScript.GUID;
+        }
+
+        /// <summary>Called by the wrapper from the <see cref="GTA.Script"/> constructor with the new instance.</summary>
+        public void LateInitialize(object scriptObject)
+        {
+            theScriptObject = scriptObject;
+            CollectPublicFields();
+        }
+
+        #region Raisers
+        public override void RaiseTick()
+        {
+            if (Natives.IS_PAUSE_MENU_ACTIVE())
+                return;
+
+            // Always allow the thread to tick: it also constructs the script, so this runs before the script is ready
+            if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
+                thread.TickNow();
+        }
+        public override void RaiseThreadedTick()
+        {
+            if (!IsScriptReady())
+                return;
+
+            GTA.Script script = TheScript;
+
+            SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, script);
+
+            try
+            {
+                script.DoTick();
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.HandleScriptException(this, "Tick", ex);
+            }
+
+            SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
+        }
+        public override void RaiseOnConsoleCommand(string command, string[] args)
+        {
+            if (IsScriptReady())
+                TheScript.ConsoleCommandReceived(command, args);
+        }
+
+        protected override void OnKeyDown(object sender, KeyEventArgs e)
+        {
+            GTA.Script script = TheScript;
+
+            script.DoKeyDown(new GTA.KeyEventArgs(e.KeyData));
+            script.ProcessBoundKeys(e.KeyData);
+        }
+        protected override void OnKeyUp(object sender, KeyEventArgs e)
+        {
+            TheScript.DoKeyUp(new GTA.KeyEventArgs(e.KeyData));
+        }
+        protected override object OnScriptCommandReceived(Guid sender, string command, object[] args)
+        {
+            GTA.Script senderScript = ScriptManager.GetScriptHookDotNetScript(sender);
+            TheScript.ScriptCommandReceived(new GTA.ScriptCommandEventArgs(senderScript, command, args));
+
+            // ScriptHookDotNet script commands have no return value
+            return null;
+        }
+        protected override void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
+        {
+            if (Natives.IS_PAUSE_MENU_ACTIVE() || Natives.IS_SCREEN_FADING_OUT() || Natives.IS_SCREEN_FADED_OUT())
+                return;
+
+            GTA.Script script = TheScript;
+
+            SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, script);
+
+            try
+            {
+                script.DoPerFrameDrawing(ctx);
+                script.DoPerFrameScriptDrawing();
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.HandleScriptException(this, "PerFrameDrawing", ex);
+            }
+
+            SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);
+        }
+        #endregion
+
+        #region Lifecycle
+        public override void CreateAndLaunchThread()
+        {
+            if (ThreadID != -1)
+                return;
+
+            // Launch ScriptHookDotNet thread which will then also construct the script
+            ThreadID = ThreadManager.CreateScriptThread(this, true);
+        }
+
+        public override bool CanScriptConstructInstantly()
+        {
+            return false;
+        }
+
+        protected override bool Construct()
+        {
+            Logger.LogEx("Constructing ScriptHookDotNet script: {0} ({1})...", EntryPoint.FullName, TheFileInfo.FileName);
+
+            try
+            {
+                // The GTA.Script constructor calls back into LateInitialize with the instance
+                theAssembly.CreateInstance(EntryPoint.FullName);
+            }
+            catch (Exception ex)
+            {
+                HandleConstructionException("ScriptHookDotNet", ex);
+                return false;
+            }
+
+            // Reset current constructing shdn script
+            SHDNManager.SetCurrentScript(GTA.ScriptEvent.ctor, null);
+            return true;
+        }
+
+        protected override void SaveSettingsFile()
+        {
+            TheScript.pSettings?.Save();
+        }
+        protected override void DisposeScript()
+        {
+            TheScript.Dispose();
+        }
+        #endregion
+
+    }
+}

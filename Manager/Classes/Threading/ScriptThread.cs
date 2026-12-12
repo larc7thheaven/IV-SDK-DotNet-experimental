@@ -6,11 +6,11 @@ namespace Manager.Classes.Threading
     {
 
         #region Variables
-        public FoundScript OwnerScript;
+        public SHDNFoundScript OwnerScript;
         #endregion
 
         #region Constructor
-        public ScriptThread(FoundScript owner) : base(ThreadType.ScriptThread)
+        public ScriptThread(SHDNFoundScript owner) : base(ThreadType.ScriptThread)
         {
             OwnerScript = owner;
         }
