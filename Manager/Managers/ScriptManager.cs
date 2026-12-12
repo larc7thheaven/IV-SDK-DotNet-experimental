@@ -258,14 +258,17 @@ namespace Manager.Managers
             lock (abortLock)
             {
                 FoundScript[] toAbort = activeScriptsSnapshot
-                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanScriptBeAborted(reason, false))
+                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(reason, false))
                     .ToArray();
-                HashSet<FoundScript> aborted = new HashSet<FoundScript>(toAbort);
+                HashSet<FoundScript> aborted = new HashSet<FoundScript>();
 
                 PluginManager.RaiseOnBeforeScriptsAbort(toAbort.Select(x => x.ID).ToArray());
 
                 for (int i = 0; i < toAbort.Length; i++)
-                    toAbort[i].Abort(reason, showMessage);
+                {
+                    if (toAbort[i].Abort(reason, showMessage))
+                        aborted.Add(toAbort[i]);
+                }
 
                 // Scripts that refused the abort (ForceNoAbort) stay in the list
                 RemoveActiveScriptsWhere(aborted.Contains);
@@ -608,7 +611,9 @@ namespace Manager.Managers
                 if (showMessage)
                     Logger.LogEx("Aborting script {0}...", script.EntryPoint.FullName);
 
-                script.Abort(reason, showMessage, forceAbort);
+                // A script that refuses (ForceNoAbort) keeps running, so it must stay in the list too
+                if (!script.Abort(reason, showMessage, forceAbort))
+                    return false;
 
                 bool result = RemoveFoundScript(script);
                 GC.Collect();

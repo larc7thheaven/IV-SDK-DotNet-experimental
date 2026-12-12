@@ -655,7 +655,7 @@ namespace Manager.UI
             if (!ImGuiIV.BeginTable("table2", 2, eImGuiTableFlags.BordersInnerH | eImGuiTableFlags.BordersInnerV | eImGuiTableFlags.BordersOuterH | eImGuiTableFlags.BordersOuterV))
                 return;
 
-            bool showNoAbortForced = fs.IsIVSDKDotNetScript && fs.IsScriptReady();
+            bool showNoAbortForced = fs.IsIVSDKDotNetScript && fs.IsReady();
 
             ImGuiIV.TableSetupColumn("Property", eImGuiTableColumnFlags.WidthFixed, 150);
             ImGuiIV.TableSetupColumn("Value");
@@ -691,7 +691,7 @@ namespace Manager.UI
             if (showNoAbortForced)
                 ImGuiIV.TextUnformatted(fs.GetScriptAs<Script>().ForceNoAbort.ToString());
             ImGuiIV.TextUnformatted(fs.WasConstructed().ToString());
-            ImGuiIV.TextUnformatted(fs.IsScriptReady().ToString());
+            ImGuiIV.TextUnformatted(fs.IsReady().ToString());
             ImGuiIV.TextUnformatted(fs.Running.ToString());
 
             ImGuiIV.EndTable();
@@ -974,7 +974,7 @@ namespace Manager.UI
                         {
                             if (ImGuiIV.Selectable("Unload this Plugin"))
                             {
-                                if (plugin.CanPluginBeAborted(AbortReason.Manual, false))
+                                if (plugin.CanBeAborted(AbortReason.Manual, false))
                                 {
                                     PluginManager.UnloadPlugin(AbortReason.Manual, plugin, true);
                                 }
@@ -985,7 +985,7 @@ namespace Manager.UI
                             }
                             if (ImGuiIV.Selectable("Reload this Plugin"))
                             {
-                                if (plugin.CanPluginBeAborted(AbortReason.Manual, false))
+                                if (plugin.CanBeAborted(AbortReason.Manual, false))
                                 {
                                     string fullPath = plugin.FullPath;
                                     string actualName = plugin.EntryPoint.FullName;

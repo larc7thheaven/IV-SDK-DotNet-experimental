@@ -213,11 +213,14 @@ namespace Manager.Managers
             }
 
             // Same rule as everywhere else: ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
-            FoundPlugin[] toUnload = activePluginsSnapshot.Where(x => x.CanPluginBeAborted(reason, false)).ToArray();
-            HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>(toUnload);
+            FoundPlugin[] toUnload = activePluginsSnapshot.Where(x => x.CanBeAborted(reason, false)).ToArray();
+            HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>();
 
             for (int i = 0; i < toUnload.Length; i++)
-                toUnload[i].Abort(reason, showMessage);
+            {
+                if (toUnload[i].Abort(reason, showMessage))
+                    unloaded.Add(toUnload[i]);
+            }
 
             lock (activePluginsLockObj)
             {
@@ -307,7 +310,7 @@ namespace Manager.Managers
             return activePluginsSnapshot.FirstOrDefault(x => x.ID == id);
         }
 
-        public static bool UnloadPlugin(AbortReason reason, FoundPlugin plugin, bool showMessage)
+        public static bool UnloadPlugin(AbortReason reason, FoundPlugin plugin, bool showMessage, bool forceAbort = false)
         {
             if (!wasInitialized)
                return false;
@@ -317,7 +320,9 @@ namespace Manager.Managers
                 if (showMessage)
                     Logger.LogEx("Unloading Plugin {0}...", plugin.EntryPoint.FullName);
 
-                plugin.Abort(reason, showMessage);
+                // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
+                if (!plugin.Abort(reason, showMessage, forceAbort))
+                    return false;
 
                 bool result;
                 lock (activePluginsLockObj)

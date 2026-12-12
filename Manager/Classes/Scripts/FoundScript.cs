@@ -121,17 +121,17 @@ namespace Manager.Classes.Scripts
         }
         public void RaiseKeyDown(object sender, KeyEventArgs e)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 OnKeyDown(sender, e);
         }
         public void RaiseKeyUp(object sender, KeyEventArgs e)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 OnKeyUp(sender, e);
         }
         public bool RaiseScriptCommandReceived(Guid sender, string command, object[] args, out object result)
         {
-            if (!IsScriptReady())
+            if (!IsReady())
             {
                 result = null;
                 return false;
@@ -142,22 +142,22 @@ namespace Manager.Classes.Scripts
         }
         public void RaiseOnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 OnImGuiRendering(devicePtr, ctx);
         }
         #endregion
 
         #region Methods
-        public void Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
+        /// <returns>False when the script refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; true otherwise, also for a script that was never constructed.</returns>
+        public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
             if (!WasConstructed())
-                return;
+                return true;
 
-            // Check if script can be aborted
-            if (!CanScriptBeAborted(reason, forceAbort))
+            if (!CanBeAborted(reason, forceAbort))
             {
                 Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", EntryPoint.FullName);
-                return;
+                return false;
             }
 
             // Reset some stuff
@@ -216,6 +216,7 @@ namespace Manager.Classes.Scripts
             DisposeScript();
 
             EntryPoint = null;
+            return true;
         }
         public void Stop()
         {
@@ -227,7 +228,7 @@ namespace Manager.Classes.Scripts
 
         public void Wait(int milliseconds)
         {
-            if (!IsScriptReady())
+            if (!IsReady())
                 return;
 
             ThreadManager.WaitInThread(ThreadID, milliseconds);
@@ -239,7 +240,7 @@ namespace Manager.Classes.Scripts
         /// <param name="a">The action to be run on the thread.</param>
         public void QueueOnThreadDispatcher(Action a)
         {
-            if (!IsScriptReady())
+            if (!IsReady())
                 return;
 
             if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
@@ -387,12 +388,12 @@ namespace Manager.Classes.Scripts
         /// Gets if the script is ready.
         /// </summary>
         /// <returns><see langword="true"/> if the script is ready. Otherwise, <see langword="false"/>.</returns>
-        public virtual bool IsScriptReady()
+        public virtual bool IsReady()
         {
             return WasConstructed() && Running;
         }
 
-        public virtual bool CanScriptBeAborted(AbortReason reason, bool forceAbort)
+        public virtual bool CanBeAborted(AbortReason reason, bool forceAbort)
         {
             return true;
         }

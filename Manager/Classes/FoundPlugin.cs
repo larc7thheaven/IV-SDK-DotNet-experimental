@@ -165,16 +165,20 @@ namespace Manager.Classes
         #endregion
 
         #region Methods
-        public void Abort(AbortReason reason, bool showMessage)
+        /// <returns>False when the plugin refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; otherwise true.</returns>
+        public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
+            if (!CanBeAborted(reason, forceAbort))
+            {
+                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to force no abort.", EntryPoint.FullName);
+                return false;
+            }
+
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
 
             // Raise Uninitialize event
             RaiseUninitialize();
-
-            // Destroy textures created by plugin
-            //DestroyScriptTextures();
 
             // Log
             if (showMessage)
@@ -198,6 +202,7 @@ namespace Manager.Classes
             TheAssembly = null;
             ThePluginInstance = null;
             EntryPoint = null;
+            return true;
         }
         public void Stop()
         {
@@ -215,8 +220,12 @@ namespace Manager.Classes
             return Running;
         }
 
-        public bool CanPluginBeAborted(AbortReason reason, bool forceAbort)
+        public bool CanBeAborted(AbortReason reason, bool forceAbort)
         {
+            // Never created, or already unloaded: nothing refuses
+            if (ThePluginInstance == null)
+                return true;
+
             if (!forceAbort)
             {
                 if (!ThePluginInstance.ForceNoAbort)

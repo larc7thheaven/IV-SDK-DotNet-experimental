@@ -61,7 +61,7 @@ namespace Manager.Classes.Scripts
 
         public override void RaiseTick()
         {
-            if (!IsScriptReady())
+            if (!IsReady())
                 return;
 
             Script script = TheScript;
@@ -85,42 +85,42 @@ namespace Manager.Classes.Scripts
         }
         public override void RaiseGameLoad()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseGameLoad();
         }
         public override void RaiseGameLoadPriority()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseGameLoadPriority();
         }
         public override void RaiseMountDevice()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseMountDevice();
         }
         public override void RaiseDrawing()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseDrawing();
         }
         public override void RaiseProcessCamera()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseProcessCamera();
         }
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseProcessAutomobile(vehPtr);
         }
         public override void RaiseProcessPad(UIntPtr padPtr)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseProcessPad(padPtr);
         }
         public override void RaiseIngameStartup()
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.RaiseIngameStartup();
         }
 
@@ -268,14 +268,15 @@ namespace Manager.Classes.Scripts
             TheScript.Dispose();
         }
 
-        public override bool IsScriptReady()
+        public override bool IsReady()
         {
-            return base.IsScriptReady() && initEventCalled;
+            return base.IsReady() && initEventCalled;
         }
 
-        public override bool CanScriptBeAborted(AbortReason reason, bool forceAbort)
+        public override bool CanBeAborted(AbortReason reason, bool forceAbort)
         {
-            if (forceAbort || !TheScript.ForceNoAbort)
+            // Not constructed (or already disposed): nothing refuses
+            if (forceAbort || TheScript == null || !TheScript.ForceNoAbort)
                 return true;
 
             return reason == AbortReason.Manual;

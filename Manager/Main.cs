@@ -969,7 +969,7 @@ namespace Manager
             FoundScript foundScript = ScriptManager.GetFoundScript(id);
 
             if (foundScript != null)
-                return foundScript.IsScriptReady();
+                return foundScript.IsReady();
 
             return false;
         }
@@ -978,7 +978,7 @@ namespace Manager
             FoundScript foundScript = ScriptManager.GetFoundScript(name);
 
             if (foundScript != null)
-                return foundScript.IsScriptReady();
+                return foundScript.IsReady();
 
             return false;
         }
@@ -1231,7 +1231,7 @@ namespace Manager
                 {
                     FoundScript fs = (thread as ScriptThread).OwnerScript;
 
-                    if (!fs.IsScriptReady())
+                    if (!fs.IsReady())
                         return null;
 
                     return fs.GetTheScriptObject();
@@ -1512,7 +1512,7 @@ namespace Manager
             FoundScript fs = ScriptManager.GetFoundScript(id);
 
             if (fs != null)
-                return fs.IsScriptReady();
+                return fs.IsReady();
 
             return false;
         }

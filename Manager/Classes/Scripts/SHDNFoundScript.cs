@@ -57,7 +57,7 @@ namespace Manager.Classes.Scripts
         }
         public override void RaiseThreadedTick()
         {
-            if (!IsScriptReady())
+            if (!IsReady())
                 return;
 
             GTA.Script script = TheScript;
@@ -77,7 +77,7 @@ namespace Manager.Classes.Scripts
         }
         public override void RaiseOnConsoleCommand(string command, string[] args)
         {
-            if (IsScriptReady())
+            if (IsReady())
                 TheScript.ConsoleCommandReceived(command, args);
         }
 
