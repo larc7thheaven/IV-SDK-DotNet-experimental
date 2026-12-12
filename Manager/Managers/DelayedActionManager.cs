@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 
 using Manager.Classes;
+using Manager.Classes.Tasks;
 
 namespace Manager.Managers
 {

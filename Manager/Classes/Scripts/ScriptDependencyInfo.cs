@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Manager.Classes.Json.Script
+namespace Manager.Classes.Scripts
 {
     public class ScriptDependencyInfo
     {

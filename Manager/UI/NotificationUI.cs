@@ -7,6 +7,7 @@ using IVSDKDotNet.Enums;
 
 using Manager.Classes;
 using Manager.Managers;
+using Manager.Classes.Tasks;
 
 namespace Manager.UI
 {

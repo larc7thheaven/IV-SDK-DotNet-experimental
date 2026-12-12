@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Manager.Classes.Json
+namespace Manager.Classes.Remote
 {
     public class RunningScriptInfo
     {

@@ -2,7 +2,6 @@
 using IVSDKDotNet.Enums;
 using IVSDKDotNet.Native;
 using Manager.Classes;
-using Manager.Classes.Attributes;
 using Manager.Classes.Scripts;
 using Manager.Managers;
 using System;
@@ -17,6 +16,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Manager.UI.ConsoleCommands;
 
 namespace Manager.UI
 {

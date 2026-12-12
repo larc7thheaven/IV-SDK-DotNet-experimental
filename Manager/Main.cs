@@ -18,11 +18,11 @@ using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
 
 using Manager.Classes;
-using Manager.Classes.Json;
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
 using Manager.Managers;
 using Manager.UI;
+using Manager.Classes.Tasks;
 
 namespace Manager
 {

@@ -11,7 +11,6 @@ using IVSDKDotNet;
 using IVSDKDotNet.Native;
 using IVSDKDotNet.Attributes;
 
-using Manager.Classes.Json.Script;
 using Manager.Managers;
 
 namespace Manager.Classes.Scripts

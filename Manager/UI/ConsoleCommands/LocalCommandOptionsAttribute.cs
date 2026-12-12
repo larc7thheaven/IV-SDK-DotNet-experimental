@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Manager.Classes.Attributes
+namespace Manager.UI.ConsoleCommands
 {
     internal class LocalCommandOptionsAttribute : Attribute
     {

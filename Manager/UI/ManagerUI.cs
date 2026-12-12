@@ -12,6 +12,7 @@ using Manager.Classes.ScriptHookDotNet;
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
 using Manager.Managers;
+using Manager.Classes.Plugins;
 
 // Designed with ImRAD
 // Check out the project on GitHub: https://github.com/tpecholt/imrad

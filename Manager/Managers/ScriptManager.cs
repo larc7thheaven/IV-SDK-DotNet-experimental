@@ -12,6 +12,7 @@ using IVSDKDotNet;
 using Manager.Classes;
 using Manager.Classes.Scripts;
 using Manager.UI;
+using Manager.Classes.Tasks;
 
 namespace Manager.Managers
 {

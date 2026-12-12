@@ -1,4 +1,4 @@
-﻿namespace Manager.Classes.Json
+﻿namespace Manager.Classes.Remote
 {
     internal class ManagerApiPreferences
     {

@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Manager.Classes
+namespace Manager.Classes.Tasks
 {
 
     public class TaskData

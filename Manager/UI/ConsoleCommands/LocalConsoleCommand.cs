@@ -2,9 +2,8 @@
 using System.Linq;
 using System.Reflection;
 
-using Manager.Classes.Attributes;
 
-namespace Manager.Classes
+namespace Manager.UI.ConsoleCommands
 {
     internal class LocalConsoleCommand
     {

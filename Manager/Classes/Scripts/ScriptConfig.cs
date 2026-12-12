@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace Manager.Classes.Json.Script
+namespace Manager.Classes.Scripts
 {
     public class ScriptConfig
     {

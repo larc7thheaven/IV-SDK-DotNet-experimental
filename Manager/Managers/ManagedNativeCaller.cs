@@ -7,9 +7,8 @@ using System.Runtime.InteropServices;
 using IVSDKDotNet.Native;
 
 using Manager.Extensions;
-using Manager.Managers;
 
-namespace Manager.Classes
+namespace Manager.Managers
 {
     /// <summary>
     /// The Manager side of <c>FunctionV2.Call</c> (the wrapper forwards to it through <c>Main.CallNativeUsingManagedNativeCaller</c>).

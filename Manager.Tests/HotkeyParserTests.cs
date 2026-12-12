@@ -1,5 +1,5 @@
 ﻿using System.Windows.Forms;
-using Manager.Classes;
+using Manager.UI;
 using Xunit;
 
 namespace Manager.Tests

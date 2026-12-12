@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Manager.Classes
+namespace Manager.Classes.Scripts
 {
     public class BoundPhoneNumber
     {

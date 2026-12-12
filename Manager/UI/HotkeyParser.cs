@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Forms;
 
-namespace Manager.Classes
+namespace Manager.UI
 {
     /// <summary>Parses hotkey strings from the ini, like "F8" or "Control+F10" (also "Control+Shift+F10").</summary>
     internal static class HotkeyParser

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace Manager.Classes.Json
+namespace Manager.Classes.Remote
 {
     public class IVSessionInfo
     {

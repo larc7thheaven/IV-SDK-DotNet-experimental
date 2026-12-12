@@ -4,7 +4,7 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-namespace Manager.Classes
+namespace Manager.UI
 {
     public class ImPopup
     {

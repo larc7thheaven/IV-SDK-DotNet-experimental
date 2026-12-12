@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace Manager.Classes
+namespace Manager.Managers
 {
     /// <summary>Parses the lines of natives.txt ("NAME=0x1234ABCD", "//" comments allowed) into a name to hash table.</summary>
     internal static class NativeListParser

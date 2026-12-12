@@ -9,12 +9,12 @@ using Riptide;
 using Riptide.Transports.Udp;
 
 using Manager.Classes;
-using Manager.Classes.Json;
 using Manager.Classes.Scripts;
 using Manager.UI;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
+using Manager.Classes.Remote;
 using static IVSDKDotNet.Native.Natives;
 
 namespace Manager.Managers

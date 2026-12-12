@@ -13,8 +13,8 @@
   <ItemGroup>
     <Compile Include="..\Manager\Enums.cs" Link="Linked\Enums.cs" />
     <Compile Include="..\Manager\VersionHelper.cs" Link="Linked\VersionHelper.cs" />
-    <Compile Include="..\Manager\Classes\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
-    <Compile Include="..\Manager\Classes\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
+    <Compile Include="..\Manager\UI\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
+    <Compile Include="..\Manager\Managers\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
     <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
   </ItemGroup>
 

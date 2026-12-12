@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Windows.Forms;
 
-using Manager.UI;
+using Manager.Classes;
 
-namespace Manager.Classes
+namespace Manager.UI
 {
     /// <summary>
     /// Runs the Manager's hotkeys (ini settings like "Control+F10") on each key press.

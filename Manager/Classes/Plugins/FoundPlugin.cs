@@ -6,7 +6,7 @@ using IVSDKDotNet.Manager;
 
 using Manager.Managers;
 
-namespace Manager.Classes
+namespace Manager.Classes.Plugins
 {
     public class FoundPlugin
     {
