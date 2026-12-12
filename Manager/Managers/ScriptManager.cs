@@ -902,290 +902,115 @@ namespace Manager.Managers
         #endregion
 
         #region Raisers
-        public static void RaiseTick()
+        /// <summary>
+        /// Raises an event on every active script. An exception from one script goes to <see cref="HandleScriptException"/>
+        /// (which stops that script) and the remaining scripts still get the event.
+        /// </summary>
+        private static void RaiseOnAll(string eventName, Action<FoundScript> raise)
+        {
+            if (!wasInitialized)
+                return;
+
+            ForEachActive(fs => RaiseOn(fs, eventName, raise));
+        }
+        private static void RaiseOn(FoundScript fs, string eventName, Action<FoundScript> raise)
+        {
+            try
+            {
+                raise(fs);
+            }
+            catch (Exception ex)
+            {
+                HandleScriptException(fs, eventName, ex);
+            }
+        }
+        /// <summary>
+        /// Like <see cref="RaiseOnAll"/>, but ScriptHookDotNet scripts get the event queued on their own script thread,
+        /// while IV-SDK .NET scripts (when included) get it right away.
+        /// </summary>
+        private static void RaiseInputEventOnAll(string eventName, Action<FoundScript> raise, bool includeIVSDKDotNetScripts)
         {
             if (!wasInitialized)
                 return;
 
             ForEachActive(fs =>
             {
-                try
-                {
-                    fs.RaiseTick();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "Tick", ex);
-                }
+                if (fs.IsScriptHookDotNetScript)
+                    fs.QueueOnThreadDispatcher(() => RaiseOn(fs, eventName, raise));
+                else if (includeIVSDKDotNetScripts)
+                    RaiseOn(fs, eventName, raise);
             });
+        }
+
+        public static void RaiseTick()
+        {
+            RaiseOnAll("Tick", fs => fs.RaiseTick());
         }
         public static void RaiseGameLoad()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseGameLoad();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "GameLoad", ex);
-                }
-            });
+            RaiseOnAll("GameLoad", fs => fs.RaiseGameLoad());
         }
         public static void RaiseGameLoadPriority()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseGameLoadPriority();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "GameLoadPriority", ex);
-                }
-            });
+            RaiseOnAll("GameLoadPriority", fs => fs.RaiseGameLoadPriority());
         }
         public static void RaiseMountDevice()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseMountDevice();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "MountDevice", ex);
-                }
-            });
+            RaiseOnAll("MountDevice", fs => fs.RaiseMountDevice());
         }
         public static void RaiseDrawing()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseDrawing();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "Drawing", ex);
-                }
-            });
+            RaiseOnAll("Drawing", fs => fs.RaiseDrawing());
         }
         public static void RaiseProcessCamera()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessCamera();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessCamera", ex);
-                }
-            });
+            RaiseOnAll("ProcessCamera", fs => fs.RaiseProcessCamera());
         }
         public static void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessAutomobile(vehPtr);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessAutomobile", ex);
-                }
-            });
+            RaiseOnAll("ProcessAutomobile", fs => fs.RaiseProcessAutomobile(vehPtr));
         }
         public static void RaiseProcessPad(UIntPtr padPtr)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseProcessPad(padPtr);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "ProcessPad", ex);
-                }
-            });
+            RaiseOnAll("ProcessPad", fs => fs.RaiseProcessPad(padPtr));
         }
         public static void RaiseIngameStartup()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseIngameStartup();
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "IngameStartup", ex);
-                }
-            });
+            RaiseOnAll("IngameStartup", fs => fs.RaiseIngameStartup());
         }
 
         public static void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
+            RaiseOnAll("OnImGuiRendering", fs =>
             {
                 try
                 {
                     fs.RaiseOnImGuiRendering(devicePtr, ctx);
                 }
-                catch (Exception ex)
+                finally
                 {
-                    HandleScriptException(fs, "OnImGuiRendering", ex);
+                    // The script itself might've changed the style of ImGui so we need to reset it for the next script
+                    UIStyles.ResetImGuiStyle();
                 }
-
-                // The script itself might've changed the style of ImGui so we need to reset it for the next script
-                UIStyles.ResetImGuiStyle();
             });
         }
 
         public static void RaiseKeyDown(object sender, KeyEventArgs e)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                if (fs.IsScriptHookDotNetScript)
-                {
-                    fs.QueueOnThreadDispatcher(() =>
-                    {
-                        try
-                        {
-                            fs.RaiseKeyDown(sender, e);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "KeyDown", ex);
-                        }
-                    });
-                }
-                else
-                {
-                    try
-                    {
-                        fs.RaiseKeyDown(sender, e);
-                    }
-                    catch (Exception ex)
-                    {
-                        HandleScriptException(fs, "KeyDown", ex);
-                    }
-                }
-            });
+            RaiseInputEventOnAll("KeyDown", fs => fs.RaiseKeyDown(sender, e), includeIVSDKDotNetScripts: true);
         }
         public static void RaiseKeyUp(object sender, KeyEventArgs e)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                if (fs.IsScriptHookDotNetScript)
-                {
-                    fs.QueueOnThreadDispatcher(() =>
-                    {
-                        try
-                        {
-                            fs.RaiseKeyUp(sender, e);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "KeyUp", ex);
-                        }
-                    });
-                }
-                else
-                {
-                    try
-                    {
-                        fs.RaiseKeyUp(sender, e);
-                    }
-                    catch (Exception ex)
-                    {
-                        HandleScriptException(fs, "KeyUp", ex);
-                    }
-                }
-            });
+            RaiseInputEventOnAll("KeyUp", fs => fs.RaiseKeyUp(sender, e), includeIVSDKDotNetScripts: true);
         }
-
         public static void RaiseOnConsoleCommand(string command, string[] args)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                if (fs.IsScriptHookDotNetScript)
-                {
-                    fs.QueueOnThreadDispatcher(() =>
-                    {
-                        try
-                        {
-                            fs.RaiseOnConsoleCommand(command, args);
-                        }
-                        catch (Exception ex)
-                        {
-                            HandleScriptException(fs, "OnConsoleCommand", ex);
-                        }
-                    });
-                }
-            });
+            // IV-SDK .NET scripts register their console commands with ConsoleUI instead
+            RaiseInputEventOnAll("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args), includeIVSDKDotNetScripts: false);
         }
-
         public static void RaiseBoundPhoneNumberAction(string currentNumberInput)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                try
-                {
-                    fs.RaiseBoundPhoneNumberAction(currentNumberInput);
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(fs, "RaiseBoundPhoneNumberAction", ex);
-                }
-            });
+            RaiseOnAll("BoundPhoneNumberAction", fs => fs.RaiseBoundPhoneNumberAction(currentNumberInput));
         }
         #endregion
 

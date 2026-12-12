@@ -360,7 +360,11 @@ namespace Manager.Managers
         #endregion
 
         #region Raisers
-        public static void RaiseTick()
+        /// <summary>
+        /// Raises an event on every loaded plugin. An exception from one plugin goes to <see cref="HandlePluginException"/>
+        /// and the remaining plugins still get the event.
+        /// </summary>
+        private static void RaiseOnAll(string eventName, Action<FoundPlugin> raise)
         {
             if (!wasInitialized)
                 return;
@@ -369,84 +373,45 @@ namespace Manager.Managers
             {
                 try
                 {
-                    x.RaiseTick();
+                    raise(x);
                 }
                 catch (Exception ex)
                 {
-                    HandlePluginException(x, "Tick", ex);
+                    HandlePluginException(x, eventName, ex);
                 }
             });
+        }
+
+        public static void RaiseTick()
+        {
+            RaiseOnAll("Tick", x => x.RaiseTick());
         }
         public static void RaiseGameLoad()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseGameLoad();
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "GameLoad", ex);
-                }
-            });
+            RaiseOnAll("GameLoad", x => x.RaiseGameLoad());
         }
         public static void RaiseGameLoadPriority()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseGameLoadPriority();
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "GameLoadPriority", ex);
-                }
-            });
+            RaiseOnAll("GameLoadPriority", x => x.RaiseGameLoadPriority());
         }
         public static void RaiseMountDevice()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseMountDevice();
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "MountDevice", ex);
-                }
-            });
+            RaiseOnAll("MountDevice", x => x.RaiseMountDevice());
         }
 
         public static void RaiseOnImGuiGlobalRenderingEvent(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
+            RaiseOnAll("OnImGuiGlobalRendering", x =>
             {
                 try
                 {
                     x.RaiseOnImGuiGlobalRendering(devicePtr, ctx);
                 }
-                catch (Exception ex)
+                finally
                 {
-                    HandlePluginException(x, "OnImGuiGlobalRendering", ex);
+                    // The plugin itself might've changed the style of ImGui so we need to reset it for the next plugin
+                    UIStyles.ResetImGuiStyle();
                 }
-
-                // The plugin itself might've changed the style of ImGui so we need to reset it for the next plugin
-                UIStyles.ResetImGuiStyle();
             });
         }
         public static void RaiseOnImGuiManagerRenderingEvent(FoundPlugin plugin, IntPtr devicePtr)
@@ -468,90 +433,25 @@ namespace Manager.Managers
 
         public static void RaiseOnShutdown()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseOnShutdown();
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "OnShutdown", ex);
-                }
-            });
+            RaiseOnAll("OnShutdown", x => x.RaiseOnShutdown());
         }
 
         public static void RaiseOnScriptAbort(Guid scriptID)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseOnScriptAbort(scriptID);
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "OnScriptAbort", ex);
-                }
-            });
+            RaiseOnAll("OnScriptAbort", x => x.RaiseOnScriptAbort(scriptID));
         }
         public static void RaiseOnScriptLoad(Guid scriptID)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseOnScriptLoad(scriptID);
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "OnScriptLoad", ex);
-                }
-            });
+            RaiseOnAll("OnScriptLoad", x => x.RaiseOnScriptLoad(scriptID));
         }
 
         public static void RaiseOnBeforeScriptsAbort(Guid[] scriptIDs)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseOnBeforeScriptsAbort(scriptIDs);
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "RaiseOnBeforeScriptsAbort", ex);
-                }
-            });
+            RaiseOnAll("OnBeforeScriptsAbort", x => x.RaiseOnBeforeScriptsAbort(scriptIDs));
         }
         public static void RaiseOnAfterScriptsAbort()
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachPlugin(x =>
-            {
-                try
-                {
-                    x.RaiseOnAfterScriptsAbort();
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, "RaiseOnAfterScriptsAbort", ex);
-                }
-            });
+            RaiseOnAll("OnAfterScriptsAbort", x => x.RaiseOnAfterScriptsAbort());
         }
         #endregion
 
