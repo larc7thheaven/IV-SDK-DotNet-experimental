@@ -75,7 +75,6 @@
     <Compile Include="Classes\DelayedAction.cs" />
     <Compile Include="Classes\FoundPlugin.cs" />
     <Compile Include="Classes\Scripts\FoundScript.cs" />
-    <Compile Include="Classes\Json\IVPresenceInfo.cs" />
     <Compile Include="Classes\Json\IVSessionInfo.cs" />
     <Compile Include="Classes\Json\JsonHelper.cs" />
     <Compile Include="Classes\Json\ManagerApiPreferences.cs" />

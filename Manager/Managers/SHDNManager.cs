@@ -173,64 +173,23 @@ namespace Manager.Managers
                 }
             }
 
-            if (str.Length <= 99)
+            // One drawn line per text line, wrapped every 99 characters
+            List<string> lines = new List<string>();
+            foreach (string line in str.Split(NEW_LINE_CHARS, StringSplitOptions.None))
             {
-                if (str.Contains("\r\n") || str.Contains("\r") || str.Contains("\n"))
+                string rest = line;
+                while (rest.Length > 99)
                 {
-                    string[] parts = str.Split(NEW_LINE_CHARS, StringSplitOptions.None);
-
-                    for (int i = 0; i < parts.Length; i++)
-                    {
-                        SET_TEXT_SCALE(0.22f, 0.25f);
-                        DISPLAY_TEXT_WITH_LITERAL_STRING(0.0048f, 0.0083f + i * 0.022f, "STRING", parts[i]);
-                    }
+                    lines.Add(rest.Substring(0, 99));
+                    rest = rest.Substring(99);
                 }
-                else
-                {
-                    SET_TEXT_SCALE(0.22f, 0.25f);
-                    DISPLAY_TEXT_WITH_LITERAL_STRING(0.0048f, 0.0083f, "STRING", str);
-                }
+                lines.Add(rest);
             }
-            else
+
+            for (int i = 0; i < lines.Count; i++)
             {
-                // Put the string in a new line until it is below 99
-                List<string> newLines = new List<string>();
-
-                while (str.Length > 99)
-                {
-                    // Get the first 99 chars from the original string
-                    string subStr = str.Substring(0, 99);
-
-                    // Check if they contain a line break char
-                    string[] parts = subStr.Split(NEW_LINE_CHARS, StringSplitOptions.None);
-
-                    // Check if there were any line break chars splitted
-                    if (parts.Length > 0)
-                    {
-                        // Check if there were any line break chars splitted
-                        for (int i = 0; i < parts.Length; i++)
-                            newLines.Add(parts[i]);
-                    }
-                    else
-                    {
-                        // Add sub string to list
-                        newLines.Add(subStr);
-                    }
-
-                    // Now actually remove the first 99 chars from the original string
-                    str = str.Remove(0, 99);
-                }
-
-                // Add the remaining string to the list
-                if (str.Length != 0)
-                    newLines.Add(str);
-
-                // Draw all the lines
-                for (int i = 0; i < newLines.Count; i++)
-                {
-                    SET_TEXT_SCALE(0.22f, 0.25f);
-                    DISPLAY_TEXT_WITH_LITERAL_STRING(0.0048f, 0.0083f + i * 0.022f, "STRING", newLines[i]);
-                }
+                SET_TEXT_SCALE(0.22f, 0.25f);
+                DISPLAY_TEXT_WITH_LITERAL_STRING(0.0048f, 0.0083f + i * 0.022f, "STRING", lines[i]);
             }
         }
 

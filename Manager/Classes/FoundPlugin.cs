@@ -150,7 +150,8 @@ namespace Manager.Classes
             ThePluginInstance.RaiseOnAfterScriptsAbort();
         }
 
-        public bool RaisePluginCommandReceived(Guid sender, string command, object[] args, out object result)
+        /// <param name="senderPlugin">The plugin that sent the command, or null when a script sent it.</param>
+        public bool RaisePluginCommandReceived(FoundPlugin senderPlugin, string command, object[] args, out object result)
         {
             if (!IsReady())
             {
@@ -158,11 +159,7 @@ namespace Manager.Classes
                 return false;
             }
 
-            // Get the command sender
-            FoundPlugin senderPlugin = PluginManager.GetFoundPlugin(sender);
-
-            // Send script command to IVSDKDotNet script
-            result = ThePluginInstance.RaisePluginCommandReceived(senderPlugin != null ? senderPlugin.ThePluginInstance : null, args, command);
+            result = ThePluginInstance.RaisePluginCommandReceived(senderPlugin?.ThePluginInstance, args, command);
             return true;
         }
         #endregion

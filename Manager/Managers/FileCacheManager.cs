@@ -229,6 +229,19 @@ namespace Manager.Managers
 
             return Array.Empty<string>();
         }
+        /// <summary>
+        /// True when <paramref name="path"/> is the file <paramref name="fileName"/> (a file name, or a relative path ending in one).
+        /// Case-insensitive like the Windows file system; "Lib.dll" does not match "MyLib.dll".
+        /// </summary>
+        private static bool IsCachedFile(string path, string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || !path.EndsWith(fileName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            int boundary = path.Length - fileName.Length - 1;
+            return boundary < 0 || path[boundary] == '\\' || path[boundary] == '/';
+        }
+
         public static string GetFullPathOfCachedFile(string fileName, Folder hasToBeInFolder = Folder.Any)
         {
             foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
@@ -237,9 +250,9 @@ namespace Manager.Managers
                 string str = item.Value.FirstOrDefault(x =>
                 {
                     if (hasToBeInFolder == Folder.Any)
-                        return x.Contains(fileName);
+                        return IsCachedFile(x, fileName);
                     else
-                        return hasToBeInFolder.HasFlag(item.Key) && x.Contains(fileName);
+                        return hasToBeInFolder.HasFlag(item.Key) && IsCachedFile(x, fileName);
                 });
 
                 if (str != null)
@@ -268,7 +281,7 @@ namespace Manager.Managers
             {
                 foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
                 {
-                    if (item.Value.Any(x => x.Contains(fileName)))
+                    if (item.Value.Any(x => IsCachedFile(x, fileName)))
                         return true;
                 }
             }
@@ -276,7 +289,7 @@ namespace Manager.Managers
             {
                 if (cachedFiles.TryGetValue(folderToLookInto, out string[] files))
                 {
-                    return files.Any(x => x.Contains(fileName));
+                    return files.Any(x => IsCachedFile(x, fileName));
                 }
             }
 
@@ -288,7 +301,7 @@ namespace Manager.Managers
             {
                 foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
                 {
-                    if (item.Value.Any(x => x.Contains(fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
+                    if (item.Value.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
                         return true;
                 }
             }
@@ -296,7 +309,7 @@ namespace Manager.Managers
             {
                 if (cachedFiles.TryGetValue(folderToLookInto, out string[] files))
                 {
-                    return files.Any(x => x.Contains(fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
+                    return files.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
                 }
             }
 

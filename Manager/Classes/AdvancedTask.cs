@@ -35,6 +35,12 @@ namespace Manager.Classes
         public Guid OwnerID { get; }
         public TaskUseCase UseCase { get; }
 
+        /// <summary>
+        /// Receives exceptions thrown by the task's function, a timer tick or the continue-with action.
+        /// Script tasks route them to the script error handling; null logs them.
+        /// </summary>
+        public Action<Exception> FaultHandler { get; }
+
         /// <summary>Milliseconds between two timer ticks. Can be changed while the timer runs.</summary>
         public int TimerInterval { get; set; }
         public bool PauseTimer { get; set; }
@@ -44,12 +50,13 @@ namespace Manager.Classes
         #endregion
 
         #region Constructor
-        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase, int timerInterval = 100)
+        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase, int timerInterval = 100, Action<Exception> faultHandler = null)
         {
             ID = id;
             OwnerID = ownerId;
             UseCase = useCase;
             TimerInterval = timerInterval;
+            FaultHandler = faultHandler;
         }
         #endregion
 
@@ -73,6 +80,25 @@ namespace Manager.Classes
         #endregion
 
         #region Functions
+        /// <summary>Hands <paramref name="ex"/> to <see cref="FaultHandler"/>, or logs it when there is none (or the handler throws).</summary>
+        public void ReportFault(Exception ex)
+        {
+            if (FaultHandler != null)
+            {
+                try
+                {
+                    FaultHandler(ex);
+                    return;
+                }
+                catch (Exception handlerEx)
+                {
+                    Logger.LogError(string.Format("The fault handler of task {0} of {1} failed. Details: {2}", ID, OwnerID, handlerEx));
+                }
+            }
+
+            Logger.LogError(string.Format("Task {0} of {1} failed. Details: {2}", ID, OwnerID, ex));
+        }
+
         public bool RequestCancellation()
         {
             if (IsDisposed)
@@ -120,7 +146,7 @@ namespace Manager.Classes
             _task = Task.Factory.StartNew(func, _cancellation.Token, options, TaskScheduler.Default).ContinueWith(t =>
             {
                 if (t.IsFaulted)
-                    Logger.LogError(string.Format("Task {0} of {1} failed. Details: {2}", ID, OwnerID, t.Exception.InnerException));
+                    ReportFault(t.Exception.InnerException);
 
                 bool succeeded = t.Status == TaskStatus.RanToCompletion;
                 continueWithAction?.Invoke(new TaskData(this, succeeded ? t.Result : null, succeeded));
@@ -155,7 +181,7 @@ namespace Manager.Classes
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("An error occured in Timer {0} for Script {1}. Details: {2}", advancedTask.ID, advancedTask.OwnerID, ex));
+                advancedTask.ReportFault(ex);
             }
 
             return null;
@@ -163,19 +189,20 @@ namespace Manager.Classes
 
         // Delayed Action things
         /// <summary>
-        /// Automatically gets rid of the given task.
-        /// <para>Should be used with the <see cref="DelayedAction(string, TimeSpan, Action{DelayedAction, object}, object)"/> constructor.</para>
+        /// Disposes the given task and removes it from the active task list. A <see cref="DelayedAction"/> callback.
         /// </summary>
-        /// <param name="a">Reference to the <see cref="DelayedAction"/>.</param>
-        /// <param name="obj">Extra parameters. In this case the <see cref="ServerTask"/> that should be disposed.</param>
+        /// <param name="a">The <see cref="DelayedAction"/> that fired.</param>
+        /// <param name="obj">The <see cref="AdvancedTask"/> to dispose.</param>
         public static void TaskDisposer(DelayedAction a, object obj)
         {
-            AdvancedTask st = (AdvancedTask)obj;
-            if (st != null)
+            if (!(obj is AdvancedTask task))
             {
-                st.Dispose();
-                Main.Instance.RemoveActiveTask(st);
+                Logger.LogWarning(string.Format("TaskDisposer expected an AdvancedTask but got {0}.", obj == null ? "null" : obj.GetType().FullName));
+                return;
             }
+
+            task.Dispose();
+            Main.Instance.RemoveActiveTask(task);
         }
 
     }

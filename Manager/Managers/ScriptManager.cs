@@ -219,45 +219,33 @@ namespace Manager.Managers
             TimeSinceLastScriptLoad = DateTime.Now;
         }
 
-        public static void LoadScript(string name)
+        /// <summary>
+        /// Loads the script file <paramref name="name"/> from the cached script folders. Names are only matched against
+        /// files already in those folders, so a path in <paramref name="name"/> cannot load anything from elsewhere.
+        /// </summary>
+        public static LoadScriptResult LoadScript(string name)
         {
             if (!wasInitialized)
-                return;
+                return LoadScriptResult.Failed;
 
-            //if (!Directory.Exists(CLR.CLRBridge.IVSDKDotNetScriptsPath))
-            //{
-            //    Directory.CreateDirectory(CLR.CLRBridge.IVSDKDotNetScriptsPath);
-            //    return;
-            //}
-
-            // Check if script with this name is already loaded
-            FoundScript fs = GetFoundScript(name);
-
-            if (fs != null)
+            if (GetFoundScript(name) != null)
             {
                 Logger.LogWarningEx("Script {0} is already loaded.", name);
-                return;
+                return LoadScriptResult.AlreadyLoaded;
             }
 
-            //// Get path to script file
             string scriptPath = FileCacheManager.GetFullPathOfCachedFile(name, Folder.Scripts | Folder.IVSDKDotNet_Scripts);
-            //string scriptPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetScriptsPath, name);
-
-            //// Check if file exists
-            //if (!File.Exists(scriptPath))
-            //{
-            //    Logger.LogWarningEx("File {0} does not exists in the scripts folder!", name);
-            //    return;
-            //}
             if (string.IsNullOrEmpty(scriptPath))
             {
                 Logger.LogWarningEx("Could not find script file {0}!", name);
-                return;
+                return LoadScriptResult.NotFound;
             }
 
-            // Try to load script
-            if (LoadAssembly(scriptPath))
-                Logger.LogEx("Script {0} got loaded!", name);
+            if (!LoadAssembly(scriptPath))
+                return LoadScriptResult.Failed;
+
+            Logger.LogEx("Script {0} got loaded!", name);
+            return LoadScriptResult.Loaded;
         }
 
         public static void CreateAndLaunchAllScriptThreads()
@@ -609,7 +597,13 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return null;
 
-            return activeScriptsSnapshot.Where(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name) || x.EntryPoint.FullName == name || x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).FirstOrDefault();
+            FoundScript foundScript = GetFoundScript(name);
+
+            // GetFoundScript also finds ScriptHookDotNet scripts, which are no IV-SDK .NET Script
+            if (foundScript == null || !foundScript.IsIVSDKDotNetScript)
+                return null;
+
+            return foundScript.GetScriptAs<Script>();
         }
         public static GTA.Script GetScriptHookDotNetScript(Guid id)
         {
@@ -960,34 +954,16 @@ namespace Manager.Managers
 
         public static bool SendScriptCommand(Guid sender, Guid toScript, string command, object[] parameters, out object result)
         {
-            // Find target script that should receive the script command
-            FoundScript foundScript = GetFoundScript(toScript);
-
-            if (foundScript != null)
-            {
-                try
-                {
-                    // Try send script command to target script
-                    if (foundScript.RaiseScriptCommandReceived(sender, command, parameters, out object res))
-                    {
-                        result = res;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(foundScript, "ScriptCommandReceived", ex);
-                }
-            }
-
-            result = null;
-            return false;
+            return SendScriptCommand(sender, GetFoundScript(toScript), command, parameters, out result);
         }
         public static bool SendScriptCommand(Guid sender, string toScript, string command, object[] parameters, out object result)
         {
-            // Find target script that should receive the script command
-            FoundScript foundScript = GetFoundScript(toScript);
+            return SendScriptCommand(sender, GetFoundScript(toScript), command, parameters, out result);
+        }
 
+        /// <summary>Raises ScriptCommandReceived on <paramref name="foundScript"/>; false when it is null, refused the command or threw.</summary>
+        public static bool SendScriptCommand(Guid sender, FoundScript foundScript, string command, object[] parameters, out object result)
+        {
             if (foundScript != null)
             {
                 try

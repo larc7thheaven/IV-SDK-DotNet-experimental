@@ -173,6 +173,13 @@
         LowerOrEqual,
     }
 
+    public enum LoadScriptResult
+    {
+        Loaded,
+        AlreadyLoaded,
+        NotFound,
+        Failed
+    }
     public enum ScriptType
     {
         All,

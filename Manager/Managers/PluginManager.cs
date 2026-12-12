@@ -332,42 +332,27 @@ namespace Manager.Managers
             return false;
         }
 
-        public static bool SendPluginCommand(Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
+        public static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
         {
-            // Find target plugin that should receive the plugin command
-            FoundPlugin target = GetFoundPlugin(toPlugin);
-
-            if (target != null)
-            {
-                try
-                {
-                    // Try send plugin command to target plugin
-                    if (target.RaisePluginCommandReceived(sender, command, parameters, out object res))
-                    {
-                        result = res;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(target, "PluginCommandReceived", ex);
-                }
-            }
-
-            result = null;
-            return false;
+            return SendPluginCommand(isSenderAPlugin, sender, GetFoundPlugin(toPlugin), command, parameters, out result);
         }
-        public static bool SendPluginCommand(Guid sender, string toPlugin, string command, object[] parameters, out object result)
+        public static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, string toPlugin, string command, object[] parameters, out object result)
         {
-            // Find target plugin that should receive the plugin command
-            FoundPlugin target = GetFoundPlugin(toPlugin);
+            return SendPluginCommand(isSenderAPlugin, sender, GetFoundPlugin(toPlugin), command, parameters, out result);
+        }
 
+        /// <summary>
+        /// Raises PluginCommandReceived on <paramref name="target"/>; false when it is null, not ready or threw.
+        /// The receiving plugin gets the sending plugin only when <paramref name="isSenderAPlugin"/> is true (scripts are passed as null).
+        /// </summary>
+        private static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, FoundPlugin target, string command, object[] parameters, out object result)
+        {
             if (target != null)
             {
                 try
                 {
-                    // Try send plugin command to target plugin
-                    if (target.RaisePluginCommandReceived(sender, command, parameters, out object res))
+                    FoundPlugin senderPlugin = isSenderAPlugin ? GetFoundPlugin(sender) : null;
+                    if (target.RaisePluginCommandReceived(senderPlugin, command, parameters, out object res))
                     {
                         result = res;
                         return true;

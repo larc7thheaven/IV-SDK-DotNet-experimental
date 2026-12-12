@@ -858,7 +858,7 @@ namespace Manager.Classes.Scripts
                     }
                     break;
                 case ScriptType.Unknown:
-                    Logger.LogWarningEx("Could not construct script '{0}' because the type couldn't be determined!");
+                    Logger.LogWarningEx("Could not construct script '{0}' because the type couldn't be determined!", TheFileInfo.FileName);
                     return false;
             }
 

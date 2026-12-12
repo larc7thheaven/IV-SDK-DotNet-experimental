@@ -43,6 +43,8 @@ namespace Manager.Classes
 
         // API
         public static bool AllowRemoteConnections;
+        /// <summary>Accept API clients from other machines. Off by default: the API can load and abort scripts and call natives.</summary>
+        public static bool AllowNonLocalRemoteConnections;
         public static ushort ServerPort;
         public static ushort MaxServerClients;
         public static bool ShowNotificationOnConnection;
@@ -91,6 +93,7 @@ namespace Manager.Classes
 
             // Section: API
             AllowRemoteConnections =            settings.GetBoolean("API", "AllowConnections", false);
+            AllowNonLocalRemoteConnections =    settings.GetBoolean("API", "AllowNonLocalConnections", false);
             ShowNotificationOnConnection =      settings.GetBoolean("API", "ShowNotificationOnConnection", true);
             ServerPort =                (ushort)settings.GetInteger("API", "PortOverride", 57315);
             MaxServerClients =          (ushort)settings.GetInteger("API", "MaxClientsOverride", 1);
@@ -133,6 +136,7 @@ namespace Manager.Classes
 
             // Section: API
             theSettingsFile.SetBoolean("API", "AllowConnections", AllowRemoteConnections);
+            theSettingsFile.SetBoolean("API", "AllowNonLocalConnections", AllowNonLocalRemoteConnections);
             theSettingsFile.SetBoolean("API", "ShowNotificationOnConnection", ShowNotificationOnConnection);
             theSettingsFile.SetInteger("API", "PortOverride", ServerPort);
             theSettingsFile.SetInteger("API", "MaxClientsOverride", MaxServerClients);
@@ -174,6 +178,7 @@ namespace Manager.Classes
 
             // Section: API
             AllowRemoteConnections = false;
+            AllowNonLocalRemoteConnections = false;
             ShowNotificationOnConnection = true;
             ServerPort = 57315;
             MaxServerClients = 1;

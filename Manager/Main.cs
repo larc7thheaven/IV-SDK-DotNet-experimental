@@ -800,7 +800,7 @@ namespace Manager
                     }
                     catch (Exception ex)
                     {
-                        Logger.LogError(string.Format("The continue-with action of task {0} from {1} failed. Details: {2}", args.Source.ID, owner, ex));
+                        args.Source.ReportFault(ex);
                     }
                 }
 
@@ -1051,7 +1051,7 @@ namespace Manager
             if (s == null)
                 return Guid.Empty;
 
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Custom);
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Custom, faultHandler: ex => ScriptManager.HandleScriptException(s, "Task", ex));
             return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction, "Script " + s.ID);
         }
         public override Guid StartNewTimer(Guid forScript, int interval, Action actionToExecute)
@@ -1060,7 +1060,7 @@ namespace Manager
             if (s == null)
                 return Guid.Empty;
 
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Timer, interval);
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Timer, interval, ex => ScriptManager.HandleScriptException(s, "Timer", ex));
             return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Script " + s.ID);
         }
         #endregion
@@ -1075,11 +1075,11 @@ namespace Manager
 
         public override bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
         {
-            return PluginManager.SendPluginCommand(sender, toPlugin, command, parameters, out result);
+            return PluginManager.SendPluginCommand(isSenderAPlugin, sender, toPlugin, command, parameters, out result);
         }
         public override bool SendPluginCommand(bool isSenderAPlugin, Guid sender, string toPlugin, string command, object[] parameters, out object result)
         {
-            return PluginManager.SendPluginCommand(sender, toPlugin, command, parameters, out result);
+            return PluginManager.SendPluginCommand(isSenderAPlugin, sender, toPlugin, command, parameters, out result);
         }
         #endregion
 

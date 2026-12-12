@@ -101,7 +101,7 @@ namespace Manager.UI
             }
 
             // Sort commands by name
-            localConsoleCommands.OrderBy(x => x.GetFirstName());
+            localConsoleCommands.Sort((a, b) => string.CompareOrdinal(a.GetFirstName(), b.GetFirstName()));
 
             // Build array of commands for auto complete
             autoCompleteCommands = localConsoleCommands.SelectMany(x => x.GetNames()).ToArray();
@@ -571,7 +571,7 @@ namespace Manager.UI
             FoundScript fs = ScriptManager.GetFoundScript(scriptName);
 
             if (fs != null)
-                ScriptManager.AbortScriptInternal(AbortReason.Manager, fs, true);
+                ScriptManager.AbortScriptInternal(AbortReason.Console, fs, true);
             else
                 Logger.LogWarning(string.Format("Could not find script {0}. Script might already be aborted.", scriptName));
         }

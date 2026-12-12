@@ -1556,7 +1556,7 @@ namespace Manager.UI
                                     if (ImGuiIV.CollapsingHeader(string.Format("{0} registered texture(s)##{1}", fs.Textures.Count, fs.ID)))
                                     {
                                         Vector2 button_sz = new Vector2(64f);
-                                        float window_visible_x2 = ImGuiIV.GetWindowPos().Y + ImGuiIV.GetWindowContentRegionMax().X * 2f;
+                                        float window_visible_x2 = ImGuiIV.GetWindowPos().X + ImGuiIV.GetWindowContentRegionMax().X;
 
                                         for (int c = 0; c < fs.Textures.Count; c++)
                                         {
@@ -1570,7 +1570,7 @@ namespace Manager.UI
 
                                             float last_button_x2 = ImGuiIV.GetItemRectMax().X;
                                             float next_button_x2 = last_button_x2 + 10f + button_sz.X; // Expected position if next button was on same line
-                                            if (i + 1 < fs.Textures.Count && next_button_x2 < window_visible_x2)
+                                            if (c + 1 < fs.Textures.Count && next_button_x2 < window_visible_x2)
                                                 ImGuiIV.SameLine();
 
                                             ImGuiIV.PopID();
@@ -1902,6 +1902,10 @@ SKIP_TO_END:
                         "If set to true, applications can connect to the IV-SDK .NET Manager via the API and see, for example, which scripts are running, or can even reload them.", Environment.NewLine));
                     ImGuiIV.SameLine();
                     ImGuiIV.CheckBox("AllowConnections", ref Config.AllowRemoteConnections);
+
+                    ImGuiIV.HelpMarker("Also accepts API connections from other machines. When off, only applications on this PC can connect.");
+                    ImGuiIV.SameLine();
+                    ImGuiIV.CheckBox("AllowNonLocalConnections", ref Config.AllowNonLocalRemoteConnections);
 
                     ImGuiIV.HelpMarker("Shows a notification when some application connected with the IV-SDK .NET Manager via the API.");
                     ImGuiIV.SameLine();
