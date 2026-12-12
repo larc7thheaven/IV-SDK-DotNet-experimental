@@ -756,14 +756,6 @@ namespace Manager.UI
                     ImGuiIV.TreePop();
                 }
 
-                // Tasks
-                if (ImGuiIV.TreeNode("Tasks"))
-                {
-                    ImGuiIV.TextUnformatted("Active Tasks: {0}", TaskManager.GetActiveTasksCount());
-
-                    ImGuiIV.TreePop();
-                }
-
                 // IV-SDK .NET
                 if (ImGuiIV.TreeNode("IVSDKDotNet"))
                 {

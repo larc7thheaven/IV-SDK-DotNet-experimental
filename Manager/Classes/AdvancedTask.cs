@@ -7,345 +7,49 @@ namespace Manager.Classes
 
     public class TaskData
     {
-        #region Variables and Properties
-        // Variables
-        private AdvancedTask _source;
-        private object _customData;
+        public AdvancedTask Source { get; }
+        public object CustomData { get; }
+        /// <summary>False when the task's function threw or the task was cancelled before it ran; CustomData is null then.</summary>
+        public bool Succeeded { get; }
 
-        // Properties
-        public AdvancedTask Source
+        public TaskData(AdvancedTask source, object customData, bool succeeded)
         {
-            get { return _source; }
-            private set { _source = value; }
+            Source = source;
+            CustomData = customData;
+            Succeeded = succeeded;
         }
-        public object CustomData
-        {
-            get { return _customData; }
-            private set { _customData = value; }
-        }
-        #endregion
-
-        #region Constructor
-        public TaskData(AdvancedTask source, object customData)
-        {
-            _source = source;
-            _customData = customData;
-        }
-        #endregion
     }
 
-    public class CustomTask : IDisposable
-    {
-        #region Variables and Properties
-        // Variables
-        private bool _disposed;
-        private Guid _id;
-        private Guid _ownerID;
-        private Task _task;
-        private CancellationTokenSource _taskController;
-
-        // Properties
-        public bool IsDisposed
-        {
-            get { return _disposed; }
-            private set { _disposed = value; }
-        }
-        public Guid ID
-        {
-            get
-            {
-                if (IsDisposed)
-                    return Guid.Empty;
-
-                return _id;
-            }
-            private set
-            {
-                if (IsDisposed)
-                    return;
-
-                _id = value;
-            }
-        }
-        public Guid OwnerID
-        {
-            get
-            {
-                if (IsDisposed)
-                    return Guid.Empty;
-
-                return _ownerID;
-            }
-            private set
-            {
-                if (IsDisposed)
-                    return;
-
-                _ownerID = value;
-            }
-        }
-        public Task Task
-        {
-            get
-            {
-                if (IsDisposed)
-                    return null;
-
-                return _task;
-            }
-            private set
-            {
-                if (IsDisposed)
-                    return;
-
-                _task = value;
-            }
-        }
-        public CancellationTokenSource CancellationController
-        {
-            get
-            {
-                if (IsDisposed)
-                    return null;
-
-                return _taskController;
-            }
-            private set
-            {
-                if (IsDisposed)
-                    return;
-
-                _taskController = value;
-            }
-        }
-        #endregion
-
-        #region Constructor
-        public CustomTask(Guid id, Guid ownerId)
-        {
-            ID = id;
-            OwnerID = ownerId;
-            CancellationController = new CancellationTokenSource();
-        }
-        #endregion
-
-        #region Methods
-        public void Dispose()
-        {
-            if (IsDisposed)
-                return;
-
-            if (_task != null)
-            {
-                _task.Dispose();
-                _task = null;
-            }
-            if (_taskController != null)
-            {
-                if (!_taskController.IsCancellationRequested)
-                    _taskController.Cancel();
-
-                _taskController.Dispose();
-                _taskController = null;
-            }
-
-            IsDisposed = true;
-        }
-        #endregion
-
-        #region Functions
-        public bool RequestCancellation()
-        {
-            if (IsDisposed)
-                return false;
-
-            try
-            {
-                if (CancellationController != null)
-                {
-                    CancellationController.Cancel();
-                    return true;
-                }
-            }
-            catch (Exception) {}
-
-            return false;
-        }
-        public bool IsCancellationRequested()
-        {
-            if (IsDisposed)
-                return false;
-
-            try
-            {
-                if (CancellationController != null)
-                    return CancellationController.Token.IsCancellationRequested;
-            }
-            catch (Exception) { }
-
-            return false;
-        }
-
-        public bool Wait(int millisecondsTimeout)
-        {
-            if (IsDisposed)
-                return false;
-
-            try
-            {
-                if (CancellationController != null)
-                    return CancellationController.Token.WaitHandle.WaitOne(millisecondsTimeout);
-            }
-            catch (Exception) {}
-
-            return false;
-        }
-
-        public bool Start(AdvancedTask source, TaskCreationOptions options, Func<object> func, Action<TaskData> continueWithAction)
-        {
-            if (IsDisposed)
-                return false;
-            if (Task != null)
-                return false;
-
-            try
-            {
-                // Try start task
-                Task = Task.Factory.StartNew(func, CancellationController.Token, options, TaskScheduler.Default).ContinueWith(t =>
-                {
-                    continueWithAction?.Invoke(new TaskData(source, t.Result));
-                });
-            }
-            catch (Exception) {}
-
-            return Task != null;
-        }
-        #endregion
-    }
-
+    /// <summary>
+    /// A cancellable task (or timer) started on behalf of a script or the manager itself, tracked by ID.
+    /// </summary>
     public class AdvancedTask : IDisposable
     {
         #region Variables and Properties
-        // Variables
-        private bool _disposed;
-        private CustomTask _actualTask;
+        private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
+        private Task _task;
 
-        private TaskUseCase _useCase;
-        
-        private int _timerInterval = 100;
-        private bool _pauseTimer;
+        public bool IsDisposed { get; private set; }
 
-        // Properties
-        public bool IsDisposed
-        {
-            get { return _disposed; }
-            private set { _disposed = value; }
-        }
+        public Guid ID { get; }
+        public Guid OwnerID { get; }
+        public TaskUseCase UseCase { get; }
 
-        public CustomTask ActualTask
-        {
-            get
-            {
-                if (IsDisposed)
-                    return null;
+        /// <summary>Milliseconds between two timer ticks. Can be changed while the timer runs.</summary>
+        public int TimerInterval { get; set; }
+        public bool PauseTimer { get; set; }
 
-                return _actualTask;
-            }
-            private set
-            {
-                if (IsDisposed)
-                    return;
-
-                _actualTask = value;
-            }
-        }
-
-        public Guid ID // Will be read from the ActualTask
-        {
-            get
-            {
-                if (IsDisposed)
-                    return Guid.Empty;
-
-                return ActualTask.ID;
-            }
-        }
-        public Guid OwnerID // Will be read from the ActualTask
-        {
-            get
-            {
-                if (IsDisposed)
-                    return Guid.Empty;
-
-                return ActualTask.OwnerID;
-            }
-        }
-        public TaskUseCase UseCase
-        {
-            get
-            {
-                if (IsDisposed)
-                    return TaskUseCase.Unknown;
-
-                return _useCase;
-            }
-            set
-            {
-                if (IsDisposed)
-                    return;
-
-                _useCase = value;
-            }
-        }
-
-        public int TimerInterval
-        {
-            get
-            {
-                if (IsDisposed)
-                    return 100;
-
-                return _timerInterval;
-            }
-            set
-            {
-                if (IsDisposed)
-                    return;
-
-                _timerInterval = value;
-            }
-        }
-        public bool PauseTimer
-        {
-            get
-            {
-                if (IsDisposed)
-                    return false;
-
-                return _pauseTimer;
-            }
-            set
-            {
-                if (IsDisposed)
-                    return;
-
-                _pauseTimer = value;
-            }
-        }
+        /// <summary>The running task (including its continuation), or null when not started or disposed.</summary>
+        public Task Task => IsDisposed ? null : _task;
         #endregion
 
         #region Constructor
-        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase, int timerInterval)
+        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase, int timerInterval = 100)
         {
-            ActualTask = new CustomTask(id, ownerId);
+            ID = id;
+            OwnerID = ownerId;
             UseCase = useCase;
             TimerInterval = timerInterval;
-        }
-        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase)
-        {
-            ActualTask = new CustomTask(id, ownerId);
-            UseCase = useCase;
-            TimerInterval = 100;
         }
         #endregion
 
@@ -355,13 +59,16 @@ namespace Manager.Classes
             if (IsDisposed)
                 return;
 
-            if (ActualTask != null)
-            {
-                ActualTask.Dispose();
-                ActualTask = null;
-            }
-
             IsDisposed = true;
+
+            if (!_cancellation.IsCancellationRequested)
+                _cancellation.Cancel();
+            _cancellation.Dispose();
+
+            // Task.Dispose throws for a task that has not completed yet
+            if (_task != null && _task.IsCompleted)
+                _task.Dispose();
+            _task = null;
         }
         #endregion
 
@@ -371,34 +78,31 @@ namespace Manager.Classes
             if (IsDisposed)
                 return false;
 
-            if (ActualTask != null)
-                return ActualTask.RequestCancellation();
-
-            return false;
+            _cancellation.Cancel();
+            return true;
         }
         public bool IsCancellationRequested()
+        {
+            return !IsDisposed && _cancellation.IsCancellationRequested;
+        }
+
+        /// <summary>
+        /// Blocks for up to <paramref name="millisecondsTimeout"/>, returning early (with true) when cancellation is requested.
+        /// </summary>
+        public bool Wait(int millisecondsTimeout)
         {
             if (IsDisposed)
                 return false;
 
             try
             {
-                if (ActualTask != null)
-                    return ActualTask.IsCancellationRequested();
+                return _cancellation.Token.WaitHandle.WaitOne(millisecondsTimeout);
             }
-            catch (Exception) { }
-
-            return false;
-        }
-        public bool Wait(int millisecondsTimeout)
-        {
-            if (IsDisposed)
+            catch (ObjectDisposedException)
+            {
+                // Disposed by another thread while waiting
                 return false;
-
-            if (ActualTask != null)
-                return ActualTask.Wait(millisecondsTimeout);
-
-            return false;
+            }
         }
 
         /// <summary>
@@ -406,17 +110,23 @@ namespace Manager.Classes
         /// </summary>
         /// <param name="options">The options of this task.</param>
         /// <param name="func">The function that should be executed by this task.</param>
-        /// <param name="continueWithAction">The action that should be executed when the <paramref name="func"/> has finished executing.</param>
+        /// <param name="continueWithAction">Executed when <paramref name="func"/> has finished, also when it threw (see <see cref="TaskData.Succeeded"/>).</param>
         /// <returns>True if the task got started, otherwise false.</returns>
         public bool Start(TaskCreationOptions options, Func<object> func, Action<TaskData> continueWithAction)
         {
-            if (IsDisposed)
+            if (IsDisposed || _task != null)
                 return false;
 
-            if (ActualTask != null)
-                return ActualTask.Start(this, options, func, continueWithAction);
+            _task = Task.Factory.StartNew(func, _cancellation.Token, options, TaskScheduler.Default).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                    Logger.LogError(string.Format("Task {0} of {1} failed. Details: {2}", ID, OwnerID, t.Exception.InnerException));
 
-            return false;
+                bool succeeded = t.Status == TaskStatus.RanToCompletion;
+                continueWithAction?.Invoke(new TaskData(this, succeeded ? t.Result : null, succeeded));
+            });
+
+            return true;
         }
         #endregion
 
@@ -449,12 +159,6 @@ namespace Manager.Classes
             }
 
             return null;
-        }
-
-
-        private void test()
-        {
-            
         }
 
         // Delayed Action things

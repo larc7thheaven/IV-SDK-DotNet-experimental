@@ -229,7 +229,6 @@ namespace Manager
             PluginManager.Init();
             ConnectionManager = new RemoteConnectionManager();
             ScriptManager.Init();
-            TaskManager.Init();
             ThreadManager.Init();
 
             ManagedNativeCaller.Init();
@@ -781,29 +780,44 @@ namespace Manager
 
         public Guid StartNewTimerInternal(int interval, Action actionToExecute)
         {
-            // Create task
             AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.Empty, TaskUseCase.Timer, interval);
+            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Manager");
+        }
 
-            // Start task
-            bool r = task.Start(TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), (TaskData args) =>
+        /// <summary>
+        /// Starts <paramref name="task"/>, registers it as active, and disposes and unregisters it 5 seconds after it ended.
+        /// </summary>
+        /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
+        private Guid StartTrackedTask(AdvancedTask task, TaskCreationOptions options, Func<object> work, Action<object> onCompleted, string owner)
+        {
+            bool started = task.Start(options, work, (TaskData args) =>
             {
+                if (args.Succeeded && onCompleted != null)
+                {
+                    try
+                    {
+                        onCompleted(args.CustomData);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogError(string.Format("The continue-with action of task {0} from {1} failed. Details: {2}", args.Source.ID, owner, ex));
+                    }
+                }
+
                 // If the task ends, a delayed action will start which gets rid of the task in 5 seconds
                 DelayedActionManager.StartDelayedAction(
                     args.Source.ID,
-                    string.Format("Getting rid of task {0} from Manager. (CFSM: TaskDisposer in AdvancedTask class)", args.Source.ID),
+                    string.Format("Getting rid of task {0} from {1}. (CFSM: TaskDisposer in AdvancedTask class)", args.Source.ID, owner),
                     DateTime.UtcNow.AddSeconds(5),
                     AdvancedTask.TaskDisposer,
                     args.Source);
             });
 
-            if (r)
-            {
-                AddActiveTask(task);
-                return task.ID;
-            }
+            if (!started)
+                return Guid.Empty;
 
-            task = null;
-            return Guid.Empty;
+            AddActiveTask(task);
+            return task.ID;
         }
 
         #endregion
@@ -877,22 +891,22 @@ namespace Manager
 
                     try
                     {
-                        Task[] tasksToCancel = new Task[activeTasksCount];
-
-                        // Put all active tasks in task array and cancel them
+                        // Collect the running tasks and cancel them. A task can already be disposed (its delayed
+                        // TaskDisposer ran), and Task.WaitAll throws for null entries, so skip those.
+                        List<Task> tasksToCancel = new List<Task>(activeTasksCount);
                         for (int i = 0; i < activeTasksCount; i++)
                         {
                             AdvancedTask advancedTask = activeTasksAtShutdown[i];
 
-                            // Put actual task in task array
-                            tasksToCancel[i] = advancedTask.ActualTask.Task;
+                            Task runningTask = advancedTask.Task;
+                            if (runningTask != null)
+                                tasksToCancel.Add(runningTask);
 
-                            // Request task to cancel
                             advancedTask.RequestCancellation();
                         }
 
                         // Wait until all tasks are completed
-                        if (Task.WaitAll(tasksToCancel, TimeSpan.FromSeconds(waitAllTimeout)))
+                        if (Task.WaitAll(tasksToCancel.ToArray(), TimeSpan.FromSeconds(waitAllTimeout)))
                         {
                             // Dispose all tasks
                             for (int i = 0; i < activeTasksAtShutdown.Length; i++)
@@ -930,7 +944,6 @@ namespace Manager
                 PluginManager.Shutdown();
                 SHDNContentCacheManager.Shutdown();
                 SHDNManager.Shutdown();
-                TaskManager.Shutdown();
                 ThreadManager.Shutdown();
 
                 Logger.LogDebug("Manager finished its shutting down process!");
@@ -1035,73 +1048,20 @@ namespace Manager
         public override Guid StartNewTask(Guid forScript, Func<object> funcToExecute, Action<object> continueWithAction)
         {
             FoundScript s = ScriptManager.GetFoundScript(forScript);
-
-            if (s != null)
-            {
-                // Create task
-                AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Custom);
-
-                // Start task
-                bool r = task.Start(TaskCreationOptions.None, funcToExecute, (TaskData args) =>
-                {
-                    // Invoke custom continue with action
-                    continueWithAction?.Invoke(args.CustomData);
-
-                    // If the task ends, a delayed action will start which gets rid of the task in 5 seconds
-                    DelayedActionManager.StartDelayedAction(
-                        args.Source.ID,
-                        string.Format("Getting rid of task {0} from Script {1}. (CFSM: TaskDisposer in AdvancedTask class)", args.Source.ID, args.Source.OwnerID),
-                        DateTime.UtcNow.AddSeconds(5),
-                        AdvancedTask.TaskDisposer,
-                        args.Source);
-                });
-
-                if (r)
-                {
-                    //s.ScriptTasks.Add(task);
-                    AddActiveTask(task);
-                    return task.ID;
-                }
-
-                task = null;
+            if (s == null)
                 return Guid.Empty;
-            }
 
-            return Guid.Empty;
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Custom);
+            return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction, "Script " + s.ID);
         }
         public override Guid StartNewTimer(Guid forScript, int interval, Action actionToExecute)
         {
             FoundScript s = ScriptManager.GetFoundScript(forScript);
-
-            if (s != null)
-            {
-                // Create task
-                AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Timer, interval);
-
-                // Start task
-                bool r = task.Start(TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), (TaskData args) =>
-                {
-                    // If the task ends, a delayed action will start which gets rid of the task in 5 seconds
-                    DelayedActionManager.StartDelayedAction(
-                        args.Source.ID,
-                        string.Format("Getting rid of task {0} from Script {1}. (CFSM: TaskDisposer in AdvancedTask class)", args.Source.ID, args.Source.OwnerID),
-                        DateTime.UtcNow.AddSeconds(5),
-                        AdvancedTask.TaskDisposer,
-                        args.Source);
-                });
-
-                if (r)
-                {
-                    //s.ScriptTasks.Add(task);
-                    AddActiveTask(task);
-                    return task.ID;
-                }
-
-                task = null;
+            if (s == null)
                 return Guid.Empty;
-            }
 
-            return Guid.Empty;
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Timer, interval);
+            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Script " + s.ID);
         }
         #endregion
 

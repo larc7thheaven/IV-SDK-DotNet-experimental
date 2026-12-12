@@ -90,8 +90,6 @@
     <Compile Include="Classes\ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="Classes\Scripts\ScriptFileInfo.cs" />
     <Compile Include="Classes\Secrittzzz.cs" />
-    <Compile Include="Classes\Tasks\CustomTask.cs" />
-    <Compile Include="Classes\Tasks\MainThreadTaskScheduler.cs" />
     <Compile Include="Classes\Threading\GenericThread.cs" />
     <Compile Include="Classes\Threading\ThreadData.cs" />
     <Compile Include="Extensions\ConcurrentQueueExtensions.cs" />
@@ -103,7 +101,6 @@
     <Compile Include="Managers\ScriptManager.cs" />
     <Compile Include="Managers\SHDNContentCacheManager.cs" />
     <Compile Include="Managers\SHDNManager.cs" />
-    <Compile Include="Managers\TaskManager.cs" />
     <Compile Include="Managers\ThreadManager.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
