@@ -175,49 +175,65 @@ namespace Manager
             // Remove the wildcards from the string
             version = version.Replace("=", "").Replace(">", "").Replace("<", "").Trim();
 
-            // Read the file version info
-            FileVersionInfo fileVersionInfo = FileVersionInfo.GetVersionInfo(filePath);
+            int comparison = CompareVersions(FileVersionInfo.GetVersionInfo(filePath).FileVersion, version);
 
             switch (wildcards)
             {
-                case FileVersionWildcards.None:
-                case FileVersionWildcards.Equal:
-
-                    if (string.Compare(fileVersionInfo.FileVersion, version) == 0)
-                        return true;
-
-                    break;
-
                 case FileVersionWildcards.Larger:
-
-                    if (string.Compare(fileVersionInfo.FileVersion, version) == 1)
-                        return true;
-
-                    break;
+                    return comparison > 0;
                 case FileVersionWildcards.LargerOrEqual:
-
-                    if (string.Compare(fileVersionInfo.FileVersion, version) == 0
-                        || string.Compare(fileVersionInfo.FileVersion, version) == 1)
-                        return true;
-
-                    break;
-
+                    return comparison >= 0;
                 case FileVersionWildcards.Lower:
-
-                    if (string.Compare(fileVersionInfo.FileVersion, version) == -1)
-                        return true;
-
-                    break;
+                    return comparison < 0;
                 case FileVersionWildcards.LowerOrEqual:
+                    return comparison <= 0;
+                default: // None, Equal
+                    return comparison == 0;
+            }
+        }
 
-                    if (string.Compare(fileVersionInfo.FileVersion, version) == 0
-                        || string.Compare(fileVersionInfo.FileVersion, version) == -1)
-                        return true;
+        /// <summary>
+        /// Compares two dotted version strings numerically ("1.10" is greater than "1.9"; a missing part counts as 0, so "1.9" equals "1.9.0.0").
+        /// Text after the leading numbers, like " (built by ...)" in file versions, is ignored. Falls back to an ordinal string comparison
+        /// when either side has no leading number.
+        /// </summary>
+        /// <returns>Negative when <paramref name="a"/> is lower, 0 when equal, positive when greater.</returns>
+        public static int CompareVersions(string a, string b)
+        {
+            int[] partsA = ParseVersionParts(a);
+            int[] partsB = ParseVersionParts(b);
 
-                    break;
+            if (partsA == null || partsB == null)
+                return string.CompareOrdinal(a?.Trim(), b?.Trim());
+
+            for (int i = 0; i < Math.Max(partsA.Length, partsB.Length); i++)
+            {
+                int partA = i < partsA.Length ? partsA[i] : 0;
+                int partB = i < partsB.Length ? partsB[i] : 0;
+
+                if (partA != partB)
+                    return partA.CompareTo(partB);
             }
 
-            return false;
+            return 0;
+        }
+        private static int[] ParseVersionParts(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return null;
+
+            System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(version.Trim(), @"^\d+(\.\d+)*");
+            if (!match.Success)
+                return null;
+
+            string[] parts = match.Value.Split('.');
+            int[] numbers = new int[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!int.TryParse(parts[i], out numbers[i]))
+                    return null; // Too large for int
+            }
+            return numbers;
         }
         public static FileVersionWildcards GetWildcardsFromVersion(string version)
         {

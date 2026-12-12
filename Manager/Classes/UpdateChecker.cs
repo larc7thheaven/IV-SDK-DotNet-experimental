@@ -76,8 +76,10 @@ namespace Manager.Classes
 
                         VersionCheckInfo vci = new VersionCheckInfo();
 
-                        if (string.Compare(currentVersion, e.Result) <= -1) // Update available
-                            vci.UpdateInfos(true, silentCheck, e.Result, currentVersion);
+                        string latestVersion = e.Result.Trim();
+
+                        if (Helper.CompareVersions(currentVersion, latestVersion) < 0) // Update available
+                            vci.UpdateInfos(true, silentCheck, latestVersion, currentVersion);
                         else // No update available
                             vci.UpdateInfos(false, silentCheck, string.Empty, currentVersion);
 
@@ -104,8 +106,8 @@ namespace Manager.Classes
             try
             {
                 silentCheck = silent;
-                ServicePointManager.Expect100Continue = true;
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                // Add TLS 1.2 (.NET Framework 4.7.2 may default to older protocols) without removing what the process already allows
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 webClient.DownloadStringAsync(new Uri(versionDownloadURL));
             }
             catch (Exception ex)
