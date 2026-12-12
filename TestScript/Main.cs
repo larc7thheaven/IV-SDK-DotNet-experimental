@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -26,12 +27,13 @@ using static IVSDKDotNet.Native.Natives;
 
 namespace TestScript
 {
-    public class Main : Script
+    public partial class Main : Script
     {
-
         internal static Main Instance;
 
-        public Queue<Action> MainThreadQueue = new Queue<Action>();
+        public static DelayedCalling TheDelayedCaller;
+
+        public ConcurrentQueue<Action> MainThreadQueue = new ConcurrentQueue<Action>();
 
         private Vector3 CamOffsetUp;
         private Vector3 CamOffsetRight;
@@ -56,9 +58,7 @@ namespace TestScript
         private ImGuiIV_HexEditorState hexEditorState;
 
         #region Variables
-        private int playerPed;
         public Vector3 playerPos;
-        private float heading;
 
         [Separator("Text")]
         [HelpMarker("This is a test string!")]
@@ -66,16 +66,9 @@ namespace TestScript
 
         public Color color;
 
-        private float fov = 60f;
-        private float rot;
-
-        private int pickup;
         private int ladderObject;
 
-        int intNum;
-
         private IntPtr discordImagePtr;
-        private float rotation;
         private int width, height;
 
         [Space(10f)]
@@ -83,21 +76,20 @@ namespace TestScript
         public bool MainMenuOpen = false;
         public bool EnableTestImGuiDraw;
 
-        private int slot;
-
-        bool disable;
+        private int saveSlot;
 
         int selectedIndex = 0;
 
-        int ints = 22;
-        int[] ints2 = new int[] { 69, 420 };
-        int[] ints3 = new int[] { 69, 420, 1337 };
-        int[] ints4 = new int[] { 69, 420, 1337, 5000 };
+        // Values edited by the drag/slider widgets in the ImGui test window
+        int widgetInt = 22;
+        int[] widgetInt2 = new int[] { 69, 420 };
+        int[] widgetInt3 = new int[] { 69, 420, 1337 };
+        int[] widgetInt4 = new int[] { 69, 420, 1337, 5000 };
 
-        float floats = 22.2f;
-        float[] floats2 = new float[] { 69.2f, 420.1f };
-        float[] floats3 = new float[] { 69.2f, 420.1f, 1337.7f };
-        float[] floats4 = new float[] { 69.2f, 420.1f, 1337.7f, 5000f };
+        float widgetFloat = 22.2f;
+        float[] widgetFloat2 = new float[] { 69.2f, 420.1f };
+        float[] widgetFloat3 = new float[] { 69.2f, 420.1f, 1337.7f };
+        float[] widgetFloat4 = new float[] { 69.2f, 420.1f, 1337.7f, 5000f };
         #endregion
 
         // Works!
@@ -114,7 +106,6 @@ namespace TestScript
             IVGame.Console.PrintWarningEx("CGame_showLoadscreen - a1: {0}, a2: {1}, a3: {2}", a1, a2, a3);
             originalShowLoadscreenFunc(a1, a2, a3);
         }
-
 
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         public unsafe delegate bool CEpisodes_IsEpisodeAvailableDelegate(void* pThis, int episodeId);
@@ -138,7 +129,6 @@ namespace TestScript
 
             return originalShowMessageFunc(msg, a2, a3);
         }
-
 
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         public unsafe delegate bool audSpeechAudioEntity_playSpeechDelegate(
@@ -167,7 +157,6 @@ namespace TestScript
             [MarshalAs(UnmanagedType.R4)] float a9,
             [MarshalAs(UnmanagedType.R4)] float a10);
 
-
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         public unsafe delegate int CreateGunshotEventDelegate(
             void* pThis,
@@ -193,7 +182,6 @@ namespace TestScript
             return originalGunshotEventFunc(pThis, pEntity, a1, a2, a3);
         }
 
-
         public static audSpeechAudioEntity_playSpeechDelegate hookedFunc;
         public static audSpeechAudioEntity_playSpeechDelegate originalFunc;
         public static unsafe bool playSpeechHook(
@@ -209,16 +197,6 @@ namespace TestScript
             uint a10,
             int a11)
         {
-            //UIntPtr ent = new UIntPtr(pEntity);
-
-            //if (ent != UIntPtr.Zero)
-            //{
-            //    Logger.LogWarning("ent was not null! this means that some ped said something to the other!");
-            //    Logger.LogWarningEx("ent ptr: {0} (is player: {1})", ent.ToUInt32().ToString("X"), ent == IVPlayerInfo.FindThePlayerPed());
-            //}
-
-            //Logger.LogWarningEx("played {0} from entity {1} (is player ped: {2})!", speechGXT, ent.ToUInt32().ToString("X"), ent == IVPlayerInfo.FindThePlayerPed());
-
             // This is awesome! We can detect who spoke, and who this ped spoke to! Immersive speech mod incoming?
             UIntPtr speaker = new UIntPtr((uint)(pThis) - 1408);
             UIntPtr spokeTo = new UIntPtr(pEntity);
@@ -234,14 +212,12 @@ namespace TestScript
                     {
                         spokeToPed.SayAmbientSpeech("INTIMIDATE");
                         ALTER_WANTED_LEVEL(0, 1);
-                        //APPLY_WANTED_LEVEL_CHANGE_NOW(0);
                     }
                 }
             }
 
             return originalFunc(pThis, speechGXT, a3, a4, a5, a6, pEntity, a8, a9, a10, a11);
         }
-
 
         public static CWeaponData_fireSingleBullet hookedFireFunc;
         public static CWeaponData_fireSingleBullet originalFireFunc;
@@ -260,23 +236,6 @@ namespace TestScript
             return originalFireFunc(pThis, pShooterPed, a3, a4, a5, a6, a7, a8, a9, a10);
         }
 
-        // Maybe this loads a sound? - This crashes the game
-        //[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        //public unsafe delegate bool MaybeLoadSoundDelegate(
-        //    [MarshalAs(UnmanagedType.I4)] int soundName,
-        //    int* a2,
-        //    [MarshalAs(UnmanagedType.I4)] int a3,
-        //    [MarshalAs(UnmanagedType.I4)] int a4,
-        //    [MarshalAs(UnmanagedType.I4)] int a5);
-        //public static MaybeLoadSoundDelegate hookedLoadSoundFunc;
-        //public static MaybeLoadSoundDelegate originalLoadSoundFunc;
-
-        //public static unsafe bool MaybeLoadSoundHook(int soundName, int* a2, int a3, int a4, int a5)
-        //{
-        //    Logger.LogEx("MaybeLoadSoundHook. soundName: {0}", soundName);
-        //    return originalLoadSoundFunc(soundName, a2, a3, a4, a5);
-        //}
-
         // Play sound probably
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public unsafe delegate int MaybePlaySoundDelegate(
@@ -293,13 +252,6 @@ namespace TestScript
 
         public static unsafe int MaybePlaySoundFunc(uint soundHash, bool a2, bool a3, bool a4, int a5, int a6, int a7, int a8)
         {
-            //if (soundHash == HashStringLowercaseFromSeed("PISTOL_SHOT", 0))
-            //{
-            //    Logger.Log("hash is PISTOL_SHOT");
-            //}
-
-            //Logger.LogEx("MaybePlaySoundFunc. soundHash: {0} ({1})", soundHash, soundHash.ToString("X"));
-
             return originalMaybePlaySoundFunc(soundHash, a2, a3, a4, a5, a6, a7, a8);
         }
 
@@ -352,41 +304,10 @@ namespace TestScript
             originalAssignFunc(handle, task, id);
         }
 
-
-
-
         #region Constructor
         public Main()
         {
             Instance = this;
-
-            // AssignScriptCommandToPed
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-
-            //    hookedAssignFunc = new AssignScriptCommandToPedDelegate(HookedAssignScriptCommandToPed);
-
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x4B0DF0, hookedAssignFunc, out originalFuncPtr));
-
-            //    originalAssignFunc = Marshal.GetDelegateForFunctionPointer<AssignScriptCommandToPedDelegate>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x4B0DF0));
-            //}
-
-            // run named anim
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-
-            //    hookedRunNamedAnimFunc = new CTaskSimpleRunNamedAnim_ctor_delegate(HookedRunNamedAnim);
-
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x889B60, hookedRunNamedAnimFunc, out originalFuncPtr));
-
-            //    originalRunNamedAnimFunc = Marshal.GetDelegateForFunctionPointer<CTaskSimpleRunNamedAnim_ctor_delegate>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x889B60));
-            //}
 
             unsafe
             {
@@ -395,65 +316,8 @@ namespace TestScript
                 ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x438AD0, hookedFunc, out originalFuncPtr);
                 originalFunc = Marshal.GetDelegateForFunctionPointer<audSpeechAudioEntity_playSpeechDelegate>(originalFuncPtr);
 
-                //Delegate d = hookedFunc;
-                //Logger.LogEx("Name: {0}", d.Method.Name);
-                //Logger.LogEx("ReturnType: {0}", d.Method.ReturnType.FullName);
-                //ParameterInfo[] ps = d.Method.GetParameters();
-                //for (int i = 0; i < ps.Length; i++)
-                //{
-                //    ParameterInfo p = ps[i];
-                //    Logger.LogEx("Param {0}: {1}", i, p.ParameterType.FullName);
-                //}
-
-
                 ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x438AD0);
             }
-
-            // fireSingleBulletHook
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-            //    hookedFireFunc = new CWeaponData_fireSingleBullet(fireSingleBulletHook);
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x5D5D50, hookedFireFunc, out originalFuncPtr));
-            //    originalFireFunc = Marshal.GetDelegateForFunctionPointer<CWeaponData_fireSingleBullet>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x5D5D50));
-            //}
-
-            // This might load a sound - crashes the game
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-            //    hookedLoadSoundFunc = new MaybeLoadSoundDelegate(MaybeLoadSoundHook);
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x93AFC0, hookedLoadSoundFunc, out originalFuncPtr));
-            //    originalLoadSoundFunc = Marshal.GetDelegateForFunctionPointer<MaybeLoadSoundDelegate>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook MaybeLoadSoundHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x93AFC0));
-            //}
-
-            // Deffo something for playing a sound
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-            //    hookedMaybePlaySoundFunc = new MaybePlaySoundDelegate(MaybePlaySoundFunc);
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x3EB850, hookedMaybePlaySoundFunc, out originalFuncPtr));
-            //    originalMaybePlaySoundFunc = Marshal.GetDelegateForFunctionPointer<MaybePlaySoundDelegate>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x3EB850));
-            //}
-
-            // CreateGunshotEventHook - can be used to make peds no longer react to gunshots
-            //unsafe
-            //{
-            //    IntPtr originalFuncPtr;
-            //    hookedGunshotEventFunc = new CreateGunshotEventDelegate(CreateGunshotEventHook);
-            //    Logger.LogWarningEx("CreateHook result: {0}", ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x5D0B80, hookedGunshotEventFunc, out originalFuncPtr));
-            //    originalGunshotEventFunc = Marshal.GetDelegateForFunctionPointer<CreateGunshotEventDelegate>(originalFuncPtr);
-
-            //    Logger.LogWarningEx("EnableHook result: {0}", ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x5D0B80));
-            //}
-
-
 
             {
                 // Hook CGame::ShowLoadscreen
@@ -483,9 +347,6 @@ namespace TestScript
                 originalShowMessageFunc = Marshal.GetDelegateForFunctionPointer<ShowMessageDelegate>(originalPtr);
                 ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x469160);
             }
-
-
-
 
             OnlyRaiseKeyEventsWhenInGame = true;
 
@@ -517,7 +378,6 @@ namespace TestScript
             RAGE.OnWndProcMessageReceived += RAGE_OnWndProcMessageReceived;
 
             GameHooks.OnIsNetworkGameRunning += GameHooks_OnIsNetworkGameRunning;
-            //GameHooks.OnIsThisMachineTheServer += GameHooks_OnIsThisMachineTheServer;
             GameHooks.OnDoPickupGlow += GameHooks_OnDoPickupGlow;
         }
 
@@ -545,10 +405,6 @@ namespace TestScript
         {
             return new HookCallback<bool>(true, isNetworkSession);
         }
-        //private HookCallback<bool> GameHooks_OnIsThisMachineTheServer()
-        //{
-        //    return new HookCallback<bool>(true, !isNetworkSession);
-        //}
         #endregion
 
         #region Functions
@@ -573,8 +429,6 @@ namespace TestScript
 
         private List<int> scriptFire = new List<int>();
 
-        private int objH;
-
         #region Methods
         private void ImGuiTest()
         {
@@ -588,7 +442,6 @@ namespace TestScript
 
                 if (ImGuiIV.BeginListBox("test"))
                 {
-
                     string[] items = new string[]
                     {
                         "test", "item", "catscmakaro", "test", "test2", "test3", "test4", "test5",
@@ -610,28 +463,28 @@ namespace TestScript
                 }
 
                 ImGuiIV.SeparatorText("DragInts");
-                ImGuiIV.DragInt("Test DragInt!", ref ints);
-                ImGuiIV.DragInt2("Test DragInt2!", ref ints2);
-                ImGuiIV.DragInt3("Test DragInt3!", ref ints3);
-                ImGuiIV.DragInt4("Test DragInt4!", ref ints4);
+                ImGuiIV.DragInt("Test DragInt!", ref widgetInt);
+                ImGuiIV.DragInt2("Test DragInt2!", ref widgetInt2);
+                ImGuiIV.DragInt3("Test DragInt3!", ref widgetInt3);
+                ImGuiIV.DragInt4("Test DragInt4!", ref widgetInt4);
 
                 ImGuiIV.SeparatorText("DragFloats");
-                ImGuiIV.DragFloat("Test DragFloat!", ref floats);
-                ImGuiIV.DragFloat2("Test DragFloat2!", ref floats2);
-                ImGuiIV.DragFloat3("Test DragFloat3!", ref floats3);
-                ImGuiIV.DragFloat4("Test DragFloat4!", ref floats4);
+                ImGuiIV.DragFloat("Test DragFloat!", ref widgetFloat);
+                ImGuiIV.DragFloat2("Test DragFloat2!", ref widgetFloat2);
+                ImGuiIV.DragFloat3("Test DragFloat3!", ref widgetFloat3);
+                ImGuiIV.DragFloat4("Test DragFloat4!", ref widgetFloat4);
 
                 ImGuiIV.SeparatorText("SliderInts");
-                ImGuiIV.SliderInt("Test SliderInt!", ref ints, 0, 5000);
-                ImGuiIV.SliderInt2("Test SliderInt2!", ref ints2, 0, 5000);
-                ImGuiIV.SliderInt3("Test SliderInt3!", ref ints3, 0, 5000);
-                ImGuiIV.SliderInt4("Test SliderInt4!", ref ints4, 0, 5000);
+                ImGuiIV.SliderInt("Test SliderInt!", ref widgetInt, 0, 5000);
+                ImGuiIV.SliderInt2("Test SliderInt2!", ref widgetInt2, 0, 5000);
+                ImGuiIV.SliderInt3("Test SliderInt3!", ref widgetInt3, 0, 5000);
+                ImGuiIV.SliderInt4("Test SliderInt4!", ref widgetInt4, 0, 5000);
 
                 ImGuiIV.SeparatorText("SliderFloats");
-                ImGuiIV.SliderFloat("Test SliderFloat!", ref floats, 0f, 5000f);
-                ImGuiIV.SliderFloat2("Test SliderFloat2!", ref floats2, 0f, 5000f);
-                ImGuiIV.SliderFloat3("Test SliderFloat3!", ref floats3, 0f, 5000f);
-                ImGuiIV.SliderFloat4("Test SliderFloat4!", ref floats4, 0f, 5000f);
+                ImGuiIV.SliderFloat("Test SliderFloat!", ref widgetFloat, 0f, 5000f);
+                ImGuiIV.SliderFloat2("Test SliderFloat2!", ref widgetFloat2, 0f, 5000f);
+                ImGuiIV.SliderFloat3("Test SliderFloat3!", ref widgetFloat3, 0f, 5000f);
+                ImGuiIV.SliderFloat4("Test SliderFloat4!", ref widgetFloat4, 0f, 5000f);
 
                 ImGuiIV.SeparatorText("Inputs");
 
@@ -655,12 +508,8 @@ namespace TestScript
             }
         }
 
-        private int index;
-        private int offset = 5;
-        private bool vp;
         private string soundNameInput;
         private List<string> soundNames = new List<string>();
-        private int selectedMissionCompleteAudioIndex;
 
         // Pickup
         private float tempPickupBlipsRange = 50f;
@@ -684,23 +533,7 @@ namespace TestScript
 
             ImGuiIV.Begin("Script Test Window", ref MainMenuOpen, eImGuiWindowFlags.None);
 
-            if (ImGuiIV.Button("launch in test network session"))
-            {
-                MainThreadQueue.Enqueue(() =>
-                {
-
-                    //IVGame.Idk(0, 0, 0, 1);
-                });
-            }
-
-
-            //unsafe
-            //{
             //// Change the RadPerDeg value which could mess up the game!
-            //    float v = *(float*)(MemoryAccess.BaseAddress + 0xCDF4EC);
-            //    ImGuiIV.DragFloat("radtodeg", ref v);
-            //    *(float*)(MemoryAccess.BaseAddress + 0xCDF4EC) = v;
-            //}
 
             ImGuiIV.DragFloat("radius", ref spinnerRadius, 0.1f);
             ImGuiIV.DragInt("bars", ref spinnerBars, 0.1f);
@@ -727,56 +560,16 @@ namespace TestScript
 
                     TheDelayedCaller.Add(TimeSpan.FromSeconds((i + 1) * 0.1d), "Main", () =>
                     {
-                        //PLAY_SOUND_FROM_POSITION(-1, soundName, playerPos);
                         PLAY_SOUND_FRONTEND(-1, soundName);
                     });
                 }
             }
 
             //// ZMenu FirstPerson
-            //bool zmenuFpEnabled = CCL.GTAIV.Mods.ZMenuIV.FirstPersonViewEnabled;
-            //if (ImGuiIV.CheckBox("zmenuFpEnabled", ref zmenuFpEnabled))
-            //    CCL.GTAIV.Mods.ZMenuIV.FirstPersonViewEnabled = zmenuFpEnabled;
-
-            //if (ImGuiIV.Button("toggle fp"))
-            //    CCL.GTAIV.Mods.ZMenuIV.ToggleFirstPersonView();
-
-            // ZMenu GTA V Hud
-            //bool zmenuGTAVRadarEnabled = CCL.GTAIV.Mods.ZMenuIV.GTAVRadarEnabled;
-            //if (ImGuiIV.CheckBox("zmenuGTAVRadarEnabled", ref zmenuGTAVRadarEnabled))
-            //    CCL.GTAIV.Mods.ZMenuIV.GTAVRadarEnabled = zmenuGTAVRadarEnabled;
-            //ImGuiIV.Text(CCL.GTAIV.Mods.ZMenuIV.GTAVRadarEnabled.ToString());
-
-            //ImGuiIV.SliderInt("index", ref index, 0, 100);
-            //ImGuiIV.SliderInt("offset", ref offset, 0, 100);
-
-            //UIntPtr ptr = Patterns.GetAddress(CCL.GTAIV.Win32.Win32Natives.GetModuleHandle("ZMenuIV.asi"),
-            //    "e0 ? f3 01",
-            //    (uint)index,
-            //    (uint)offset);
-
-            //ImGuiIV.Text(ptr.ToUInt32().ToString("X"));
-            //ImGuiIV.CheckBox("Do VP", ref vp);
-            //ImGuiIV.Text(MemoryAccess.ReadMemory(ptr, vp).ToString());
-
-            //if (ImGuiIV.Button("toggle gta v radar"))
-            //    TheDelayedCaller.Add(TimeSpan.FromSeconds(0.1d), "l", () => CCL.GTAIV.Mods.ZMenuIV.ToggleGTAVRadar());
-
-            //int zmenuSelVHudStyle = CCL.GTAIV.Mods.ZMenuIV.SelectedGTAVHudStyle;
-            //if (ImGuiIV.SliderInt("zmenuSelVHudStyle", ref zmenuSelVHudStyle, 0, 2))
-            //    CCL.GTAIV.Mods.ZMenuIV.SelectedGTAVHudStyle = (byte)zmenuSelVHudStyle;
-
-            //if (ImGuiIV.Button("toggle next gta v hud style"))
-            //    TheDelayedCaller.Add(TimeSpan.FromSeconds(0.1d), "l", () => CCL.GTAIV.Mods.ZMenuIV.ToggleNextGTAVRadarStyle());
-
-            //if (CCL.GTAIV.Mods.ZMenuIV.GetZMenuVersion(out uint major, out uint minor))
-            //{
-            //    ImGuiIV.Text("Major: {0}, Minor: {1}", major, minor);
-            //}
 
             ImGuiIV.CheckBox("Test ImGui Window Open", ref ImGuiTestOpen);
             ImGuiIV.CheckBox("Enable Test ImGui Drawing", ref EnableTestImGuiDraw);
-            
+
             ImGuiIV.DragFloat3("Offset Up", ref CamOffsetUp);
             ImGuiIV.DragFloat3("Offset Right", ref CamOffsetRight);
             ImGuiIV.DragFloat3("Offset Pos", ref CamOffsetPos);
@@ -818,14 +611,13 @@ namespace TestScript
 
             if (ImGuiIV.BeginTabBar("##TestTabBar"))
             {
-
                 if (ImGuiIV.BeginTabItem("Other"))
                 {
                     GET_GAME_TIMER(out uint timer);
 
                     ImGuiIV.Text("GameTimer: {0}", timer);
                     ImGuiIV.Text("FrameCount: {0}", GET_FRAME_COUNT());
-                    
+
                     ImGuiIV.EndTabItem();
                 }
 
@@ -943,13 +735,13 @@ namespace TestScript
         {
             if (ImGuiIV.BeginTabItem("IVVisibilityPlugins"))
             {
-                string StipplePath = IVVisibilityPlugins.StipplePath; 
-                
+                string StipplePath = IVVisibilityPlugins.StipplePath;
+
                 if (ImGuiIV.InputText("StipplePath", ref StipplePath))
                 {
                     IVVisibilityPlugins.StipplePath = StipplePath;
                 }
-                
+
                 float CarLodDistanceMed = IVVisibilityPlugins.CarLodDistanceMed; ImGuiIV.DragFloat("CarLodDistanceMed", ref CarLodDistanceMed); IVVisibilityPlugins.CarLodDistanceMed = CarLodDistanceMed;
                 float CarLodDistanceHigh = IVVisibilityPlugins.CarLodDistanceHigh; ImGuiIV.DragFloat("CarLodDistanceHigh", ref CarLodDistanceHigh); IVVisibilityPlugins.CarLodDistanceHigh = CarLodDistanceHigh;
 
@@ -967,13 +759,12 @@ namespace TestScript
         {
             if (ImGuiIV.BeginTabItem("IVPcSave"))
             {
-
-                ImGuiIV.SliderInt("Save Slot", ref slot, 0, 12);
+                ImGuiIV.SliderInt("Save Slot", ref saveSlot, 0, 12);
 
                 if (ImGuiIV.Button("Save"))
-                    IVPcSave.SaveSlot(slot);
+                    IVPcSave.SaveSlot(saveSlot);
                 if (ImGuiIV.Button("Load"))
-                    IVPcSave.LoadSlot(slot);
+                    IVPcSave.LoadSlot(saveSlot);
 
                 ImGuiIV.EndTabItem();
             }
@@ -1070,7 +861,6 @@ namespace TestScript
                 ImGuiIV.CheckBox("Show pickups in range", ref ShowPickups);
                 ImGuiIV.DragFloat("Range", ref ShowPickupsAtDistance);
 
-
                 ImGuiIV.Spacing();
                 ImGuiIV.SeparatorText("Temporary Radar Blips For Pickups In Area");
 
@@ -1083,7 +873,6 @@ namespace TestScript
                 ImGuiIV.SameLine();
                 if (ImGuiIV.Button("Remove"))
                     IVPickups.RemoveTemporaryRadarBlipsForPickups();
-
 
                 ImGuiIV.Spacing();
                 ImGuiIV.SeparatorText("Temporary Radar Blip For Pickup");
@@ -1294,90 +1083,6 @@ namespace TestScript
             if (ImGuiIV.BeginTabItem("CurrentPlayerPed"))
             {
                 ImGuiIV.Text("PTR: {0}", playerPedPtr.ToUInt32().ToString("X"));
-
-                //if (playerPed.StandingOnEntity != null)
-                //{
-                //    if (ImGuiIV.TreeNode("StandingOnEntity"))
-                //    {
-                //        if (ImGuiIV.TreeNode("EntityFlags2"))
-                //        {
-                //            bool _f0 = playerPed.StandingOnEntity.EntityFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); playerPed.StandingOnEntity.EntityFlags2._f0 = _f0;
-                //            bool _f1 = playerPed.StandingOnEntity.EntityFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); playerPed.StandingOnEntity.EntityFlags2._f1 = _f1;
-                //            bool _f2 = playerPed.StandingOnEntity.EntityFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); playerPed.StandingOnEntity.EntityFlags2._f2 = _f2;
-                //            bool _f3 = playerPed.StandingOnEntity.EntityFlags2._f3; ImGuiIV.CheckBox("_f3", ref _f3); playerPed.StandingOnEntity.EntityFlags2._f3 = _f3;
-                //            bool _f4 = playerPed.StandingOnEntity.EntityFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); playerPed.StandingOnEntity.EntityFlags2._f4 = _f4;
-                //            bool _f5 = playerPed.StandingOnEntity.EntityFlags2._f5; ImGuiIV.CheckBox("_f5", ref _f5); playerPed.StandingOnEntity.EntityFlags2._f5 = _f5;
-                //            bool _f6 = playerPed.StandingOnEntity.EntityFlags2._f6; ImGuiIV.CheckBox("_f6", ref _f6); playerPed.StandingOnEntity.EntityFlags2._f6 = _f6;
-                //            bool _f7 = playerPed.StandingOnEntity.EntityFlags2._f7; ImGuiIV.CheckBox("_f7", ref _f7); playerPed.StandingOnEntity.EntityFlags2._f7 = _f7;
-                //            bool _f8 = playerPed.StandingOnEntity.EntityFlags2._f8; ImGuiIV.CheckBox("_f8", ref _f8); playerPed.StandingOnEntity.EntityFlags2._f8 = _f8;
-                //            bool _f9 = playerPed.StandingOnEntity.EntityFlags2._f9; ImGuiIV.CheckBox("_f9", ref _f9); playerPed.StandingOnEntity.EntityFlags2._f9 = _f9;
-                //            bool _fa = playerPed.StandingOnEntity.EntityFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); playerPed.StandingOnEntity.EntityFlags2._fa = _fa;
-                //            bool _fb = playerPed.StandingOnEntity.EntityFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); playerPed.StandingOnEntity.EntityFlags2._fb = _fb;
-                //            bool _fc = playerPed.StandingOnEntity.EntityFlags2._fc; ImGuiIV.CheckBox("_fc", ref _fc); playerPed.StandingOnEntity.EntityFlags2._fc = _fc;
-                //            bool _fd = playerPed.StandingOnEntity.EntityFlags2._fd; ImGuiIV.CheckBox("_fd", ref _fd); playerPed.StandingOnEntity.EntityFlags2._fd = _fd;
-                //            bool _fe = playerPed.StandingOnEntity.EntityFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); playerPed.StandingOnEntity.EntityFlags2._fe = _fe;
-                //            bool _ff = playerPed.StandingOnEntity.EntityFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); playerPed.StandingOnEntity.EntityFlags2._ff = _ff;
-                //            bool _f10 = playerPed.StandingOnEntity.EntityFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); playerPed.StandingOnEntity.EntityFlags2._f10 = _f10;
-                //            bool _f11 = playerPed.StandingOnEntity.EntityFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); playerPed.StandingOnEntity.EntityFlags2._f11 = _f11;
-                //            bool _f12 = playerPed.StandingOnEntity.EntityFlags2._f12; ImGuiIV.CheckBox("_f12", ref _f12); playerPed.StandingOnEntity.EntityFlags2._f12 = _f12;
-                //            bool _f13 = playerPed.StandingOnEntity.EntityFlags2._f13; ImGuiIV.CheckBox("_f13", ref _f13); playerPed.StandingOnEntity.EntityFlags2._f13 = _f13;
-                //            bool _f14 = playerPed.StandingOnEntity.EntityFlags2._f14; ImGuiIV.CheckBox("_f14", ref _f14); playerPed.StandingOnEntity.EntityFlags2._f14 = _f14;
-                //            bool _f15 = playerPed.StandingOnEntity.EntityFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); playerPed.StandingOnEntity.EntityFlags2._f15 = _f15;
-                //            bool _f16 = playerPed.StandingOnEntity.EntityFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); playerPed.StandingOnEntity.EntityFlags2._f16 = _f16;
-                //            bool _f17 = playerPed.StandingOnEntity.EntityFlags2._f17; ImGuiIV.CheckBox("_f17", ref _f17); playerPed.StandingOnEntity.EntityFlags2._f17 = _f17;
-                //            bool _f18 = playerPed.StandingOnEntity.EntityFlags2._f18; ImGuiIV.CheckBox("_f18", ref _f18); playerPed.StandingOnEntity.EntityFlags2._f18 = _f18;
-                //            bool _f19 = playerPed.StandingOnEntity.EntityFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); playerPed.StandingOnEntity.EntityFlags2._f19 = _f19;
-                //            bool _f1a = playerPed.StandingOnEntity.EntityFlags2._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); playerPed.StandingOnEntity.EntityFlags2._f1a = _f1a;
-                //            bool _f1b = playerPed.StandingOnEntity.EntityFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); playerPed.StandingOnEntity.EntityFlags2._f1b = _f1b;
-                //            bool _f1c = playerPed.StandingOnEntity.EntityFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); playerPed.StandingOnEntity.EntityFlags2._f1c = _f1c;
-                //            bool _f1d = playerPed.StandingOnEntity.EntityFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); playerPed.StandingOnEntity.EntityFlags2._f1d = _f1d;
-                //            bool _f1e = playerPed.StandingOnEntity.EntityFlags2._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); playerPed.StandingOnEntity.EntityFlags2._f1e = _f1e;
-                //            bool _f1f = playerPed.StandingOnEntity.EntityFlags2._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); playerPed.StandingOnEntity.EntityFlags2._f1f = _f1f;
-
-                //            ImGuiIV.TreePop();
-                //        }
-
-                //        ImGuiIV.TreePop();
-                //    }
-                //}
-
-                //if (ImGuiIV.TreeNode("EntityFlags2"))
-                //{
-                //    bool _f0 = playerPed.EntityFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); playerPed.EntityFlags2._f0 = _f0;
-                //    bool _f1 = playerPed.EntityFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); playerPed.EntityFlags2._f1 = _f1;
-                //    bool _f2 = playerPed.EntityFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); playerPed.EntityFlags2._f2 = _f2;
-                //    bool _f3 = playerPed.EntityFlags2._f3; ImGuiIV.CheckBox("_f3", ref _f3); playerPed.EntityFlags2._f3 = _f3;
-                //    bool _f4 = playerPed.EntityFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); playerPed.EntityFlags2._f4 = _f4;
-                //    bool _f5 = playerPed.EntityFlags2._f5; ImGuiIV.CheckBox("_f5", ref _f5); playerPed.EntityFlags2._f5 = _f5;
-                //    bool _f6 = playerPed.EntityFlags2._f6; ImGuiIV.CheckBox("_f6", ref _f6); playerPed.EntityFlags2._f6 = _f6;
-                //    bool _f7 = playerPed.EntityFlags2._f7; ImGuiIV.CheckBox("_f7", ref _f7); playerPed.EntityFlags2._f7 = _f7;
-                //    bool _f8 = playerPed.EntityFlags2._f8; ImGuiIV.CheckBox("_f8", ref _f8); playerPed.EntityFlags2._f8 = _f8;
-                //    bool _f9 = playerPed.EntityFlags2._f9; ImGuiIV.CheckBox("_f9", ref _f9); playerPed.EntityFlags2._f9 = _f9;
-                //    bool _fa = playerPed.EntityFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); playerPed.EntityFlags2._fa = _fa;
-                //    bool _fb = playerPed.EntityFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); playerPed.EntityFlags2._fb = _fb;
-                //    bool _fc = playerPed.EntityFlags2._fc; ImGuiIV.CheckBox("_fc", ref _fc); playerPed.EntityFlags2._fc = _fc;
-                //    bool _fd = playerPed.EntityFlags2._fd; ImGuiIV.CheckBox("_fd", ref _fd); playerPed.EntityFlags2._fd = _fd;
-                //    bool _fe = playerPed.EntityFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); playerPed.EntityFlags2._fe = _fe;
-                //    bool _ff = playerPed.EntityFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); playerPed.EntityFlags2._ff = _ff;
-                //    bool _f10 = playerPed.EntityFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); playerPed.EntityFlags2._f10 = _f10;
-                //    bool _f11 = playerPed.EntityFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); playerPed.EntityFlags2._f11 = _f11;
-                //    bool _f12 = playerPed.EntityFlags2._f12; ImGuiIV.CheckBox("_f12", ref _f12); playerPed.EntityFlags2._f12 = _f12;
-                //    bool _f13 = playerPed.EntityFlags2._f13; ImGuiIV.CheckBox("_f13", ref _f13); playerPed.EntityFlags2._f13 = _f13;
-                //    bool _f14 = playerPed.EntityFlags2._f14; ImGuiIV.CheckBox("_f14", ref _f14); playerPed.EntityFlags2._f14 = _f14;
-                //    bool _f15 = playerPed.EntityFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); playerPed.EntityFlags2._f15 = _f15;
-                //    bool _f16 = playerPed.EntityFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); playerPed.EntityFlags2._f16 = _f16;
-                //    bool _f17 = playerPed.EntityFlags2._f17; ImGuiIV.CheckBox("_f17", ref _f17); playerPed.EntityFlags2._f17 = _f17;
-                //    bool _f18 = playerPed.EntityFlags2._f18; ImGuiIV.CheckBox("_f18", ref _f18); playerPed.EntityFlags2._f18 = _f18;
-                //    bool _f19 = playerPed.EntityFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); playerPed.EntityFlags2._f19 = _f19;
-                //    bool _f1a = playerPed.EntityFlags2._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); playerPed.EntityFlags2._f1a = _f1a;
-                //    bool _f1b = playerPed.EntityFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); playerPed.EntityFlags2._f1b = _f1b;
-                //    bool _f1c = playerPed.EntityFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); playerPed.EntityFlags2._f1c = _f1c;
-                //    bool _f1d = playerPed.EntityFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); playerPed.EntityFlags2._f1d = _f1d;
-                //    bool _f1e = playerPed.EntityFlags2._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); playerPed.EntityFlags2._f1e = _f1e;
-                //    bool _f1f = playerPed.EntityFlags2._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); playerPed.EntityFlags2._f1f = _f1f;
-
-                //    ImGuiIV.TreePop();
-                //}
 
                 if (ImGuiIV.TreeNode("PedFlags"))
                 {
@@ -1618,47 +1323,8 @@ namespace TestScript
 
                 ImGuiIV.Spacing();
 
-                //if (ImGuiIV.TreeNode("EntityFlags2"))
-                //{
-                //    bool _f0 = veh.EntityFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.EntityFlags2._f0 = _f0;
-                //    bool _f1 = veh.EntityFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.EntityFlags2._f1 = _f1;
-                //    bool _f2 = veh.EntityFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); veh.EntityFlags2._f2 = _f2;
-                //    bool _f3 = veh.EntityFlags2._f3; ImGuiIV.CheckBox("_f3", ref _f3); veh.EntityFlags2._f3 = _f3;
-                //    bool _f4 = veh.EntityFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); veh.EntityFlags2._f4 = _f4;
-                //    bool _f5 = veh.EntityFlags2._f5; ImGuiIV.CheckBox("_f5", ref _f5); veh.EntityFlags2._f5 = _f5;
-                //    bool _f6 = veh.EntityFlags2._f6; ImGuiIV.CheckBox("_f6", ref _f6); veh.EntityFlags2._f6 = _f6;
-                //    bool _f7 = veh.EntityFlags2._f7; ImGuiIV.CheckBox("_f7", ref _f7); veh.EntityFlags2._f7 = _f7;
-                //    bool _f8 = veh.EntityFlags2._f8; ImGuiIV.CheckBox("_f8", ref _f8); veh.EntityFlags2._f8 = _f8;
-                //    bool _f9 = veh.EntityFlags2._f9; ImGuiIV.CheckBox("_f9", ref _f9); veh.EntityFlags2._f9 = _f9;
-                //    bool _fa = veh.EntityFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); veh.EntityFlags2._fa = _fa;
-                //    bool _fb = veh.EntityFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); veh.EntityFlags2._fb = _fb;
-                //    bool _fc = veh.EntityFlags2._fc; ImGuiIV.CheckBox("_fc", ref _fc); veh.EntityFlags2._fc = _fc;
-                //    bool _fd = veh.EntityFlags2._fd; ImGuiIV.CheckBox("_fd", ref _fd); veh.EntityFlags2._fd = _fd;
-                //    bool _fe = veh.EntityFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); veh.EntityFlags2._fe = _fe;
-                //    bool _ff = veh.EntityFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); veh.EntityFlags2._ff = _ff;
-                //    bool _f10 = veh.EntityFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); veh.EntityFlags2._f10 = _f10;
-                //    bool _f11 = veh.EntityFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); veh.EntityFlags2._f11 = _f11;
-                //    bool _f12 = veh.EntityFlags2._f12; ImGuiIV.CheckBox("_f12", ref _f12); veh.EntityFlags2._f12 = _f12;
-                //    bool _f13 = veh.EntityFlags2._f13; ImGuiIV.CheckBox("_f13", ref _f13); veh.EntityFlags2._f13 = _f13;
-                //    bool _f14 = veh.EntityFlags2._f14; ImGuiIV.CheckBox("_f14", ref _f14); veh.EntityFlags2._f14 = _f14;
-                //    bool _f15 = veh.EntityFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); veh.EntityFlags2._f15 = _f15;
-                //    bool _f16 = veh.EntityFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); veh.EntityFlags2._f16 = _f16;
-                //    bool _f17 = veh.EntityFlags2._f17; ImGuiIV.CheckBox("_f17", ref _f17); veh.EntityFlags2._f17 = _f17;
-                //    bool _f18 = veh.EntityFlags2._f18; ImGuiIV.CheckBox("_f18", ref _f18); veh.EntityFlags2._f18 = _f18;
-                //    bool _f19 = veh.EntityFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); veh.EntityFlags2._f19 = _f19;
-                //    bool _f1a = veh.EntityFlags2._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); veh.EntityFlags2._f1a = _f1a;
-                //    bool _f1b = veh.EntityFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); veh.EntityFlags2._f1b = _f1b;
-                //    bool _f1c = veh.EntityFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); veh.EntityFlags2._f1c = _f1c;
-                //    bool _f1d = veh.EntityFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); veh.EntityFlags2._f1d = _f1d;
-                //    bool _f1e = veh.EntityFlags2._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); veh.EntityFlags2._f1e = _f1e;
-                //    bool _f1f = veh.EntityFlags2._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); veh.EntityFlags2._f1f = _f1f;
-
-                //    ImGuiIV.TreePop();
-                //}
-
                 if (ImGuiIV.TreeNode("VehicleFlags"))
                 {
-
                     bool _f0 = veh.VehicleFlags._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags._f0 = _f0;
                     bool _f1 = veh.VehicleFlags._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags._f1 = _f1;
                     bool _f2 = veh.VehicleFlags._f2; ImGuiIV.CheckBox("_f2", ref _f2); veh.VehicleFlags._f2 = _f2;
@@ -1696,7 +1362,6 @@ namespace TestScript
                 }
                 if (ImGuiIV.TreeNode("VehicleFlags2"))
                 {
-
                     bool _f0 = veh.VehicleFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags2._f0 = _f0;
                     bool _f1 = veh.VehicleFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags2._f1 = _f1;
                     bool _f2 = veh.VehicleFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); veh.VehicleFlags2._f2 = _f2;
@@ -1731,7 +1396,6 @@ namespace TestScript
                 }
                 if (ImGuiIV.TreeNode("VehicleFlags3"))
                 {
-
                     bool LeftIndicator = veh.VehicleFlags3.LeftIndicator; ImGuiIV.CheckBox("LeftIndicator", ref LeftIndicator); veh.VehicleFlags3.LeftIndicator = LeftIndicator;
                     bool RightIndicator = veh.VehicleFlags3.RightIndicator; ImGuiIV.CheckBox("RightIndicator", ref RightIndicator); veh.VehicleFlags3.RightIndicator = RightIndicator;
                     bool HazardLights = veh.VehicleFlags3.HazardLights; ImGuiIV.CheckBox("HazardLights", ref HazardLights); veh.VehicleFlags3.HazardLights = HazardLights;
@@ -1770,7 +1434,6 @@ namespace TestScript
                 }
                 if (ImGuiIV.TreeNode("VehicleFlags4"))
                 {
-
                     bool _f0 = veh.VehicleFlags4._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags4._f0 = _f0;
                     bool _f1 = veh.VehicleFlags4._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags4._f1 = _f1;
                     bool CanBeVisiblyDamaged = veh.VehicleFlags4.CanBeVisiblyDamaged; ImGuiIV.CheckBox("CanBeVisiblyDamaged", ref CanBeVisiblyDamaged); veh.VehicleFlags4.CanBeVisiblyDamaged = CanBeVisiblyDamaged;
@@ -2067,44 +1730,6 @@ namespace TestScript
         }
         private void FiFileTest()
         {
-            //if (ImGuiIV.BeginTabItem("FiFile"))
-            //{
-            //    for (int i = 0; i < 64; i++)
-            //    {
-            //        IVFiFile file = IVFiFile.GetFile(i);
-
-            //        if (file == null)
-            //            continue;
-
-            //        if (ImGuiIV.TreeNode(string.Format("{0} (FileHandle: {1})##FiFile", i, file.unk2)))
-            //        {
-            //            if (ImGuiIV.Button("Close"))
-            //                file.Close();
-            //            ImGuiIV.SameLine();
-            //            if (ImGuiIV.Button("GetLength"))
-            //                IVGame.Console.PrintEx("Length of fiFile at index {0} is: {1}", i, file.GetLength());
-            //            ImGuiIV.SameLine();
-            //            if (ImGuiIV.Button("Flush"))
-            //                file.Flush();
-
-            //            //ImGuiIV.TextUnformatted("Device: {0}", file.Device.ToUInt32().ToString("X"));
-            //            //ImGuiIV.TextUnformatted("FileHandle: {0}", file.FileHandle);
-
-            //            ImGuiIV.TextColored(Color.Yellow, "MemAddr: {0}", file.GetUIntPtr().ToUInt32().ToString("X"));
-            //            ImGuiIV.TextUnformatted("Unk1: {0}", file.unk1);
-            //            ImGuiIV.TextUnformatted("Unk2: {0}", file.unk2);
-            //            ImGuiIV.TextUnformatted("Unk3: {0}", file.unk3);
-            //            ImGuiIV.TextUnformatted("Unk4: {0}", file.unk4);
-            //            ImGuiIV.TextUnformatted("Unk5: {0}", file.unk5);
-            //            ImGuiIV.TextUnformatted("Unk6: {0}", file.unk6);
-            //            ImGuiIV.TextUnformatted("Unk7: {0}", file.unk7);
-
-            //            ImGuiIV.TreePop();
-            //        }
-            //    }
-
-            //    ImGuiIV.EndTabItem();
-            //}
         }
         private void HexEditorTest()
         {
@@ -2120,95 +1745,6 @@ namespace TestScript
             }
         }
         #endregion
-
-        public class TestClass
-        {
-            public float TestFloat;
-
-            [ExcludeFromJsonSerialization()]
-            public string TestString;
-
-            public int TestInt;
-
-            public TestClass()
-            {
-                TestFloat = 69.420f;
-                TestString = "abc";
-                TestInt = 1;
-            }
-        }
-
-        public static DelayedCalling TheDelayedCaller;
-        public class DelayedCalling
-        {
-            #region Variables
-            private List<DelayedCall> delayedCalls;
-            #endregion
-
-            #region Classes
-            private class DelayedCall
-            {
-                #region Variables
-                public DateTime CallIn;
-                public Action TheAction;
-                public string CallerName;
-                #endregion
-
-                #region Constructor
-                public DelayedCall(DateTime time, Action a, string callerName)
-                {
-                    CallIn = time;
-                    TheAction = a;
-                    CallerName = callerName;
-                }
-                #endregion
-            }
-            #endregion
-
-            #region Constructor
-            public DelayedCalling()
-            {
-                delayedCalls = new List<DelayedCall>();
-            }
-            #endregion
-
-            public void Process()
-            {
-                for (int i = 0; i < delayedCalls.Count; i++)
-                {
-                    DelayedCall delayedCall = delayedCalls[i];
-                    DateTime now = DateTime.UtcNow;
-
-                    if (now > delayedCall.CallIn)
-                    {
-                        try
-                        {
-                            // Execute the delayed call
-                            delayedCall.TheAction?.Invoke();
-                        }
-                        catch (Exception ex)
-                        {
-                            // TODO: Maybe replace with your own logging method
-                            IVGame.Console.PrintError(string.Format("An error occured while processing delayed calling queue for {0}! Details: {1}", delayedCall.CallerName, ex));
-                        }
-
-                        delayedCalls.RemoveAt(i);
-                        i--;
-                    }
-                }
-            }
-            public void Add(TimeSpan executeIn, string className, Action actionToCall)
-            {
-                if (actionToCall == null)
-                    return;
-
-                delayedCalls.Add(new DelayedCall(DateTime.UtcNow.Add(executeIn), actionToCall, className));
-            }
-            public void ClearAll()
-            {
-                delayedCalls.Clear();
-            }
-        }
 
         private void CGame_OnWindowFocusChanged(bool focused)
         {
@@ -2246,7 +1782,6 @@ namespace TestScript
                 if (Settings.AddSection("TEST_SECTION"))
                     // Section got added
                 {
-
                     Settings.InsertAt(0, "; hello"); // Add "hello" comment at the beginning of the file
 
                     Settings.AddKeyToSection("TEST_SECTION", "New_Key"); // Add key to added section
@@ -2254,7 +1789,6 @@ namespace TestScript
                     Settings.InsertAt(Settings.GetTotalLineCount(), "; bye"); // Add "bye" comment at the end of the file
 
                     Settings.Save(); // Save changes
-
                 }
 
                 IVGame.Console.PrintWarning(string.Format("There are {0} total lines in the ini file.", Settings.GetTotalLineCount()));
@@ -2323,10 +1857,8 @@ namespace TestScript
                     byte type = IVPickups.GetTypeOfPickup(i);
                     ImGuiIV.TextUnformatted("Type (Gotten from function): {0} ({1})", type, (ePickupType)type);
 
-
                     ImGuiIV.End();
                 }
-
             }
         }
 
@@ -2356,7 +1888,6 @@ namespace TestScript
                         ctx.AddText(new Vector2(64f, 64f + 16f * i), Color.Red, str);
                     }
                 }
-
             }
 
             if (completedMission)
@@ -2382,30 +1913,12 @@ namespace TestScript
                 Vector2 textSize = ImGuiIV.CalcTextSize(missionCompleteText);
 
                 ctx.AddText((screenSize * 0.5f) - (textSize * 0.5f), Color.DarkGreen, missionCompleteText);
-
             }
 
             if (ShowPickups)
                 ShowPickupsInWorld(ctx);
-            
+
             renderThreadId = Thread.CurrentThread.ManagedThreadId;
-
-            //ImGuiIV.BeginTimeline("test");
-            //ImGuiIV.Timeline("testTL1", ref values, 2000);
-            //ImGuiIV.EndTimeline(true, 0, 2000, true, 7, true);
-
-            //IVPad pad = IVPad.GetPad();
-
-            //ctx.AddText(new Vector2(100f), Color.Red,
-            //    string.Format("INPUT_MOUSE_UD: {1}{0}" +
-            //                  "INPUT_MOUSE_LR: {2}{0}" +
-            //                  "INPUT_FE_MOUSE_UD: {3}{0}" +
-            //                  "INPUT_FE_MOUSE_LR: {4}",
-            //    Environment.NewLine,
-            //    pad.Values[(int)ePadControls.INPUT_MOUSE_UD].CurrentValue,
-            //    pad.Values[(int)ePadControls.INPUT_MOUSE_LR].CurrentValue,
-            //    pad.Values[(int)ePadControls.INPUT_FE_MOUSE_UD].CurrentValue,
-            //    pad.Values[(int)ePadControls.INPUT_FE_MOUSE_LR].CurrentValue));
 
             if (MainMenuOpen)
                 MainMenu(devicePtr, ctx);
@@ -2425,7 +1938,7 @@ namespace TestScript
             // Drawing test
             ctx.AddLine(new Vector2(0f, 0f), new Vector2(800f, 800f), Color.Red, 1f);
             ctx.AddRectFilled(new Vector2(20f, 20f), new Vector2(40f, 40f), Color.Blue, 0f, eImDrawFlags.None);
-            ctx.AddImageRotated(discordImagePtr, new RectangleF(new PointF(10f, 10f), new SizeF(width, height)), rotation, Color.White);
+            ctx.AddImageRotated(discordImagePtr, new RectangleF(new PointF(10f, 10f), new SizeF(width, height)), 0f, Color.White);
             ctx.AddText(new Vector2(300f, 200f), Color.Red, "Hello world!");
         }
         private void Main_OnFirstD3D9Frame(IntPtr devicePtr)
@@ -2447,51 +1960,6 @@ namespace TestScript
         bool lightActive;
 
         int playerChar;
-        bool called;
-
-        // Host
-        [StructLayout(LayoutKind.Sequential)]
-        public class sSyncedSettings
-        {
-            public bool SpawnLightning;
-            public float SpawnPosX;
-            public float SpawnPosY;
-            public float SpawnPosZ;
-
-            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 24)]
-            public char[] Arr; // Example: array of size 24
-
-            public Vector3 Pos;
-        };
-        sSyncedSettings SyncedSettings;
-        GCHandle SyncedSettingsHandle;
-
-        public unsafe void SetString(string txt)
-        {
-            SyncedSettings.Arr = new char[24];
-
-            for (int i = 0; i < txt.Length; i++)
-            {
-                SyncedSettings.Arr[i] = txt[i];
-            }
-        }
-
-        // Client
-        [StructLayout(LayoutKind.Sequential)]
-        public struct sClientSyncedSettings
-        {
-            public int someValue;
-        };
-        [StructLayout(LayoutKind.Sequential)]
-        public struct SyncedClientSettings
-        {
-            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)]
-            public sClientSyncedSettings[] ClientSyncedSettings;
-        };
-        SyncedClientSettings ClientSettings;
-        GCHandle ClientSettingsHandle;
-
-        private bool wasSpawned;
 
         // flashlight test
         public float Intensity = 15.1f;
@@ -2512,10 +1980,6 @@ namespace TestScript
 
         private int flashlightTxd;
 
-        private int planeObj;
-
-        private bool a;
-
         private uint GetModelHashFromIndex(int modelIndex)
         {
             if (modelIndex >= 0 && modelIndex < 30999)
@@ -2531,52 +1995,17 @@ namespace TestScript
         bool skipDamageBoneCheck;
         NativeCamera eddieCamera;
 
-        IVPed testPed;
         int level1_limo;
 
         public float pickupRange = 100f;
 
         private List<int> missionTrains = new List<int>();
 
-        //private void Test(int player, out IntPtr ptr)
-        //{
-        //    // Allocate new native context object
-        //    IVNativeContext context = IVNativeContext.AllocateNew();
-
-        //    // Push args to native call context
-        //    context.Push(player);
-        //    context.PushOut(out ptr);
-
         //    // Invoke the native with the given context
         //    IVNativeInvoke.Invoke((uint)eNativeHash.NATIVE_GET_INTERIOR_FROM_CHAR, context);
 
         //    // TODO: READ RESULT FROM NATIVE HERE
         //    context.GetResult();
-
-        //    // Cleanup
-        //    context.Delete();
-        //}
-
-
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct ClientSyncStruct
-        {
-            public int Value;
-        }
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public unsafe struct ClientSyncStructs
-        {
-            public int ClientSyncSize;
-
-            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)]
-            public ClientSyncStruct[] ClientSync;
-        }
-        public ClientSyncStructs ClientTransmission;
-        public GCHandle ClientTransmissionHandle;
-        public bool didNetworkStuff;
-
-        int dict;
-        int l_U2117;
 
         IVPed dummyPed;
 
@@ -2588,392 +2017,89 @@ namespace TestScript
         }
 
         // This is the same rockstar uses for the RAGE.AtStringHash function
-        public static class Joaat
-        {
-            public static uint Compute(string input)
-            {
-                if (input == null)
-                    throw new ArgumentNullException(nameof(input));
-
-                uint hash = 0;
-                foreach (char c in input.ToLowerInvariant())
-                {
-                    hash += c;
-                    hash += (hash << 10);
-                    hash ^= (hash >> 6);
-                }
-
-                hash += (hash << 3);
-                hash ^= (hash >> 11);
-                hash += (hash << 15);
-
-                return hash;
-            }
-            public static uint Compute2(string input)
-            {
-                uint hash = 0;
-                foreach (char c in input)
-                {
-                    hash += c;
-                    hash += (hash << 10);
-                    hash ^= (hash >> 6);
-                }
-                hash += (hash << 3);
-                hash ^= (hash >> 11);
-                hash += (hash << 15);
-                return hash;
-            }
-        }
-
-        /// <summary>
-        /// Rockstar’s custom hash: runs the “lowercase, slash‐normalize, mix” loop,
-        /// then the final 32769 * ((9*x) ^ ((9*x)>>11)) step.
-        /// </summary>
-        /// <param name="input">The string to hash (no extra quotes).</param>
-        /// <param name="seed">Initial accumulator; for native‐hashing, this is
-        /// your script’s seed (see below).</param>
-        public static uint Compute(string input, uint seed)
-        {
-            uint h = seed;
-            int i = 0;
-
-            // If it starts with a quote, skip it
-            if (input.Length > 0 && input[0] == '"')
-                i = 1;
-
-            for (; i < input.Length; i++)
-            {
-                char c = input[i];
-                // If we started with a quote, stop at the closing one
-                if (input[0] == '"' && c == '"')
-                    break;
-
-                // uppercase A–Z → lowercase
-                if (c >= 'A' && c <= 'Z')
-                    c = (char)(c + 32);
-
-                // backslash → forward slash
-                if (c == '\\')
-                    c = '/';
-
-                // mix it in
-                uint mix = 1025 * (h + (byte)c);
-                h = (mix >> 6) ^ mix;
-            }
-
-            // final avalanche
-            uint f = 9 * h;
-            return 32769 * (f ^ (f >> 11));
-        }
-        public static uint HashStringLowercaseFromSeed(string input, uint seed)
-        {
-            int index = 0;
-            if (!string.IsNullOrEmpty(input) && input[0] == '"')
-                index = 1;
-
-            while (index < input.Length)
-            {
-                char ch = input[index];
-
-                if (input[0] == '"' && ch == '"')
-                    break;
-
-                if (ch >= 'A' && ch <= 'Z')
-                {
-                    ch = (char)(ch + 32); // convert to lowercase
-                }
-                else if (ch == '\\')
-                {
-                    ch = '/';
-                }
-
-                seed = ((1025u * (seed + ch)) >> 6) ^ (1025u * (seed + ch));
-                index++;
-            }
-
-            uint result = 32769u * ((9u * seed) ^ ((9u * seed) >> 11));
-            return result;
-        }
-
-        public static uint Compute(string name)
-        {
-            if (string.IsNullOrEmpty(name))
-                throw new ArgumentNullException(nameof(name));
-
-            bool quotes = name[0] == '"';
-            int index = quotes ? 1 : 0;
-            uint key = 0;
-
-            while (index < name.Length && (!quotes || name[index] != '"'))
-            {
-                char character = name[index++];
-
-                if (character >= 'A' && character <= 'Z')
-                    character = (char)(character + ('a' - 'A'));  // to lowercase
-                else if (character == '\\')
-                    character = '/';  // normalize slashes
-
-                key += character;
-                key += (key << 10);
-                key ^= (key >> 6);
-            }
-
-            key += (key << 3);
-            key ^= (key >> 11);
-            key += (key << 15);
-
-            // disallow 0 and 1 (reserved by engine)
-            if (key < 2)
-                key += 2;
-
-            return key;
-        }
-        public static unsafe uint JenkinsOneAtATimeHash(string key)
-        {
-            if (key == null) throw new ArgumentNullException(nameof(key));
-
-            uint hash = 0;
-            fixed (char* pKey = key)
-            {
-                byte* p = (byte*)pKey;
-                // Each C# char is 2 bytes (UTF-16). We only want the low byte (ASCII).
-                // So we step by sizeof(char) = 2 bytes at a time.
-                for (int i = 0; i < key.Length; i++, p += 2)
-                {
-                    hash += *p;
-                    hash += (hash << 10);
-                    hash ^= (hash >> 6);
-                }
-            }
-
-            hash += (hash << 3);
-            hash ^= (hash >> 11);
-            hash += (hash << 15);
-
-            return hash;
-        }
-
-
-        //private unsafe void* GetFirstMatchingAnimation(void* ptr, int min, int max)
-        //{
-
-        //}
-        //private unsafe void* PlayAnimation(void* ptr)
-        //{
-
-        //}
-        //private unsafe void CopyAnimations(IVPed source, IVPed target, float speed)
-        //{
-        //    if (speed >= 0.0f)
-        //        speed = -8.0f;
-
-        //    void* sourceAnim = GetFirstMatchingAnimation(target.Anim.ToPointer(), 0, 3);
-
-        //    while (sourceAnim != null)
-        //    {
-        //        uint animGroupId = *(uint*)((uint)sourceAnim + 0x10);
-        //        uint animId = *(uint*)((uint)sourceAnim + 0x14);
-        //        uint flags = *(uint*)((uint)sourceAnim + 0x18) | 0x2000000;
-        //        float blendDelta = *(float*)((uint)sourceAnim + 0x1C);
-
-        //        void* newAnim = PlayAnimation();
-        //    }
-        //}
-
-        //private unsafe int CopyAnimations(uint pedHandle, uint pedNextHandle, float speed)
-        //{
-        //    // Resolve both peds using atHandle(pedPool, handle)
-        //    IVPed ped1 = IVPed.FromUIntPtr(IVPools.GetPedPool().GetAt(pedHandle));
-        //    IVPed ped2 = IVPed.FromUIntPtr(IVPools.GetPedPool().GetAt(pedNextHandle));
-
-        //    if (speed >= 0.0f)
-        //        speed = -8.0f;
-
-        //    // Get first animation: sub_9D4AC0(animHierarchy, 0, 3)
-        //    IntPtr anim = (IntPtr)sub_9D4AC0(ped2.Anim, 0, 3);
-
-        //    while (anim != IntPtr.Zero)
-        //    {
-        //        // Access fields in anim structure
-        //        int animGroup = *(int*)((byte*)anim + 20);
-        //        int animId = *(int*)((byte*)anim + 24);
-        //        uint flags = *(uint*)((byte*)anim + 4) | 0x2000000;
-        //        float blendDelta = *(float*)((byte*)anim + 8);
-
-        //        // Get anim list from target ped (offset 0x78 == [30 * 4])
-        //        void* animList = *(void*)((byte*)ped1.GetUIntPtr() + 0x78); // 30 * 4 = 0x78
-
-        //        // Play animation: sub_9D8A40(animList, animGroup, animId, flags, blendDelta, 1000.0f)
-        //        IntPtr newAnim = (IntPtr)sub_9D8A40((void*)animList, animGroup, animId, flags, blendDelta, 1000.0f);
-
-        //        if (newAnim != IntPtr.Zero)
-        //        {
-        //            float playbackTime = sub_A79F20((void*)anim);
-        //            sub_A7B680(*(int*)&playbackTime);
-        //            sub_A79FB0(*(float*)((byte*)anim + 88));
-        //            sub_A7B700(*(int*)&speed);
-
-        //            // Copy animation timing: currentTime (offset 12), totalTime (offset 16)
-        //            *(int*)((byte*)newAnim + 12) = *(int*)((byte*)anim + 12);
-        //            *(int*)((byte*)newAnim + 16) = *(int*)((byte*)anim + 16);
-        //        }
-
-        //        anim = (IntPtr)sub_9D4B50(0, 3);
-        //    }
-
-        //    return 0; // Like the original return (last result unused)
-        //}
-
-        int pedNext;
+        int mirrorPedHandle;
 
         private void Main_Tick(object sender, EventArgs e)
         {
-            while (MainThreadQueue.Count != 0)
-            {
-                MainThreadQueue.Dequeue()?.Invoke();
-            }
+            tickThreadId = Thread.CurrentThread.ManagedThreadId;
 
-            // get player id
-            uint playerId = GET_PLAYER_ID();
+            while (MainThreadQueue.TryDequeue(out Action action))
+                action?.Invoke();
 
-            // get player index
-            int index = CONVERT_INT_TO_PLAYERINDEX(playerId);
+            TheDelayedCaller.Process();
 
-            // get player char
-            GET_PLAYER_CHAR(index, out playerChar);
+            UpdatePlayerState();
+            TickAnimationMirror();
+            TickDeathScreen();
 
-            // Get player coordinates
+            if (ExperimentHudDebugSubtitles) TickHudDebugSubtitles();
+            if (ExperimentPedPoolLogging) TickPedPoolLogging();
+            if (ExperimentNetworkSessionTakeover) TickNetworkSessionTakeover();
+            if (ExperimentNetworkKillerNotice) TickNetworkKillerNotice();
+            if (ExperimentMissionOutcomeTracking) TickMissionOutcomeTracking();
+            if (ExperimentWeaponLaserPointer) TickWeaponLaserPointer();
+            if (ExperimentClientBroadcast) TickClientBroadcastExperiment();
+            if (ExperimentBlackoutRadio) TickBlackoutRadio();
+            if (ExperimentHostBroadcast) TickHostBroadcastExperiment();
+            if (ExperimentFlashlights) TickFlashlights();
+            if (ExperimentBusStopAnnouncement) TickBusStopAnnouncement();
+            if (ExperimentEddieLowAmbush) TickEddieLowAmbush();
+            if (ExperimentSecurityCameraLights) TickSecurityCameraLights();
+            if (ExperimentDelayedCallerDemo) TickDelayedCallerDemo();
+            if (ExperimentApiSmokeTests) TickApiSmokeTests();
+        }
+
+        /// <summary>Caches the player char handle and position used by the experiments below.</summary>
+        private void UpdatePlayerState()
+        {
+            int playerIndex = CONVERT_INT_TO_PLAYERINDEX(GET_PLAYER_ID());
+            GET_PLAYER_CHAR(playerIndex, out playerChar);
             GET_CHAR_COORDINATES(playerChar, out playerPos);
+        }
 
-
-            // Try get animations from player ped
-            // BOOM IT WORKS! PERFECT FOR GTA IV ONLINE ANIMATION SYNC!
-            // Just need to cleanup the code
-            IVPed playerPed33 = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
+        /// <summary>Mirrors the player's current animations onto a test ped; K (re)spawns that ped.</summary>
+        private void TickAnimationMirror()
+        {
+            // Proof of concept for syncing animations in a multiplayer mod.
+            IVPed player = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
 
             lock (animsListLockObj)
             {
-                anims = playerPed33.TryGetAnimations();
+                anims = player.TryGetAnimations();
             }
 
-            if (pedNext != 0)
+            if (mirrorPedHandle != 0)
             {
-                // Copy the player ped anims to this test ped
-                //COPY_ANIMATIONS(pedNext, playerChar, 1.0f);
-                IVPed p = NativeWorld.GetPedInstanceFromHandle(pedNext);
-                p.CurrentHeading = playerPed33.CurrentHeading;
-
-                for (int i = 0; i < anims.Count; i++)
+                IVPed mirrorPed = DOES_CHAR_EXIST(mirrorPedHandle) ? NativeWorld.GetPedInstanceFromHandle(mirrorPedHandle) : null;
+                if (mirrorPed == null)
                 {
-                    AnimDetails animDetails = anims[i];
+                    // The ped was removed by the game (or the player); stop mirroring instead of throwing every tick.
+                    mirrorPedHandle = 0;
+                }
+                else
+                {
+                    mirrorPed.CurrentHeading = player.CurrentHeading;
 
-                    p.PlayAnimationFromAnimDetails(animDetails);
-
-                    //IntPtr anim = p.PlayAnimation((int)animDetails.AnimGroupId, (int)animDetails.AnimId, (int)animDetails.Flags, (int)animDetails.BlendDelta, 1000.0F);
-
-                    //if (anim != IntPtr.Zero)
-                    //{
-                    //    p.sub_A7B680(anim, animDetails.CurrentAnimTime);
-                    //    p.sub_A79FB0(anim, animDetails.Offset88);
-                    //    p.sub_A7B700(anim, -8.0f);
-                    //    p.idk(anim, animDetails.Offset12, animDetails.Offset16);
-                    //}
+                    for (int i = 0; i < anims.Count; i++)
+                        mirrorPed.PlayAnimationFromAnimDetails(anims[i]);
                 }
             }
 
-
-
-
-
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
             {
-                //playerPed33.Teleport(IVMatrix.Add(playerPed33.Matrix, IVMatrix.Zero.SetPosition(new Vector3(5f, 0f, 0f))), false, true);
+                // Replace the previous mirror ped instead of leaking one per key press.
+                if (mirrorPedHandle != 0 && DOES_CHAR_EXIST(mirrorPedHandle))
+                    DELETE_CHAR(ref mirrorPedHandle);
 
-                // Jup this works
-                //IVHandlingDataMgr.LoadHandlingData("driftingHandling.dat");
-
-
-
-                CREATE_CHAR((int)ePedType.PED_TYPE_CIV_MALE, (int)RAGE.AtStringHash("SUPERLOD"), playerPos + new Vector3(2f, 0f, 0f), out pedNext, true);
-                SET_CHAR_AS_MISSION_CHAR(pedNext);
-                UNLOCK_RAGDOLL(pedNext, false);
-
-
-
-                // We can actually specify which speech variant to use using the audSpeechAudioEntity::playSpeech function!!!
-                // Below is a test where the player insults a nearby cop which results in a wanted level
-                //GET_CURRENT_BASIC_COP_MODEL(out uint m);
-                //IVPed foundPed = null;
-                //IVPool pp = IVPools.GetPedPool();
-                //for (int i = 0; i < pp.Count; i++)
-                //{
-                //    UIntPtr ptr = pp.Get(i);
-
-                //    if (ptr == UIntPtr.Zero || ptr == IVPlayerInfo.FindThePlayerPed())
-                //        continue;
-
-                //    IVPed ped = IVPed.FromUIntPtr(ptr);
-
-                //    // Check distance
-                //    if (Vector3.Distance(playerPed33.Matrix.Pos, ped.Matrix.Pos) > 15f)
-                //        continue;
-
-                //    if (ped.GetCharModel() == m)
-                //    {
-                //        foundPed = ped;
-                //        break;
-                //    }
-                //}
-
-                //unsafe
-                //{
-                //    audSpeechAudioEntity_playSpeechDelegate d = Marshal.GetDelegateForFunctionPointer<audSpeechAudioEntity_playSpeechDelegate>(new IntPtr(MemoryAccess.GetValue(0x0, 0x438AD0)));
-                //    d.Invoke((void*)(IVPlayerInfo.FindThePlayerPed().ToUInt32() + 1408), "GENERIC_INSULT", true, false, 0, -1, foundPed == null ? null : foundPed.GetUIntPtr().ToPointer(), 0,  1.0f, 0, 6);
-                //}
-
-
-
-
-
-                //// Benchmark old native caller
-                //Stopwatch stopwatch = Stopwatch.StartNew();
-                //Function.Call("PRINT_STRING_WITH_LITERAL_STRING_NOW", "STRING", "Cool it works!", 1000, true);
-                //stopwatch.Stop();
-                //Logger.LogWarningEx("[BENCHMARK] Old native caller: {0}", stopwatch.Elapsed);
-
-                //// Benchmark new native caller
-                //stopwatch = Stopwatch.StartNew();
-                //FunctionV2.Call(eNativeHash.NATIVE_PRINT_STRING_WITH_LITERAL_STRING_NOW, "STRING", "cool it works!", 1000, true);
-                //stopwatch.Stop();
-                //Logger.LogWarningEx("[BENCHMARK] NEW native caller: {0}", stopwatch.Elapsed);
-
-                //Logger.LogWarningEx("ManagedMinHook: {0}", ManagedMinHook.DisableHook(MemoryAccess.BaseAddress + 0x438AD0));
+                CREATE_CHAR((int)ePedType.PED_TYPE_CIV_MALE, (int)RAGE.AtStringHash("SUPERLOD"), playerPos + new Vector3(2f, 0f, 0f), out mirrorPedHandle, true);
+                SET_CHAR_AS_MISSION_CHAR(mirrorPedHandle);
+                UNLOCK_RAGDOLL(mirrorPedHandle, false);
             }
+        }
 
-            // New native caller test - WORKS
-            //uint playerIdTest = FunctionV2.Call<uint>(eNativeHash.NATIVE_GET_PLAYER_ID);
-            //int playerIndexTest = FunctionV2.Call<int>(eNativeHash.NATIVE_CONVERT_INT_TO_PLAYERINDEX, playerIdTest);
-
-            //NativeArg playerCharTest = new NativeArg(true, typeof(int));
-            //FunctionV2.Call(eNativeHash.NATIVE_GET_PLAYER_CHAR, (NativeArg)playerIdTest, playerCharTest);
-
-            //FunctionV2.Call(eNativeHash.NATIVE_PRINT_STRING_WITH_LITERAL_STRING_NOW,
-            //    "STRING",
-            //    "",
-            //    1000,
-            //    true);
-
-
-
-            //string str3 = "";
-
-            //if (iVPlayerInfo.PlayerPed != UIntPtr.Zero)
-            //    str3 += " PlayerPed ";
-            //if (iVPlayerInfo.PlayerPed2 != UIntPtr.Zero)
-            //    str3 += " PlayerPed2 ";
-
-            //ShowSubtitleMessage(str3);
-
+        /// <summary>Blacks out the screen and mutes the world while the player is dead.</summary>
+        private void TickDeathScreen()
+        {
             if (IS_CHAR_DEAD(playerChar))
             {
                 DRAW_RECT(0.5f, 0.5f, 1f, 1f, 0, 0, 0, 255);
@@ -2983,1395 +2109,19 @@ namespace TestScript
             {
                 MUTE_GAMEWORLD_AND_POSITIONED_RADIO_FOR_TV(false);
             }
-
-            return;
-
-            uint trackId = GET_AUDIBLE_MUSIC_TRACK_TEXT_ID();
-
-            if (trackId > 1)
-            {
-                string label = string.Format("TM_82_{0}", trackId);
-
-                if (DOES_TEXT_LABEL_EXIST(label))
-                    ShowSubtitleMessage(GET_STRING_FROM_TEXT_FILE(label));
-            }
-
-            GET_PLAYER_MAX_ARMOUR((int)GET_PLAYER_ID(), out uint maxArmour);
-            ShowSubtitleMessage(maxArmour.ToString());
-
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_N, false))
-            {
-
-                //IVNativeContext ctx = IVNativeContext.AllocateNew();
-
-                //ctx.Push(Marshal.StringToHGlobalAnsi(Helper.ConvertObjectToJsonString(new TestClass(), false)).ToInt32());
-
-                //IVNativeInvoke.Invoke(RAGE.AtStringHash("UPDATE_SESSION"), ctx);
-
-                //ctx.GetResult(out int resul);
-                //ctx.Delete();
-
-
-
-                // log peds
-                IVGame.Console.Print("- - - - PEDS - - - -");
-                IVPool ivpedpool = IVPools.GetPedPool();
-                for (int i = 0; i < ivpedpool.Count; i++)
-                {
-                    UIntPtr ptr = ivpedpool.Get(i);
-
-                    if (ptr == UIntPtr.Zero)
-                        continue;
-
-                    if (ptr == IVPlayerInfo.FindThePlayerPed())
-                        IVGame.Console.PrintEx("Handle: {0} (PLAYER)", ivpedpool.GetIndex(ptr));
-                    else
-                        IVGame.Console.PrintEx("Handle: {0}", ivpedpool.GetIndex(ptr));
-                }
-
-
-                //SKIP_RADIO_FORWARD();
-
-                //isNetworkSession = true;
-                //SET_MISSION_FLAG(false);
-                //SWITCH_RANDOM_TRAINS(false);
-
-                //CLEAR_AREA(playerPos, 1000f, true);
-            }
-
-            if (isNetworkSession)
-            {
-                for (int i = 0; i < NativeGame.IV_GameScripts.Length; i++)
-                {
-                    string name = NativeGame.IV_GameScripts[i];
-
-                    if (GET_NUMBER_OF_INSTANCES_OF_STREAMED_SCRIPT(name) != 0)
-                        TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME(name);
-                }
-
-                SET_THIS_MACHINE_RUNNING_SERVER_SCRIPT(false);
-
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_M, false))
-                {
-                    if (dummyPed == null)
-                    {
-                        dummyPed = NativeWorld.SpawnPed("M_Y_GTRI_LO_02", playerPos + new Vector3(3f, 0f, 0f), out int h, false);
-                        GIVE_WEAPON_TO_CHAR(h, (int)eWeaponType.WEAPON_PISTOL, 9999, true);
-                    }
-                    else
-                    {
-                        _TASK_AIM_GUN_AT_COORD(dummyPed.GetHandle(), playerPos.X, playerPos.Y, playerPos.Z + 20f, 1000);
-                    }
-                }
-            }
-
-            if (IVNetwork.IsNetworkGameRunning())
-            {
-                int networkKillerOfPlayer = FIND_NETWORK_KILLER_OF_PLAYER((int)GET_PLAYER_ID());
-
-                if (networkKillerOfPlayer != (int)GET_PLAYER_ID())
-                {
-                    if (IS_PLAYER_DEAD((int)GET_PLAYER_ID()))
-                        ShowSubtitleMessage("{0} killed you!", GET_PLAYER_NAME(networkKillerOfPlayer));
-                }
-            }
-
-            // TODO: Try to create a ped stuck check which checks if the ped is playing that goofy gta san andreas wall animation idk for a specific amount of time
-
-            // - - - PARAMEDIC DESPAWN FIX TEST: FAILED - - -
-            //IVPool pedPool5 = IVPools.GetPedPool();
-            //for (int i = 0; i < pedPool5.Count; i++)
-            //{
-            //    UIntPtr ptr = pedPool5.Get(i);
-
-            //    if (ptr == UIntPtr.Zero)
-            //        continue;
-            //    if (ptr == IVPlayerInfo.FindThePlayerPed())
-            //        continue;
-
-            //    int handle = (int)pedPool5.GetIndex(ptr);
-
-            //    GET_PED_TYPE(handle, out uint type);
-
-            //    if ((ePedType)type != ePedType.PED_TYPE_PARAMEDIC)
-            //        continue;
-            //    //if (IS_CHAR_IN_ANY_CAR(handle))
-            //    //    continue;
-
-            //    IVPed ped = IVPed.FromUIntPtr(ptr);
-            //    IVTask medicTask = ped.PedIntelligence.Tasks.PrimaryTasks.Where(t => t != null && t.GetTaskType() == (int)eTask.TASK_COMPLEX_MEDIC_TREAT_INJURED_PED).FirstOrDefault();
-
-            //    if (medicTask != null)
-            //    {
-            //        if (!IS_PED_A_MISSION_PED(handle))
-            //        {
-            //            // Let's clone all tasks
-            //            List<IVTask> clonedTasks = new List<IVTask>();
-
-            //            for (int c = 0; c < ped.PedIntelligence.Tasks.PrimaryTasks.Length; c++)
-            //            {
-            //                IVTask task = ped.PedIntelligence.Tasks.PrimaryTasks[c];
-
-            //                if (task != null)
-            //                    clonedTasks.Add(task.Clone());
-            //            }
-            //            for (int c = 0; c < ped.PedIntelligence.Tasks.SecondaryTasks.Length; c++)
-            //            {
-            //                IVTask task = ped.PedIntelligence.Tasks.SecondaryTasks[c];
-
-            //                if (task != null)
-            //                    clonedTasks.Add(task.Clone());
-            //            }
-            //            for (int c = 0; c < ped.PedIntelligence.Tasks.MovementTasks.Length; c++)
-            //            {
-            //                IVTask task = ped.PedIntelligence.Tasks.MovementTasks[c];
-
-            //                if (task != null)
-            //                    clonedTasks.Add(task.Clone());
-            //            }
-
-            //            // Set the char as a mission char so he doesn't despawn
-            //            // This will clear his tasks
-            //            SET_CHAR_KEEP_TASK(handle, true);
-            //            SET_CHAR_AS_MISSION_CHAR(handle);
-            //            //CLEAR_CHAR_TASKS_IMMEDIATELY(handle);
-
-            //            // Give the char the cloned tasks back
-            //            for (int c = 0; c < clonedTasks.Count; c++)
-            //            {
-            //                //IVTheScripts.GivePedScriptedTask(handle, clonedTasks[c], clonedTasks[c].GetTaskType());
-            //                ped.PedIntelligence.Tasks.AssignTask(clonedTasks[c], 4);
-            //            }
-            //        }
-
-            //        ShowSubtitleMessage("ped has task");
-            //    }
-            //}
-
-            //if (dict == 0)
-            //    dict = LOAD_TXD("bowling");
-
-            //// Draw stuff to rendertarget
-            //if (l_U2117 != 0)
-            //{
-
-            //}
-
-            // GET_SCRIPT_RENDERTARGET_RENDER_ID(out int rt);
-
-            //int l_U1390 = GET_TEXTURE(dict, "SCOREBOARD");
-
-            //SET_TEXT_FONT(0);
-            //SET_TEXT_RENDER_ID((uint)rt);
-            ////DRAW_SPRITE((uint)l_U1390, 0.5f, 0.5f, 1f, 1f, 0.00000000f, 255, 255, 255, 255);
-            //SET_TEXT_DROPSHADOW(false, 255, 255, 255, 255);
-            //SET_TEXT_COLOUR(255, 255, 255, 255);
-            //SET_TEXT_SCALE(0.75000000f, 3.50000000f);
-            //SET_TEXT_PROPORTIONAL(true);
-            //DISPLAY_TEXT_WITH_FLOAT(0.59000000f, 0.75000000f, "TEN_PIN_26", 1f, 2);
-            //DRAW_RECT(0.1f, 0.1f, 0.3f, 0.3f, 255, 0, 0, 255);
-
-
-            if (GET_MISSION_FLAG())
-            {
-                wasOnMission = true;
-                storedPassedMissions = GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_PASSED);
-                storedFailedMissions = GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_FAILED);
-            }
-            else
-            {
-                if (wasOnMission)
-                {
-                    completedMission = true;
-
-                    if (storedFailedMissions != GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_FAILED))
-                        failedMission = true;
-                }
-                else
-                {
-                    // Reset all
-                    wasOnMission = false;
-                    completedMission = false;
-                    failedMission = false;
-                }
-            }
-
-            IVPed ppn = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-            if (ppn.Vehicle != UIntPtr.Zero)
-            {
-                IVVehicle v = IVVehicle.FromUIntPtr(ppn.Vehicle);
-
-                ShowSubtitleMessage("{0} - {1}", v.GetUIntPtr().ToUInt32().ToString("X"), (v.GetUIntPtr().ToUInt32() + 8).ToString("X"));
-
-                //ShowSubtitleMessage(v.PetrolTankHealth.ToString());
-
-                //DRAW_CHECKPOINT(v.Matrix.Pos, 3f, Color.Green);
-            }
-
-
-            // player flashlight AND lazer pointer
-            if (ppn.WeaponData.WeaponObject != null)
-            {
-                int weaponObjHandle = ppn.WeaponData.WeaponObject.GetHandle();
-
-                GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
-
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X - 0.085f, 0f, max.Z / 2f), out Vector3 offset1);
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
-
-                if (debugCorona)
-                {
-                    DRAW_CORONA(offset1, 20f, 0, 0f, Color.Red);
-                    DRAW_CORONA(offset2, 20f, 0, 0f, Color.Blue);
-                }
-
-                //float volumetricScale = 1f;
-
-                //if (IVWorld.ProcessLineOfSight(offset1, offset2, out IVLineOfSightResults res, 2))
-                //    volumetricScale = Vector3.Distance(offset1, res.EndPosition) / target.X;
-
-                GET_INTERIOR_FROM_CHAR(playerChar, out int inter);
-
-                LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.Red, Intensity, Range * 1f, innerConeAngle, volConeAngle, volIntensity, volScale, 0, 0, inter, ppn.GetUIntPtr().ToUInt32());
-            }
-
-
-            //uint m1 = RAGE.AtStringHash("lev6wallpat04");
-
-            //if (!HAS_MODEL_LOADED((int)m1))
-            //    REQUEST_MODEL((int)m1);
-
-            return;
-
-            if (IVNetwork.IsNetworkGameRunning())
-            {
-                if (!didNetworkStuff)
-                {
-                    // Register network struct
-                    if (!ClientTransmissionHandle.IsAllocated)
-                    {
-                        ClientTransmission = new ClientSyncStructs()
-                        {
-                            ClientSyncSize = 32,
-                            ClientSync = new ClientSyncStruct[32]
-                        };
-
-                        for (int i = 0; i < ClientTransmission.ClientSync.Length; i++)
-                        {
-                            ClientTransmission.ClientSync[i] = new ClientSyncStruct { Value = 0 };
-                        }
-
-                        int size = Marshal.SizeOf(ClientTransmission);
-                        IVGame.Console.PrintErrorEx("ClientTransmission Size: {0}", size);
-                        byte[] buffer = new byte[size];
-
-                        // TOOD: Try with Marshal.AllocHGlobal instead of GCHandle
-
-                        ClientTransmissionHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        Marshal.StructureToPtr(ClientTransmission, ClientTransmissionHandle.AddrOfPinnedObject(), false);
-                        REGISTER_CLIENT_BROADCAST_VARIABLES(ClientTransmissionHandle.AddrOfPinnedObject(), size / 4, 5);
-                    }
-
-                    didNetworkStuff = true;
-                }
-            }
-
-            // Project Thunder Blackout update: No radio on blackout test
-            if (IVAudRadioAudioEntity.TheRadioAudioEntity.RadioState == 1 || IVAudRadioAudioEntity.TheRadioAudioEntity.RadioState == 2)
-            {
-                IVAudRadioAudioEntity.TheRadioAudioEntity.RadioState = 4;
-                //IVAudRadioAudioEntity.TheRadioAudioEntity.RadioState2 = 4;
-                IVAudRadioAudioEntity.TheRadioAudioEntity.CurrentRadioStationIndexPriority = 254;
-                IVAudRadioAudioEntity.TheRadioAudioEntity.CurrentRadioStationIndex = 254;
-                IVAudRadioAudioEntity.TheRadioAudioEntity.StationIndex = 254;
-            }
-
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
-            {
-                if (IVNetwork.IsNetworkGameRunning())
-                {
-                    // Register network struct
-                    if (!ClientTransmissionHandle.IsAllocated)
-                    {
-                        ClientTransmission = new ClientSyncStructs();
-                        ClientTransmission.ClientSyncSize = 32;
-                        ClientTransmission.ClientSync = new ClientSyncStruct[32];
-
-                        int size = Marshal.SizeOf(ClientTransmission);
-                        IVGame.Console.PrintErrorEx("ClientTransmission Size: {0}", size);
-                        byte[] buffer = new byte[size];
-
-                        ClientTransmissionHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        Marshal.StructureToPtr(ClientTransmission, ClientTransmissionHandle.AddrOfPinnedObject(), false);
-                        REGISTER_CLIENT_BROADCAST_VARIABLES(ClientTransmissionHandle.AddrOfPinnedObject(), size / 4, 29);
-                    }
-
-                    ShowSubtitleMessage("registered client struct");
-                }
-                else
-                {
-                    ShowSubtitleMessage("cannot register client struct: network game not running");
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_L, false))
-            {
-                // Free allocated network memory
-                if (ClientTransmissionHandle.IsAllocated)
-                {
-                    ClientTransmissionHandle.Free();
-                    ShowSubtitleMessage("freed allocated client struct");
-                }
-                else
-                {
-                    ShowSubtitleMessage("client struct already freed");
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_N, false))
-            {
-                if (ClientTransmissionHandle.IsAllocated)
-                {
-                    ClientTransmission.ClientSync[GET_PLAYER_ID()].Value = 69;
-
-                    // Update the internally registered structure
-                    Marshal.StructureToPtr(ClientTransmission, ClientTransmissionHandle.AddrOfPinnedObject(), true);
-
-                    IVGame.ShowSubtitleMessageEx("set value 69 at index {0} in client struct", GET_PLAYER_ID());
-                }
-                else
-                {
-                    ShowSubtitleMessage("cannot set value: client struct is not allocated");
-                }
-
-                //wasReloadForced = true;
-
-                    // 0, 1, 0, 0 = Crash
-                    // 0, 0, 0, 1 = Does NOT do a complete reload. It only starts a new game
-                    // 0, 0, 1, 0 = This does do a complete reload! And then it starts a new game
-                    //IVGame.Idk(0, 0, 1, 0);
-            }
-
-            if (ClientTransmissionHandle.IsAllocated)
-            {
-                // Read the values of the struct in memory and update our managed struct
-                ClientTransmission = Marshal.PtrToStructure<ClientSyncStructs>(ClientTransmissionHandle.AddrOfPinnedObject());
-
-                string str = "";
-                for (int i = 0; i < 32; i++)
-                {
-                    int value = ClientTransmission.ClientSync[i].Value;
-
-                    str += value.ToString() + ", ";
-                }
-                ShowSubtitleMessage(str);
-            }
-
-            //IVPool ssPool = IVPools.GetScriptStorePool();
-            //UIntPtr slotZero = ssPool.Get(0);
-            //ShowSubtitleMessage("{0}/{1} - Slot 0: {2}", ssPool.Used, ssPool.Count, slotZero.ToUInt32().ToString("X"));
-
-            // Managed native caller test - Works
-            //using (IVNativeContext ctx = IVNativeContext.AllocateNew())
-            //{
-            //    //ctx.Push("NAME");
-            //    IVNativeInvoke.Invoke(0x670E3DE2, ctx);
-
-            //    ctx.GetResult(out int res);
-            //    ShowSubtitleMessage(res.ToString());
-            //}
-
-            //ShowSubtitleMessage(IVAudRadioAudioEntity.TheRadioAudioEntity.GetUIntPtr().ToUInt32().ToString("X"));
-
-            // - - - This stops the player from getting a wanted level when they shoot - - -
-            //START_FIRING_AMNESTY();
-
-            // MANAGED NATIVE CALLER WORKS!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            //Test(playerChar, out IntPtr ptr2);
-            //IVGame.ShowSubtitleMessageEx("interior: {0} ({1})", Marshal.ReadInt32(ptr2), interior);
-            //Marshal.FreeHGlobal(ptr2);
-
-            // The IV-SDK .NET method on how to get the player char
-            IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-
-            return;
-
-            if (IVNetwork.IsNetworkGameRunning())
-            {
-
-                if (!called)
-                {
-
-                    // Host
-                    {
-                        // Definitely much more laborious then when doing it in C++ but it worked!
-                        SyncedSettings = new sSyncedSettings
-                        {
-                            SpawnLightning = false,
-                            SpawnPosX = 0.0f,
-                            SpawnPosY = 0.0f,
-                            SpawnPosZ = 0.0f
-                        };
-
-                        int size = Marshal.SizeOf(SyncedSettings);
-                        byte[] buffer = new byte[size];
-
-                        // Allocate and pin memory for the struct using GCHandle
-                        //SyncedSettingsHandle = GCHandle.Alloc(SyncedSettings, GCHandleType.Pinned);
-                        SyncedSettingsHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        //sSyncedSettings empty = new sSyncedSettings();
-                        //Marshal.StructureToPtr(empty, SyncedSettingsHandle.AddrOfPinnedObject(), false);
-                        Marshal.StructureToPtr(SyncedSettings, SyncedSettingsHandle.AddrOfPinnedObject(), false);
-
-                        // Call the unmanaged function
-                        REGISTER_HOST_BROADCAST_VARIABLES(SyncedSettingsHandle.AddrOfPinnedObject(), Marshal.SizeOf(typeof(sSyncedSettings)) / 4, 5);
-                    }
-
-                    // Client
-                    {
-                        ClientSettings = new SyncedClientSettings
-                        {
-                            ClientSyncedSettings = new sClientSyncedSettings[32]
-                        };
-
-                        int size = Marshal.SizeOf(ClientSettings);
-                        byte[] buffer = new byte[size];
-
-                        // Allocate and pin memory for the struct using GCHandle
-                        //ClientSettingsHandle = GCHandle.Alloc(ClientSettings, GCHandleType.Pinned);
-                        ClientSettingsHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        //SyncedClientSettings empty = new SyncedClientSettings();
-                        //Marshal.StructureToPtr(empty, ClientSettingsHandle.AddrOfPinnedObject(), false);
-                        Marshal.StructureToPtr(ClientSettings, ClientSettingsHandle.AddrOfPinnedObject(), false);
-
-                        // Call the unmanaged function
-                        REGISTER_CLIENT_BROADCAST_VARIABLES(ClientSettingsHandle.AddrOfPinnedObject(), size / 4, 5);
-                    }
-
-                    called = true;
-                }
-
-                // Set new host value
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
-                {
-                    // Modify value of struct
-                    SyncedSettings.SpawnLightning = true;
-                    SyncedSettings.SpawnPosX = 2.65f;
-                    SyncedSettings.SpawnPosY = 9.99f;
-                    SyncedSettings.SpawnPosZ = 57.57f;
-
-                    SetString("192.168.2.138:8000");
-
-                    SyncedSettings.Pos = Vector3.One;
-
-                    // Copy the struct to the allocated unmanaged memory
-                    Marshal.StructureToPtr(SyncedSettings, SyncedSettingsHandle.AddrOfPinnedObject(), false);
-                }
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_J, false))
-                {
-                    // Modify value of struct
-                    SyncedSettings.SpawnLightning = false;
-
-                    // Copy the struct to the allocated unmanaged memory
-                    Marshal.StructureToPtr(SyncedSettings, SyncedSettingsHandle.AddrOfPinnedObject(), false);
-                }
-
-                // Set new client values
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_L, false))
-                {
-                    // Modify all client variables
-                    for (int i = 0; i < 32; i++)
-                    {
-                        unsafe { ClientSettings.ClientSyncedSettings[i].someValue = 69; }
-                    }
-
-                    // Copy the struct to the allocated unmanaged memory
-                    Marshal.StructureToPtr(ClientSettings, ClientSettingsHandle.AddrOfPinnedObject(), false);
-
-                    SEND_CLIENT_BROADCAST_VARIABLES_NOW();
-                }
-                // reset client values
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_M, false))
-                {
-                    // Modify all client variables
-                    for (int i = 0; i < 32; i++)
-                    {
-                        unsafe { ClientSettings.ClientSyncedSettings[i].someValue = 0; }
-                    }
-
-                    // Copy the struct to the allocated unmanaged memory
-                    Marshal.StructureToPtr(ClientSettings, ClientSettingsHandle.AddrOfPinnedObject(), false);
-
-                    SEND_CLIENT_BROADCAST_VARIABLES_NOW();
-                }
-
-                // Get host value
-                sSyncedSettings retrievedHostStruct = Marshal.PtrToStructure<sSyncedSettings>(SyncedSettingsHandle.AddrOfPinnedObject());
-                SyncedClientSettings retrievedClientStruct = Marshal.PtrToStructure<SyncedClientSettings>(ClientSettingsHandle.AddrOfPinnedObject());
-
-                unsafe
-                {
-                    //ShowSubtitleMessage("Spawn: {0}, X: {1}, Y: {2}, Z: {3}, Arr: {4}, Pos: {5}", retrievedHostStruct.SpawnLightning, retrievedHostStruct.SpawnPosX, retrievedHostStruct.SpawnPosY, retrievedHostStruct.SpawnPosZ, new string(retrievedHostStruct.Arr), SyncedSettings.Pos);
-                    //ShowSubtitleMessage(retrievedHostStruct.SpawnLightning.ToString());
-                    //ShowSubtitleMessage("Client 11: {0}", retrievedClientStruct.ClientSyncedSettings[11].someValue);
-
-                    if (retrievedHostStruct.SpawnLightning)
-                    {
-                        if (!wasSpawned)
-                        {
-                            ShowSubtitleMessage("SPAWN NOW!");
-                            wasSpawned = true;
-                        }
-                    }
-                    else
-                    {
-                        wasSpawned = false;
-                    }
-                }
-
-            }
-            else
-            {
-                if (SyncedSettingsHandle.IsAllocated)
-                    SyncedSettingsHandle.Free();
-                if (ClientSettingsHandle.IsAllocated)
-                    ClientSettingsHandle.Free();
-                called = false;
-            }
-
-            //ShowSubtitleMessage(IVSDKDotNet.Hooking.Patterns.GetAddress("55 8B EC 83 E4 F0 81 EC B4 00 00 00 F3 0F 10 45 08", 0, 0).ToString("X"));
-
-            //UIntPtr ptr2 = playerPedNEW.WeaponData.GetUIntPtr();
-            //ShowSubtitleMessage("Player: {0}, WeaponData: {1} ({2})", playerPedNEW.GetUIntPtr().ToString(), ptr2.ToString(), ptr2.ToUInt32().ToString("X"));
-
-            if (playerPedNEW.Vehicle != UIntPtr.Zero)
-            {
-                IVVehicle v = IVVehicle.FromUIntPtr(playerPedNEW.Vehicle);
-
-                //DRAW_CHECKPOINT(v.Matrix.Pos, 3f, Color.Green);
-            }
-
-            TheDelayedCaller.Process();
-
-            // good battle royale "plane" model: ec_jet4
-
-            // 1: X: 1239.474 Y: 2650.522 Z: 450
-            // 2: X: -2077.526 Y: -1058.722 Z: 450
-
-            // - - - - - ANNIHILATOR SPOTLIGHT TEST - - - - - - -
-
-            //if (IS_CHAR_IN_ANY_CAR(playerChar))
-            //{
-            //    GET_CAR_CHAR_IS_USING(playerChar, out int annhi);
-            //    GET_CAR_MODEL(annhi, out uint annhiModel);
-
-            //    if (IS_THIS_MODEL_A_HELI(annhiModel))
-            //    {
-            //        GET_MODEL_DIMENSIONS(annhiModel, out Vector3 annhiModelMin, out Vector3 annhiModelMax);
-            //        GET_OFFSET_FROM_CAR_IN_WORLD_COORDS(annhi, AnnhiOffset, out Vector3 o1);
-
-            //        CCL.GTAIV.LightHelper.AddSpotLight(o1, NativeWorld.GetGroundPosition(o1), Color.White, Intensity, Range, innerConeAngle, volConeAngle, volIntensity, 1f, playerPedNEW.GetUIntPtr());
-            //    }
-            //}
-
-            // - - - - - ANNIHILATOR SPOTLIGHT TEST END - - - - - - -
-
-
-            // - - - - - KILL ALL DRIVERS TEST - - - - -
-
-            //if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_G, false))
-            //{
-            //    IVPool pool = IVPools.GetVehiclePool();
-            //    for (int i = 0; i < pool.Count; i++)
-            //    {
-            //        UIntPtr ptr = pool.Get(i);
-
-            //        if (ptr == UIntPtr.Zero)
-            //            continue;
-
-            //        int handle = (int)pool.GetIndex(ptr);
-
-            //        GET_DRIVER_OF_CAR(handle, out int vehDriver);
-
-            //        if (vehDriver == 0)
-            //            continue;
-
-            //        GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(vehDriver, new Vector3(0f, 2f, 0.65f), out Vector3 vStart);
-            //        GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(vehDriver, new Vector3(0f, -1f, 0.65f), out Vector3 vEnd);
-            //        FIRE_SINGLE_BULLET(vStart, vEnd, 10);
-            //    }
-            //}
-
-            // - - - - - KILL ALL DRIVERS TEST END - - - - -
-
-
-
-            // - - - - - FLASHLIGHT TEST - - - - - - -
-
-            //if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_O, false))
-            //{
-            //    //FORCE_WEATHER((uint)eWeather.WEATHER_FOGGY);
-
-            //    //TestClass testClass = new TestClass();
-            //    //IVGame.Console.PrintError(Helper.ConvertObjectToJsonString(testClass, false));
-            //}
-
-            // Load flashlight txd
-            int slot = IVTxdStore.FindTxdSlot("flashlight");
-            if (flashlightTxd == 0)
-                flashlightTxd = LOAD_TXD("flashlight");
-
-            float volumetricLightIntensity = 0f;
-
-            eWeather oldWeatherType = (eWeather)IVWeather.OldWeatherType;
-            eWeather newWeatherType = (eWeather)IVWeather.NewWeatherType;
-
-            if (oldWeatherType == eWeather.WEATHER_FOGGY && newWeatherType == eWeather.WEATHER_FOGGY)
-            {
-                // Weather is currently foggy
-                volumetricLightIntensity = flashlightTargetVolIntensity;
-            }
-            else
-            {
-                // Weather is not currently foggy. Check if fogginess is going away or coming.
-                if (oldWeatherType != eWeather.WEATHER_FOGGY && newWeatherType == eWeather.WEATHER_FOGGY)
-                {
-                    // fog is coming
-                    volumetricLightIntensity = Lerp(0f, flashlightTargetVolIntensity, IVWeather.InterpolationValue);
-                }
-                else if (oldWeatherType == eWeather.WEATHER_FOGGY && newWeatherType != eWeather.WEATHER_FOGGY)
-                {
-                    // fog is going away
-                    volumetricLightIntensity = Lerp(flashlightTargetVolIntensity, 0f, IVWeather.InterpolationValue);
-                }
-            }
-
-            // flashlight for cops
-            IVPool pedPool = IVPools.GetPedPool();
-            for (int i = 0; i < pedPool.Count; i++)
-            {
-                UIntPtr ptr = pedPool.Get(i);
-
-                if (ptr == UIntPtr.Zero)
-                    continue;
-                if (ptr == playerPedNEW.GetUIntPtr())
-                    continue;
-
-                IVPed ped = IVPed.FromUIntPtr(ptr);
-
-                if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_O, false))
-                {
-                    IVGame.Console.PrintWarning("Trying to remove ped " + ptr.ToString() + ". RemovePed func returned: " + IVPedFactoryNY.ThePedFactory.DeletePed(ped));
-                    continue;
-                }
-
-                if (ped.GetPedType() != ePedType.PED_TYPE_COP)
-                    continue;
-
-                if (ped.WeaponData.WeaponObject != null)
-                {
-                    int weaponObjHandle = ped.WeaponData.WeaponObject.GetHandle();
-
-                    if (weaponObjHandle != 0)
-                    {
-                        if (DOES_OBJECT_EXIST(weaponObjHandle))
-                        {
-                            GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                            GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
-
-                            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X, 0f, 0f), out Vector3 offset1);
-                            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
-
-                            float volumetricScale = 1f;
-
-                            if (IVWorld.ProcessLineOfSight(offset1, offset2, out IVLineOfSightResults res, 2))
-                                volumetricScale = Vector3.Distance(offset1, res.EndPosition) / target.X;
-
-                            GET_INTERIOR_AT_COORDS(offset1, out int inter);
-
-                            LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.White, Intensity, Range, innerConeAngle, volConeAngle, volumetricLightIntensity, volumetricScale, slot, (int)RAGE.AtStringHash("torch2"), inter, ptr.ToUInt32());
-                        }
-                    }
-                }
-            }
-
-            // player flashlight AND lazer pointer
-            if (playerPedNEW.WeaponData.WeaponObject != null && enablePlayerFlashlight)
-            {
-                int weaponObjHandle = playerPedNEW.WeaponData.WeaponObject.GetHandle();
-
-                GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
-
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X - 0.085f, 0f, max.Z / 2f), out Vector3 offset1);
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
-
-                if (debugCorona)
-                {
-                    DRAW_CORONA(offset1, 20f, 0, 0f, Color.Red);
-                    DRAW_CORONA(offset2, 20f, 0, 0f, Color.Blue);
-                }
-  
-                float volumetricScale = 1f;
-
-                if (IVWorld.ProcessLineOfSight(offset1, offset2, out IVLineOfSightResults res, 2))
-                    volumetricScale = Vector3.Distance(offset1, res.EndPosition) / target.X;
-
-                GET_INTERIOR_FROM_CHAR(playerChar, out int inter);
-
-                LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.White, Intensity, Range * volumetricScale, innerConeAngle, volConeAngle, volumetricLightIntensity, volumetricScale, slot, (int)RAGE.AtStringHash("torch2"), inter, playerPedNEW.GetUIntPtr().ToUInt32());
-            }
-
-            // - - - - - FLASHLIGHT TEST END - - - - - - -
-
-            // Get name of current mission
-            //ShowSubtitleMessage(GET_STRING_FROM_TEXT_FILE(IVTheScripts.GetGlobalString(9926)));
-
-            // - - - - - BATTLE ROYALE TEST - - - - - - -
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_J, false))
-            {
-
-                // - - - - - - - - - - - - BINOCULAR TEST - - - - - - - - - - - - - - -
-                //uint model2 = RAGE.AtStringHash("csbinocular");
-                //IVModelInfo.GetModelInfo(model2, out int modelIndex2);
-                //IVStreaming.ScriptRequestModel((int)model2);
-                //IVStreaming.LoadAllRequestedModels(false);
-
-                //CREATE_OBJECT((int)model2, playerPos, out level1_limo, false);
-                //MARK_OBJECT_AS_NO_LONGER_NEEDED(level1_limo);
-
-                //FORCE_GAME_TELESCOPE_CAM(true);
-                // - - - - - - - - - - - - BINOCULAR TEST END - - - - - - - - - - - - - - -
-
-                return;
-
-                if (testPed == null)
-                {                
-                    // Create ped from factory
-                    uint model = RAGE.AtStringHash("level1_limo");
-                    IVModelInfo.GetModelInfo(model, out int modelIndex);
-                    IVStreaming.ScriptRequestModel((int)model);
-                    IVStreaming.LoadAllRequestedModels(false);
-
-                    REQUEST_COLLISION_FOR_MODEL(model);
-                    CREATE_OBJECT((int)model, playerPos, out level1_limo, false);
-                }
-
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_AW2
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_Bt2
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_C
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_D
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_E
-                // COLLISIONS_COLLISIONS_WIREFENCE_1_F
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_A
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_B
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_C
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_D
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_Ey3
-                // COLLISIONS_COLLISIONS_WIREFENCE_2_F
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_A
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_B
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_C
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_D
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_E
-                // COLLISIONS_COLLISIONS_WIREFENCE_3_FD4
-
-                //if (planeObj == 0)
-                //{
-                //    int hash = (int)RAGE.AtStringHash("ec_jet4");
-                //    IVStreaming.ScriptRequestModel(hash);
-                //    IVStreaming.LoadAllRequestedModels(false);
-
-                //    Vector3 spawnPos = new Vector3(1239.474f, 2650.522f, 450f);
-                //    CREATE_OBJECT(hash, spawnPos, out planeObj, true);
-
-                //    if (planeObj != 0)
-                //    {
-
-                //        Vector3 targetPos = new Vector3(-2077.526f, -1058.722f, 450f);
-
-                //        // Calculate direction
-                //        Vector3 dir = Vector3.Normalize(spawnPos - targetPos);
-                //        SET_OBJECT_HEADING(planeObj, Helper.DirectionToHeading(dir));
-
-                //        ShowSubtitleMessage("spawned");
-                //    }
-                //    else
-                //        ShowSubtitleMessage("could not spawn plane");
-                //}
-                //else
-                //{
-                //    ShowSubtitleMessage("already spawned");
-                //}
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
-            {
-                if (level1_limo != 0)
-                {
-                    MARK_OBJECT_AS_NO_LONGER_NEEDED(level1_limo);
-                    DELETE_OBJECT(ref level1_limo);
-                }
-
-                //if (planeObj != 0)
-                //{
-                //    DELETE_OBJECT(ref planeObj);
-                //}
-
-                PLAY_SOUND_FRONTEND(-1, "GENERAL_GPS_BONG");
-
-                StartNewTask(() =>
-                {
-                    using (SpeechSynthesizer synthesizer = new SpeechSynthesizer())
-                    {
-                        synthesizer.SetOutputToDefaultAudioDevice();
-                        //synthesizer.SelectVoice("Microsoft David Desktop"); // Needs "English (United States)" language installed on the system
-                        synthesizer.SelectVoice("Microsoft Zira Desktop"); // Needs "English (United States)" language installed on the system
-
-                        InstalledVoice[] voices = synthesizer.GetInstalledVoices().ToArray();
-                        for (int i = 0; i < voices.Length; i++)
-                        {
-                            InstalledVoice voice = voices[i];
-                            IVGame.Console.Print(string.Format("Name: {0}, Gender: {1}, Age: {2}", voice.VoiceInfo.Name, voice.VoiceInfo.Gender, voice.VoiceInfo.Age));
-                        }
-
-                        synthesizer.Volume = 80;
-
-                        string streetName = NativeWorld.GetStreetName(playerPos).Replace("St", "Street").Replace("Ave", "Avenue").Replace("RD", "Road");
-                        synthesizer.Speak(string.Format("We're approaching the last stop, please make sure you have all your belongings.", streetName));
-                        synthesizer.Speak(string.Format("The next stop is, {0}.", streetName));
-                    }
-
-                    return null;
-                });
-
-
-            }
-
-            //GET_CHAR_HEADING(playerChar, out float h);
-            //ShowSubtitleMessage(h.ToString());
-
-            bool isPlayerInStartArea =      IS_CHAR_IN_AREA_3D(playerChar, -507.9793f, 324.5941f, 6f, -503.9132f, 318.3172f, 10f, false);
-            bool isPlayerInTriggerArea =    IS_CHAR_IN_AREA_3D(playerChar, -502.9015f, 320.2921f, 6f, -501.8107f, 317.7676f, 10f, false);
-
-            if (isPlayerInStartArea)
-            {
-                // Tell player to walk to position automatically for scripted sequence
-                if (playerTaskSequence == null)
-                {
-                    playerTaskSequence = new NativeTaskSequence();
-                    playerTaskSequence.AddTask.GoTo(new Vector3(-504.1197f, 319.4015f, 6.97764f), true);
-                    playerTaskSequence.AddTask.GoTo(new Vector3(-496.4236f, 319.3172f, 7.066974f), true);
-                    playerTaskSequence.Perform(playerPedNEW);
-                }
-
-                // Create camera
-                if (eddieCamera == null)
-                {
-                    eddieCamera = NativeCamera.Create();
-                    eddieCamera.Position = new Vector3(-506.511f, 326.005f, 7.235f);
-                    eddieCamera.Rotation = new Vector3(-1.611f, 0f, -154.030f);
-                    eddieCamera.FOV = 45f;
-                }
-
-                if (!HAVE_ANIMS_LOADED("amb@shock_events"))
-                    REQUEST_ANIMS("amb@shock_events");
-                if (!HAVE_ANIMS_LOADED("reaction@male_flee"))
-                    REQUEST_ANIMS("reaction@male_flee");
-            }
-            else
-            {
-                if (isPlayerInTriggerArea)
-                {
-                    // Player reached trigger area, now do eddie low stuff
-                    if (eddieLowChar == 0)
-                    {
-                        CLEAR_CHAR_LAST_DAMAGE_BONE(playerChar);
-                        skipDamageBoneCheck = false;
-
-                        // Get offset positions of player
-                        GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(playerChar, new Vector3(0f, -1.1f, 0f), out Vector3 playerBehindPos);
-
-                        // Load models
-                        int trainModel = (int)RAGE.AtStringHash("SUBWAY_HI");
-                        int eddieModel = (int)RAGE.AtStringHash("IG_EDDIELOW");
-                        IVStreaming.ScriptRequestModel(trainModel);
-                        IVStreaming.ScriptRequestModel(eddieModel);
-                        IVStreaming.LoadAllRequestedModels(false);
-
-                        // Create eddie low char
-                        Vector3 eddieSpawnPos = new Vector3(-505.9756f, 324.373f, 6.760248f);
-                        CREATE_CHAR((int)ePedType.PED_TYPE_CIV_MALE, eddieModel, eddieSpawnPos, out eddieLowChar, false);
-
-                        if (eddieLowChar == 0)
-                            return;
-
-                        // Eddie was spawned, make a audable fence noise which makes the player suspicious
-                        playerPedNEW.GetTaskController().ClearAll();
-                        PLAY_SOUND_FROM_POSITION(-1, "COLLISIONS_COLLISIONS_WIREFENCE_1_F", eddieSpawnPos);
-                        playerPedNEW.GetAnimationController().Play("amb@shock_events", "look_over_shoulder", 4f, AnimationFlags.PlayInUpperBodyWithWalk);
-
-                        eddieCamera.Activate();
-
-                        GIVE_WEAPON_TO_CHAR(eddieLowChar, (int)eWeaponType.WEAPON_BASEBALLBAT, 1, true);
-
-                        UNLOCK_RAGDOLL(eddieLowChar, false);
-                        SET_CHAR_AS_MISSION_CHAR(eddieLowChar);
-                        SET_CHAR_HEADING(eddieLowChar, 200f);
-
-                        // Create task controller for this ped
-                        PedTaskController eddieTaskController = PedTaskController.FromHandle(eddieLowChar);
-
-                        // Tell eddie to go behind the player
-                        eddieTaskSequence = new NativeTaskSequence();
-                        eddieTaskSequence.AddTask.RunTo(playerBehindPos, true);
-                        eddieTaskSequence.AddTask.TurnTo(playerPedNEW);
-                        eddieTaskSequence.AddTask.FightAgainst(playerPedNEW, 2100);
-                        eddieTaskSequence.Perform(eddieLowChar);
-
-                        // reset // 25
-                        TheDelayedCaller.Add(TimeSpan.FromSeconds(25d), "Main", () =>
-                        {
-                            // Delete train
-                            if (missionTrain1 != 0)
-                            {
-                                MARK_MISSION_TRAIN_AS_NO_LONGER_NEEDED(missionTrain1);
-                                DELETE_MISSION_TRAIN(ref missionTrain1);
-                            }
-
-                            // Delete eddie
-                            if (eddieLowChar != 0)
-                            {
-                                MARK_CHAR_AS_NO_LONGER_NEEDED(eddieLowChar);
-                                DELETE_CHAR(ref eddieLowChar);
-                            }
-
-                            SWITCH_RANDOM_TRAINS(true);
-                        });
-                    }
-                }
-            }
-
-
-            if (eddieLowChar != 0 && eddieTaskSequence != null)
-            {
-                int progress = eddieTaskSequence.GetProgress();
-
-                if (progress == 1)
-                {
-                    SAY_AMBIENT_SPEECH(eddieLowChar, "WAIT_FOR_ME", false, true, 0);
-
-                    eddieCamera.Position = new Vector3(-497.451f, 323.285f, 8.083f);
-                    eddieCamera.Rotation = new Vector3(-8.540f, 0f, 125.387f);
-
-                    // Play look back anim
-                    PedAnimationController playerAnimController = playerPedNEW.GetAnimationController();
-
-                    if (!playerAnimController.IsPlaying("reaction@male_flee", "back"))
-                        playerAnimController.Play("reaction@male_flee", "back", 2.5f);
-
-                    //SAY_AMBIENT_SPEECH(playerChar, "SHOOT", true, true, 0);
-                }
-
-                if (!skipDamageBoneCheck && GET_CHAR_LAST_DAMAGE_BONE(playerChar, out int boneIndex))
-                {
-                    SWITCH_PED_TO_RAGDOLL(playerChar, 10000, -1, false, true, true, false);
-                    playerPedNEW.ApplyForce(new Vector3(0, 0f, -1f));
-
-                    DO_SCREEN_FADE_OUT(600);
-
-                    if (!HAVE_ANIMS_LOADED("injured"))
-                        REQUEST_ANIMS("injured");
-
-                    TheDelayedCaller.Add(TimeSpan.FromSeconds(3d), "Main", () =>
-                    {
-                        eddieCamera.Deactivate();
-
-                        SWITCH_PED_TO_ANIMATED(playerChar, true);
-
-                        REMOVE_WEAPON_FROM_CHAR(eddieLowChar, (int)eWeaponType.WEAPON_BASEBALLBAT);
-
-                        // Create train
-                        CREATE_MISSION_TRAIN(0, -482.9662f, 499.6726f, -8.851006f, 0, out missionTrain1); // Left train track
-                        SWITCH_RANDOM_TRAINS(false);
-
-                        // Teleport player onto ledge and face in the right direction
-                        playerPedNEW.Teleport(new Vector3(-482.8688f, 320.8487f, 11.09488f), false, true);
-                        playerPedNEW.SetHeading(280f);
-
-                        // This is just to get the player to lay on the ledge as if he was being carried on there
-                        playerPedNEW.GetAnimationController().Play("injured", "inj_back_idle", 1f);
-
-                        // Teleport eddie next to the ledge for the push down
-                        SET_CHAR_COORDINATES(eddieLowChar, new Vector3(-482.7609f, 320.2921f, 10.13823f));
-                        SET_CHAR_HEADING(eddieLowChar, 0f);
-
-                        // After 1 second we activate ragdoll so player is actually laying on the ledge and is not playing an animation.
-                        // This has the advantage of being able to use the awesome physics of GTA IV, to make it look like the player is being pushed down.
-                        TheDelayedCaller.Add(TimeSpan.FromSeconds(1d), "Main", () =>
-                        {
-                            playerPedNEW.ActivateDrunkRagdoll(5000);
-                            NativeCamera.GetGameCam().SetDrunkEffect(0.8f, 10000);
-                            DO_SCREEN_FADE_IN(1700);
-                        });
-
-                        // After 2 seconds we push the player down and tell the train to start driving
-                        TheDelayedCaller.Add(TimeSpan.FromSeconds(2.3d), "Main", () =>
-                        {
-                            SAY_AMBIENT_SPEECH(eddieLowChar, "TARGET", true, true, 0);
-
-                            PedTaskController.FromHandle(eddieLowChar).PlayAnimation("ped", "open_door_shove", 2.5f, AnimationFlags.PlayInUpperBodyOnly);
-
-                            playerPedNEW.ApplyForce(new Vector3(0f, 2.35f, 0f));
-
-                            SET_TRAIN_CRUISE_SPEED(missionTrain1, 20f);
-                            SET_TRAIN_SPEED(missionTrain1, 20f);
-                        });
-
-                        // Player should say something
-                        TheDelayedCaller.Add(TimeSpan.FromSeconds(6d), "Main", () =>
-                        {
-                            SET_PLAYER_MOOD_PISSED_OFF((int)GET_PLAYER_ID(), 150);
-                            playerPedNEW.SayAmbientSpeech("MISSION_FAIL_RAGE");
-                        });
-
-                        // Now eddie should say something and run away
-                        TheDelayedCaller.Add(TimeSpan.FromSeconds(7.1d), "Main", () =>
-                        {
-                            SAY_AMBIENT_SPEECH(eddieLowChar, "SHOOT_AT_ENEMY", true, true, 0);
-                            PedTaskController.FromHandle(eddieLowChar).RunTo(new Vector3(-464.9517f, 319.2708f, 12.83579f), true);
-                        });
-
-                    });
-
-                    CLEAR_CHAR_LAST_DAMAGE_BONE(playerChar);
-                    skipDamageBoneCheck = true;
-                }
-            }
-
-            //if (planeObj != 0)
-            //{
-            //    GET_OBJECT_COORDINATES(planeObj, out Vector3 planeCoords);
-
-            //    Vector3 targetPos = new Vector3(-2077.526f, -1058.722f, 450f);
-
-            //    if (planeCoords != targetPos)
-            //    {
-            //        planeCoords = planeCoords.MoveTowards(targetPos, 0.5f); // 0.5f = Speed
-            //        SET_OBJECT_COORDINATES(planeObj, planeCoords);
-            //        playerPedNEW.Teleport(planeCoords + new Vector3(0f, 0f, 4f), false, true);
-            //    }
-
-
-            //}
-
-            // - - - - - BATTLE ROYALE TEST END - - - - - - -
-
-            return;
-
-            if (!called)
-            {
-
-                //// get player id
-                //uint playerId = GET_PLAYER_ID();
-
-                //// get player index
-                //int index = CONVERT_INT_TO_PLAYERINDEX(playerId);
-
-                //// get player char
-                //GET_PLAYER_CHAR(index, out playerChar);
-
-
-                // IV-SDK "TxdExample" Example
-                //IVTxdStore.PushCurrentTxd();
-                //int slot = IVTxdStore.FindTxdSlot(RAGE.AtStringHash("buttons"));
-                //IVTxdStore.SetCurrentTxd(slot);
-
-                //IVSprite2D.FromUIntPtr(IVRadar.RadarRingBack).SetTexture("B_BUTT");
-
-                //IVTxdStore.PushCurrentTxd();
-                //slot = IVTxdStore.AddTxdSlot("net");
-                //IVTxdStore.AddRef(slot);
-                //if (IVTxdStore.LoadTxd(slot, "platform:/textures/network"))
-                //{
-                //    IVTxdStore.SetCurrentTxd(slot);
-                //    IVSprite2D.FromUIntPtr(IVRadar.RadarRingFront).SetTexture("icon_gta");
-                //}
-                //IVTxdStore.PopCurrentTxd();
-
-                called = true;
-            }
-
-            tickThreadId = Thread.CurrentThread.ManagedThreadId;
-
-            //ShowSubtitleMessage(IVPlayerInfo.GetPlayerInfo(0).GetUIntPtr().ToUInt32().ToString("X"));
-
-            if (playerPedNEW.WeaponData.WeaponObject != null)
-            {
-                //ShowSubtitleMessage("ok");
-                //NativeCheckpoint.DrawCheckpoint(playerPedNEW.WeaponData.WeaponObject.Matrix.pos, 1f, Color.Red);
-            }
-            
-            uint camHash = RAGE.AtStringHash("bm_securitycam_01a");
-            uint cctvCamHash = RAGE.AtStringHash("p_cctv_1");
-
-            uint r = GET_FRAME_COUNT();
-
-            if (r % 100 == 0)
-                lightActive = true;
-            else if (r % 300 == 1)
-                lightActive = false;
-
-            // Process the queue
-            TheDelayedCaller.Process();
-
-            // Add a test delayed action to the queue which executes after 3 seconds
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_N, false))
-            {
-                // TimeSpan.FromSeconds(3) = Creates a "TimeSpan" object from the given seconds
-                // "Main" = The name of the class that wants to add something to the queue. Useful for debugging errors.
-                TheDelayedCaller.Add(TimeSpan.FromSeconds(3), "Main", () =>
-                {
-                    // in here do what you want
-                    ShowSubtitleMessage("ok!");
-                });
-            }
-
-            IVPool objPool = IVPools.GetObjectPool();
-            for (int i = 0; i < objPool.Count; i++)
-            {
-                UIntPtr ptr = objPool.Get(i);
-
-                if (ptr == UIntPtr.Zero)
-                    continue;
-
-                int handle = (int)objPool.GetIndex(ptr);
-
-                GET_OBJECT_MODEL(handle, out uint model);
-
-                // bm_securitycam_01a
-                if (model == camHash)
-                {
-                    GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(handle, CameraLightOffset, out Vector3 pos);
-
-                    if (lightActive)
-                        DRAW_CORONA(pos, 8f, 1, 1, Color.Green);
-                }
-
-                // p_cctv_1
-                if (model == cctvCamHash)
-                {
-                    GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(handle, CCTVCameraLightOffset, out Vector3 pos);
-                    GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(handle, CCTVCameraLightOffset2, out Vector3 pos2);
-                    GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(handle, CCTVCameraLightOffset3, out Vector3 pos3);
-
-
-                    if (lightActive)
-                    {
-                        DRAW_CORONA(pos, 8f, 1, 1, Color.Green);
-                        DRAW_CORONA(pos2, 8f, 1, 1, Color.Green);
-                        DRAW_CORONA(pos3, 8f, 1, 1, Color.Green);
-                    }
-                }
-
-            }
-
-            Vector3 playerPosNEW = playerPedNEW.Matrix.Pos;
-            heading = playerPedNEW.CurrentHeading;
-
-            // Spawn vehicle at player position test
-            // TODO: Change to not use CCL.GTAIV!
-            if (IsKeyPressed(Keys.N))
-            {
-
-                //SET_LOCAL_PLAYER_VOICE("M_M_CRACKHEAD");
-                //SET_LOCAL_PLAYER_PAIN_VOICE("PAIN_MALE_EXTRAS");
-                //SET_PLAYER_PAIN_ROOT_BANK_NAME("PAIN_MALE");
-
-                // Not good if you accidentaly press it
-                //IVMatrix mat = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed()).Matrix;
-                //CCL.GTAIV.NativeWorld.SpawnVehicle("police2", mat.Pos, out int vehHandle);
-            }
-
-            IVVehicle veh = IVVehicle.FromUIntPtr(playerPedNEW.GetVehicle());
-            if (veh != null)
-            {
-                int vehicleHandle = (int)IVPools.GetVehiclePool().GetIndex(veh.GetUIntPtr());
-
-                if (IsKeyPressed(Keys.Right))
-                {
-                    veh.VehicleFlags3.RightIndicator = !veh.VehicleFlags3.RightIndicator;
-                }
-
-                //tHandlingData handlingData2 = tHandlingData.FromPointer(veh.Handling);
-                //ShowSubtitleMessage(handlingData2.Name);
-
-                //ShowSubtitleMessage(string.Format("Engine Starting: {0}, Engine On: {1}", veh.TheVehicleFlags.EngineStarting.ToString(), veh.TheVehicleFlags.EngineOn.ToString()));
-            }
-
-            // The native method way on how to get the player index, the player char and the char coordinates and heading
-            int playerID = CONVERT_INT_TO_PLAYERINDEX(GET_PLAYER_ID());
-            GET_PLAYER_CHAR(playerID, out playerPed);
-            GET_CHAR_COORDINATES(playerPed, out playerPos);
-            GET_CHAR_HEADING(playerPed, out heading);
-
-            // CHandlingDataMgr test
-            IVHandlingData handlingData = IVHandlingDataMgr.GetHandlingData(IVHandlingDataMgr.GetHandlingId("BANSHEE")); // Get handling of the BANSHEE
-            //ShowSubtitleMessage(string.Format("Name: {0}, HalogenLights: {1}", handlingData.Name, handlingData.TheHandlingFlags.HalogenLights.ToString()));
-
-            // CPlayerInfo test
-            IVPlayerInfo playerInfo = IVPlayerInfo.GetPlayerInfo(GET_PLAYER_ID());
-            //ShowSubtitleMessage(string.Format("PID: {0}, Name: {1}, LastRanLightTime: {2}, PlayerPed: {3}, PlayerPed2: {4}", playerInfo.PlayerId.ToString(), playerInfo.Name, playerInfo.LastRanLightTime.ToString(), playerInfo.PlayerPed != UIntPtr.Zero, playerInfo.PlayerPed2 != UIntPtr.Zero));
-
-            // CWeaponInfo test
-            IVWeaponInfo weaponInfo = IVWeaponInfo.GetWeaponInfo((uint)eWeaponType.WEAPON_MP5);
-            //ShowSubtitleMessage(string.Format("WeaponType: {0}, Silenced: {1}", (eWeaponType)weaponInfo.WeaponType, weaponInfo.TheWeaponFlags.Silenced.ToString()));
-
-            // CDraw test
-            IVDraw draw = IVDraw.TheScene;
-            if (draw != null)
-            {
-                //draw.ForceHudWidescreen = 0;
-                //ShowSubtitleMessage(string.Format("AspectRatio: {0}, ForceHudWidescreen: {1}", draw.CalculateAspectRatio(true).ToString(), draw.ForceHudWidescreen.ToString()));
-
-                IVGlobalScene globalScene = IVGlobalScene.FromUIntPtr(draw.GlobalScene);
-
-                IVViewportGame viewportGame = globalScene.GameViewport;
-                if (viewportGame != null)
-                {
-                    IVViewportData viewportData = viewportGame.Data;
-                    RectangleF rect = viewportData.Rect;
-                    //ShowSubtitleMessage(string.Format("Rect: {0}, Resolution: {1}, Scale: {2}", rect.ToString(), viewportData.Resolution.ToString(), viewportData.Scale.ToString()));
-                }
-            }
-
-            // CPad test
-            IVPad pad = IVPad.GetPad();
-            if (pad != null)
-            {
-                //ShowSubtitleMessage(string.Format("IsUsingKeyboardForAim: {0}, IsUsingKeyboardForHeli: {1}, LastUpdateTime: {2}", pad.IsUsingKeyboardForAim.ToString(), pad.IsUsingKeyboardForHeli.ToString(), pad.LastUpdateTime.ToString()));
-            }
-
-            // Manual Native Caller Test
-            //ShowSubtitleMessage(IVSDKDotNet.Native.Function.Call<string>("GET_PLAYER_NAME", 0));
-
-            //PedWeaponSlot slot4 = playerPedNEW.m_pWeaponData.Weapons[2];
-            //ShowSubtitleMessage(string.Format("Type: {0}, Ammo: {1}, Model loaded: {2}", ((eWeaponType)slot4.Type).ToString(), slot4.Ammo.ToString(), slot4.HasModelLoaded.ToString()));
-
-            //CCam finalCam = CCamera.GetFinalCam();
-            //uint finalCamHandle = CPools.GetCameraPool().GetIndex(finalCam.GetUIntPtr());
-
-            //GET_CAM_ROT((int)finalCamHandle, out Vector3 finalCamRot);
-
-            //float direction_to_that_coord = Vector3.Subtract(Vector3.Normalize(Vector3.Subtract(new Vector3(circleOrigin.X, circleOrigin.Y, 11f), finalCam.Matrix.pos)), Helper.RotationToDirection(finalCamRot)).Length();
-            //if (direction_to_that_coord > 0.6f)
-            //{
-            //    rot = direction_to_that_coord * 2f;
-            //}
-            //else
-            //{
-            //    rot = -direction_to_that_coord * 2f;
-            //}
-            //ShowSubtitleMessage(rot.ToString());
-
-
-            // - - - - - - - Some tests - - - - - - -
-
-            //int index = (int)GET_PLAYER_RADIO_STATION_INDEX();
-            //CRadioStation rs = CRadioStation.GetRadioStation(index);
-
-            //if (rs != null) {
-            //    ShowSubtitleMessage(string.Format("Name of radio station {0} is: {1}, Frozen: {2}", index.ToString(), rs.Name, rs.IsFrozen.ToString()), 1000);
-            //}
-
-            //audRadioAudioEntity r = audRadioAudioEntity.RadioAudioEntity;
-            //if (r != null) {
-            //    ShowSubtitleMessage(r.CurrentRadioStation.ToString(), 1000);
-            //}
-
-            //ShowSubtitleMessage(string.Format("Minute: {0}", MemoryAccess.GetRef<uint>(0xDD52FC, 0xD51690).ToString()));
-
-            // Place light that casts shadows far above the player
-            //if (IsKeyPressed(Keys.I)) {
-            //    Vector3 lightPos = new Vector3(playerPos.X, playerPos.Y, playerPos.Z + 500f);
-            //    DRAW_CORONA(lightPos, 1900f, 1, 0f, Color.White); // Just a visualizer how far the light is actually up (It's very far up)
-            //    CShadows.StoreStaticShadow(true, lightPos, Color.White, 2f, 800f);
-            //}
-
-
-            // Gets the nearest street node position from the players position
-            //if (IsKeyPressed(Keys.U)) {
-            //    Vector3 v = CWorld.GetNextPositionOnStreet(playerPos);
-            //    DRAW_CHECKPOINT(v, 4f, Color.Green);
-            //}
-
-            //if (IsKeyPressed(Keys.K)) {
-            //    CVehicle[] vehicles = CPools.GetAllVehicles();
-            //    for (int i = 0; i < vehicles.Length; i++) {
-            //        CVehicle vehicle = vehicles[i];
-            //        if (vehicle != null) {
-            //            vehicle.PrimaryColor = (byte)rnd.Next(0, 255);
-            //            vehicle.SecondaryColor = (byte)rnd.Next(0, 255);
-            //        }
-            //    }
-            //}
-
-            // Teleports all objects currently in the world to the players position. The physics matrix of the objects will stay untouched.
-            //if (IsKeyPressed(Keys.O)) {
-            //    CObject[] objs = CPools.GetAllObjects();
-            //    for (int i = 0; i < objs.Length; i++) {
-            //        CObject obj = objs[i];
-            //        if (obj != null) {
-            //            obj.Teleport(pos, true, true);
-            //        }
-            //    }
-            //}
-
-            // Teleports all buildings currently in the world to the players position. The physics matrix of the buildings will stay untouched.
-            //if (IsKeyPressed(Keys.O)) {
-            //    CBuilding[] buildings = CPools.GetAllBuildings();
-            //    for (int i = 0; i < buildings.Length; i++) {
-            //        CBuilding b = buildings[i];
-            //        if (b != null) {
-            //            b.Teleport(playerPos, true, true);
-            //        }
-            //    }
-            //}
-
-            ////// CWorld.ProcessLineOfSight Test
-            //Vector3 targetLineOfSightPos = Helper.GetPositionInFrontOfEntity(playerPos, Helper.HeadingToDirection(heading), 5f);
-
-            //bool result = CWorld.ProcessLineOfSight(playerPos, targetLineOfSightPos, out tLineOfSightResults r, 2);
-            //if (!result) {
-            //    DRAW_CHECKPOINT(targetLineOfSightPos, 1f, Color.Red); // Visualize targetLineOfSightPos pos
-            //    text = "Processing line of sight failed";
-            //}
-            //else {
-            //    DRAW_CHECKPOINT(targetLineOfSightPos, 1f, Color.Green); // Visualize targetLineOfSightPos pos
-            //    text = string.Format("EndPosition: {1}{0}" +
-            //                         "UnkFlags: {2}, UnkFlags2: {3}, UnkFlags3: {4}, UnkFlags4: {5}, UnkFlags5: {6}{0}" +
-            //                         "UnkFloat1: {7}, UnkFloat2: {8}",
-            //                         Environment.NewLine,
-            //                         r.EndPosition.ToString(),
-            //                         r.UnkFlags.ToString(), r.UnkFlags2.ToString(), r.UnkFlags3.ToString(), r.UnkFlags4.ToString(), r.UnkFlags5.ToString(),
-            //                         r.UnkFloat1.ToString(), r.UnkFloat2.ToString());
-            //}
         }
 
         private void Main_ProcessPad(UIntPtr padPtr)
         {
-
         }
         private void Main_ProcessAutomobile(UIntPtr vehPtr)
         {
-
-            return;
-            IVVehicle veh = IVVehicle.FromUIntPtr(vehPtr);
-
-
             processVehicleThreadId = Thread.CurrentThread.ManagedThreadId;
+
+            if (!ExperimentPassengerSeatMarkers)
+                return;
+
+            IVVehicle veh = IVVehicle.FromUIntPtr(vehPtr);
 
             if (veh != null)
             {
@@ -4408,15 +2158,8 @@ namespace TestScript
 
             processCameraThreadId = Thread.CurrentThread.ManagedThreadId;
 
-            //if (IsKeyPressed(Keys.Add))
-            //    fov += 0.5f; // Zooms out
-            //if (IsKeyPressed(Keys.Subtract))
-            //    fov -= 0.5f; // Zooms in
-
             if (c != null)
             {
-                //c.FOV = fov;
-
                 // Add an offset to the camera
                 // CamOffsetRight, CamOffsetUp, CamOffsetAt, CamOffsetPos
                 //c.Matrix = IVMatrix.Add(c.Matrix, IVMatrix.Zero.SetPosition(CamOffsetPos));
@@ -4435,26 +2178,23 @@ namespace TestScript
             // Creates an explosion infront of the player
             if (e.KeyCode == Keys.NumPad9)
             {
-
                 // Get player coordinates
-                GET_CHAR_COORDINATES(playerPed, out Vector3 pos);
+                GET_CHAR_COORDINATES(playerChar, out Vector3 pos);
 
                 // Get player heading
-                GET_CHAR_HEADING(playerPed, out float heading);
+                GET_CHAR_HEADING(playerChar, out float heading);
 
                 // Get position infront of player
                 Vector3 v = Helper.GetPositionInFrontOfEntity(pos, Helper.HeadingToDirection(heading), 12f);
 
                 // Create explosion
                 ADD_EXPLOSION(v.X, v.Y, v.Z, (int)eExplosion.EXPLOSION_ROCKET, 10f, true, false, 0.5f);
-
             }
 
             if (e.KeyCode == Keys.B)
             {
                 // Load model
                 uint modelHash = RAGE.AtStringHash("nj04ladder04");
-                //IVModelInfo.GetModelInfo(modelHash, out int index);
                 IVStreaming.ScriptRequestModel((int)modelHash);
                 IVStreaming.LoadAllRequestedModels(false);
 
@@ -4477,10 +2217,6 @@ namespace TestScript
                 // IV-SDK Task test
                 int playerHandle = (int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed());
 
-                //UIntPtr task = CTaskComplexDie.Create(0, 0, 44, 190, 4.0f, 0.0f, 1);
-                //UIntPtr task = CTaskComplexWanderStandard.Create(2, 0f, true, 2.5f, 1);
-                //CTheScripts.GivePedScriptedTask(playerHandle, task, 5);
-
                 // The KeyUp and KeyDown events will now get raised from the ProcessPad event which does NOT use the CTheScripts.SetDummyThread(); and CTheScripts.RestorePreviousThread(); method!
                 // SO SIMPLY DOING THIS NO LONGER WORKS IN IV-SDK.NET v0.8 AND UP:
                 //_TASK_FALL_AND_GET_UP(playerHandle, 1, 1);
@@ -4494,63 +2230,28 @@ namespace TestScript
 
                 // Mouse test
                 //CGame.Mouse.IsVisible = !CGame.Mouse.IsVisible;
-
-                // Pickup test
-                //if (pickup == 0)
-                //{
-                //    Vector3 posI = IVSDKDotNet.Helper.GetPositionInFrontOfEntity(playerPos, IVSDKDotNet.Helper.HeadingToDirection(heading), 5f);
-
-                //    GET_GROUND_Z_FOR_3D_COORD(posI.X, posI.Y, posI.Z, out float groundZ);
-
-                //    GET_WEAPONTYPE_MODEL((int)eWeaponType.WEAPON_AK47, out uint model);
-                //    CREATE_PICKUP_ROTATE(model, 23, 22, posI.X, posI.Y, groundZ, 90f, 0f, 0f, out pickup);
-                //}
-                //else
-                //{
-                //    REMOVE_PICKUP(pickup);
-                //    pickup = 0;
-                //}
             }
 
             if (e.KeyCode == Keys.NumPad4)
             {
                 // Opens the ImGui test window
                 // ImGuiTestOpen = true;
-
-                //IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-
             }
             if (e.KeyCode == Keys.NumPad6)
             {
                 if (ladderObject != 0)
                 {
-                    //IVTheScripts.SetDummyThread();
-
                     IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetAt((uint)ladderObject)), 0, 1);
                     IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed()), task, 0);
-
-                    //_TASK_CLIMB_LADDER((int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed()), ladderObject);
-                    //IVTheScripts.RestorePreviousThread();
                 }
             }
 
             if (e.KeyCode == Keys.J)
             {
-
             }
             if (e.KeyCode == Keys.K)
             {
-
             }
-
-            // Test send script command to this script and get result
-            //if (e.KeyCode == Keys.K)
-            //{
-            //    SendScriptCommand(this, "TEST_COMMAND!", out object result);
-            //    CGame.Console.PrintWarning(string.Format("Result Type: {0}, Value: {1}", result.GetType().Name, result.ToString()));
-            //}
-
         }
-
     }
 }
