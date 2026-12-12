@@ -102,10 +102,8 @@ namespace Manager
 
             Helper.WriteToDebugOutput(Priority.Default, "Trying to resolve dependency {0} ({1}) for assembly {2}", assemblyName.Name, assemblyFileName, args.RequestingAssembly == null ? "UNKNOWN" : args.RequestingAssembly.FullName);
 
-            // Try get file full path from within cache
             string assemblyFullPath = FileCacheManager.GetFullPathOfCachedFile(assemblyFileName);
 
-            // Try load file if it exists
             if (File.Exists(assemblyFullPath))
             {
                 Helper.WriteToDebugOutput(Priority.Default, "Found dependency {0} in the file cache! FullPath: {1}", assemblyFileName, assemblyFullPath);
@@ -253,7 +251,6 @@ namespace Manager
                 ThreadManager.StoreCurrentThreadTlsContext();
                 ThreadManager.ChangeTlsContextOfCurrentThreadToContextOfTargetThread(GameThread.RenderThread);
 
-                // Raise all script OnImGuiRendering events
                 ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), Main.Instance.GlobalDrawCtx);
 
                 ThreadManager.RestoreTlsContextForCurrentThread();
@@ -272,13 +269,11 @@ namespace Manager
 
             GTAIVProcess = Process.GetCurrentProcess();
 
-            // Init Reflection
             if (Reflection.Init())
                 Logger.LogDebug("Initialized Reflection class.");
             else
                 Logger.LogDebug("Failed to initialize Reflection class!");
 
-            // Start process in focus checker timer
             processCheckerTimerID = StartManagerTimer(1000, () =>
             {
 
@@ -290,7 +285,6 @@ namespace Manager
 
                 IsGTAIVWindowInFocus = ProcessHelper.IsProcessInFocus(GTAIVProcess);
 
-                // Invoke focus changed event
                 if (IsGTAIVWindowInFocus)
                 {
                     if (!OnWindowFocusChangedEventCalled)
@@ -312,11 +306,9 @@ namespace Manager
 
             AnniversaryEvents.Init();
 
-            // First Start stuff
             CheckFirstStart();
 
 #if PREVIEW
-            // Preview build stuff
             CheckPreviewBuild();
 #endif
         }
@@ -331,20 +323,17 @@ namespace Manager
             if (isShuttingDown)
                 return;
             
-            // Process the thread manager
             ThreadManager.ProcessMainThread();
 
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Process MinHookManager
             MinHookManager.Process();
 
             // Store the handle of the player ped and vehicle
             Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out PlayerPedHandle);
             Natives.GET_CAR_CHAR_IS_USING(PlayerPedHandle, out PlayerVehicleHandle);
 
-            // Process ScriptHookDotNet stuff
             SHDNManager.Process();
 
             AnniversaryEvents.Process();
@@ -391,7 +380,6 @@ namespace Manager
 
                     IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
 
-                    // Show progress to user
                     ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
                     IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, string.Format("Constructing script {0} out of {1}...", constructedScripts, scriptsToConstruct));
 
@@ -408,10 +396,8 @@ namespace Manager
                 Natives.FORCE_LOADING_SCREEN(false);
             }
 
-            // Raise all plugin Tick events
             PluginManager.RaiseTick();
 
-            // Raise all script Tick events
             ScriptManager.RaiseTick();
 
             // Process bound phone numbers of scripts
@@ -423,7 +409,6 @@ namespace Manager
                 {
                     case ePhoneState.Hidden:
 
-                        // Reset state
                         wasBoundPhoneNumbersProcessed = false;
 
                         break;
@@ -433,7 +418,6 @@ namespace Manager
                         if (!wasBoundPhoneNumbersProcessed)
                         {
 
-                            // Process dialed number
                             ScriptManager.RaiseBoundPhoneNumberAction(phoneInfo.CurrentNumberInput);
 
                             wasBoundPhoneNumbersProcessed = true;
@@ -445,26 +429,20 @@ namespace Manager
         }
         public override void RaiseGameLoad()
         {
-            // Raise all plugin GameLoad events
             PluginManager.RaiseGameLoad();
 
-            // Raise all script GameLoad events
             ScriptManager.RaiseGameLoad();
         }
         public override void RaiseGameLoadPriority()
         {
-            // Raise all plugin GameLoadPriority events
             PluginManager.RaiseGameLoadPriority();
 
-            // Raise all script GameLoadPriority events
             ScriptManager.RaiseGameLoadPriority();
         }
         public override void RaiseMountDevice()
         {
-            // Raise all plugin MountDevice events
             PluginManager.RaiseMountDevice();
 
-            // Raise all script MountDevice events
             ScriptManager.RaiseMountDevice();
         }
         public override void RaiseDrawing()
@@ -472,7 +450,6 @@ namespace Manager
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Raise all script Drawing events
             ScriptManager.RaiseDrawing();
         }
         public override void RaiseProcessCamera()
@@ -480,7 +457,6 @@ namespace Manager
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Raise all script ProcessCamera events
             ScriptManager.RaiseProcessCamera();
         }
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
@@ -488,21 +464,17 @@ namespace Manager
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Raise all script ProcessAutomobile events
             ScriptManager.RaiseProcessAutomobile(vehPtr);
         }
         public override void RaiseProcessPad(UIntPtr padPtr)
         {
-            // Store data of this thread
             ThreadManager.StoreGameThreadData(GameThread.MainThread);
 
-            // Update the remote server
             ConnectionManager.Update();
 
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Do stuff on first frame
             if (FirstFrame)
             {
                 if (Config.EnableAutomaticUpdateCheck)
@@ -512,11 +484,9 @@ namespace Manager
                 FirstFrame = false;
             }
 
-            // Check for key presses
             if (keyWatchDog != null)
                 keyWatchDog.Process();
 
-            // Raise all script ProcessPad events
             ScriptManager.RaiseProcessPad(padPtr);
         }
         public override void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -530,7 +500,6 @@ namespace Manager
 
             GlobalDrawCtx = ctx;
 
-            // Store data of this thread
             ThreadManager.StoreGameThreadData(GameThread.RenderThread);
 
             DelayedActionManager.Process();
@@ -538,20 +507,16 @@ namespace Manager
             // Reset ImGui style to default for script/plugin windows
             UIStyles.ResetImGuiStyle();
 
-            // Raise all plugin OnImGuiGlobalRendering events
             PluginManager.RaiseOnImGuiGlobalRenderingEvent(devicePtr, ctx);
 
             // Allow the draw thread to tick which then allows every script do be able to draw stuff
             drawThread.TickNow();
 
-            // Set internal custom style
             if (Config.UseCustomThemeForManagerAndConsole)
                 UIStyles.SetImGuiPurpleStyle();
 
-            // Show pending popups
             if (currentPopup == null)
             {
-                // Get a new pending popup
                 if (pendingPopups.Count != 0)
                 {
                     currentPopup = pendingPopups.Dequeue();
@@ -564,7 +529,6 @@ namespace Manager
                     currentPopup = null;
             }
 
-            // Draw internal stuff
             ConsoleUI.DoUI();
             NotificationUI.DoUI();
             ManagerUI.DoUI(devicePtr, ctx);
@@ -586,7 +550,6 @@ namespace Manager
             // ScriptHookDotNet scripts need to be reloaded
             ScriptManager.LoadSHDNScripts();
 
-            // Raise all script IngameStartup events
             ScriptManager.RaiseIngameStartup();
         }
 
@@ -595,13 +558,11 @@ namespace Manager
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            // Check for key stuff
             KeyChecker.CheckAll(e);
 
             if (DisableKeyEvents)
                 return;
 
-            // Raise all script KeyDown events
             ScriptManager.RaiseKeyDown(sender, e);
         }
         private void KeyWatchDog_KeyUp(object sender, KeyEventArgs e)
@@ -612,7 +573,6 @@ namespace Manager
             if (DisableKeyEvents)
                 return;
 
-            // Raise all script KeyUp events
             ScriptManager.RaiseKeyUp(sender, e);
         }
 
@@ -632,10 +592,8 @@ namespace Manager
 
             bool canShowDialog = false;
 
-            // Try loading the file
             if (previewDatFile.Load())
             {
-                // Check if loaded file is valid
                 if (!previewDatFile.DoesSectionExists("Preview"))
                 {
                     previewDatFile.Clear();
@@ -665,7 +623,6 @@ namespace Manager
 
             if (canShowDialog)
             {
-                // Show popup
                 AddPendingPopup(new ImPopup(
                     "IV-SDK .NET Preview Version",
                     string.Format("This is a preview version of IV-SDK .NET v{1}, which means it's only meant to be a preview of what to expect in the final update.{0}" +
@@ -692,17 +649,14 @@ namespace Manager
         {
             string path = Path.Combine(CLR.CLRBridge.IVSDKDotNetDataPath, "noFirstStart.dat");
             
-            // Check if this is the first start or not
             if (!File.Exists(path))
             {
-                // This is the first start
                 try
                 {
                     File.Create(path).Dispose();
                 }
                 catch (Exception){}
 
-                // Show popup
                 AddPendingPopup(new ImPopup(
                     "Welcome to IV-SDK .NET!",
                     "It looks like this is your first time using IV-SDK .NET. " +
@@ -815,7 +769,6 @@ namespace Manager
         #region Manager Stuff
         public override void InitializationFinished(SettingsFile settings)
         {
-            // Apply settings
             Config.ApplySettings(settings);
 
             // Late initialize SHDN stuff
@@ -829,7 +782,6 @@ namespace Manager
             // Start the API server (does nothing unless API.AllowConnections is set)
             ConnectionManager.Start(false);
 
-            // Automatically load scripts
             if (!Config.DisableScriptLoadOnStartup)
             {
                 ScriptManager.LoadAllScripts();
@@ -844,31 +796,25 @@ namespace Manager
                 // Tell all plugins that the manager is shutting down
                 PluginManager.RaiseOnShutdown();
 
-                // Log
                 Logger.LogDebug("Manager is starting to shut down...");
 
                 isShuttingDown = true;
 
-                // Stop remote server
                 ConnectionManager.Dispose();
 
-                // Abort all currently running scripts
                 ScriptManager.AbortScripts(null, AbortReason.Manager);
 
-                // Abort all currently running plugins
                 PluginManager.UnloadPlugins(AbortReason.Manager, false);
 
                 ConsoleUI.Shutdown();
                 NotificationUI.Shutdown();
 
-                // Destroy keyWatchDog
                 if (keyWatchDog != null)
                 {
                     keyWatchDog.Dispose();
                     keyWatchDog = null;
                 }
 
-                // Stop all active task
                 AdvancedTask[] activeTasksAtShutdown = GetActiveTasksSnapshot();
                 if (activeTasksAtShutdown.Length != 0)
                 {
@@ -892,14 +838,11 @@ namespace Manager
                             advancedTask.RequestCancellation();
                         }
 
-                        // Wait until all tasks are completed
                         if (Task.WaitAll(tasksToCancel.ToArray(), TimeSpan.FromSeconds(waitAllTimeout)))
                         {
-                            // Dispose all tasks
                             for (int i = 0; i < activeTasksAtShutdown.Length; i++)
                                 activeTasksAtShutdown[i].Dispose();
 
-                            // Log how long this process took
                             TimeSpan timeResult = (DateTime.UtcNow - taskCleanUpStartTime);
                             Logger.LogDebugEx("{0} active tasks stopped. This process took {1}.{2} seconds.", activeTasksCount, timeResult.Seconds, timeResult.Milliseconds);
                         }
@@ -917,13 +860,11 @@ namespace Manager
                         activeTasks.Clear();
                 }
 
-                // Clear lists
                 pendingPopups.Clear();
                 TierOneSupporters.Clear();
                 TierTwoSupporters.Clear();
                 TierThreeSupporters.Clear();
 
-                // Cleanup managers
                 DelayedActionManager.Shutdown();
                 // The resolver looks assemblies up in the file cache, which is gone after this
                 AppDomain.CurrentDomain.AssemblyResolve -= CurrentDomain_AssemblyResolve;
@@ -1076,7 +1017,6 @@ namespace Manager
         // Texture stuff
         public override void Direct3D9_RegisterScriptTexture(string forScript, IntPtr ptr)
         {
-            // Get script from ID
             FoundScript fs = ScriptManager.GetFoundScript(forScript);
 
             if (fs != null)
@@ -1128,7 +1068,6 @@ namespace Manager
 
         public override bool RegisterConsoleCommand(Guid fromScript, string name, Action<string[]> actionToExecute)
         {
-            // Get script by id
             FoundScript fs = ScriptManager.GetFoundScript(fromScript);
 
             if (fs != null)
@@ -1138,7 +1077,6 @@ namespace Manager
                 if (fs.ConsoleCommands.ContainsKey(nameToLower))
                     return false;
 
-                // Add command to commands list
                 fs.ConsoleCommands.Add(nameToLower, actionToExecute);
 
                 return true;

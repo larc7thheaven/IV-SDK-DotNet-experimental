@@ -160,35 +160,26 @@ namespace Manager.Classes.Scripts
                 return false;
             }
 
-            // Reset some stuff
             PublicFieldsWindowOpen = false;
 
-            // Stop thread
             if (ThreadID != -1)
                 ThreadManager.TryShutdownThread(ThreadID);
 
-            // Stop active script tasks
             ScriptManager.AbortScriptTasks(ID);
 
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
 
-            // Raise Uninitialize event
             RaiseUninitialize();
 
-            // Save script settings file
             SaveSettingsFile();
 
-            // Delete all console commands registered by this script
             ConsoleCommands.Clear();
 
-            // Delete all phone numbers registered by this script
             BoundPhoneNumbers.Clear();
 
-            // Destroy textures created by script
             DestroyScriptTextures();
 
-            // Log
             if (showMessage)
             {
                 switch (reason)
@@ -209,10 +200,8 @@ namespace Manager.Classes.Scripts
                 }
             }
 
-            // Let plugins know
             PluginManager.RaiseOnScriptAbort(ID);
 
-            // Cleanup other script things
             DisposeScript();
 
             EntryPoint = null;
@@ -257,7 +246,6 @@ namespace Manager.Classes.Scripts
 
         protected virtual void CollectPublicFields()
         {
-            // Get public fields of entry point
             EntryPointPublicFields = EntryPoint.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
         }
 
@@ -273,7 +261,6 @@ namespace Manager.Classes.Scripts
 
             int texturesCount = Textures.Count;
 
-            // Get rid of each Texture this Script created
             for (int i = 0; i < Textures.Count; i++)
             {
                 IntPtr txtPtr = Textures[i];
@@ -289,10 +276,8 @@ namespace Manager.Classes.Scripts
                 }
             }
 
-            // Clear list
             Textures.Clear();
 
-            // Log
             Logger.LogDebugEx("Destroyed {0} Direct3D9 Textures of script {1}", texturesCount, scriptName);
         }
         #endregion
@@ -363,7 +348,6 @@ namespace Manager.Classes.Scripts
             // If this gets here we can safely say the script got constructed
             wasConstructed = true;
 
-            // Set running flag
             Running = true;
 
             Helper.WriteToDebugOutput(Priority.Default, "Script {0} was constructed!", EntryPoint.FullName);
