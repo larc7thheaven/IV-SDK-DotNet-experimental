@@ -332,7 +332,7 @@ namespace Manager.UI
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[ConsoleUI] A handler of the console command '{0}' threw an exception. Details: {1}", command, ex));
+                Logger.LogErrorEx("[ConsoleUI] A handler of the console command '{0}' threw an exception. Details: {1}", command, ex);
             }
 
             // Check if this is a local command
@@ -362,7 +362,7 @@ namespace Manager.UI
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogError(string.Format("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex.InnerException ?? ex));
+                    Logger.LogErrorEx("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex.InnerException ?? ex);
                 }
                 return true;
             }
@@ -539,7 +539,7 @@ namespace Manager.UI
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("An error occured while trying to save player position and heading to clipboard! Details: {0}", ex.ToString()));
+                Logger.LogErrorEx("An error occured while trying to save player position and heading to clipboard! Details: {0}", ex.ToString());
             }
         }
 
@@ -562,7 +562,7 @@ namespace Manager.UI
             if (fs != null)
                 ScriptManager.AbortScript(AbortReason.Console, fs, true);
             else
-                Logger.LogWarning(string.Format("Could not find script {0}. Script might already be aborted.", scriptName));
+                Logger.LogWarningEx("Could not find script {0}. Script might already be aborted.", scriptName);
         }
 
         [LocalCommandName("reloadscripts")]

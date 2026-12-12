@@ -190,7 +190,7 @@ namespace Manager.Managers
 
             // Log
             Helper.WriteToDebugOutput(Priority.Default, "- Finished loading ScriptHookDotNet scripts! -");
-            Logger.Log(string.Format("Finished loading {0} ScriptHookDotNet script(s).", count));
+            Logger.LogEx("Finished loading {0} ScriptHookDotNet script(s).", count);
 
             LastScriptLoadTime = DateTime.Now;
         }
@@ -607,7 +607,7 @@ namespace Manager.Managers
             if (script != null)
             {
                 if (showMessage)
-                    Logger.Log(string.Format("Aborting script {0}...", script.EntryPoint.FullName));
+                    Logger.LogEx("Aborting script {0}...", script.EntryPoint.FullName);
 
                 script.Abort(reason, showMessage, forceAbort);
 
@@ -641,7 +641,7 @@ namespace Manager.Managers
                 Type entryPointType = entryPointTypes[i];
 
                 // Log
-                Logger.Log(string.Format("Found ScriptHookDotNet script '{0}' within file '{1}'. It will construct at a later point.", entryPointType.FullName, scriptFileInfo.FileName));
+                Logger.LogEx("Found ScriptHookDotNet script '{0}' within file '{1}'. It will construct at a later point.", entryPointType.FullName, scriptFileInfo.FileName);
 
                 // Create new FoundScript object for each script inside the given assembly
                 // The FoundScript object does not actually get initialized fully.

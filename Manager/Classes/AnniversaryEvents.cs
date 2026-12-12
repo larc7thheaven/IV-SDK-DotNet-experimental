@@ -19,10 +19,10 @@ namespace Manager.Classes
             if (dtNow.Day == 4 && dtNow.Month == 7)
                 Logger.Log("Happy birthday to ItsClonkAndre!");
             if (dtNow.Day == 22 && dtNow.Month == 10)
-                Logger.Log(string.Format("IV-SDK .NET got {0} years old today!", dtNow.Year - 2022));
+                Logger.LogEx("IV-SDK .NET got {0} years old today!", dtNow.Year - 2022);
             if (dtNow.Day == 29 && dtNow.Month == 4)
             {
-                Logger.Log(string.Format("GTA IV got {0} years old today! Big thanks to Rockstar North and Rockstar Toronto for this masterpiece! And happy birthday GTA IV!", dtNow.Year - 2008));
+                Logger.LogEx("GTA IV got {0} years old today! Big thanks to Rockstar North and Rockstar Toronto for this masterpiece! And happy birthday GTA IV!", dtNow.Year - 2008);
                 todayIsGTAIVBirthday = true;
             }
         }

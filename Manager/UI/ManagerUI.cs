@@ -1356,12 +1356,12 @@ namespace Manager.UI
                                 {
                                     if (!ScriptManager.LoadAssembly(fullPath))
                                     {
-                                        Logger.LogWarning(string.Format("Failed to reload script '{0}'!", actualName));
+                                        Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
                                     }
                                 }
                                 else
                                 {
-                                    Logger.LogWarning(string.Format("Failed to abort script '{0}'!", actualName));
+                                    Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
                                 }
 
                                 continue;
@@ -1656,12 +1656,12 @@ SKIP_TO_END:
                                     {
                                         if (!PluginManager.LoadAssembly(fullPath))
                                         {
-                                            Logger.LogWarning(string.Format("Failed to reload Plugin '{0}'!", actualName));
+                                            Logger.LogWarningEx("Failed to reload Plugin '{0}'!", actualName);
                                         }
                                     }
                                     else
                                     {
-                                        Logger.LogWarning(string.Format("Failed to unload Plugin '{0}'!", actualName));
+                                        Logger.LogWarningEx("Failed to unload Plugin '{0}'!", actualName);
                                     }
                                 }
                                 else

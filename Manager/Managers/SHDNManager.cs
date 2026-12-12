@@ -85,7 +85,7 @@ namespace Manager.Managers
 
             // Create fonts that wait to be created and added
             fontsToBeCreated.DrainPending(font => font.Reload(),
-                ex => Logger.LogError(string.Format("[SHDNManager] Could not create a ScriptHookDotNet font. Details: {0}", ex)));
+                ex => Logger.LogErrorEx("[SHDNManager] Could not create a ScriptHookDotNet font. Details: {0}", ex));
         }
 
         public static void AddFont(object obj)
@@ -96,7 +96,7 @@ namespace Manager.Managers
             Font font = obj as Font;
             if (font == null) // A null entry in the queue would throw on the render thread
             {
-                Logger.LogWarning(string.Format("[SHDNManager] AddFont was called with {0} instead of a font. Ignored.", obj == null ? "null" : obj.GetType().FullName));
+                Logger.LogWarningEx("[SHDNManager] AddFont was called with {0} instead of a font. Ignored.", obj == null ? "null" : obj.GetType().FullName);
                 return;
             }
 

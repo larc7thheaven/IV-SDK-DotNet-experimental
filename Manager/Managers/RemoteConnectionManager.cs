@@ -66,20 +66,20 @@ namespace Manager.Managers
                 if (!Config.AllowNonLocalRemoteConnections && (endPoint == null || !IPAddress.IsLoopback(endPoint.Address)))
                 {
                     server.Reject(pendingConnection);
-                    Logger.LogWarning(string.Format("[RemoteConnectionManager] Rejected API connection from {0}: only local connections are allowed (API.AllowNonLocalConnections).", endPoint));
+                    Logger.LogWarningEx("[RemoteConnectionManager] Rejected API connection from {0}: only local connections are allowed (API.AllowNonLocalConnections).", endPoint);
                     return;
                 }
 
                 string connectionName = connectMessage.GetString();
 
                 connectionNames[pendingConnection] = connectionName;
-                Logger.LogDebug(string.Format("[RemoteConnectionManager] API connection {0} from {1} added to list.", connectionName, endPoint));
+                Logger.LogDebugEx("[RemoteConnectionManager] API connection {0} from {1} added to list.", connectionName, endPoint);
 
                 server.Accept(pendingConnection);
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[RemoteConnectionManager] An error occured while handling API connection. Details: {0}", ex));
+                Logger.LogErrorEx("[RemoteConnectionManager] An error occured while handling API connection. Details: {0}", ex);
 
                 connectionNames.Remove(pendingConnection);
                 server.Reject(pendingConnection);
@@ -94,18 +94,18 @@ namespace Manager.Managers
                 if (!connectionNames.TryGetValue(e.Client, out string connectionName))
                 {
                     server.DisconnectClient(e.Client);
-                    Logger.LogWarning(string.Format("[RemoteConnectionManager] API client {0} ({1}) connected without passing HandleConnection! Disconnecting it.", e.Client.Id, connectionAddress));
+                    Logger.LogWarningEx("[RemoteConnectionManager] API client {0} ({1}) connected without passing HandleConnection! Disconnecting it.", e.Client.Id, connectionAddress);
                     return;
                 }
 
-                Logger.LogWarning(string.Format("[RemoteConnectionManager] '{0}' ({1}) has connected to IV-SDK .NET!", connectionName, connectionAddress));
+                Logger.LogWarningEx("[RemoteConnectionManager] '{0}' ({1}) has connected to IV-SDK .NET!", connectionName, connectionAddress);
 
                 if (Config.ShowNotificationOnConnection)
                     NotificationUI.ShowNotification(NotificationType.Default, DateTime.UtcNow.AddSeconds(6), "New API Connection", string.Format("'{0}' has connected to IV-SDK .NET!", connectionName), null);
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[RemoteConnectionManager] An error occured in the client connected event. Details: {0}", ex));
+                Logger.LogErrorEx("[RemoteConnectionManager] An error occured in the client connected event. Details: {0}", ex);
             }
         }
         private void Server_ClientDisconnected(object sender, ServerDisconnectedEventArgs e)
@@ -117,11 +117,11 @@ namespace Manager.Managers
 
                 connectionNames.Remove(e.Client);
 
-                Logger.LogWarning(string.Format("[RemoteConnectionManager] '{0}' ({1}) has disconnected from IV-SDK .NET!", connectionName, ((UdpConnection)e.Client).RemoteEndPoint));
+                Logger.LogWarningEx("[RemoteConnectionManager] '{0}' ({1}) has disconnected from IV-SDK .NET!", connectionName, ((UdpConnection)e.Client).RemoteEndPoint);
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[RemoteConnectionManager] An error occured in the client disconnected event. Details: {0}", ex));
+                Logger.LogErrorEx("[RemoteConnectionManager] An error occured in the client disconnected event. Details: {0}", ex);
             }
         }
         private void Server_MessageReceived(object sender, MessageReceivedEventArgs e)
@@ -172,13 +172,13 @@ namespace Manager.Managers
                         break;
 
                     default:
-                        Logger.LogWarning(string.Format("[RemoteConnectionManager] Ignoring unknown API message {0} from '{1}'.", e.MessageId, GetConnectionName(client)));
+                        Logger.LogWarningEx("[RemoteConnectionManager] Ignoring unknown API message {0} from '{1}'.", e.MessageId, GetConnectionName(client));
                         break;
                 }
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[RemoteConnectionManager] Error while handling message {0}! Details: {1}", e.MessageId, ex));
+                Logger.LogErrorEx("[RemoteConnectionManager] Error while handling message {0}! Details: {1}", e.MessageId, ex);
             }
         }
         #endregion
@@ -193,7 +193,7 @@ namespace Manager.Managers
             }
 
             Main.Instance.LoadScripts();
-            Logger.Log(string.Format("API client '{0}' reloaded all scripts.", GetConnectionName(client)));
+            Logger.LogEx("API client '{0}' reloaded all scripts.", GetConnectionName(client));
 
             server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_ReloadScriptsResponse).AddBool(true), client);
         }
@@ -210,7 +210,7 @@ namespace Manager.Managers
             switch (ScriptManager.LoadScript(scriptFileName))
             {
                 case LoadScriptResult.Loaded:
-                    Logger.Log(string.Format("API client '{0}' loaded script {1}.", GetConnectionName(client), scriptFileName));
+                    Logger.LogEx("API client '{0}' loaded script {1}.", GetConnectionName(client), scriptFileName);
                     server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_LoadScriptResponse).AddBool(true), client);
                     break;
                 case LoadScriptResult.AlreadyLoaded:
@@ -307,7 +307,7 @@ namespace Manager.Managers
                     Type targetType = context.ArgumentTypes[i];
 
                     if (currentType != targetType && !ConvertValueTypeToTargetValueType(i, context, currentType, targetType))
-                        Logger.LogDebug(string.Format("Could not convert {0} to {1}!", currentType, targetType));
+                        Logger.LogDebugEx("Could not convert {0} to {1}!", currentType, targetType);
                 }
             }
 

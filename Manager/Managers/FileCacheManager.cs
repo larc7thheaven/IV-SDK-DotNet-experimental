@@ -176,7 +176,7 @@ namespace Manager.Managers
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("[FileCacheManager] Could not update the file cache after a '{0}' change. Details: {1}", eventType, ex));
+                Logger.LogErrorEx("[FileCacheManager] Could not update the file cache after a '{0}' change. Details: {1}", eventType, ex);
             }
         }
         private static void RefreshCachedFolder(ConcurrentDictionary<Folder, string[]> cache, Folder folder, string path, string filter)

@@ -28,7 +28,7 @@ namespace Manager.Classes.Threading
         public void ProcessQueue()
         {
             queuedWork.DrainPending(a => a?.Invoke(),
-                ex => Logger.LogError(string.Format("[Dispatcher] Work queued for thread {0} threw an exception and was skipped. Details: {1}", theOwnerThread.ThreadName, ex)));
+                ex => Logger.LogErrorEx("[Dispatcher] Work queued for thread {0} threw an exception and was skipped. Details: {1}", theOwnerThread.ThreadName, ex));
         }
         
         /// <summary>

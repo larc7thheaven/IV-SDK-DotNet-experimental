@@ -92,11 +92,11 @@ namespace Manager.Classes
                 }
                 catch (Exception handlerEx)
                 {
-                    Logger.LogError(string.Format("The fault handler of task {0} of {1} failed. Details: {2}", ID, OwnerID, handlerEx));
+                    Logger.LogErrorEx("The fault handler of task {0} of {1} failed. Details: {2}", ID, OwnerID, handlerEx);
                 }
             }
 
-            Logger.LogError(string.Format("Task {0} of {1} failed. Details: {2}", ID, OwnerID, ex));
+            Logger.LogErrorEx("Task {0} of {1} failed. Details: {2}", ID, OwnerID, ex);
         }
 
         public bool RequestCancellation()
@@ -197,7 +197,7 @@ namespace Manager.Classes
         {
             if (!(obj is AdvancedTask task))
             {
-                Logger.LogWarning(string.Format("TaskDisposer expected an AdvancedTask but got {0}.", obj == null ? "null" : obj.GetType().FullName));
+                Logger.LogWarningEx("TaskDisposer expected an AdvancedTask but got {0}.", obj == null ? "null" : obj.GetType().FullName);
                 return;
             }
 

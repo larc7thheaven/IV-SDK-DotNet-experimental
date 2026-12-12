@@ -68,13 +68,13 @@ namespace Manager.Managers
                     if (dA.ActionToExecute != null)
                     {
                         if (!string.IsNullOrEmpty(dA.Purpose))
-                            Logger.LogDebug(string.Format("Delayed Action triggered. Purpose: {0}", dA.Purpose));
+                            Logger.LogDebugEx("Delayed Action triggered. Purpose: {0}", dA.Purpose);
                         dA.ActionToExecute.Invoke(dA, dA.Parameter);
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogError(string.Format("An error occured while executing delayed action. DA Purpose: {0}, Details: {1}", dA.Purpose, ex.ToString()));
+                    Logger.LogErrorEx("An error occured while executing delayed action. DA Purpose: {0}, Details: {1}", dA.Purpose, ex.ToString());
                 }
             }
             dueActions.Clear();

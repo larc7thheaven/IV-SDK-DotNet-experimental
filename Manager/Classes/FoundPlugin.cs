@@ -182,13 +182,13 @@ namespace Manager.Classes
                 switch (reason)
                 {
                     case AbortReason.Manual:
-                        Logger.Log(string.Format("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", EntryPoint.FullName));
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", EntryPoint.FullName);
                         break;
                     case AbortReason.Script:
-                        Logger.Log(string.Format("IV-SDK .NET Manager plugin '{0}' was successfully aborted by itself.", EntryPoint.FullName));
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by itself.", EntryPoint.FullName);
                         break;
                     case AbortReason.Manager:
-                        Logger.Log(string.Format("Manager successfully aborted plugin '{0}'.", EntryPoint.FullName));
+                        Logger.LogEx("Manager successfully aborted plugin '{0}'.", EntryPoint.FullName);
                         break;
                 }
             }

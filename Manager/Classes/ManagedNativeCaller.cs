@@ -32,7 +32,7 @@ namespace Manager.Classes
             // calls by name throw NativeNotFoundException.
             if (!File.Exists(fileName))
             {
-                Logger.LogError(string.Format("Could not find {0}, so natives cannot be called by name. Make sure you installed IV-SDK .NET properly.", fileName));
+                Logger.LogErrorEx("Could not find {0}, so natives cannot be called by name. Make sure you installed IV-SDK .NET properly.", fileName);
                 return;
             }
 
@@ -60,7 +60,7 @@ namespace Manager.Classes
                 }
                 catch (FormatException)
                 {
-                    Logger.LogWarning(string.Format("natives.txt line {0} has an invalid hash: {1}", i + 1, line));
+                    Logger.LogWarningEx("natives.txt line {0} has an invalid hash: {1}", i + 1, line);
                 }
             }
 

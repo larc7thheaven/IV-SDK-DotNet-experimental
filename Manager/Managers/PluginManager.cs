@@ -85,7 +85,7 @@ namespace Manager.Managers
                 LoadAssembly(pluginFiles[i]);
 
             // Log
-            Logger.Log(string.Format("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePlugins.Count));
+            Logger.LogEx("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePlugins.Count);
 
             LastPluginLoadTime = DateTime.Now;
         }
@@ -105,7 +105,7 @@ namespace Manager.Managers
 
             if (foundPlugin != null)
             {
-                Logger.LogWarning(string.Format("Not loading IV-SDK .NET Manager Plugin '{0}' because it is already loaded.", fileName));
+                Logger.LogWarningEx("Not loading IV-SDK .NET Manager Plugin '{0}' because it is already loaded.", fileName);
                 return false;
             }
 
@@ -126,19 +126,19 @@ namespace Manager.Managers
                     // Could not find any classes that inherit the ManagerPlugin class
                     if (scriptType == null)
                     {
-                        Logger.LogWarning(string.Format("Could not load IV-SDK .NET Manager Plugin '{0}' because the entry-point for the Plugin could not be found.", fileName));
+                        Logger.LogWarningEx("Could not load IV-SDK .NET Manager Plugin '{0}' because the entry-point for the Plugin could not be found.", fileName);
                         return false;
                     }
 
                     // Log
-                    Logger.Log(string.Format("Found IV-SDK .NET Plugin: {0}", scriptType.FullName));
+                    Logger.LogEx("Found IV-SDK .NET Plugin: {0}", scriptType.FullName);
 
                     // Create new instance of type for assembly
                     ManagerPlugin plugin = (ManagerPlugin)assembly.CreateInstance(scriptType.FullName);
 
                     if (plugin == null)
                     {
-                        Logger.LogWarning(string.Format("An unknown error occured while trying to create new instance of IV-SDK .NET Manager Plugin '{0}'.", fileName));
+                        Logger.LogWarningEx("An unknown error occured while trying to create new instance of IV-SDK .NET Manager Plugin '{0}'.", fileName);
                         return false;
                     }
 
@@ -166,7 +166,7 @@ namespace Manager.Managers
                 for (int i = 0; i < exs.Length; i++)
                 {
                     Exception e = exs[i];
-                    Logger.LogError(string.Format("A ReflectionTypeLoadException occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, e));
+                    Logger.LogErrorEx("A ReflectionTypeLoadException occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, e);
                 }
 
 #if DEBUG
@@ -177,7 +177,7 @@ namespace Manager.Managers
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("An exception occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, ex));
+                Logger.LogErrorEx("An exception occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, ex);
 
 #if DEBUG
                 // Throw on exception when manager is a debug build and a debugger is attached
@@ -240,7 +240,7 @@ namespace Manager.Managers
                 ex.Message,
                 string.Format("ERROR_IN_PLUGIN_{0}", pluginName));
 
-            Logger.LogError(string.Format("An error occured while processing '{0}' event for IV-SDK .NET Manager Plugin '{1}'. Unloading Plugin. Details: {2}", eventErrorOccuredIn, pluginName, ex));
+            Logger.LogErrorEx("An error occured while processing '{0}' event for IV-SDK .NET Manager Plugin '{1}'. Unloading Plugin. Details: {2}", eventErrorOccuredIn, pluginName, ex);
 
             // Unload plugin
             UnloadPlugin(AbortReason.Manager, target, true);
@@ -305,7 +305,7 @@ namespace Manager.Managers
             if (plugin != null)
             {
                 if (showMessage)
-                    Logger.Log(string.Format("Unloading Plugin {0}...", plugin.EntryPoint.FullName));
+                    Logger.LogEx("Unloading Plugin {0}...", plugin.EntryPoint.FullName);
 
                 plugin.Abort(reason, showMessage);
 

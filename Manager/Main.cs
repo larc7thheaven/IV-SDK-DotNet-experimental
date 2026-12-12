@@ -124,14 +124,14 @@ namespace Manager
         private void UpdateChecker_VersionCheckFailed(Exception e)
         {
             NotificationUI.ShowNotification(NotificationType.Error, DateTime.UtcNow.AddSeconds(5), "An error occured while checking for IV-SDK .NET updates", "Check the IV-SDK .NET console for more details.", "UPDATE_CHECK_FAILED");
-            Logger.LogError(string.Format("Error while checking for updates. Details: {0}", e.ToString()));
+            Logger.LogErrorEx("Error while checking for updates. Details: {0}", e.ToString());
         }
         private void UpdateChecker_VersionCheckCompleted(UpdateChecker.VersionCheckInfo result)
         {
             if (result.NewVersionAvailable)
             {
                 NotificationUI.ShowNotification(NotificationType.Default, DateTime.UtcNow.AddSeconds(7), "New IV-SDK .NET update available!", string.Format("Version {0} of IV-SDK .NET is available to download.", result.NewVersion), "NEW_UPDATE_AVAILABLE");
-                Logger.Log(string.Format("Version {0} of IV-SDK .NET is available!", result.NewVersion));
+                Logger.LogEx("Version {0} of IV-SDK .NET is available!", result.NewVersion);
             }
             else
             {
@@ -147,9 +147,9 @@ namespace Manager
         {
             if (e.Error != null)
             {
-                Logger.LogError(string.Format("An error occured while trying to gather some basic information!{0}" +
+                Logger.LogErrorEx("An error occured while trying to gather some basic information!{0}" +
                     "The thing that failed: {1}{0}" +
-                    "Details: {2}", Environment.NewLine, e.UserState == null ? "UNKNOWN" : e.UserState, e.Error));
+                    "Details: {2}", Environment.NewLine, e.UserState == null ? "UNKNOWN" : e.UserState, e.Error);
                 return;
             }
 
@@ -191,8 +191,8 @@ namespace Manager
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("An error occured while trying to process basic information!{0}" +
-                    "Details: {1}", Environment.NewLine, ex));
+                Logger.LogErrorEx("An error occured while trying to process basic information!{0}" +
+                    "Details: {1}", Environment.NewLine, ex);
             }
         }
 
@@ -649,7 +649,7 @@ namespace Manager
                 catch (Exception ex)
                 {
                     // Only means the preview notice is not shown
-                    Logger.LogWarning(string.Format("Could not create {0}. Details: {1}", previewDatFilePath, ex.Message));
+                    Logger.LogWarningEx("Could not create {0}. Details: {1}", previewDatFilePath, ex.Message);
                 }
             }
 
@@ -716,8 +716,8 @@ namespace Manager
             }
             catch (Exception ex)
             {
-                Logger.LogError(string.Format("An error occured while trying to get all current Patreon / Ko-fi supporters. Sorry about that :({0}" +
-                    "Details: {1}", Environment.NewLine, ex));
+                Logger.LogErrorEx("An error occured while trying to get all current Patreon / Ko-fi supporters. Sorry about that :({0}" +
+                    "Details: {1}", Environment.NewLine, ex);
             }
         }
 
@@ -726,7 +726,7 @@ namespace Manager
             if (globalRegisteredTextures.Count == 0)
                 return;
 
-            Logger.LogDebug(string.Format("Trying to get rid of {0} textures registered in the global textures list.", globalRegisteredTextures.Count));
+            Logger.LogDebugEx("Trying to get rid of {0} textures registered in the global textures list.", globalRegisteredTextures.Count);
 
             for (int i = 0; i < globalRegisteredTextures.Count; i++)
             {
@@ -735,11 +735,11 @@ namespace Manager
                 if (ImGuiIV.IsTextureValid(texturePtr))
                 {
                     if (!ImGuiIV.ReleaseTexture(ref texturePtr))
-                        Logger.LogWarning(string.Format("Could not release texture {0} registered in the global textures list.", texturePtr));
+                        Logger.LogWarningEx("Could not release texture {0} registered in the global textures list.", texturePtr);
                 }
                 else
                 {
-                    Logger.LogDebug(string.Format("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr));
+                    Logger.LogDebugEx("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr);
                 }
 
                 globalRegisteredTextures.RemoveAt(i);
@@ -892,16 +892,16 @@ namespace Manager
 
                             // Log how long this process took
                             TimeSpan timeResult = (DateTime.UtcNow - taskCleanUpStartTime);
-                            Logger.LogDebug(string.Format("{0} active tasks stopped. This process took {1}.{2} seconds.", activeTasksCount, timeResult.Seconds, timeResult.Milliseconds));
+                            Logger.LogDebugEx("{0} active tasks stopped. This process took {1}.{2} seconds.", activeTasksCount, timeResult.Seconds, timeResult.Milliseconds);
                         }
                         else
                         {
-                            Logger.LogWarning(string.Format("Could not get rid of {0} active tasks after waiting for {1} seconds.", activeTasksCount, waitAllTimeout));
+                            Logger.LogWarningEx("Could not get rid of {0} active tasks after waiting for {1} seconds.", activeTasksCount, waitAllTimeout);
                         }
                     }
                     catch (Exception ex)
                     {
-                        Logger.LogError(string.Format("Stopping {0} active tasks failed. Details: {1}", activeTasksCount, ex));
+                        Logger.LogErrorEx("Stopping {0} active tasks failed. Details: {1}", activeTasksCount, ex);
                     }
 
                     lock (activeTasksLock)
@@ -1076,11 +1076,11 @@ namespace Manager
                 if (!fs.Textures.Contains(ptr))
                 {
                     fs.Textures.Add(ptr);
-                    Logger.LogDebug(string.Format("Registered texture {0} for script {1}.", ptr, fs.EntryPoint.FullName));
+                    Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, fs.EntryPoint.FullName);
                 }
                 else
                 {
-                    Logger.LogDebug(string.Format("Texture {0} is already registered for script {1}.", ptr, fs.EntryPoint.FullName));
+                    Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, fs.EntryPoint.FullName);
                 }
             }
             else
@@ -1385,7 +1385,7 @@ namespace Manager
             }
             catch (Exception ex)
             {
-                Logger.LogWarning(string.Format("Could not convert {0} to JSON. Details: {1}", obj.GetType().FullName, ex));
+                Logger.LogWarningEx("Could not convert {0} to JSON. Details: {1}", obj.GetType().FullName, ex);
                 return string.Empty;
             }
         }
@@ -1400,7 +1400,7 @@ namespace Manager
             }
             catch (Exception ex)
             {
-                Logger.LogWarning(string.Format("Could not convert JSON to {0}. Details: {1}", targetType, ex.Message));
+                Logger.LogWarningEx("Could not convert JSON to {0}. Details: {1}", targetType, ex.Message);
                 return null;
             }
         }
@@ -1483,7 +1483,7 @@ namespace Manager
         {
             if (obj == null)
             {
-                Logger.LogDebug(string.Format("Given font object was null! Will not add to queue."));
+                Logger.LogDebugEx("Given font object was null! Will not add to queue.");
                 return;
             }
 

@@ -156,7 +156,7 @@ namespace Manager.Classes.Scripts
             // Check if script can be aborted
             if (!CanScriptBeAborted(reason, forceAbort))
             {
-                Logger.LogDebug(string.Format("Script {0} will not be aborted as it is set to force no abort.", EntryPoint.FullName));
+                Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", EntryPoint.FullName);
                 return;
             }
 
@@ -194,17 +194,17 @@ namespace Manager.Classes.Scripts
                 switch (reason)
                 {
                     case AbortReason.API:
-                        Logger.Log(string.Format("An API Client has successfully aborted the script {0}.", EntryPoint.FullName));
+                        Logger.LogEx("An API Client has successfully aborted the script {0}.", EntryPoint.FullName);
                         break;
                     case AbortReason.Manual:
                     case AbortReason.Console:
-                        Logger.Log(string.Format("Script {0} was successfully aborted by user.", EntryPoint.FullName));
+                        Logger.LogEx("Script {0} was successfully aborted by user.", EntryPoint.FullName);
                         break;
                     case AbortReason.Script:
-                        Logger.Log(string.Format("Script {0} was successfully aborted by another script (Or by {0} itself).", EntryPoint.FullName));
+                        Logger.LogEx("Script {0} was successfully aborted by another script (Or by {0} itself).", EntryPoint.FullName);
                         break;
                     case AbortReason.Manager:
-                        Logger.Log(string.Format("Manager successfully aborted script {0}.", EntryPoint.FullName));
+                        Logger.LogEx("Manager successfully aborted script {0}.", EntryPoint.FullName);
                         break;
                 }
             }
@@ -266,7 +266,7 @@ namespace Manager.Classes.Scripts
             
             if (Textures.Count == 0)
             {
-                Logger.LogDebug(string.Format("There are no textures to destroy for script {0}.", scriptName));
+                Logger.LogDebugEx("There are no textures to destroy for script {0}.", scriptName);
                 return;
             }
 
@@ -280,11 +280,11 @@ namespace Manager.Classes.Scripts
                 if (ImGuiIV.IsTextureValid(txtPtr))
                 {
                     if (!ImGuiIV.ReleaseTexture(ref txtPtr))
-                        Logger.LogWarning(string.Format("Could not release texture {0} of script {1}.", txtPtr, scriptName));
+                        Logger.LogWarningEx("Could not release texture {0} of script {1}.", txtPtr, scriptName);
                 }
                 else
                 {
-                    Logger.LogDebug(string.Format("Not destroying texture {0} of script {1} because it's not valid anymore.", txtPtr, scriptName));
+                    Logger.LogDebugEx("Not destroying texture {0} of script {1} because it's not valid anymore.", txtPtr, scriptName);
                 }
             }
 
@@ -292,7 +292,7 @@ namespace Manager.Classes.Scripts
             Textures.Clear();
 
             // Log
-            Logger.LogDebug(string.Format("Destroyed {0} Direct3D9 Textures of script {1}", texturesCount, scriptName));
+            Logger.LogDebugEx("Destroyed {0} Direct3D9 Textures of script {1}", texturesCount, scriptName);
         }
         #endregion
 

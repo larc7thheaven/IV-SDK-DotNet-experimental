@@ -141,7 +141,7 @@ namespace Manager.Managers
             // Rate limited: this runs every frame
             processErrorCount++;
             if (processErrorCount <= 5 || processErrorCount % 600 == 0)
-                Logger.LogError(string.Format("[SHDNContentCacheManager] Error #{0} while {1}. Details: {2}", processErrorCount, what, ex));
+                Logger.LogErrorEx("[SHDNContentCacheManager] Error #{0} while {1}. Details: {2}", processErrorCount, what, ex);
         }
 
         public static void ForceRemoveAll()
