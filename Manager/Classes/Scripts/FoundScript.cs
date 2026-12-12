@@ -172,7 +172,6 @@ namespace Manager.Classes.Scripts
                     thread.TickNow();
                 }
 
-                //GetScriptAs<GTA.Script>().DoTick();
             }
             else
             {
@@ -220,20 +219,6 @@ namespace Manager.Classes.Scripts
                 {
                     ScriptManager.HandleScriptException(this, "Tick", ex);
                 }
-
-                // Process action queue
-                //try
-                //{
-                //    if (script.ActionQueue.Count != 0)
-                //    {
-                //        GTA.ScriptAction a = script.ActionQueue.Dequeue();
-                //        a.Act?.Invoke();
-                //    }
-                //}
-                //catch (Exception ex)
-                //{
-                //    ScriptManager.HandleScriptException(this, 8d, "ActionQueueProcessor", ex);
-                //}
 
                 SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
             }
@@ -324,17 +309,8 @@ namespace Manager.Classes.Scripts
             if (!IsScriptReady())
                 return;
 
-            //KeyWatchDog keyWatchDog = (KeyWatchDog)sender;
-
             if (IsScriptHookDotNetScript)
             {
-                //if (keyWatchDog.Tag == "ScriptHookDotNet")
-                //{
-                //    GTA.Script script = GetScriptAs<GTA.Script>();
-
-                //    script.DoKeyDown(new GTA.KeyEventArgs(e.KeyData));
-                //    script.ProcessBoundKeys(e.KeyData);
-                //}
 
                 GTA.Script script = GetScriptAs<GTA.Script>();
 
@@ -343,11 +319,6 @@ namespace Manager.Classes.Scripts
             }
             else
             {
-                //if (keyWatchDog.Tag == "IVSDKDotNet")
-                //{
-                //    Script script = GetScriptAs<Script>();
-                //    script.RaiseKeyDown(e);
-                //}
 
                 Script script = GetScriptAs<Script>();
 
@@ -362,15 +333,8 @@ namespace Manager.Classes.Scripts
             if (!IsScriptReady())
                 return;
 
-            //KeyWatchDog keyWatchDog = (KeyWatchDog)sender;
-
             if (IsScriptHookDotNetScript)
             {
-                //if (keyWatchDog.Tag == "ScriptHookDotNet")
-                //{
-                //    GTA.Script script = GetScriptAs<GTA.Script>();
-                //    script.DoKeyUp(new GTA.KeyEventArgs(e.KeyData));
-                //}
 
                 GTA.Script script = GetScriptAs<GTA.Script>();
 
@@ -378,11 +342,6 @@ namespace Manager.Classes.Scripts
             }
             else
             {
-                //if (keyWatchDog.Tag == "IVSDKDotNet")
-                //{
-                //    Script script = GetScriptAs<Script>();
-                //    script.RaiseKeyUp(e);
-                //}
 
                 Script script = GetScriptAs<Script>();
 
@@ -716,7 +675,6 @@ namespace Manager.Classes.Scripts
         /// <returns><see langword="true"/> if the script was constructed. Otherwise, <see langword="false"/>.</returns>
         public bool WasConstructed()
         {
-            //return theScriptObject != null;
             return wasConstructed;
         }
 

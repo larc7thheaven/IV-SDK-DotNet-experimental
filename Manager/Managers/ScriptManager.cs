@@ -132,12 +132,6 @@ namespace Manager.Managers
 
             Helper.WriteToDebugOutput(Priority.Default, "- About to load IV-SDK .NET scripts... -");
 
-            //if (!Directory.Exists(CLR.CLRBridge.IVSDKDotNetScriptsPath))
-            //{
-            //    Directory.CreateDirectory(CLR.CLRBridge.IVSDKDotNetScriptsPath);
-            //    return;
-            //}
-
             // Abort currently loaded IV-SDK .NET scripts
             AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager);
 

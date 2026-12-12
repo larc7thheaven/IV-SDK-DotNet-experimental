@@ -68,34 +68,6 @@ namespace Manager.Classes
 
         public static void CheckSwitchCursorKeyPressed(KeyEventArgs e)
         {
-            //Keys switchCursorModifier = Keys.None;
-            //Keys switchCursorKey = Keys.None;
-
-            //if (Config.SwitchCursorKey.Contains("+"))
-            //{
-            //    string[] arr = Config.SwitchCursorKey.Split('+');
-                
-            //    if (Enum.TryParse(arr[0], out Keys result))
-            //        switchCursorModifier = result;
-            //    if (Enum.TryParse(arr[1], out Keys result2))
-            //        switchCursorKey = result2;
-            //}
-            //else
-            //{
-            //    if (Enum.TryParse(Config.SwitchCursorKey, out Keys result))
-            //        switchCursorKey = result;
-            //}
-
-            //if (switchCursorModifier != Keys.None)
-            //{
-            //    if (e.Modifiers == switchCursorModifier && e.KeyCode == switchCursorKey)
-            //        Main.Instance.SwitchImGuiForceCursorProperty = true;
-            //}
-            //else
-            //{
-            //    if (e.KeyCode == switchCursorKey)
-            //        Main.Instance.SwitchImGuiForceCursorProperty = true;
-            //}
 
             if (CheckIsKeyPressed(Config.SwitchCursorKey, e))
                 Main.Instance.SwitchImGuiForceCursorProperty = true;

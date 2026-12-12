@@ -221,10 +221,6 @@ namespace Manager.Managers
                 RebuildSnapshot();
             }
 
-            // Unload plugins
-            //activePlugins.ForEach(x => x.Abort(reason, showMessage));
-            //activePlugins.Clear();
-
             // Force garbage collection
             GC.Collect();
             GC.WaitForPendingFinalizers();

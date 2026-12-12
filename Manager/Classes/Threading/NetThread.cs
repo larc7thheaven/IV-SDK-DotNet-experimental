@@ -282,24 +282,10 @@ namespace Manager.Classes.Threading
         /// <param name="waitForEnd"></param>
         public void TickNow(bool waitForEnd = true)
         {
-            //if (!IsRunning)
-            //    return;
             if (!IsInLoop)
                 return;
             if (IsThreadAbleToTick)
                 return;
-
-            //threadStopFlag.Reset();
-
-            //if (waitForEnd)
-            //{
-            //    threadRunFlag.Set();
-            //    threadStopFlag.WaitOne();
-            //}
-            //else
-            //{
-            //    threadRunFlag.Set();
-            //}
 
             ThreadContinue(waitForEnd);
         }
@@ -364,23 +350,6 @@ namespace Manager.Classes.Threading
             threadStopFlag.Set();
         }
 
-        //public void Abort()
-        //{
-        //    if (theThread == null)
-        //        return;
-        //    if (!theThread.IsAlive)
-        //        return;
-
-        //    isRunning = false;
-
-        //    ThreadEnd();
-
-        //    // Abort thread
-        //    theThread.Abort(); // TODO: Replace with a more graceful stopping of the thread. This way COULD corrupt some states
-        //    OnEnd();
-
-        //    //theThread = null;
-        //}
         #endregion
 
         #region Functions

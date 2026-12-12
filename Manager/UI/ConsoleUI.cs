@@ -210,8 +210,6 @@ namespace Manager.UI
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab) /*|| ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_RightArrow)*/)
             {
                 ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                //ImGuiIV.SetItemDefaultFocus();
-                //ImGuiIV.SetKeyboardFocusHere(-1);
                 wasOpened = true;
                 clearSelection = true;
 
@@ -228,13 +226,6 @@ namespace Manager.UI
                 if (ImGuiIV.IsItemHovered())
                     ImGuiIV.SetTooltip(GetLocalConsoleCommand(autoCompleteCommandsFiltered[i]).Description);
 
-                //string command = autoCompleteCommandsFiltered[i].ToLower();
-
-                //if (command.Contains(inputToLower))
-                //{
-                //    if (ImGuiIV.Selectable(autoCompleteCommandsFiltered[i], selectionIndex == i))
-                //        input = autoCompleteCommandsFiltered[i];
-                //}
             }
 
             return false; // Dont close popup
@@ -293,8 +284,6 @@ namespace Manager.UI
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab))
             {
                 ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                //ImGuiIV.SetItemDefaultFocus();
-                //ImGuiIV.SetKeyboardFocusHere(-1);
                 wasOpened = true;
                 clearSelection = true;
 

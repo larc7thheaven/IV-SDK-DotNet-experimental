@@ -322,7 +322,6 @@ namespace Manager.Managers
                     return null;
                 }
 
-                //Helper.WriteToDebugOutput(Priority.Default, "Found requested {0} (Handle: {1}) in cache!", ent.TheEntity.Type, ent.TheEntity.UID);
                 return ent.TheEntity;
             }
 
@@ -378,7 +377,6 @@ namespace Manager.Managers
             // Try return player from cache
             if (cachedPlayers.TryGetValue(id, out Player player))
             {
-                //Helper.WriteToDebugOutput(Priority.Default, "Player (ID: {0}) was found in the cache!", player.ID);
                 return player;
             }
 

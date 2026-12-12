@@ -339,28 +339,6 @@ namespace Manager
 
             Secrittzzz.Process();
 
-            // - - - - Native Calling Test - - - -
-            //uint playerId = ManagedNativeCaller.Call<uint>(IVSDKDotNet.Native.eNativeHash.NATIVE_GET_PLAYER_ID);
-            //int playerIndex = ManagedNativeCaller.Call<int>(IVSDKDotNet.Native.eNativeHash.NATIVE_CONVERT_INT_TO_PLAYERINDEX, (NativeArg)playerId);
-
-            //NativeArg playerChar = new NativeArg(true, typeof(int));
-            //ManagedNativeCaller.Call(IVSDKDotNet.Native.eNativeHash.NATIVE_GET_PLAYER_CHAR, (NativeArg)playerIndex, playerChar);
-
-            //NativeArg playerCoordX = new NativeArg(true, typeof(float));
-            //NativeArg playerCoordY = new NativeArg(true, typeof(float));
-            //NativeArg playerCoordZ = new NativeArg(true, typeof(float));
-            //ManagedNativeCaller.Call(IVSDKDotNet.Native.eNativeHash.NATIVE_GET_CHAR_COORDINATES, playerChar.Reuse(), playerCoordX, playerCoordY, playerCoordZ);
-
-            //System.Numerics.Vector3 vec = new System.Numerics.Vector3(playerCoordX, playerCoordY, playerCoordZ);
-            //ManagedNativeCaller.Call(IVSDKDotNet.Native.eNativeHash.NATIVE_DRAW_CHECKPOINT, (NativeArg)vec, (NativeArg)1f, (NativeArg)255, (NativeArg)255, (NativeArg)255);
-
-
-            //NativeArgument arg1 = new NativeArgument(true, typeof(int));
-            //NativeCaller.Call((uint)IVSDKDotNet.Native.eNativeHash.NATIVE_GET_MOUSE_WHEEL, arg1);
-            //SHDN_ShowMessage(arg1.GetValue<int>().ToString(), 4000);
-
-            // ManagedNativeCaller.Call<uint>((uint)eNativeHash.NATIVE_PRINT_STRING_WITH_LITERAL_STRING_NOW, (NativeArg)"STRING", (NativeArg)"Test!", (NativeArg)(uint)1000, (NativeArg)true);
-            
             // Start constructing all scripts
             if (!wasLoadingMessageShown && !Natives.IS_SCREEN_FADED_OUT() && !ScriptManager.AreAllScriptsConstructed())
             {
@@ -1316,38 +1294,7 @@ namespace Manager
 
         public override T CallNativeUsingManagedNativeCaller<T>(uint hash, NativeArg[] args)
         {
-            //NativeArg[] nativeArgs = new NativeArg[args.Length];
-
-            //// Convert args to native args
-            //for (int i = 0; i < nativeArgs.Length; i++)
-            //{
-            //    object arg = args[i];
-
-            //    // Check if object is null, which means it should be an out-parameter
-            //    if (arg == null)
-            //    {
-            //        nativeArgs[i] = new NativeArg(true, arg.GetType());
-            //        continue;
-            //    }
-
-            //    nativeArgs[i] = NativeArg.FromObject(arg);
-            //}
-            
-            // Call native
             return ManagedNativeCaller.Call<T>(hash, args);
-
-            //// Set out-parameters
-            //for (int i = 0; i < nativeArgs.Length; i++)
-            //{
-            //    object arg = args[i];
-
-            //    // Check if object is null, which means it is an out-parameter
-            //    if (arg == null)
-            //    {
-            //        // Set out-parameter value
-            //        args[i] = nativeArgs[i].Value;
-            //    }
-            //}
         }
 
         public override uint TryGetNativeHashByName(string name)

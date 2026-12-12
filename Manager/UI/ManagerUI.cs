@@ -702,10 +702,6 @@ namespace Manager.UI
         }
 
 #if DEBUG
-        //private static bool testNotifyIsError;
-        //private static string testNotifyTitle;
-        //private static string testNotifyDesc;
-        //private static string testNotifyAdditionalContent;
         private static string shdnMessageContent;
         private static int shdnMessageTimeMS;
         private static bool shdn_cc_showCachedEntitiesWithOwnerOnly;
@@ -969,12 +965,6 @@ namespace Manager.UI
                         ImGuiIV.TextDisabled("TotalNumberOfMapZones: {0}", IVTheZones.TotalNumberOfMapZones);
                         ImGuiIV.TextDisabled("ZonesRevealed: {0}", IVTheZones.ZonesRevealed);
 
-                        //string name = IVTheZones.GetZoneNameByCoords(Main.Instance.ppos);
-                        //int index = IVTheZones.GetZoneNumberByName(name);
-                        //ImGuiIV.TextUnformatted("Current Zone Name (by coords): {0}", name);
-                        //ImGuiIV.TextUnformatted("Current number: {0}", index);
-                        //ImGuiIV.TextUnformatted("Current zone name by index: {0}", IVTheZones.GetZoneNameByIndex(index));
-
                         if (ImGuiIV.Button("Reset"))
                             IVTheZones.Reset();
 
@@ -1008,8 +998,6 @@ namespace Manager.UI
                                 ImGuiIV.TextUnformatted("Unk2: {0}", zone.Unk2);
                                 ImGuiIV.TextUnformatted("PopulationType: {0}", zone.PopulationType);
                                 ImGuiIV.TextUnformatted("Scumminess: {0}", zone.Scumminess);
-
-                                //ImGuiIV.TextColored(Color.Yellow, "Is player within zone: {0}", IVTheZones.IsPointInZone(Main.Instance.ppos, zone));
 
                                 ImGuiIV.TreePop();
                             }
@@ -1152,27 +1140,6 @@ namespace Manager.UI
                     ImGuiIV.TextUnformatted("Registered Hooks count: {0}", MinHookManager.GetRegisteredHooksCount());
                     ImGuiIV.TreePop();
                 }
-
-                //ImGuiIV.Spacing();
-                //ImGuiIV.SeparatorText("Test Notification and Popup");
-                //ImGuiIV.CheckBox("Test notification is error", ref testNotifyIsError);
-
-                //ImGuiIV.InputText("TestNotifyTitle", ref testNotifyTitle);
-                //ImGuiIV.InputText("TestNotifyDesc", ref testNotifyDesc);
-                //ImGuiIV.InputText("TestNotifyAdditionalContent", ref testNotifyAdditionalContent);
-
-                //if (ImGuiIV.Button("Show test notification"))
-                //    NotificationUI.ShowNotificationEx(testNotifyIsError ? NotificationType.Error : NotificationType.Default,
-                //        DateTime.UtcNow.AddSeconds(5d),
-                //        new NotificationContent(testNotifyTitle, testNotifyDesc, testNotifyAdditionalContent),
-                //        null);
-
-                //if (ImGuiIV.Button("open test popup"))
-                //{
-                //    ImGuiIV.OpenPopup("testpopuplkof");
-                //}
-
-                //ImGuiIV.CreateSimplePopupDialog("testpopuplkof", "test", true, true, true, "close", "test", () => { }, () => { });
 
                 /// @separator
                 ImGuiIV.EndTabItem();
@@ -1981,7 +1948,6 @@ SKIP_TO_END:
                     /// @end Button
 
                     /// @begin Button
-                    //Helper.AskToOpenWebPageButton(false, "Check out cool projects made by using IV-SDK .NET", Vector2.Zero, new Uri("https://github.com/topics/iv-sdk-net"));
                     Helper.AskToOpenWebPageButton(false, "Check out cool projects made with IV-SDK .NET", Vector2.Zero, new Uri("https://github.com/topics/iv-sdk-net"));
                     /// @end Button
 
