@@ -58,10 +58,7 @@ jobs:
           $h = (Get-FileHash base.zip -Algorithm SHA256).Hash.ToLower()
           if ($h -ne $env:BASE_RELEASE_SHA256) { throw "Base release hash mismatch: $h" }
           7z x base.zip -o_base -y | Out-Null
-          # Manager.csproj references ScriptHookDotNet.dll from this sibling folder
-          $shdn = Join-Path (Split-Path "${{ github.workspace }}") "ScriptHookDotNet-for-IVSDKDotNet\Debug"
-          New-Item -ItemType Directory -Force $shdn | Out-Null
-          Copy-Item _base/IVSDKDotNet/bin/ScriptHookDotNet.dll $shdn
+          if (-not (Test-Path _base/IVSDKDotNet/bin/ScriptHookDotNet.dll)) { throw "ScriptHookDotNet.dll not found in base release" }
 
       - uses: microsoft/setup-msbuild@v2
       - uses: NuGet/setup-nuget@v2
@@ -89,9 +86,11 @@ jobs:
         env:
           CL: ${{ matrix.cl_flags }}
         run: |
-          # solution filter: the solution minus TestScript/TestPlugin (they need external DLLs)
+          # solution filter: the solution minus TestScript (it needs ClonksCodingLib.GTAIV.dll).
+          # TestPlugin is built to check that the public plugin surface still compiles.
           msbuild IVSDKDotNet.CI.slnf /m /nologo /v:minimal `
-            /p:Configuration=Release /p:Platform=x86
+            /p:Configuration=Release /p:Platform=x86 `
+            "/p:ScriptHookDotNetDir=${{ github.workspace }}\_base\IVSDKDotNet\bin"
 
       - name: Check assembly identities
         shell: powershell   # Windows PowerShell 5.1 (.NET Framework) for ReflectionOnlyLoadFrom
