@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 
 using Newtonsoft.Json;
@@ -39,9 +41,10 @@ namespace Manager.Classes.Scripts
         public FieldInfo[] EntryPointPublicFields;
         public List<FieldInfo[]> OtherPublicFields;
 
-        // Lists
-        public Dictionary<string, Action<string[]>> ConsoleCommands;
-        public Dictionary<string, BoundPhoneNumber> BoundPhoneNumbers;
+        // Lists. Scripts register from their own thread, the console and UI read them on the render thread and an abort
+        // clears them from whichever thread aborts, so they are concurrent (Textures: lock it, or use the helpers below).
+        public ConcurrentDictionary<string, Action<string[]>> ConsoleCommands;
+        public ConcurrentDictionary<string, BoundPhoneNumber> BoundPhoneNumbers;
 
         // Direct3D9
         public List<IntPtr> Textures;
@@ -53,7 +56,10 @@ namespace Manager.Classes.Scripts
         public int ThreadID = -1;
 
         // Other
-        public bool Running;
+        public volatile bool Running;
+
+        // 1 once an abort of this script started; a second (concurrent or later) abort then does nothing
+        private int abortStarted;
 
         /// <summary>
         /// Set when the script was removed from the ScriptManager's active scripts (aborted). Loops over a snapshot skip such scripts.
@@ -77,9 +83,9 @@ namespace Manager.Classes.Scripts
 
             // Lists
             // Initializing all lists with a Capacity of 8 so they don't need to resize for every new item that is added to them (Aslong as they don't reach the set Capacity).
-            ConsoleCommands = new Dictionary<string, Action<string[]>>(8);
-            BoundPhoneNumbers = new Dictionary<string, BoundPhoneNumber>(8);
-            Textures = new List<IntPtr>(8);
+            ConsoleCommands = new ConcurrentDictionary<string, Action<string[]>>();
+            BoundPhoneNumbers = new ConcurrentDictionary<string, BoundPhoneNumber>();
+Textures = new List<IntPtr>(8);
         }
         #endregion
 
@@ -95,6 +101,11 @@ namespace Manager.Classes.Scripts
         /// <param name="sender">The script that sent the command, or null when it is not an active script.</param>
         protected abstract object OnScriptCommandReceived(FoundScript sender, string command, object[] args);
         protected abstract void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx);
+        /// <summary>
+        /// Runs once right after a successful <see cref="Construct"/>, when the script already counts as constructed, so a fault
+        /// in here aborts it the normal way (uninitialize, dispose, cancel its tasks).
+        /// </summary>
+        protected virtual void OnConstructed() { }
         #endregion
 
         #region Raisers
@@ -119,7 +130,11 @@ namespace Manager.Classes.Scripts
 
         public void RaiseBoundPhoneNumberAction(string number)
         {
-            if (BoundPhoneNumbers.TryGetValue(number, out BoundPhoneNumber num))
+            if (string.IsNullOrEmpty(number))
+                return;
+
+            // Numbers are stored cleaned (see AddPhoneNumber), so look the dialed one up the same way
+            if (BoundPhoneNumbers.TryGetValue(IVSDKDotNet.Helper.CleanPhoneNumber(number), out BoundPhoneNumber num))
                 num.DialedAction?.Invoke();
         }
         public void RaiseKeyDown(object sender, KeyEventArgs e)
@@ -157,11 +172,18 @@ namespace Manager.Classes.Scripts
             if (!WasConstructed())
                 return true;
 
+            string scriptName = GetEntryPointName() ?? TheFileInfo.FileName;
+
             if (!CanBeAborted(reason, forceAbort))
             {
-                Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", EntryPoint.FullName);
+                Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", scriptName);
                 return false;
             }
+
+            // Several paths can abort the same script (an exception in an event, the console, the API, a reload),
+            // also at the same time; only the first one does the work
+            if (Interlocked.Exchange(ref abortStarted, 1) != 0)
+                return true;
 
             PublicFieldsWindowOpen = false;
 
@@ -173,9 +195,10 @@ namespace Manager.Classes.Scripts
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
 
-            RaiseUninitialize();
-
-            SaveSettingsFile();
+            // The script's own code runs below; if it throws, the abort still has to finish (and must not stop the
+            // abort of other scripts or reach the game), so each step is guarded
+            RunAbortStep(scriptName, "Uninitialize", RaiseUninitialize);
+            RunAbortStep(scriptName, "saving its settings", SaveSettingsFile);
 
             ConsoleCommands.Clear();
 
@@ -188,27 +211,43 @@ namespace Manager.Classes.Scripts
                 switch (reason)
                 {
                     case AbortReason.API:
-                        Logger.LogEx("An API Client has successfully aborted the script {0}.", EntryPoint.FullName);
+                        Logger.LogEx("An API Client has successfully aborted the script {0}.", scriptName);
                         break;
                     case AbortReason.Manual:
                     case AbortReason.Console:
-                        Logger.LogEx("Script {0} was successfully aborted by user.", EntryPoint.FullName);
+                        Logger.LogEx("Script {0} was successfully aborted by user.", scriptName);
                         break;
                     case AbortReason.Script:
-                        Logger.LogEx("Script {0} was successfully aborted by another script (Or by {0} itself).", EntryPoint.FullName);
+                        Logger.LogEx("Script {0} was successfully aborted by another script (Or by {0} itself).", scriptName);
                         break;
                     case AbortReason.Manager:
-                        Logger.LogEx("Manager successfully aborted script {0}.", EntryPoint.FullName);
+                        Logger.LogEx("Manager successfully aborted script {0}.", scriptName);
                         break;
                 }
             }
 
-            Host.OnScriptAborted(ID);
-
-            DisposeScript();
+            Guid id = ID;
+            RunAbortStep(scriptName, "notifying plugins", () => Host.OnScriptAborted(id));
+            RunAbortStep(scriptName, "Dispose", DisposeScript);
 
             EntryPoint = null;
             return true;
+        }
+        /// <summary>Gets if an abort of this script started (it may still be running on another thread).</summary>
+        public bool WasAbortStarted()
+        {
+            return Volatile.Read(ref abortStarted) != 0;
+        }
+        private static void RunAbortStep(string scriptName, string step, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogErrorEx("Script {0} threw while aborting ({1}); the abort continues. Details: {2}", scriptName, step, ex);
+            }
         }
         public void Stop()
         {
@@ -255,18 +294,25 @@ namespace Manager.Classes.Scripts
         private void DestroyScriptTextures()
         {
             string scriptName = EntryPoint == null ? "UNKNOWN" : EntryPoint.FullName;
-            
-            if (Textures.Count == 0)
+
+            IntPtr[] textures;
+            lock (Textures)
+            {
+                textures = Textures.ToArray();
+                Textures.Clear();
+            }
+
+            if (textures.Length == 0)
             {
                 Logger.LogDebugEx("There are no textures to destroy for script {0}.", scriptName);
                 return;
             }
 
-            int texturesCount = Textures.Count;
+            int texturesCount = textures.Length;
 
-            for (int i = 0; i < Textures.Count; i++)
+            for (int i = 0; i < textures.Length; i++)
             {
-                IntPtr txtPtr = Textures[i];
+                IntPtr txtPtr = textures[i];
 
                 if (ImGuiIV.IsTextureValid(txtPtr))
                 {
@@ -278,8 +324,6 @@ namespace Manager.Classes.Scripts
                     Logger.LogDebugEx("Not destroying texture {0} of script {1} because it's not valid anymore.", txtPtr, scriptName);
                 }
             }
-
-            Textures.Clear();
 
             Logger.LogDebugEx("Destroyed {0} Direct3D9 Textures of script {1}", texturesCount, scriptName);
         }
@@ -355,7 +399,10 @@ namespace Manager.Classes.Scripts
 
             Helper.WriteToDebugOutput(Priority.Default, "Script {0} was constructed!", EntryPoint.FullName);
 
-            return true;
+            OnConstructed();
+
+            // A fault in OnConstructed aborts the script; the caller then has to treat it as not loaded
+            return !WasAbortStarted();
         }
 
         /// <summary>
@@ -389,21 +436,42 @@ namespace Manager.Classes.Scripts
         public bool AddPhoneNumber(string number, Action a)
         {
             string cleanedNumber = IVSDKDotNet.Helper.CleanPhoneNumber(number);
-            
-            if (BoundPhoneNumbers.ContainsKey(cleanedNumber))
-                return false;
 
-            BoundPhoneNumbers.Add(cleanedNumber, new BoundPhoneNumber(cleanedNumber, a));
-            return true;
+            return BoundPhoneNumbers.TryAdd(cleanedNumber, new BoundPhoneNumber(cleanedNumber, a));
         }
         public bool RemovePhoneNumber(string number)
         {
             string cleanedNumber = IVSDKDotNet.Helper.CleanPhoneNumber(number);
 
-            if (!BoundPhoneNumbers.ContainsKey(cleanedNumber))
+            return BoundPhoneNumbers.TryRemove(cleanedNumber, out _);
+        }
+
+        // Console commands (names are matched lower case, see ConsoleUI)
+        public bool AddConsoleCommand(string name, Action<string[]> action)
+        {
+            if (string.IsNullOrWhiteSpace(name) || action == null)
                 return false;
 
-            return BoundPhoneNumbers.Remove(cleanedNumber);
+            return ConsoleCommands.TryAdd(name.ToLower(), action);
+        }
+
+        // Textures
+        /// <returns>False when <paramref name="ptr"/> was already registered.</returns>
+        public bool AddTexture(IntPtr ptr)
+        {
+            lock (Textures)
+            {
+                if (Textures.Contains(ptr))
+                    return false;
+
+                Textures.Add(ptr);
+                return true;
+            }
+        }
+        public IntPtr[] GetTexturesSnapshot()
+        {
+            lock (Textures)
+                return Textures.ToArray();
         }
 
         #endregion

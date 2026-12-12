@@ -247,9 +247,15 @@ namespace Manager
                 ThreadManager.StoreCurrentThreadTlsContext();
                 ThreadManager.ChangeTlsContextOfCurrentThreadToContextOfTargetThread(GameThread.RenderThread);
 
-                ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
-
-                ThreadManager.RestoreTlsContextForCurrentThread();
+                // Always give the thread its own context back, also when drawing throws
+                try
+                {
+                    ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
+                }
+                finally
+                {
+                    ThreadManager.RestoreTlsContextForCurrentThread();
+                }
 
             }, threadName: "IV-SDK .NET Draw Thread");
             drawThread.BlockWait = true;
@@ -838,10 +844,7 @@ namespace Manager
         {
             FoundScript foundScript = ScriptManager.GetFoundScript(id);
 
-            if (foundScript != null)
-                return foundScript.EntryPoint.FullName;
-
-            return string.Empty;
+            return foundScript?.GetEntryPointName() ?? string.Empty;
         }
         public override string GetScriptFullPath(Guid id)
         {
@@ -934,19 +937,7 @@ namespace Manager
         {
             FoundScript fs = ScriptManager.GetFoundScript(fromScript);
 
-            if (fs != null)
-            {
-                string nameToLower = name.ToLower();
-
-                if (fs.ConsoleCommands.ContainsKey(nameToLower))
-                    return false;
-
-                fs.ConsoleCommands.Add(nameToLower, actionToExecute);
-
-                return true;
-            }
-
-            return false;
+            return fs != null && fs.AddConsoleCommand(name, actionToExecute);
         }
         public override bool ExecuteConsoleCommand(string name)
         {
@@ -1015,7 +1006,7 @@ namespace Manager
 
                 if (fs != null)
                 {
-                    Helper.WriteToDebugOutput(Priority.Default, "Script '{0}' wants to wait for {1}ms.", fs.EntryPoint.FullName, milliseconds);
+                    Helper.WriteToDebugOutput(Priority.Default, "Script '{0}' wants to wait for {1}ms.", fs.GetEntryPointName(), milliseconds);
                     fs.Wait(milliseconds);
                 }
             }
@@ -1047,13 +1038,13 @@ namespace Manager
         // If the current thread is already the main thread, the native will get invoked directly
         public override void DispatchNativeCall(uint hash, UIntPtr contextPointer)
         {
+            // Without the main thread's TLS context the native cannot be invoked from any thread
             if (!ThreadManager.IsMainThreadKnown())
             {
 #if DEBUG
                 Helper.BreakInDebugger();
-#else
-                return;
 #endif
+                return;
             }
 
             // Check if native call can be invoked directly or if we need to do some trickery
@@ -1075,9 +1066,11 @@ namespace Manager
             }
         }
 
+        /// <returns>The managed ID of the game's main thread, or -1 while it is not known yet.</returns>
         public override int GetMainThreadID()
         {
-            return ThreadManager.GetGameThreadData(GameThread.MainThread).ThreadID;
+            ThreadData data = ThreadManager.GetGameThreadData(GameThread.MainThread);
+            return data == null ? -1 : data.ThreadID;
         }
         public override int GetCurrentThreadID()
         {

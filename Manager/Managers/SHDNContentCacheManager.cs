@@ -26,7 +26,8 @@ namespace Manager.Managers
         private static bool wasInitialized;
         private static bool blockCacheProcessing;
 
-        private static ConcurrentDictionary<int, CachedEntity> cachedEntities;
+        // Keyed by MakeKey(type, handle): handles of different entity types share one number range
+        private static ConcurrentDictionary<long, CachedEntity> cachedEntities;
         private static ConcurrentDictionary<int, Player> cachedPlayers;
         private static ConcurrentQueue<Action> deleteQueue;
 
@@ -41,7 +42,7 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            cachedEntities = new ConcurrentDictionary<int, CachedEntity>(2, 10_000);
+            cachedEntities = new ConcurrentDictionary<long, CachedEntity>(2, 10_000);
             cachedPlayers = new ConcurrentDictionary<int, Player>(2, 32);
             deleteQueue = new ConcurrentQueue<Action>();
 
@@ -95,7 +96,7 @@ namespace Manager.Managers
             {
 #endif
             // Remove all non existing entities
-            foreach (KeyValuePair<int, CachedEntity> entry in cachedEntities)
+            foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
             {
                 if (!entry.Value.CanBeRemoved())
                     continue;
@@ -158,12 +159,16 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
+            ConcurrentQueue<Action> deleteQueue = SHDNContentCacheManager.deleteQueue;
+            if (deleteQueue == null) // Shutdown ran meanwhile
+                return;
+
             blockCacheProcessing = true;
 
             // Delete cached entities
             if (cachedEntities != null)
             {
-                foreach (KeyValuePair<int, CachedEntity> entry in cachedEntities)
+                foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
                 {
                     // Add to delete queue
                     deleteQueue.Enqueue(() =>
@@ -199,10 +204,10 @@ namespace Manager.Managers
 
             // Convert object to a GTA.@base.Object
             bObject ent = obj as bObject;
+            if (ent == null)
+                return;
 
-            // Generate lookup key
-            // A unique key made out of the entity type and the handle to avoid handle conflicts
-            int lookupKey = ((int)ent.Type * 397) ^ ent.UID;
+            long lookupKey = MakeKey((int)ent.Type, ent.UID);
 
             if (cachedEntities.ContainsKey(lookupKey))
                 return;
@@ -210,6 +215,11 @@ namespace Manager.Managers
             if (cachedEntities.TryAdd(lookupKey, new CachedEntity(ownerScript, ent)))
                 Helper.WriteToDebugOutput(Priority.Default, "Added {0} (Handle: {1}, UniqueHandle: {2}) to cache!", ent.Type, ent.UID, lookupKey);
         }
+        /// <summary>
+        /// Removes the cached entities with this handle. ScriptHookDotNet passes only the handle here (RemovePed(x) and so on),
+        /// so an entity of another type with the same handle number is removed as well; it is recreated on its next lookup.
+        /// The key used to be the handle itself, which never matched a cache key (so nothing was removed) or removed an unrelated entity.
+        /// </summary>
         public static void RemoveEntity(int handle)
         {
             if (!wasInitialized)
@@ -217,9 +227,12 @@ namespace Manager.Managers
             if (handle == 0)
                 return;
 
-            if (cachedEntities.ContainsKey(handle))
+            foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
             {
-                if (cachedEntities.TryRemove(handle, out CachedEntity ent))
+                if (HandleOfKey(entry.Key) != handle)
+                    continue;
+
+                if (cachedEntities.TryRemove(entry.Key, out CachedEntity ent))
                     Helper.WriteToDebugOutput(Priority.Default, "Manually removed {0} (Handle: {1}) from the cache!", ent.TheEntity.Type, ent.TheEntity.UID);
             }
         }
@@ -232,8 +245,22 @@ namespace Manager.Managers
 
             // Convert object to a GTA.@base.Object
             bObject ent = obj as bObject;
+            if (ent == null)
+                return;
 
-            RemoveEntity(ent.UID);
+            // The type is known here, so remove exactly this entity
+            if (cachedEntities.TryRemove(MakeKey((int)ent.Type, ent.UID), out CachedEntity removed))
+                Helper.WriteToDebugOutput(Priority.Default, "Manually removed {0} (Handle: {1}) from the cache!", removed.TheEntity.Type, removed.TheEntity.UID);
+        }
+
+        /// <summary>A collision-free cache key: the type in the upper 32 bits, the handle in the lower 32.</summary>
+        private static long MakeKey(int type, int handle)
+        {
+            return ((long)type << 32) | (uint)handle;
+        }
+        private static int HandleOfKey(long key)
+        {
+            return unchecked((int)key);
         }
 
         public static void AddPlayer(object obj)
@@ -245,6 +272,8 @@ namespace Manager.Managers
 
             // Convert object to a GTA.Player
             Player player = obj as Player;
+            if (player == null)
+                return;
 
             if (cachedPlayers.ContainsKey(player.ID))
                 return;
@@ -274,6 +303,8 @@ namespace Manager.Managers
 
             // Convert object to a GTA.Player
             Player player = obj as Player;
+            if (player == null)
+                return;
 
             RemovePlayer(player.ID);
         }
@@ -299,7 +330,7 @@ namespace Manager.Managers
         public static Player[] GetCachedPlayers()
         {
             if (!wasInitialized)
-                return null;
+                return Array.Empty<Player>();
 
             return cachedPlayers.Values.ToArray();
         }
@@ -318,21 +349,12 @@ namespace Manager.Managers
             if (handle == 0)
                 return null;
 
-            // Generate lookup key
-            int lookupKey = (requestedType * 397) ^ handle;
+            long lookupKey = MakeKey(requestedType, handle);
 
-            // Try return entity from cache
+            // Try return entity from cache. The key holds the type, so a cached entity always has the requested type
+            // (the old hashed key could collide across types, and the lookup then returned null).
             if (cachedEntities.TryGetValue(lookupKey, out CachedEntity ent))
-            {
-                // Check if the type of the entity is actually the same as the requested type
-                if ((int)ent.TheEntity.Type != requestedType)
-                {
-                    Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Handle: {1}, UniqueHandle: {2}) is not the requested type ({3})!", ent.TheEntity.Type, ent.TheEntity.UID, lookupKey, requestedType);
-                    return null;
-                }
-
                 return ent.TheEntity;
-            }
 
             // Create new entity, add it to cache and return it
             bObject obj = null;

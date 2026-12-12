@@ -181,6 +181,45 @@ namespace Manager.Managers
             catch (Exception ex)
             {
                 Logger.LogErrorEx("[RemoteConnectionManager] Error while handling message {0}! Details: {1}", e.MessageId, ex);
+
+                // Without an answer the client would wait for this response forever
+                SendErrorResponse(e.FromConnection, (RemoteMessageID)e.MessageId, ex);
+            }
+        }
+
+        /// <summary>
+        /// Answers a request whose handler threw, in the failure format of that request. Requests whose response has no
+        /// failure format (counts, lists, preferences, session info) get no answer, as before.
+        /// </summary>
+        private void SendErrorResponse(Connection client, RemoteMessageID request, Exception ex)
+        {
+            try
+            {
+                switch (request)
+                {
+                    case RemoteMessageID.Manager_ReloadScriptsRequest:
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_ReloadScriptsResponse).AddBool(false), client);
+                        break;
+                    case RemoteMessageID.Manager_LoadScriptRequest:
+                        SendFailure(client, RemoteMessageID.Manager_LoadScriptResponse, LoadScriptErrorFailed, ex);
+                        break;
+                    case RemoteMessageID.Manager_AbortScriptRequest:
+                        SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed, ex);
+                        break;
+                    case RemoteMessageID.Manager_IsScriptRunningRequest:
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_IsScriptRunningResponse).AddBool(false), client);
+                        break;
+                    case RemoteMessageID.Manager_SendScriptCommandRequest:
+                        SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ScriptCommandErrorFailed);
+                        break;
+                    case RemoteMessageID.Game_CallNativeRequest:
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_CallNativeResponse).AddBool(false), client);
+                        break;
+                }
+            }
+            catch (Exception sendEx)
+            {
+                Logger.LogErrorEx("[RemoteConnectionManager] Could not send the error response for {0}. Details: {1}", request, sendEx);
             }
         }
         #endregion
@@ -301,11 +340,13 @@ namespace Manager.Managers
             }
 
             NativeCallContext context = JsonConvert.DeserializeObject<NativeCallContext>(contextJson);
+            if (context == null || string.IsNullOrEmpty(context.Name))
+                throw new ArgumentException("The native call request has no native name.");
 
             // JSON numbers arrive as Int64, convert them to the type the native expects
-            if (context.ArgumentTypes != null)
+            if (context.ArgumentTypes != null && context.Arguments != null)
             {
-                for (int i = 0; i < context.ArgumentTypes.Length; i++)
+                for (int i = 0; i < context.ArgumentTypes.Length && i < context.Arguments.Length; i++)
                 {
                     // Null arguments are placeholders for out parameters
                     if (context.Arguments[i] == null)

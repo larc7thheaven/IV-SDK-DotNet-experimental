@@ -87,8 +87,13 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
+            // Shutdown (main thread) nulls the queue while this runs on the render thread
+            ConcurrentQueue<Font> queue = fontsToBeCreated;
+            if (queue == null)
+                return;
+
             // Create fonts that wait to be created and added
-            fontsToBeCreated.DrainPending(font => font.Reload(),
+            queue.DrainPending(font => font.Reload(),
                 ex => Logger.LogErrorEx("[SHDNManager] Could not create a ScriptHookDotNet font. Details: {0}", ex));
         }
 

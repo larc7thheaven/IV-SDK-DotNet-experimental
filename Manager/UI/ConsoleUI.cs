@@ -184,6 +184,8 @@ namespace Manager.UI
             if (autoCompleteCommandsFiltered.Length == 0)
                 return true;
 
+            ClampSelectionIndex(autoCompleteCommandsFiltered.Length);
+
             // Navigate through suggestions list
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_UpArrow, false))
             {
@@ -258,6 +260,8 @@ namespace Manager.UI
             if (suggestions == null || suggestions.Length == 0)
                 return true;
 
+            ClampSelectionIndex(suggestions.Length);
+
             // Navigate through suggestions list
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_UpArrow, false))
             {
@@ -287,22 +291,14 @@ namespace Manager.UI
                 wasOpened = true;
                 clearSelection = true;
 
-                if (string.IsNullOrWhiteSpace(arg0))
-                    input = input.Insert(command.Length + 1, suggestions[selectionIndex]);
-                else
-                    input = input.Replace(arg0, suggestions[selectionIndex]);
+                input = CompleteArgument(command, arg0, suggestions[selectionIndex]);
             }
             
             // Add suggestions to suggestions list
             for (int i = 0; i < suggestions.Length; i++)
             {
                 if (ImGuiIV.Selectable(suggestions[i], selectionIndex == i))
-                {
-                    if (string.IsNullOrWhiteSpace(arg0))
-                        input = input.Insert(command.Length + 1, suggestions[i]);
-                    else
-                        input = input.Replace(arg0, suggestions[i]);
-                }
+                    input = CompleteArgument(command, arg0, suggestions[i]);
             }
 
             return false; // Dont close popup
@@ -310,6 +306,31 @@ namespace Manager.UI
         #endregion
 
         #region Functions
+        /// <summary>
+        /// The input can change without the selection being reset (Delete, Insert, clicking a suggestion) and the active
+        /// scripts list can shrink, so the selection may point past the list; Tab then indexed out of range inside the frame.
+        /// </summary>
+        private static void ClampSelectionIndex(int count)
+        {
+            if (selectionIndex < 0 || selectionIndex >= count)
+                selectionIndex = 0;
+        }
+        /// <summary>
+        /// Replaces the argument being typed (the last word of the input) with <paramref name="suggestion"/>.
+        /// Replace(arg0, ...) used to change every occurrence, also inside the command name ("abort a" became "bbort ...").
+        /// </summary>
+        private static string CompleteArgument(string command, string arg0, string suggestion)
+        {
+            if (string.IsNullOrEmpty(arg0))
+                return input.TrimEnd() + " " + suggestion;
+
+            int argStart = input.LastIndexOf(arg0, StringComparison.Ordinal);
+            if (argStart < 0)
+                return command + " " + suggestion;
+
+            return input.Substring(0, argStart) + suggestion;
+        }
+
         public static bool ExecuteCommand(string input)
         {
             if (string.IsNullOrWhiteSpace(input))

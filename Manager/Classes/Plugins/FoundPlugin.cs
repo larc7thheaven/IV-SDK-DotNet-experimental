@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection;
+using System.Threading;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Manager;
@@ -26,7 +27,10 @@ namespace Manager.Classes.Plugins
         //public List<IntPtr> Textures;
 
         // Other
-        public bool Running;
+        public volatile bool Running;
+
+        // 1 once an abort of this plugin started; a second (concurrent or later) abort then does nothing
+        private int abortStarted;
 
         // Properties
         public Guid ID
@@ -57,7 +61,7 @@ namespace Manager.Classes.Plugins
         #region Raisers
         public void RaiseUninitialize()
         {
-            ThePluginInstance.RaiseUninitialize();
+            ThePluginInstance?.RaiseUninitialize();
         }
 
         public void RaiseTick()
@@ -168,17 +172,31 @@ namespace Manager.Classes.Plugins
         /// <returns>False when the plugin refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; otherwise true.</returns>
         public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
+            string pluginName = GetEntryPointName() ?? FileName;
+
             if (!CanBeAborted(reason, forceAbort))
             {
-                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to force no abort.", EntryPoint.FullName);
+                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to force no abort.", pluginName);
                 return false;
             }
+
+            // An exception handler, the UI and shutdown can all unload the same plugin; only the first one does the work
+            if (Interlocked.Exchange(ref abortStarted, 1) != 0)
+                return true;
 
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
 
-            // Raise Uninitialize event
-            RaiseUninitialize();
+            // Raise Uninitialize event. The plugin's own code: if it throws, the unload still has to finish
+            // (and must not stop other plugins from unloading or reach the game)
+            try
+            {
+                RaiseUninitialize();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogErrorEx("Plugin {0} threw in Uninitialize; it is unloaded anyway. Details: {1}", pluginName, ex);
+            }
 
             // Log
             if (showMessage)
@@ -186,13 +204,13 @@ namespace Manager.Classes.Plugins
                 switch (reason)
                 {
                     case AbortReason.Manual:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", EntryPoint.FullName);
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", pluginName);
                         break;
                     case AbortReason.Script:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by itself.", EntryPoint.FullName);
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by itself.", pluginName);
                         break;
                     case AbortReason.Manager:
-                        Logger.LogEx("Manager successfully aborted plugin '{0}'.", EntryPoint.FullName);
+                        Logger.LogEx("Manager successfully aborted plugin '{0}'.", pluginName);
                         break;
                 }
             }
@@ -207,6 +225,17 @@ namespace Manager.Classes.Plugins
         public void Stop()
         {
             Running = false;
+        }
+
+        /// <summary>Gets if an unload of this plugin started (it may still be running on another thread).</summary>
+        public bool WasAbortStarted()
+        {
+            return Volatile.Read(ref abortStarted) != 0;
+        }
+        /// <summary>The entry point's full name, or null once the plugin was unloaded.</summary>
+        public string GetEntryPointName()
+        {
+            return EntryPoint?.FullName;
         }
         #endregion
 

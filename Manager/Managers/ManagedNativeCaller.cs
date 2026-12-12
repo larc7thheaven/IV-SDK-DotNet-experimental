@@ -51,12 +51,7 @@ namespace Manager.Managers
         }
         public static void Call(string name, params NativeArg[] args)
         {
-            if (!nativeNameToHash.ContainsKey(name))
-            {
-                throw new IVSDKDotNet.Exceptions.NativeNotFoundException(name);
-            }
-
-            Call<uint>(nativeNameToHash[name], args);
+            Call<uint>(name, args);
         }
         #endregion
 
@@ -87,7 +82,13 @@ namespace Manager.Managers
                             if (arg.IsOutArgument)
                             {
                                 if (!context.PushOut(Marshal.SizeOf(arg.Type), out IntPtr outArg))
+                                {
+                                    // PushOut allocates before it pushes, so the memory exists even when the push failed
+                                    if (outArg != IntPtr.Zero)
+                                        Marshal.FreeHGlobal(outArg);
+
                                     throw new InvalidOperationException(string.Format("Could not push out argument {0} ({1}) for native 0x{2:X}.", i, arg.Type, hash));
+                                }
 
                                 outArguments.Add(i, outArg);
                                 outArgCount++;
@@ -204,16 +205,20 @@ namespace Manager.Managers
         }
         public static T Call<T>(string name, params NativeArg[] args)
         {
-            if (!nativeNameToHash.ContainsKey(name))
-            {
+            if (name == null || !nativeNameToHash.TryGetValue(name, out uint hash))
                 throw new IVSDKDotNet.Exceptions.NativeNotFoundException(name);
-            }
 
-            return Call<T>(nativeNameToHash[name], args);
+            return Call<T>(hash, args);
         }
 
         public static bool TryGetNativeHashFromString(string name, out uint hash)
         {
+            if (name == null)
+            {
+                hash = 0;
+                return false;
+            }
+
             return nativeNameToHash.TryGetValue(name, out hash);
         }
         #endregion

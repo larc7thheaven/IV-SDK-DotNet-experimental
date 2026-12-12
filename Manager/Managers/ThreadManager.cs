@@ -107,7 +107,12 @@ namespace Manager.Managers
                 if (!entry.Value.IsThreadAlive)
                 {
                     if (threads.TryRemove(entry.Key, out NetThread t))
+                    {
                         Helper.WriteToDebugOutput(Priority.Default, "Removed thread {0} ({1}) from threads dictionary because it is no longer alive.", entry.Key, entry.Value.ThreadName);
+
+                        // It ended, so nothing uses its wait handles anymore; NetThread stays safe to call after Dispose
+                        t.Dispose();
+                    }
 
                     continue;
                 }
@@ -153,6 +158,9 @@ namespace Manager.Managers
         /// </summary>
         public static void ForceAllScriptThreadsToTick()
         {
+            if (!wasInitialized)
+                return;
+
             foreach (KeyValuePair<int, NetThread> pairs in threads)
             {
                 if (pairs.Value.Type == ThreadType.ScriptThread)
@@ -208,11 +216,15 @@ namespace Manager.Managers
             if (a == null)
                 return;
 
+            ThreadData mainThreadData = GetGameThreadData(GameThread.MainThread);
+            if (mainThreadData == null)
+                throw new InvalidOperationException("Cannot run on the main thread's TLS context before the main thread is known (it is stored on the first ProcessPad).");
+
             // Store current tls context
             UIntPtr ctx = TlsHelper.GetTlsContext();
 
             // Set tls context to the main thread's context
-            TlsHelper.SetTlsContext(GetGameThreadData(GameThread.MainThread).TlsContext);
+            TlsHelper.SetTlsContext(mainThreadData.TlsContext);
 
             try
             {
@@ -240,7 +252,7 @@ namespace Manager.Managers
                 temporaryThreadTlsContextStorage.TryAdd(currentThreadId, TlsHelper.GetTlsContext());
         }
         /// <summary>
-        /// Sets the tls context of the calling thread to the one of the main thread.
+        /// Sets the tls context of the calling thread to the one of <paramref name="targetThread"/>.
         /// </summary>
         public static void ChangeTlsContextOfCurrentThreadToContextOfTargetThread(GameThread targetThread)
         {
@@ -256,11 +268,8 @@ namespace Manager.Managers
             }
 
             // Set tls context to the one of the given thread
-            TlsHelper.SetTlsContext(GetGameThreadData(targetThread).TlsContext);
+            TlsHelper.SetTlsContext(data.TlsContext);
         }
-        /// <summary>
-        /// Sets the tls context of the calling thread to the one of the main thread.
-        /// </summary>
         /// <summary>
         /// Retrieves the previously stored tls context of the calling thread and restores it.
         /// </summary>

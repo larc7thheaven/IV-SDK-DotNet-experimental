@@ -91,7 +91,7 @@ namespace Manager.Managers
                 LoadAssembly(pluginFiles[i]);
 
             // Log
-            Logger.LogEx("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePlugins.Count);
+            Logger.LogEx("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePluginsSnapshot.Length);
 
             LastPluginLoadTime = DateTime.Now;
         }
@@ -205,7 +205,7 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return;
-            if (activePlugins.Count == 0)
+            if (activePluginsSnapshot.Length == 0)
             {
                 if (showMessage)
                     Logger.Log("There are no plugins to unload.");
@@ -225,6 +225,9 @@ namespace Manager.Managers
 
             lock (activePluginsLockObj)
             {
+                if (activePlugins == null) // Shutdown ran meanwhile
+                    return;
+
                 activePlugins.RemoveAll(unloaded.Contains);
                 RebuildSnapshot();
             }
@@ -244,7 +247,8 @@ namespace Manager.Managers
             // Stop plugin so it doesn't raise any events anymore
             target.Stop();
 
-            string pluginName = target.EntryPoint.FullName;
+            // EntryPoint is null once the plugin was unloaded (it may fault again from an event that was already running)
+            string pluginName = target.GetEntryPointName() ?? target.FileName ?? "UNKNOWN";
 
             // Show and Log the error
             UserNotices.Notify(
@@ -300,12 +304,16 @@ namespace Manager.Managers
                 return null;
 
             // Ordinal: ToLower() depends on the system culture (Turkish 'I' -> dotless 'ı' did not match)
+            // A plugin that is being unloaded is still in the snapshot while its EntryPoint is already null
             return activePluginsSnapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
+                || string.Equals(x.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase));
         }
         public static FoundPlugin GetFoundPlugin(Guid id)
         {
             if (!wasInitialized)
+                return null;
+            // An unloaded plugin reports Guid.Empty as its ID
+            if (id == Guid.Empty)
                 return null;
 
             return activePluginsSnapshot.FirstOrDefault(x => x.ID == id);
@@ -319,7 +327,7 @@ namespace Manager.Managers
             if (plugin != null)
             {
                 if (showMessage)
-                    Logger.LogEx("Unloading Plugin {0}...", plugin.EntryPoint.FullName);
+                    Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
 
                 // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
                 if (!plugin.Abort(reason, showMessage, forceAbort))

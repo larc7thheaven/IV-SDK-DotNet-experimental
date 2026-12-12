@@ -14,7 +14,9 @@ namespace Manager.Managers
         private const string DEPENDENCY_FILTER = "*.dll";
         private const string GENERAL_FILTER = "*.asi|*.dll";
         private const string SCRIPTS_FILTER = "*.ivsdk.dll|*.net.dll|*.cs|*.vb";
-        private const string ASI_FILTER = ".asi";
+        // Directory.GetFiles patterns: without the '*' this only matched a file literally named ".asi", so the plugins and
+        // update folders were always cached empty and script dependency / incompatible mod checks never saw ASI mods there
+        private const string ASI_FILTER = "*.asi";
         #endregion
 
         #region Variables

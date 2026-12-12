@@ -188,6 +188,9 @@ namespace Manager.Classes.Scripts
                 {
                     Helper.WriteToDebugOutput(Priority.High, "ID of script '{0}' conflicts with script '{1}'!", TheFileInfo.FileName, possibleConflictingScript.TheFileInfo.FileName);
                     Host.HandleScriptIdConflict(ScriptType.IVSDKDotNet, script, EntryPoint.FullName);
+
+                    // Disposed by HandleScriptIdConflict; without it, ID would report the other script's ID
+                    theScriptObject = null;
                     return false;
                 }
 
@@ -215,10 +218,15 @@ namespace Manager.Classes.Scripts
             // Get the public fields of the script
             CollectPublicFields();
 
+            return true;
+        }
+        protected override void OnConstructed()
+        {
             // Let plugins know a new script was loaded
             Host.OnScriptLoaded(ID);
 
-            // Raise Initialize
+            // Raise Initialize. The script counts as constructed by now, so a fault aborts it completely
+            // (Uninitialize, Dispose, its tasks) instead of leaving it half initialized outside the active list.
             try
             {
                 RaiseInitialized();
@@ -227,8 +235,6 @@ namespace Manager.Classes.Scripts
             {
                 Host.HandleScriptFault(this, "Initialized", ex, false);
             }
-
-            return true;
         }
 
         protected override void CollectPublicFields()

@@ -127,7 +127,11 @@ namespace Manager.Managers
         /// <summary>Pauses and cancels every task and timer owned by the script <paramref name="ownerId"/>.</summary>
         public static void CancelTasksOf(Guid ownerId)
         {
-            AdvancedTask[] tasks = GetActiveTasksSnapshot().Where(x => x.OwnerID == ownerId).ToArray();
+            // Guid.Empty owns the Manager's own timers (and is the ID of a script that never got its instance)
+            if (ownerId == Guid.Empty)
+                return;
+
+AdvancedTask[] tasks = GetActiveTasksSnapshot().Where(x => x.OwnerID == ownerId).ToArray();
 
             for (int i = 0; i < tasks.Length; i++)
             {

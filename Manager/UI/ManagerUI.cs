@@ -101,14 +101,16 @@ namespace Manager.UI
             {
                 FoundScript fs = activeScripts[i];
 
-                if (fs.PublicFieldsWindowOpen)
+                // Aborts run on other threads and null EntryPoint, so read it once
+                Type entryPoint = fs.EntryPoint;
+                if (fs.PublicFieldsWindowOpen && entryPoint != null && !fs.WasAbortStarted())
                 {
-                    if (ImGuiIV.Begin(string.Format("Public fields of script {0}", fs.EntryPoint.FullName), ref fs.PublicFieldsWindowOpen))
+                    if (ImGuiIV.Begin(string.Format("Public fields of script {0}", entryPoint.FullName), ref fs.PublicFieldsWindowOpen))
                     {
                         ImGuiIV.SetWindowSize(new Vector2(550f, 600f), eImGuiCond.FirstUseEver);
 
                         // Public fields of entry point
-                        if (ImGuiIV.CollapsingHeader(string.Format("{0}##{1}", fs.EntryPoint.Name, fs.ID)))
+                        if (ImGuiIV.CollapsingHeader(string.Format("{0}##{1}", entryPoint.Name, fs.ID)))
                         {
                             if (fs.EntryPointPublicFields != null && fs.EntryPointPublicFields.Length != 0)
                             {
@@ -545,6 +547,10 @@ namespace Manager.UI
 
         private static bool PassesScriptFilter(FoundScript fs)
         {
+            // Being aborted (on another thread): about to leave the list, and its EntryPoint goes away
+            if (fs.WasAbortStarted())
+                return false;
+
             if (showOnlyConstructedScripts && !fs.WasConstructed())
                 return false;
 
@@ -555,7 +561,8 @@ namespace Manager.UI
                 return true;
 
             string searchStringLower = scriptNameFilter.ToLower();
-            return fs.EntryPoint.FullName.ToLower().Contains(searchStringLower)
+            string entryPointName = fs.GetEntryPointName();
+            return (entryPointName != null && entryPointName.ToLower().Contains(searchStringLower))
                 || fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true);
         }
 
@@ -573,7 +580,7 @@ namespace Manager.UI
                 ImGuiIV.PushStyleColor(eImGuiCol.HeaderActive,  Color.FromArgb(165, 255, 255, 0));
             }
 
-            bool open = ImGuiIV.CollapsingHeader(string.Format("{0} ({1} - {2})", fs.EntryPoint.FullName, fs.ScriptType, fs.ID));
+            bool open = ImGuiIV.CollapsingHeader(string.Format("{0} ({1} - {2})", fs.GetEntryPointName(), fs.ScriptType, fs.ID));
 
             if (!constructed)
                 ImGuiIV.PopStyleColor(3);
@@ -613,7 +620,7 @@ namespace Manager.UI
                     foreach (string key in fs.BoundPhoneNumbers.Keys.ToArray())
                         ImGuiIV.BulletText(key);
                 });
-                DrawRegisteredList("texture(s)", "textures", fs.Textures?.Count, fs.ID, () => DrawTextureGrid(fs.Textures.ToArray()));
+                DrawRegisteredList("texture(s)", "textures", fs.Textures?.Count, fs.ID, () => DrawTextureGrid(fs.GetTexturesSnapshot()));
             }
 
             ImGuiIV.Spacing(3);
@@ -635,7 +642,7 @@ namespace Manager.UI
             if (ImGuiIV.Button("Reload this script", new Vector2(170f, 0f)))
             {
                 string fullPath = fs.TheFileInfo.FullPath;
-                string actualName = fs.EntryPoint.FullName;
+                string actualName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
 
                 if (!ScriptManager.AbortScript(AbortReason.Manual, fs, true))
                     Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
@@ -687,14 +694,14 @@ namespace Manager.UI
 
             ImGuiIV.TextUnformatted(fs.ScriptType.ToString());
             ImGuiIV.TextUnformatted(fs.ID.ToString());
-            ImGuiIV.TextUnformatted(fs.EntryPoint.FullName);
+            ImGuiIV.TextUnformatted(fs.GetEntryPointName() ?? "-");
             ImGuiIV.TextUnformatted(fs.TheFileInfo.FileName);
             ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath);
             ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
             ImGuiIV.TextUnformatted(TaskManager.GetActiveTasksCountOf(fs.ID).ToString());
             ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString());
             if (showNoAbortForced)
-                ImGuiIV.TextUnformatted(fs.GetScriptAs<Script>().ForceNoAbort.ToString());
+                ImGuiIV.TextUnformatted((fs.GetTheScriptObject() is Script script && script.ForceNoAbort).ToString());
             ImGuiIV.TextUnformatted(fs.WasConstructed().ToString());
             ImGuiIV.TextUnformatted(fs.IsReady().ToString());
             ImGuiIV.TextUnformatted(fs.Running.ToString());
@@ -962,16 +969,22 @@ namespace Manager.UI
                     {
                         FoundPlugin plugin = pluginsToShow[i];
 
-                        if (!plugin.IsReady())
+                        // An unload (also from another thread) clears ThePluginInstance, so read it once
+                        IVSDKDotNet.Manager.ManagerPlugin instance = plugin.ThePluginInstance;
+                        if (!plugin.IsReady() || instance == null)
                             continue;
 
                         /// @begin CollapsingHeader
-                        if (ImGuiIV.CollapsingHeader(string.Format("{0} by {1}##IVSDKDotNetManagerPlugin", plugin.ThePluginInstance.DisplayName, plugin.ThePluginInstance.Author)))
+                        if (ImGuiIV.CollapsingHeader(string.Format("{0} by {1}##IVSDKDotNetManagerPlugin", instance.DisplayName, instance.Author)))
                         {
                             // Allow plugin to draw their own stuff within this CollapsingHeader
                             PluginManager.RaiseOnImGuiManagerRenderingEvent(plugin, devicePtr);
                         }
                         /// @end CollapsingHeader
+
+                        // The plugin threw while drawing and got unloaded
+                        if (!plugin.IsReady())
+                            continue;
 
                         /// @begin Popup
                         // When CollapsingHeader was right-clicked, a popup will appear.
@@ -985,7 +998,7 @@ namespace Manager.UI
                                 }
                                 else
                                 {
-                                    NotificationUI.ShowNotification(NotificationType.Info, DateTime.UtcNow.AddSeconds(5d), string.Format("Plugin {0} cannot be unloaded.", plugin.EntryPoint.FullName), "The Plugin set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_ABORTED");
+                                    NotificationUI.ShowNotification(NotificationType.Info, DateTime.UtcNow.AddSeconds(5d), string.Format("Plugin {0} cannot be unloaded.", plugin.GetEntryPointName() ?? plugin.FileName), "The Plugin set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_ABORTED");
                                 }
                             }
                             if (ImGuiIV.Selectable("Reload this Plugin"))
@@ -993,7 +1006,7 @@ namespace Manager.UI
                                 if (plugin.CanBeAborted(AbortReason.Manual, false))
                                 {
                                     string fullPath = plugin.FullPath;
-                                    string actualName = plugin.EntryPoint.FullName;
+                                    string actualName = plugin.GetEntryPointName() ?? plugin.FileName;
                                     if (PluginManager.UnloadPlugin(AbortReason.Manual, plugin, true))
                                     {
                                         if (!PluginManager.LoadAssembly(fullPath))
@@ -1008,7 +1021,7 @@ namespace Manager.UI
                                 }
                                 else
                                 {
-                                    NotificationUI.ShowNotification(NotificationType.Info, DateTime.UtcNow.AddSeconds(5d), string.Format("Plugin {0} cannot be reloaded.", plugin.EntryPoint.FullName), "The Plugin set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_ABORTED");
+                                    NotificationUI.ShowNotification(NotificationType.Info, DateTime.UtcNow.AddSeconds(5d), string.Format("Plugin {0} cannot be reloaded.", plugin.GetEntryPointName() ?? plugin.FileName), "The Plugin set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_ABORTED");
                                 }
                             }
                             if (ImGuiIV.Selectable("Close popup"))

@@ -314,7 +314,8 @@ namespace Manager.Managers
             // Stop script so it doesn't raise any events anymore
             target.Stop();
 
-            string scriptName = target.EntryPoint.FullName;
+            // EntryPoint is null once an abort finished (the script may fault again from an event that was already queued)
+            string scriptName = target.GetEntryPointName() ?? target.TheFileInfo.FileName;
 
             // Figure out what kind of exception we got, so we can add a possible solution text to the notification
             string possibleSolution = null;
@@ -432,12 +433,17 @@ namespace Manager.Managers
             return activeScriptsSnapshot.Length;
         }
 
+        /// <summary>
+        /// Gets if every script that constructs on its own thread (ScriptHookDotNet) was constructed, which is what the loading
+        /// screen waits for. Scripts that construct right when loaded are left out: one that is not constructed is waiting for
+        /// the user (incompatible mods prompt) and must not hold the loading screen.
+        /// </summary>
         public static bool AreAllScriptsConstructed()
         {
             if (!wasInitialized)
                 return false;
 
-            return activeScriptsSnapshot.All(x => x.WasConstructed());
+            return activeScriptsSnapshot.All(x => x.CanScriptConstructInstantly() || x.WasConstructed());
         }
         public static bool GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct)
         {
@@ -448,8 +454,10 @@ namespace Manager.Managers
                 return false;
             }
 
-            constructedScripts = activeScriptsSnapshot.Count(x => x.WasConstructed());
-            scriptsToConstruct = activeScriptsSnapshot.Count(x => !x.CanScriptConstructInstantly());
+            // Both over the same scripts, so the loading screen never shows more constructed scripts than it waits for
+            FoundScript[] constructedOnThread = activeScriptsSnapshot.Where(x => !x.CanScriptConstructInstantly()).ToArray();
+            constructedScripts = constructedOnThread.Count(x => x.WasConstructed());
+            scriptsToConstruct = constructedOnThread.Length;
             return true;
         }
 
@@ -458,14 +466,15 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return Array.Empty<Script>();
 
-            return activeScriptsSnapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).ToArray();
+            // Scripts that are not constructed (yet) have no script object
+            return activeScriptsSnapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).Where(x => x != null).ToArray();
         }
         public static GTA.Script[] GetScriptHookDotNetScripts()
         {
             if (!wasInitialized)
                 return Array.Empty<GTA.Script>();
 
-            return activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).ToArray();
+            return activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).Where(x => x != null).ToArray();
         }
 
         public static Script GetIVSDKDotNetScript(Guid id)
@@ -508,6 +517,9 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return null;
+            // Every script that is not constructed (yet) reports Guid.Empty as its ID
+            if (id == Guid.Empty)
+                return null;
 
             return activeScriptsSnapshot.Where(x => x.ID == id).FirstOrDefault();
         }
@@ -535,14 +547,15 @@ namespace Manager.Managers
                 return;
             }
 
-            if (fs.Textures.Contains(ptr))
+            string scriptName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
+
+            if (!fs.AddTexture(ptr))
             {
-                Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, fs.EntryPoint.FullName);
+                Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, scriptName);
                 return;
             }
 
-            fs.Textures.Add(ptr);
-            Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, fs.EntryPoint.FullName);
+            Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, scriptName);
         }
         private static void DestroyUnownedTextures()
         {
@@ -576,13 +589,24 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            return activeScriptsSnapshot.FirstOrDefault(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
-                    || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
+            return activeScriptsSnapshot.FirstOrDefault(x => MatchesName(x, name));
+        }
+
+        /// <summary>
+        /// Matches a file name or the entry point's full name. A script that is being aborted is still in the snapshot
+        /// while its EntryPoint is already null, so that is checked too.
+        /// </summary>
+        private static bool MatchesName(FoundScript fs, string name)
+        {
+            return fs.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
+                || string.Equals(fs.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool DoesFoundScriptExists(Guid id)
         {
             if (!wasInitialized)
+                return false;
+            if (id == Guid.Empty)
                 return false;
 
             return activeScriptsSnapshot.Any(x => x.ID == id);
@@ -595,8 +619,7 @@ namespace Manager.Managers
             if (string.IsNullOrEmpty(name))
                 return false;
 
-            return activeScriptsSnapshot.Any(x => x.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
-                || string.Equals(x.EntryPoint.FullName, name, StringComparison.OrdinalIgnoreCase));
+            return activeScriptsSnapshot.Any(x => MatchesName(x, name));
         }
 
         public static bool AddFoundScript(FoundScript script)
@@ -649,7 +672,7 @@ namespace Manager.Managers
             if (script != null)
             {
                 if (showMessage)
-                    Logger.LogEx("Aborting script {0}...", script.EntryPoint.FullName);
+                    Logger.LogEx("Aborting script {0}...", script.GetEntryPointName() ?? script.TheFileInfo.FileName);
 
                 // A script that refuses (ForceNoAbort) keeps running, so it must stay in the list too
                 if (!script.Abort(reason, showMessage, forceAbort))
@@ -758,7 +781,8 @@ namespace Manager.Managers
                     {
                         AssemblyName referencedWrapperAssembly = assembly.GetReferencedAssemblies().Where(x => x.Name == "IVSDKDotNetWrapper").FirstOrDefault();
 
-                        if (referencedWrapperAssembly.Version < CLR.CLRBridge.Version)
+                        // A script that does not reference the wrapper directly has no wrapper version to compare
+                        if (referencedWrapperAssembly != null && referencedWrapperAssembly.Version < CLR.CLRBridge.Version)
                         {
 
                             Logger.LogWarningEx("Script '{0}' did not get loaded because it was created with an older version of the IVSDKDotNetWrapper.dll ({1}) and the setting 'DoNotLoadLegacyScripts' is set to true." +

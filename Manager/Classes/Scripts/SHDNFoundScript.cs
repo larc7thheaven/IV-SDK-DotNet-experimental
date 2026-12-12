@@ -145,15 +145,23 @@ namespace Manager.Classes.Scripts
             {
                 // The GTA.Script constructor calls back into LateInitialize with the instance
                 theAssembly.CreateInstance(EntryPoint.FullName);
+
+                // Without the instance every event, the ID and the abort would fail later on; report it like a failed constructor
+                // (which also removes the script, so the loading screen does not wait for it)
+                if (theScriptObject == null)
+                    throw new InvalidOperationException(string.Format("Creating {0} did not hand the script instance to the manager (LateInitialize was not called).", EntryPoint.FullName));
             }
             catch (Exception ex)
             {
                 HandleConstructionException("ScriptHookDotNet", ex);
                 return false;
             }
+            finally
+            {
+                // Reset current constructing shdn script
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.ctor, null);
+            }
 
-            // Reset current constructing shdn script
-            SHDNManager.SetCurrentScript(GTA.ScriptEvent.ctor, null);
             return true;
         }
 
