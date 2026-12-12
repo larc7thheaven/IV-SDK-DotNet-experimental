@@ -441,7 +441,7 @@ namespace Manager.Managers
         public static List<FoundScript> GetActiveScripts()
         {
             if (!wasInitialized)
-                return null;
+                return new List<FoundScript>();
 
             return new List<FoundScript>(activeScriptsSnapshot);
         }
@@ -530,7 +530,7 @@ namespace Manager.Managers
         public static string[] GetEntryPointNameOfActiveScripts()
         {
             if (!wasInitialized)
-                return null;
+                return Array.Empty<string>();
 
             return activeScriptsSnapshot.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
         }
@@ -751,7 +751,7 @@ namespace Manager.Managers
                     AddFoundScript(foundScript);
 
                     // Try get the script config
-                    if (foundScript.GetScriptConfig())
+                    if (foundScript.TryLoadScriptConfig())
                     {
                         // Check if required dependencies are present
                         if (!foundScript.AreScriptConfigDependenciesPresent())

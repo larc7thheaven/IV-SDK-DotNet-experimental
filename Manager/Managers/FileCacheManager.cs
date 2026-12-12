@@ -28,6 +28,10 @@ namespace Manager.Managers
         private static string ivsdkdotnetScriptsFolder;
 
         private static ConcurrentDictionary<Folder, string[]> cachedFiles;
+        private static readonly ConcurrentDictionary<Folder, string[]> emptyCache = new ConcurrentDictionary<Folder, string[]>();
+
+        // Lookups can run before Init or after Shutdown (e.g. from AppDomain.AssemblyResolve); they then see an empty cache
+        private static ConcurrentDictionary<Folder, string[]> CurrentCache => cachedFiles ?? emptyCache;
         private static FileSystemWatcher[] watchers;
         #endregion
 
@@ -192,7 +196,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return 0;
 
-            return cachedFiles.Count;
+            return CurrentCache.Count;
         }
 
         private static FileSystemWatcher CreateWatcher(string path)
@@ -222,7 +226,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return Array.Empty<string>();
 
-            if (cachedFiles.TryGetValue(inFolder, out string[] files))
+            if (CurrentCache.TryGetValue(inFolder, out string[] files))
             {
                 return files;
             }
@@ -244,7 +248,7 @@ namespace Manager.Managers
 
         public static string GetFullPathOfCachedFile(string fileName, Folder hasToBeInFolder = Folder.Any)
         {
-            foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
+            foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
             {
                 // Try to find file in cache
                 string str = item.Value.FirstOrDefault(x =>
@@ -279,7 +283,7 @@ namespace Manager.Managers
         {
             if (folderToLookInto == Folder.Any)
             {
-                foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
+                foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
                 {
                     if (item.Value.Any(x => IsCachedFile(x, fileName)))
                         return true;
@@ -287,7 +291,7 @@ namespace Manager.Managers
             }
             else
             {
-                if (cachedFiles.TryGetValue(folderToLookInto, out string[] files))
+                if (CurrentCache.TryGetValue(folderToLookInto, out string[] files))
                 {
                     return files.Any(x => IsCachedFile(x, fileName));
                 }
@@ -299,7 +303,7 @@ namespace Manager.Managers
         {
             if (folderToLookInto == Folder.Any)
             {
-                foreach (KeyValuePair<Folder, string[]> item in cachedFiles)
+                foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
                 {
                     if (item.Value.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
                         return true;
@@ -307,7 +311,7 @@ namespace Manager.Managers
             }
             else
             {
-                if (cachedFiles.TryGetValue(folderToLookInto, out string[] files))
+                if (CurrentCache.TryGetValue(folderToLookInto, out string[] files))
                 {
                     return files.Any(x => IsCachedFile(x, fileName) && Helper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
                 }

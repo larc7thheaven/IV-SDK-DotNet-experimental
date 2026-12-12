@@ -442,7 +442,7 @@ namespace Manager.Classes.Scripts
         public void LateInitialize(object scriptObject)
         {
             theScriptObject = scriptObject;
-            GetPublicFields();
+            CollectPublicFields();
         }
 
         public void Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
@@ -562,7 +562,7 @@ namespace Manager.Classes.Scripts
             }
         }
 
-        private void GetPublicFields()
+        private void CollectPublicFields()
         {
             // Get public fields of entry point
             EntryPointPublicFields = EntryPoint.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
@@ -775,7 +775,7 @@ namespace Manager.Classes.Scripts
                         }
 
                         // Get the public fields of the script
-                        GetPublicFields();
+                        CollectPublicFields();
 
                         // Let plugins know a new script was loaded
                         PluginManager.RaiseOnScriptLoad(ID);
@@ -862,7 +862,7 @@ namespace Manager.Classes.Scripts
         }
 
         // ScriptConfig stuff
-        public bool GetScriptConfig()
+        public bool TryLoadScriptConfig()
         {
             if (IsScriptHookDotNetScript)
                 return false;

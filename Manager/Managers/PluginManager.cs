@@ -202,22 +202,16 @@ namespace Manager.Managers
                 return;
             }
 
-            // Unload plugins
-            FoundPlugin[] arr = activePluginsSnapshot.Where(x => !x.ThePluginInstance.ForceNoAbort).ToArray();
+            // Same rule as everywhere else: ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
+            FoundPlugin[] toUnload = activePluginsSnapshot.Where(x => x.CanPluginBeAborted(reason, false)).ToArray();
+            HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>(toUnload);
 
-            for (int i = 0; i < arr.Length; i++)
-                arr[i].Abort(reason, showMessage);
+            for (int i = 0; i < toUnload.Length; i++)
+                toUnload[i].Abort(reason, showMessage);
 
             lock (activePluginsLockObj)
             {
-                activePlugins.RemoveAll(x =>
-                {
-                    // Dont remove plugin from list if it cannot be aborted
-                    if (x.ThePluginInstance.ForceNoAbort)
-                        return false;
-
-                    return true;
-                });
+                activePlugins.RemoveAll(unloaded.Contains);
                 RebuildSnapshot();
             }
 

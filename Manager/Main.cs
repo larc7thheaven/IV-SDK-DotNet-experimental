@@ -498,7 +498,7 @@ namespace Manager
                 if (Config.EnableAutomaticUpdateCheck)
                     UpdateChecker.CheckForUpdates(true);
 
-                GetSupporters();
+                StartSupportersDownload();
                 FirstFrame = false;
             }
 
@@ -711,7 +711,7 @@ namespace Manager
             }
         }
 
-        private void GetSupporters()
+        private void StartSupportersDownload()
         {
             try
             {
@@ -919,6 +919,8 @@ namespace Manager
 
                 // Cleanup managers
                 DelayedActionManager.Shutdown();
+                // The resolver looks assemblies up in the file cache, which is gone after this
+                AppDomain.CurrentDomain.AssemblyResolve -= CurrentDomain_AssemblyResolve;
                 FileCacheManager.Shutdown();
                 MinHookManager.Shutdown();
                 ScriptManager.Shutdown();
@@ -1301,6 +1303,7 @@ namespace Manager
             return ManagedNativeCaller.Call<T>(hash, args);
         }
 
+        /// <returns>The hash, or 0 when the name is unknown (the wrapper's abstract method has no out parameter).</returns>
         public override uint TryGetNativeHashByName(string name)
         {
             if (ManagedNativeCaller.TryGetNativeHashFromString(name, out uint hash))
@@ -1407,12 +1410,17 @@ namespace Manager
         #endregion
 
         #region ScriptHookDotNet
+        // Result codes of SHDN_LateInitializeScript; the wrapper's abstract method returns int
+        private const int LateInitializeOk = 0;
+        private const int LateInitializeNullScript = 1;
+        private const int LateInitializeScriptNotFound = 2;
+
         public override int SHDN_LateInitializeScript(string name, object script, out string assemblyFullPath)
         {
             if (script == null)
             {
                 assemblyFullPath = null;
-                return 1;
+                return LateInitializeNullScript;
             }
 
             FoundScript fs = ScriptManager.GetFoundScript(name);
@@ -1422,7 +1430,7 @@ namespace Manager
                 Helper.WriteToDebugOutput(Priority.Default, "Found FoundScript object for late initialization of ScriptHookDotNet script {0}!", name);
                 assemblyFullPath = fs.TheFileInfo.FullPath;
                 fs.LateInitialize(script);
-                return 0;
+                return LateInitializeOk;
             }
             else
             {
@@ -1430,7 +1438,7 @@ namespace Manager
             }
 
             assemblyFullPath = null;
-            return 2;
+            return LateInitializeScriptNotFound;
         }
 
         public override object SHDN_GetScriptByName(string name)
