@@ -4,3 +4,7 @@ Release
 packages
 .desloppify/
 scorecard.png
+
+# build output of SDK-style projects (Manager.Tests)
+[Bb]in/
+[Oo]bj/

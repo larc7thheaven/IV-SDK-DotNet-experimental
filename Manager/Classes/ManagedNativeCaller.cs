@@ -20,7 +20,6 @@ namespace Manager.Classes
 
         #region Variables
         private static Dictionary<string, uint> nativeNameToHash = new Dictionary<string, uint>();
-        private static char[] splitter = { '=' };
         #endregion
 
         #region Methods
@@ -36,35 +35,8 @@ namespace Manager.Classes
                 return;
             }
 
-            string[] lines = File.ReadAllLines(fileName);
-
-            Dictionary<string, uint> hashes = new Dictionary<string, uint>(lines.Length);
-
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i];
-
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-                if (line.StartsWith("//"))
-                    continue;
-
-                string[] arr = line.Split(splitter);
-
-                if (arr.Length != 2)
-                    continue;
-
-                try
-                {
-                    hashes[arr[0]] = Convert.ToUInt32(arr[1], 16);
-                }
-                catch (FormatException)
-                {
-                    Logger.LogWarningEx("natives.txt line {0} has an invalid hash: {1}", i + 1, line);
-                }
-            }
-
-            nativeNameToHash = hashes;
+            nativeNameToHash = NativeListParser.Parse(File.ReadAllLines(fileName),
+                (lineNumber, line) => Logger.LogWarningEx("natives.txt line {0} is not a valid NAME=0xHASH entry: {1}", lineNumber, line));
         }
 
         public static void Call(uint hash, params NativeArg[] args)

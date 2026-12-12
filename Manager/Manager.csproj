@@ -73,6 +73,7 @@
     <Compile Include="Classes\Attributes\LocalCommandSuggestionsAttribute.cs" />
     <Compile Include="Classes\BoundPhoneNumber.cs" />
     <Compile Include="Classes\ImPopup.cs" />
+    <Compile Include="Classes\HotkeyParser.cs" />
     <Compile Include="Classes\KeyChecker.cs" />
     <Compile Include="Classes\Config.cs" />
     <Compile Include="Classes\DelayedAction.cs" />
@@ -90,6 +91,7 @@
     <Compile Include="Classes\Json\Script\ScriptConfig.cs" />
     <Compile Include="Classes\LocalConsoleCommand.cs" />
     <Compile Include="Classes\ManagedNativeCaller.cs" />
+    <Compile Include="Classes\NativeListParser.cs" />
     <Compile Include="Classes\Reflection.cs" />
     <Compile Include="Classes\ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="Classes\Scripts\ScriptFileInfo.cs" />

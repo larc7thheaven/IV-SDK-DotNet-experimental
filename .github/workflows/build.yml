@@ -92,6 +92,12 @@ jobs:
             /p:Configuration=Release /p:Platform=x86 `
             "/p:ScriptHookDotNetDir=${{ github.workspace }}\_base\IVSDKDotNet\bin"
 
+      # Unit tests for the Manager code that runs without the game (version checks, hotkey and natives.txt parsing, queues).
+      # They do not depend on the build configuration, so one matrix entry runs them.
+      - name: Unit tests
+        if: matrix.target == 'CompleteEdition-1.2.0.59'
+        run: dotnet test Manager.Tests/Manager.Tests.csproj -c Release --nologo
+
       - name: Check assembly identities
         shell: powershell   # Windows PowerShell 5.1 (.NET Framework) for ReflectionOnlyLoadFrom
         run: |

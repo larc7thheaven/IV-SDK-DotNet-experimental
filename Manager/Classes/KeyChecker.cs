@@ -6,57 +6,15 @@ using Manager.UI;
 namespace Manager.Classes
 {
     /// <summary>
-    /// Contains key checks seperated from the Main.cs file to keep it a bit clean.
+    /// Runs the Manager's hotkeys (ini settings like "Control+F10") on each key press.
     /// </summary>
     internal static class KeyChecker
     {
 
-        #region Functions
-        /// <summary>
-        /// Checks if a key was pressed. This also supports modifier keys.
-        /// </summary>
-        /// <param name="keyString">The key string to check for. Example: Control+F10</param>
-        /// <param name="e">The args which store the key press data.</param>
-        /// <returns>true if the key was pressed. Otherwise, false.</returns>
         private static bool CheckIsKeyPressed(string keyString, KeyEventArgs e)
         {
-            Keys parsedModifier = Keys.None;
-            Keys parsedKey = Keys.None;
-
-            if (string.IsNullOrWhiteSpace(keyString))
-                return false;
-
-            // Case-insensitive, so any ini casing ('control+f8', 'CONTROL+F8') parses both the modifier and the key.
-            // Enum.TryParse already ignores surrounding spaces.
-            if (keyString.Contains("+"))
-            {
-                string[] arr = keyString.Split('+');
-
-                if (Enum.TryParse(arr[0], true, out Keys result))
-                    parsedModifier = result;
-                if (Enum.TryParse(arr[1], true, out Keys result2))
-                    parsedKey = result2;
-            }
-            else
-            {
-                if (Enum.TryParse(keyString, true, out Keys result))
-                    parsedKey = result;
-            }
-
-            if (parsedModifier != Keys.None)
-            {
-                if (e.Modifiers == parsedModifier && e.KeyCode == parsedKey)
-                    return true;
-            }
-            else
-            {
-                if (e.KeyCode == parsedKey)
-                    return true;
-            }
-
-            return false;
+            return HotkeyParser.IsMatch(keyString, e.Modifiers, e.KeyCode);
         }
-        #endregion
 
         public static void CheckAll(KeyEventArgs e)
         {

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests for the Manager code that does not need the game or the wrapper.
+       The tested files are compiled in directly, so the tests run without IVSDKDotNetWrapper.dll.
+       Run with: dotnet test Manager.Tests/Manager.Tests.csproj -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Manager.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Manager\Enums.cs" Link="Linked\Enums.cs" />
+    <Compile Include="..\Manager\VersionHelper.cs" Link="Linked\VersionHelper.cs" />
+    <Compile Include="..\Manager\Classes\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
+    <Compile Include="..\Manager\Classes\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
+    <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
