@@ -40,6 +40,17 @@ namespace Manager.UI
         #endregion
 
         #region Methods
+        /// <summary>"Last {kind} Load Occured: N Second(s)/Minute(s)/Hour(s) ago (time)".</summary>
+        private static string FormatLastLoad(string kind, DateTime loadTime)
+        {
+            TimeSpan ago = DateTime.Now - loadTime;
+
+            if (ago.TotalSeconds < 59d)
+                return string.Format("Last {0} Load Occured: {1} Second(s) ago ({2})", kind, (int)ago.TotalSeconds, loadTime);
+            if (ago.TotalMinutes < 61d)
+                return string.Format("Last {0} Load Occured: {1} Minute(s) ago ({2})", kind, (int)ago.TotalMinutes, loadTime);
+            return string.Format("Last {0} Load Occured: {1} Hour(s) ago ({2})", kind, (int)ago.TotalHours, loadTime);
+        }
         private static void AddField(FoundScript foundScript, FieldInfo info)
         {
             // Early handle custom attributes for members
@@ -763,7 +774,6 @@ namespace Manager.UI
                     // General Debug
                     ImGuiIV.SeparatorText("Debug");
                     ImGuiIV.CheckBox("Disable Key Events", ref Main.Instance.DisableKeyEvents);
-                    ImGuiIV.CheckBox("Throw On Error", ref Main.Instance.ThrowOnError);
                     ImGuiIV.CheckBox("Allow Write To Debug Output", ref Main.Instance.AllowWriteToDebugOutput);
                     ImGuiIV.TextUnformatted("Console Log Items: {0}", Logger.GetLogItems().Count);
                     ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleUI.GetLastConsoleCommand());
@@ -790,12 +800,11 @@ namespace Manager.UI
 
                     ImGuiIV.Spacing();
                     ImGuiIV.SeparatorText("Current Running Scripts");
-                    ImGuiIV.TextUnformatted("CurrentConstructingScript: {0}", SHDNManager.CurrentConstructingScript != null ? SHDNManager.CurrentConstructingScript.GUID : Guid.Empty);
-                    ImGuiIV.TextUnformatted("CurrentTickScript: {0}", SHDNManager.CurrentTickScript != null ? SHDNManager.CurrentTickScript.GUID : Guid.Empty);
-                    ImGuiIV.TextUnformatted("CurrentMouseDownScript: {0}", SHDNManager.CurrentMouseDownScript != null ? SHDNManager.CurrentMouseDownScript.GUID : Guid.Empty);
-                    ImGuiIV.TextUnformatted("CurrentMouseUpScript: {0}", SHDNManager.CurrentMouseUpScript != null ? SHDNManager.CurrentMouseUpScript.GUID : Guid.Empty);
-                    ImGuiIV.TextUnformatted("CurrentScriptCommandScript: {0}", SHDNManager.CurrentScriptCommandScript != null ? SHDNManager.CurrentScriptCommandScript.GUID : Guid.Empty);
-                    ImGuiIV.TextUnformatted("CurrentPerFrameDrawingScript: {0}", SHDNManager.CurrentPerFrameDrawingScript != null ? SHDNManager.CurrentPerFrameDrawingScript.GUID : Guid.Empty);
+                    foreach (GTA.ScriptEvent scriptEvent in Enum.GetValues(typeof(GTA.ScriptEvent)))
+                    {
+                        GTA.Script current = SHDNManager.GetCurrentScript(scriptEvent);
+                        ImGuiIV.TextUnformatted("Current {0} script: {1}", scriptEvent, current != null ? current.GUID : Guid.Empty);
+                    }
 
                     ImGuiIV.Spacing();
                     ImGuiIV.SeparatorText("Testing");
@@ -1193,15 +1202,7 @@ namespace Manager.UI
                 /// @end Text
 
                 /// @begin Text
-                // Time since last script reload
-                TimeSpan timeSinceLastScriptLoad = DateTime.Now - ScriptManager.TimeSinceLastScriptLoad;
-
-                if (timeSinceLastScriptLoad.TotalSeconds < 59d)
-                    ImGuiIV.TextUnformatted("Last Script Load Occured: {0} Second(s) ago ({1})", (int)timeSinceLastScriptLoad.TotalSeconds, ScriptManager.TimeSinceLastScriptLoad);
-                else if (timeSinceLastScriptLoad.TotalMinutes < 61d)
-                    ImGuiIV.TextUnformatted("Last Script Load Occured: {0} Minute(s) ago ({1})", (int)timeSinceLastScriptLoad.TotalMinutes, ScriptManager.TimeSinceLastScriptLoad);
-                else
-                    ImGuiIV.TextUnformatted("Last Script Load Occured: {0} Hour(s) ago ({1})", (int)timeSinceLastScriptLoad.TotalHours, ScriptManager.TimeSinceLastScriptLoad);
+                ImGuiIV.TextUnformatted(FormatLastLoad("Script", ScriptManager.LastScriptLoadTime));
                 /// @end Text
 
                 /// @begin Separator
@@ -1620,15 +1621,7 @@ SKIP_TO_END:
                 /// @end Text
 
                 /// @begin Text
-                // Time since last plugin reload
-                TimeSpan timeSinceLastPluginLoad = DateTime.Now - PluginManager.TimeSinceLastPluginLoad;
-
-                if (timeSinceLastPluginLoad.TotalSeconds < 59d)
-                    ImGuiIV.TextUnformatted("Last Plugin Load Occured: {0} Second(s) ago ({1})", (int)timeSinceLastPluginLoad.TotalSeconds, PluginManager.TimeSinceLastPluginLoad);
-                else if (timeSinceLastPluginLoad.TotalMinutes < 61d)
-                    ImGuiIV.TextUnformatted("Last Plugin Load Occured: {0} Minute(s) ago ({1})", (int)timeSinceLastPluginLoad.TotalMinutes, PluginManager.TimeSinceLastPluginLoad);
-                else
-                    ImGuiIV.TextUnformatted("Last Plugin Load Occured: {0} Hour(s) ago ({1})", (int)timeSinceLastPluginLoad.TotalHours, PluginManager.TimeSinceLastPluginLoad);
+                ImGuiIV.TextUnformatted(FormatLastLoad("Plugin", PluginManager.LastPluginLoadTime));
                 /// @end Text
 
                 /// @begin Separator

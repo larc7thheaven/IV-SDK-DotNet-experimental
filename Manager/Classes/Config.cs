@@ -9,8 +9,8 @@ namespace Manager.Classes
         private static SettingsFile theSettingsFile;
 
         // DEBUG
-        public static bool LaunchDebugger;
-        public static bool DisablePluginsLoadOnStartup;
+        // DEBUG.LaunchDebugger and DEBUG.DisablePluginsLoadOnStartup act before the manager exists,
+        // so only the native wrapper reads them (CLRBridge.cpp)
         public static bool DisableScriptLoadOnStartup;
 
         // Main
@@ -59,8 +59,6 @@ namespace Manager.Classes
             theSettingsFile = settings;
 
             // Section: DEBUG
-            LaunchDebugger =                settings.GetBoolean("DEBUG", "LaunchDebugger", false);
-            DisablePluginsLoadOnStartup =   settings.GetBoolean("DEBUG", "DisablePluginsLoadOnStartup", false);
             DisableScriptLoadOnStartup =    settings.GetBoolean("DEBUG", "DisableScriptLoadOnStartup", false);
 
             // Section: Main

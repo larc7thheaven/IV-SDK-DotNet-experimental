@@ -33,9 +33,9 @@ namespace Manager
         internal static Main Instance;
 
         // Lists
-        // ActiveTasks is changed from script threads (StartNewTask/StartNewTimer), the render thread (TaskDisposer via
+        // activeTasks is changed from script threads (StartNewTask/StartNewTimer), the render thread (TaskDisposer via
         // DelayedActionManager) and read by the UI: only touch it through the helpers below, which lock activeTasksLock.
-        public List<AdvancedTask> ActiveTasks;
+        private List<AdvancedTask> activeTasks;
         private readonly object activeTasksLock = new object();
         private Queue<ImPopup> pendingPopups;
 
@@ -43,7 +43,7 @@ namespace Manager
         public List<string> TierTwoSupporters;
         public List<string> TierThreeSupporters;
 
-        public List<IntPtr> GlobalRegisteredTextures; // For any texture that couldn't be assigned to any script
+        private List<IntPtr> globalRegisteredTextures; // For any texture that couldn't be assigned to any script
 
         // Managers
         public RemoteConnectionManager ConnectionManager;
@@ -53,7 +53,6 @@ namespace Manager
 
         // Debug
         public bool DisableKeyEvents;
-        public bool ThrowOnError;
         public bool AllowWriteToDebugOutput = true;
         
         // Threading
@@ -209,9 +208,9 @@ namespace Manager
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
 
             // Lists
-            ActiveTasks =                   new List<AdvancedTask>();
+            activeTasks =                   new List<AdvancedTask>();
             pendingPopups =                 new Queue<ImPopup>();
-            GlobalRegisteredTextures =      new List<IntPtr>();
+            globalRegisteredTextures =      new List<IntPtr>();
             TierOneSupporters =             new List<string>();
             TierTwoSupporters =             new List<string>();
             TierThreeSupporters =           new List<string>();
@@ -745,14 +744,14 @@ namespace Manager
 
         public void DestroyGlobalRegisteredTextures()
         {
-            if (GlobalRegisteredTextures.Count == 0)
+            if (globalRegisteredTextures.Count == 0)
                 return;
 
-            Logger.LogDebug(string.Format("Trying to get rid of {0} textures registered in the global textures list.", GlobalRegisteredTextures.Count));
+            Logger.LogDebug(string.Format("Trying to get rid of {0} textures registered in the global textures list.", globalRegisteredTextures.Count));
 
-            for (int i = 0; i < GlobalRegisteredTextures.Count; i++)
+            for (int i = 0; i < globalRegisteredTextures.Count; i++)
             {
-                IntPtr texturePtr = GlobalRegisteredTextures[i];
+                IntPtr texturePtr = globalRegisteredTextures[i];
 
                 if (ImGuiIV.IsTextureValid(texturePtr))
                 {
@@ -764,7 +763,7 @@ namespace Manager
                     Logger.LogDebug(string.Format("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr));
                 }
 
-                GlobalRegisteredTextures.RemoveAt(i);
+                globalRegisteredTextures.RemoveAt(i);
                 i--;
             }
         }
@@ -927,7 +926,7 @@ namespace Manager
                     }
 
                     lock (activeTasksLock)
-                        ActiveTasks.Clear();
+                        activeTasks.Clear();
                 }
 
                 // Clear lists
@@ -1106,7 +1105,7 @@ namespace Manager
             else
             {
                 Logger.LogDebug("Could not find script to assign texture to! Adding to global texture list.");
-                GlobalRegisteredTextures.Add(ptr);
+                globalRegisteredTextures.Add(ptr);
             }
         }
 
@@ -1367,27 +1366,27 @@ namespace Manager
         internal void AddActiveTask(AdvancedTask task)
         {
             lock (activeTasksLock)
-                ActiveTasks.Add(task);
+                activeTasks.Add(task);
         }
         internal bool RemoveActiveTask(AdvancedTask task)
         {
             lock (activeTasksLock)
-                return ActiveTasks.Remove(task);
+                return activeTasks.Remove(task);
         }
         internal AdvancedTask[] GetActiveTasksSnapshot()
         {
             lock (activeTasksLock)
-                return ActiveTasks == null ? new AdvancedTask[0] : ActiveTasks.ToArray();
+                return activeTasks == null ? new AdvancedTask[0] : activeTasks.ToArray();
         }
         internal int GetActiveTasksCount()
         {
             lock (activeTasksLock)
-                return ActiveTasks == null ? 0 : ActiveTasks.Count;
+                return activeTasks == null ? 0 : activeTasks.Count;
         }
         private AdvancedTask FindActiveTask(Guid id)
         {
             lock (activeTasksLock)
-                return ActiveTasks?.Find(x => x.ID == id);
+                return activeTasks?.Find(x => x.ID == id);
         }
 
         public override void WaitInTask(Guid id, int waitTimeInMilliseconds)

@@ -9,7 +9,10 @@ namespace Manager.Classes
         #region Functions
         internal static bool Init()
         {
-            return LocalRAGE.Init() && LocalImGuiIV.Init();
+            // Both run even if the first fails: each only disables its own features
+            bool rageFound = LocalRAGE.Init();
+            bool imGuiFound = LocalImGuiIV.Init();
+            return rageFound && imGuiFound;
         }
         #endregion
 

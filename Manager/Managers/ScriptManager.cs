@@ -21,9 +21,7 @@ namespace Manager.Managers
         #region Variables
         private static bool wasInitialized;
 
-        // TODO: Maybe make this a ConcurrentDictionary for faster loopups and thread safety
-        // Would need to figure out what i could use as the key for the dictionary as the scripts guid is only set after the script constructed...
-        private static object lockObj = new object();
+        private static readonly object abortLock = new object();
         private static List<FoundScript> activeScripts;
 
         // Copy-on-write snapshot of activeScripts. Every add/remove/clear happens under listLock and rebuilds this array,
@@ -33,7 +31,7 @@ namespace Manager.Managers
         private static readonly object listLock = new object();
         private static volatile FoundScript[] activeScriptsSnapshot = new FoundScript[0];
 
-        public static DateTime TimeSinceLastScriptLoad;
+        public static DateTime LastScriptLoadTime;
         #endregion
 
         #region Methods
@@ -67,22 +65,6 @@ namespace Manager.Managers
                     activeScripts = null;
                 }
                 activeScriptsSnapshot = new FoundScript[0];
-            }
-        }
-
-        public static void ClearActiveScripts()
-        {
-            if (!wasInitialized)
-                return;
-
-            lock (listLock)
-            {
-                if (activeScripts == null) // Shutdown ran meanwhile
-                    return;
-
-                MarkRemoved(activeScripts);
-                activeScripts.Clear();
-                RebuildSnapshot();
             }
         }
 
@@ -175,7 +157,7 @@ namespace Manager.Managers
             Helper.WriteToDebugOutput(Priority.Default, "- Finished loading IV-SDK .NET scripts! -");
             Logger.LogEx("Finished loading {0} IV-SDK .NET script(s).", count);
 
-            TimeSinceLastScriptLoad = DateTime.Now;
+            LastScriptLoadTime = DateTime.Now;
         }
         public static void LoadSHDNScripts()
         {
@@ -216,7 +198,7 @@ namespace Manager.Managers
             Helper.WriteToDebugOutput(Priority.Default, "- Finished loading ScriptHookDotNet scripts! -");
             Logger.Log(string.Format("Finished loading {0} ScriptHookDotNet script(s).", count));
 
-            TimeSinceLastScriptLoad = DateTime.Now;
+            LastScriptLoadTime = DateTime.Now;
         }
 
         /// <summary>
@@ -259,6 +241,25 @@ namespace Manager.Managers
             });
         }
 
+        private static bool IsOfType(FoundScript script, ScriptType type)
+        {
+            switch (type)
+            {
+                case ScriptType.All:
+                    return true;
+                case ScriptType.IVSDKDotNet:
+                    return script.IsIVSDKDotNetScript;
+                case ScriptType.ScriptHookDotNet:
+                    return script.IsScriptHookDotNetScript;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Aborts every active script of <paramref name="scriptsToAbort"/> that allows it for <paramref name="reason"/>,
+        /// and removes exactly those from the active list.
+        /// </summary>
         public static void AbortScripts(ScriptType scriptsToAbort, AbortReason reason, bool showMessage = false)
         {
             if (!wasInitialized)
@@ -274,112 +275,31 @@ namespace Manager.Managers
 
             Helper.WriteToDebugOutput(Priority.High, "- - - About to abort all scripts of type '{0}'! Reason: {1} - - -", scriptsToAbort, reason);
 
-            lock (lockObj)
+            // Serializes whole abort passes, so two callers (console, API, reload) never abort the same scripts at once.
+            // The list itself is guarded by listLock inside RemoveActiveScriptsWhere.
+            lock (abortLock)
             {
-                switch (scriptsToAbort)
-                {
-                    case ScriptType.All:
-                        {
-                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
+                FoundScript[] toAbort = activeScriptsSnapshot
+                    .Where(x => IsOfType(x, scriptsToAbort) && x.CanScriptBeAborted(reason, false))
+                    .ToArray();
+                HashSet<FoundScript> aborted = new HashSet<FoundScript>(toAbort);
 
-                            // Let plugins know
-                            PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
+                PluginManager.RaiseOnBeforeScriptsAbort(toAbort.Select(x => x.ID).ToArray());
 
-                            for (int i = 0; i < arr.Length; i++)
-                                arr[i].Abort(reason, showMessage);
+                for (int i = 0; i < toAbort.Length; i++)
+                    toAbort[i].Abort(reason, showMessage);
 
-                            ClearActiveScripts();
+                // Scripts that refused the abort (ForceNoAbort) stay in the list
+                RemoveActiveScriptsWhere(aborted.Contains);
 
-                            // Let plugins know
-                            PluginManager.RaiseOnAfterScriptsAbort();
+                PluginManager.RaiseOnAfterScriptsAbort();
 
-                            //// IV-SDK .NET scripts
-                            //ActiveScripts.ForEach(x =>
-                            //{
-                            //    if (x.IsIVSDKDotNetScript)
-                            //        x.Abort(reason, showMessage);
-                            //});
-                            //ActiveScripts.RemoveAll(x =>
-                            //{
-                            //    // Dont remove script from list if it cannot be aborted
-                            //    if (!x.CanScriptBeAborted(reason, false))
-                            //        return false;
+                // Get rid of registered textures that couldn't be assigned to any script
+                if (scriptsToAbort == ScriptType.All)
+                    Main.Instance.DestroyGlobalRegisteredTextures();
 
-                            //    return x.IsIVSDKDotNetScript;
-                            //});
-
-                            //// ScriptHookDotNet scripts
-                            //ActiveScripts.ForEach(x =>
-                            //{
-                            //    if (x.IsScriptHookDotNetScript)
-                            //        x.Abort(reason, showMessage);
-                            //});
-                            //ActiveScripts.RemoveAll(x => x.IsScriptHookDotNetScript);
-
-                            // Get rid of registered textures that couldn't be assigned to any script
-                            Main.Instance.DestroyGlobalRegisteredTextures();
-
-                            // Clear ScriptHookDotNet Cache
-                            SHDNContentCacheManager.ForceRemoveAll();
-                        }
-                        break;
-                    case ScriptType.IVSDKDotNet:
-                        {
-                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.CanScriptBeAborted(reason, false)).ToArray();
-
-                            // Let plugins know
-                            PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
-
-                            for (int i = 0; i < arr.Length; i++)
-                                arr[i].Abort(reason, showMessage);
-
-                            //// IV-SDK .NET scripts
-                            //ActiveScripts.ForEach(x =>
-                            //{
-                            //    if (x.IsIVSDKDotNetScript)
-                            //        x.Abort(reason, showMessage);
-                            //});
-
-                            RemoveActiveScriptsWhere(x =>
-                            {
-                                // Dont remove script from list if it cannot be aborted
-                                if (!x.CanScriptBeAborted(reason, false))
-                                    return false;
-
-                                return x.IsIVSDKDotNetScript;
-                            });
-
-                            // Let plugins know
-                            PluginManager.RaiseOnAfterScriptsAbort();
-                        }
-                        break;
-                    case ScriptType.ScriptHookDotNet:
-                        {
-                            FoundScript[] arr = activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).ToArray();
-
-                            // Let plugins know
-                            PluginManager.RaiseOnBeforeScriptsAbort(arr.Select(x => x.ID).ToArray());
-
-                            for (int i = 0; i < arr.Length; i++)
-                                arr[i].Abort(reason, showMessage);
-
-                            //// ScriptHookDotNet scripts
-                            //ActiveScripts.ForEach(x =>
-                            //{
-                            //    if (x.IsScriptHookDotNetScript)
-                            //        x.Abort(reason, showMessage);
-                            //});
-
-                            RemoveActiveScriptsWhere(x => x.IsScriptHookDotNetScript);
-
-                            // Let plugins know
-                            PluginManager.RaiseOnAfterScriptsAbort();
-
-                            // Clear ScriptHookDotNet Cache
-                            SHDNContentCacheManager.ForceRemoveAll();
-                        }
-                        break;
-                }
+                if (scriptsToAbort == ScriptType.All || scriptsToAbort == ScriptType.ScriptHookDotNet)
+                    SHDNContentCacheManager.ForceRemoveAll();
             }
 
             Helper.WriteToDebugOutput(Priority.High, "- - - Finished aborting scripts. - - -");

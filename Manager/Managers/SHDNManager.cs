@@ -32,12 +32,8 @@ namespace Manager.Managers
         private static bool canShowMessage;
 
         // Other
-        public static Script CurrentConstructingScript;
-        public static Script CurrentTickScript;
-        public static Script CurrentMouseDownScript;
-        public static Script CurrentMouseUpScript;
-        public static Script CurrentScriptCommandScript;
-        public static Script CurrentPerFrameDrawingScript;
+        // The ScriptHookDotNet script whose event is running right now, indexed by ScriptEvent
+        private static readonly Script[] currentScripts = new Script[Enum.GetValues(typeof(ScriptEvent)).Length];
 
         public static Version CurrentSHDNVersion;
         #endregion
@@ -107,32 +103,19 @@ namespace Manager.Managers
             fontsToBeCreated?.Enqueue(font);
         }
 
-        public static void SetCurrentScript(int forEvent, object script)
+        public static void SetCurrentScript(ScriptEvent forEvent, Script script)
         {
             if (!wasInitialized)
                 return;
 
-            switch ((ScriptEvent)forEvent)
-            {
-                case ScriptEvent.ctor:
-                    CurrentConstructingScript = script as Script;
-                    break;
-                case ScriptEvent.Tick:
-                    CurrentTickScript = script as Script;
-                    break;
-                case ScriptEvent.MouseDown:
-                    CurrentMouseDownScript = script as Script;
-                    break;
-                case ScriptEvent.MouseUp:
-                    CurrentMouseUpScript = script as Script;
-                    break;
-                case ScriptEvent.ScriptCommand:
-                    CurrentScriptCommandScript = script as Script;
-                    break;
-                case ScriptEvent.PerFrameDrawing:
-                    CurrentPerFrameDrawingScript = script as Script;
-                    break;
-            }
+            int index = (int)forEvent;
+            if (index >= 0 && index < currentScripts.Length)
+                currentScripts[index] = script;
+        }
+        /// <summary>Wrapper entry point: <paramref name="forEvent"/> is a <see cref="ScriptEvent"/> passed as int.</summary>
+        public static void SetCurrentScript(int forEvent, object script)
+        {
+            SetCurrentScript((ScriptEvent)forEvent, script as Script);
         }
 
         // Classic ScriptHookDotNet top-left message
@@ -223,28 +206,18 @@ namespace Manager.Managers
 
             return false;
         }
-        public static object GetCurrentScript(int ofEvent)
+        public static Script GetCurrentScript(ScriptEvent ofEvent)
         {
             if (!wasInitialized)
                 return null;
 
-            switch ((ScriptEvent)ofEvent)
-            {
-                case ScriptEvent.ctor:
-                    return CurrentConstructingScript;
-                case ScriptEvent.Tick:
-                    return CurrentTickScript;
-                case ScriptEvent.MouseDown:
-                    return CurrentMouseDownScript;
-                case ScriptEvent.MouseUp:
-                    return CurrentMouseUpScript;
-                case ScriptEvent.ScriptCommand:
-                    return CurrentScriptCommandScript;
-                case ScriptEvent.PerFrameDrawing:
-                    return CurrentPerFrameDrawingScript;
-            }
-
-            return null;
+            int index = (int)ofEvent;
+            return index >= 0 && index < currentScripts.Length ? currentScripts[index] : null;
+        }
+        /// <summary>Wrapper entry point: <paramref name="ofEvent"/> is a <see cref="ScriptEvent"/> passed as int.</summary>
+        public static object GetCurrentScript(int ofEvent)
+        {
+            return GetCurrentScript((ScriptEvent)ofEvent);
         }
         #endregion
 

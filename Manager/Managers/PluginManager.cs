@@ -18,16 +18,16 @@ namespace Manager.Managers
         private static bool wasInitialized;
 
         // Lists
-        public static List<FoundPlugin> ActivePlugins;
+        private static List<FoundPlugin> activePlugins;
 
-        // Copy-on-write snapshot of ActivePlugins for raising events: a plugin that throws gets unloaded (removed from the
-        // list) while the event loop runs, and the UI can unload plugins from the render thread. Changes to ActivePlugins
+        // Copy-on-write snapshot of activePlugins for raising events: a plugin that throws gets unloaded (removed from the
+        // list) while the event loop runs, and the UI can unload plugins from the render thread. Changes to activePlugins
         // happen under activePluginsLockObj and rebuild the snapshot (RebuildSnapshot).
         private static volatile FoundPlugin[] activePluginsSnapshot = new FoundPlugin[0];
         
         // Other
         private static readonly object activePluginsLockObj = new object();
-        public static DateTime TimeSinceLastPluginLoad;
+        public static DateTime LastPluginLoadTime;
         #endregion
 
         #region Methods
@@ -39,7 +39,7 @@ namespace Manager.Managers
 
             lock (activePluginsLockObj)
             {
-                ActivePlugins = new List<FoundPlugin>();
+                activePlugins = new List<FoundPlugin>();
                 RebuildSnapshot();
             }
 
@@ -54,10 +54,10 @@ namespace Manager.Managers
 
             lock (activePluginsLockObj)
             {
-                if (ActivePlugins != null)
+                if (activePlugins != null)
                 {
-                    ActivePlugins.Clear();
-                    ActivePlugins = null;
+                    activePlugins.Clear();
+                    activePlugins = null;
                 }
                 RebuildSnapshot();
             }
@@ -85,9 +85,9 @@ namespace Manager.Managers
                 LoadAssembly(pluginFiles[i]);
 
             // Log
-            Logger.Log(string.Format("Finished loading {0} IV-SDK .NET Manager Plugin(s).", ActivePlugins.Count));
+            Logger.Log(string.Format("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePlugins.Count));
 
-            TimeSinceLastPluginLoad = DateTime.Now;
+            LastPluginLoadTime = DateTime.Now;
         }
 
         public static bool LoadAssembly(string path)
@@ -153,7 +153,7 @@ namespace Manager.Managers
                     // Add plugin to activePlugins list.
                     lock (activePluginsLockObj)
                     {
-                        ActivePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, scriptType));
+                        activePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, scriptType));
                         RebuildSnapshot();
                     }
 
@@ -194,7 +194,7 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return;
-            if (ActivePlugins.Count == 0)
+            if (activePlugins.Count == 0)
             {
                 if (showMessage)
                     Logger.Log("There are no plugins to unload.");
@@ -210,7 +210,7 @@ namespace Manager.Managers
 
             lock (activePluginsLockObj)
             {
-                ActivePlugins.RemoveAll(x =>
+                activePlugins.RemoveAll(x =>
                 {
                     // Dont remove plugin from list if it cannot be aborted
                     if (x.ThePluginInstance.ForceNoAbort)
@@ -222,8 +222,8 @@ namespace Manager.Managers
             }
 
             // Unload plugins
-            //ActivePlugins.ForEach(x => x.Abort(reason, showMessage));
-            //ActivePlugins.Clear();
+            //activePlugins.ForEach(x => x.Abort(reason, showMessage));
+            //activePlugins.Clear();
 
             // Force garbage collection
             GC.Collect();
@@ -259,16 +259,16 @@ namespace Manager.Managers
         #endregion
 
         #region Functions
+        // Must be called with activePluginsLockObj held
+        private static void RebuildSnapshot()
+        {
+            activePluginsSnapshot = activePlugins == null ? new FoundPlugin[0] : activePlugins.ToArray();
+        }
+
         /// <summary>
         /// Runs the action for every loaded plugin, iterating a snapshot: plugins unloaded meanwhile (also by the action,
         /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so their Raise* calls return.
         /// </summary>
-        // Must be called with activePluginsLockObj held
-        private static void RebuildSnapshot()
-        {
-            activePluginsSnapshot = ActivePlugins == null ? new FoundPlugin[0] : ActivePlugins.ToArray();
-        }
-
         private static void ForEachPlugin(Action<FoundPlugin> action)
         {
             FoundPlugin[] arr = activePluginsSnapshot;
@@ -322,7 +322,7 @@ namespace Manager.Managers
                 bool result;
                 lock (activePluginsLockObj)
                 {
-                    result = ActivePlugins != null && ActivePlugins.Remove(plugin);
+                    result = activePlugins != null && activePlugins.Remove(plugin);
                     RebuildSnapshot();
                 }
                 GC.Collect();

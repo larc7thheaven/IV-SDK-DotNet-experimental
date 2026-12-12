@@ -430,7 +430,7 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Creates a new generic thread, adds it to the global threads list and returns the ID of the new thread.
+        /// Creates a new generic thread and adds it to the global threads list.
         /// </summary>
         /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
         /// <returns>The thread if successful. Otherwise, <see langword="null"/>.</returns>

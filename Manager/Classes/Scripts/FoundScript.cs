@@ -209,7 +209,7 @@ namespace Manager.Classes.Scripts
             {
                 GTA.Script script = GetScriptAs<GTA.Script>();
 
-                SHDNManager.SetCurrentScript(1, script);
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, script);
 
                 // Invoke Tick event
                 try
@@ -235,7 +235,7 @@ namespace Manager.Classes.Scripts
                 //    ScriptManager.HandleScriptException(this, 8d, "ActionQueueProcessor", ex);
                 //}
 
-                SHDNManager.SetCurrentScript(1, null);
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
             }
         }
         public void RaiseGameLoad()
@@ -447,7 +447,7 @@ namespace Manager.Classes.Scripts
 
                 GTA.Script script = GetScriptAs<GTA.Script>();
 
-                SHDNManager.SetCurrentScript(5, script);
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, script);
 
                 try
                 {
@@ -459,7 +459,7 @@ namespace Manager.Classes.Scripts
                     ScriptManager.HandleScriptException(this, "PerFrameDrawing", ex);
                 }
 
-                SHDNManager.SetCurrentScript(5, null);
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);
             }
             else
             {
@@ -854,7 +854,7 @@ namespace Manager.Classes.Scripts
                         }
 
                         // Reset current constructing shdn script
-                        SHDNManager.SetCurrentScript(0, null);
+                        SHDNManager.SetCurrentScript(GTA.ScriptEvent.ctor, null);
                     }
                     break;
                 case ScriptType.Unknown:
