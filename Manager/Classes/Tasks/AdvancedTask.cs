@@ -187,24 +187,6 @@ namespace Manager.Classes.Tasks
             return null;
         }
 
-        // Delayed Action things
-        /// <summary>
-        /// Disposes the given task and removes it from the active task list. A <see cref="DelayedAction"/> callback.
-        /// </summary>
-        /// <param name="a">The <see cref="DelayedAction"/> that fired.</param>
-        /// <param name="obj">The <see cref="AdvancedTask"/> to dispose.</param>
-        public static void TaskDisposer(DelayedAction a, object obj)
-        {
-            if (!(obj is AdvancedTask task))
-            {
-                Logger.LogWarningEx("TaskDisposer expected an AdvancedTask but got {0}.", obj == null ? "null" : obj.GetType().FullName);
-                return;
-            }
-
-            task.Dispose();
-            Main.Instance.RemoveActiveTask(task);
-        }
-
     }
 
 }

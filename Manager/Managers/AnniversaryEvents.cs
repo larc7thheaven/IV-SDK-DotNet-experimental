@@ -27,7 +27,7 @@ namespace Manager.Managers
             }
         }
 
-        public static void Process()
+        public static void Process(int playerPedHandle)
         {
             // GTA IV Birthday
             if (todayIsGTAIVBirthday)
@@ -36,8 +36,8 @@ namespace Manager.Managers
                 {
                     TRIGGER_MISSION_COMPLETE_AUDIO(58);
 
-                    if (Main.Instance.PlayerPedHandle != 0)
-                        _TASK_PLAY_ANIM_FACIAL(Main.Instance.PlayerPedHandle, "plyr_mood_happy", "facials@m_hi", 1f, 1, 0, -1);
+                    if (playerPedHandle != 0)
+                        _TASK_PLAY_ANIM_FACIAL(playerPedHandle, "plyr_mood_happy", "facials@m_hi", 1f, 1, 0, -1);
 
                     didDoGTAIVBirthdayStuff = true;
                 }

@@ -69,7 +69,7 @@ namespace Manager.Classes.Scripts
             }
             catch (Exception ex)
             {
-                ScriptManager.HandleScriptException(this, "Tick", ex);
+                Host.HandleScriptFault(this, "Tick", ex, false);
             }
 
             SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
@@ -91,9 +91,9 @@ namespace Manager.Classes.Scripts
         {
             TheScript.DoKeyUp(new GTA.KeyEventArgs(e.KeyData));
         }
-        protected override object OnScriptCommandReceived(Guid sender, string command, object[] args)
+        protected override object OnScriptCommandReceived(FoundScript sender, string command, object[] args)
         {
-            GTA.Script senderScript = ScriptManager.GetScriptHookDotNetScript(sender);
+            GTA.Script senderScript = sender?.GetTheScriptObject() as GTA.Script;
             TheScript.ScriptCommandReceived(new GTA.ScriptCommandEventArgs(senderScript, command, args));
 
             // ScriptHookDotNet script commands have no return value
@@ -115,7 +115,7 @@ namespace Manager.Classes.Scripts
             }
             catch (Exception ex)
             {
-                ScriptManager.HandleScriptException(this, "PerFrameDrawing", ex);
+                Host.HandleScriptFault(this, "PerFrameDrawing", ex, false);
             }
 
             SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);

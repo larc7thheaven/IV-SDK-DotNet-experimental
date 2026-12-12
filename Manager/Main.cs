@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -33,28 +34,19 @@ namespace Manager
         internal static Main Instance;
 
         // Lists
-        // activeTasks is changed from script threads (StartNewTask/StartNewTimer), the render thread (TaskDisposer via
-        // DelayedActionManager) and read by the UI: only touch it through the helpers below, which lock activeTasksLock.
-        private List<AdvancedTask> activeTasks;
-        private readonly object activeTasksLock = new object();
-        private Queue<ImPopup> pendingPopups;
+        private ConcurrentQueue<ImPopup> pendingPopups; // added from any thread, shown on the render thread
 
-        public List<string> TierOneSupporters;
-        public List<string> TierTwoSupporters;
-        public List<string> TierThreeSupporters;
+        public List<string> TierOneSupporters { get; private set; }
+        public List<string> TierTwoSupporters { get; private set; }
+        public List<string> TierThreeSupporters { get; private set; }
 
-        private List<IntPtr> globalRegisteredTextures; // For any texture that couldn't be assigned to any script
 
         // Managers
-        public RemoteConnectionManager ConnectionManager;
+        public RemoteConnectionManager ConnectionManager { get; private set; }
 
         // Hooks
         private KeyWatchDog keyWatchDog;
 
-        // Debug
-        public bool DisableKeyEvents;
-        public bool AllowWriteToDebugOutput = true;
-        
         // Threading
         private GenericThread drawThread;
 
@@ -62,22 +54,25 @@ namespace Manager
         private ImPopup currentPopup;
 
         // Other
-        public UpdateChecker UpdateChecker;
+        public UpdateChecker UpdateChecker { get; private set; }
         private WebClient downloadClient;
-        public Process GTAIVProcess;
+        public Process GTAIVProcess { get; private set; }
         private Guid processCheckerTimerID;
-        public ImGuiIV_DrawingContext GlobalDrawCtx;
+        private ImGuiIV_DrawingContext globalDrawCtx;
 
         private bool isShuttingDown;
         private bool wasLoadingMessageShown;
         private bool allowDrawing;
-        public bool FirstFrame = true;
-        public bool IsGTAIVWindowInFocus;
-        public bool OnWindowFocusChangedEventCalled;
+        public bool FirstFrame { get; private set; } = true;
+        public bool IsGTAIVWindowInFocus { get; private set; }
+        public bool OnWindowFocusChangedEventCalled { get; private set; }
         private bool wasBoundPhoneNumbersProcessed;
 
-        public int PlayerPedHandle;
-        public int PlayerVehicleHandle;
+        // Updated every frame by the main thread tick; fields because the natives write them through out parameters
+        private int playerPedHandle;
+        private int playerVehicleHandle;
+        public int PlayerPedHandle => playerPedHandle;
+        public int PlayerVehicleHandle => playerVehicleHandle;
 
 #if PREVIEW
         private SettingsFile previewDatFile;
@@ -212,9 +207,7 @@ namespace Manager
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
 
             // Lists
-            activeTasks =                   new List<AdvancedTask>();
-            pendingPopups =                 new Queue<ImPopup>();
-            globalRegisteredTextures =      new List<IntPtr>();
+            pendingPopups =                 new ConcurrentQueue<ImPopup>();
             TierOneSupporters =             new List<string>();
             TierTwoSupporters =             new List<string>();
             TierThreeSupporters =           new List<string>();
@@ -224,6 +217,9 @@ namespace Manager
 
             ConsoleUI.Init();
             ConsoleUI.OnConsoleCommand += Console_OnConsoleCommand;
+
+            UserNotices.NotificationRequested += ShowUserNotice;
+            UserNotices.PromptRequested += ShowUserPrompt;
 
             // Managers. Boot order (the creation and loading paths throw when it is broken):
             // - ThreadManager before the draw thread below and before any script thread is created.
@@ -251,7 +247,7 @@ namespace Manager
                 ThreadManager.StoreCurrentThreadTlsContext();
                 ThreadManager.ChangeTlsContextOfCurrentThreadToContextOfTargetThread(GameThread.RenderThread);
 
-                ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), Main.Instance.GlobalDrawCtx);
+                ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
 
                 ThreadManager.RestoreTlsContextForCurrentThread();
 
@@ -274,12 +270,12 @@ namespace Manager
             else
                 Logger.LogDebug("Failed to initialize Reflection class!");
 
-            processCheckerTimerID = StartManagerTimer(1000, () =>
+            processCheckerTimerID = TaskManager.StartManagerTimer(1000, () =>
             {
 
                 if (!Reflection.LocalRAGE.IsRaiseOnWindowFocusChangedAvailable())
                 {
-                    AbortTaskOrTimer(processCheckerTimerID);
+                    TaskManager.RequestCancellation(processCheckerTimerID);
                     return;
                 }
 
@@ -331,12 +327,12 @@ namespace Manager
             MinHookManager.Process();
 
             // Store the handle of the player ped and vehicle
-            Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out PlayerPedHandle);
-            Natives.GET_CAR_CHAR_IS_USING(PlayerPedHandle, out PlayerVehicleHandle);
+            Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out playerPedHandle);
+            Natives.GET_CAR_CHAR_IS_USING(playerPedHandle, out playerVehicleHandle);
 
-            SHDNManager.Process();
+            SHDNManager.Process(PlayerPedHandle, PlayerVehicleHandle);
 
-            AnniversaryEvents.Process();
+            AnniversaryEvents.Process(PlayerPedHandle);
 
             // Start constructing all scripts
             if (!wasLoadingMessageShown && !Natives.IS_SCREEN_FADED_OUT() && !ScriptManager.AreAllScriptsConstructed())
@@ -498,7 +494,7 @@ namespace Manager
             ImGuiIV_IO imguiIO = ImGuiIV.GetIO();
             imguiIO.FontGlobalScale = Config.GlobalFontScale;
 
-            GlobalDrawCtx = ctx;
+            globalDrawCtx = ctx;
 
             ThreadManager.StoreGameThreadData(GameThread.RenderThread);
 
@@ -517,11 +513,8 @@ namespace Manager
 
             if (currentPopup == null)
             {
-                if (pendingPopups.Count != 0)
-                {
-                    currentPopup = pendingPopups.Dequeue();
+                if (pendingPopups.TryDequeue(out currentPopup))
                     currentPopup.Open();
-                }
             }
             else
             {
@@ -560,7 +553,7 @@ namespace Manager
 
             KeyChecker.CheckAll(e);
 
-            if (DisableKeyEvents)
+            if (Config.DisableKeyEvents)
                 return;
 
             ScriptManager.RaiseKeyDown(sender, e);
@@ -570,7 +563,7 @@ namespace Manager
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
 
-            if (DisableKeyEvents)
+            if (Config.DisableKeyEvents)
                 return;
 
             ScriptManager.RaiseKeyUp(sender, e);
@@ -685,82 +678,31 @@ namespace Manager
             }
         }
 
-        public void DestroyGlobalRegisteredTextures()
-        {
-            if (globalRegisteredTextures.Count == 0)
-                return;
-
-            Logger.LogDebugEx("Trying to get rid of {0} textures registered in the global textures list.", globalRegisteredTextures.Count);
-
-            for (int i = 0; i < globalRegisteredTextures.Count; i++)
-            {
-                IntPtr texturePtr = globalRegisteredTextures[i];
-
-                if (ImGuiIV.IsTextureValid(texturePtr))
-                {
-                    if (!ImGuiIV.ReleaseTexture(ref texturePtr))
-                        Logger.LogWarningEx("Could not release texture {0} registered in the global textures list.", texturePtr);
-                }
-                else
-                {
-                    Logger.LogDebugEx("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr);
-                }
-
-                globalRegisteredTextures.RemoveAt(i);
-                i--;
-            }
-        }
 
         public void AddPendingPopup(ImPopup popup)
         {
             pendingPopups.Enqueue(popup);
         }
 
+        // The managers raise UserNotices events instead of calling the UI; these show them
+        private static void ShowUserNotice(UserNotice notice)
+        {
+            if (notice.Details == null)
+                NotificationUI.ShowNotification(notice.Type, notice.ShowUntil, notice.Title, notice.Description, notice.Tag);
+            else
+                NotificationUI.ShowNotificationEx(notice.Type, notice.ShowUntil, new NotificationContent(notice.Title, notice.Description, notice.Details), notice.Tag);
+        }
+        private void ShowUserPrompt(UserPrompt prompt)
+        {
+            AddPendingPopup(prompt.Size == System.Numerics.Vector2.Zero
+                ? new ImPopup(prompt.Title, prompt.Text, true, prompt.ConfirmText, prompt.AlternativeText, prompt.OnConfirm, prompt.OnAlternative)
+                : new ImPopup(prompt.Title, prompt.Text, prompt.Size, true, prompt.ConfirmText, prompt.AlternativeText, prompt.OnConfirm, prompt.OnAlternative));
+        }
+
 #endregion
 
         #region Functions
 
-        public Guid StartManagerTimer(int interval, Action actionToExecute)
-        {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.Empty, TaskUseCase.Timer, interval);
-            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Manager");
-        }
-
-        /// <summary>
-        /// Starts <paramref name="task"/>, registers it as active, and disposes and unregisters it 5 seconds after it ended.
-        /// </summary>
-        /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
-        private Guid StartTrackedTask(AdvancedTask task, TaskCreationOptions options, Func<object> work, Action<object> onCompleted, string owner)
-        {
-            bool started = task.Start(options, work, (TaskData args) =>
-            {
-                if (args.Succeeded && onCompleted != null)
-                {
-                    try
-                    {
-                        onCompleted(args.CustomData);
-                    }
-                    catch (Exception ex)
-                    {
-                        args.Source.ReportFault(ex);
-                    }
-                }
-
-                // If the task ends, a delayed action will start which gets rid of the task in 5 seconds
-                DelayedActionManager.StartDelayedAction(
-                    args.Source.ID,
-                    string.Format("Getting rid of task {0} from {1}. (CFSM: TaskDisposer in AdvancedTask class)", args.Source.ID, owner),
-                    DateTime.UtcNow.AddSeconds(5),
-                    AdvancedTask.TaskDisposer,
-                    args.Source);
-            });
-
-            if (!started)
-                return Guid.Empty;
-
-            AddActiveTask(task);
-            return task.ID;
-        }
 
         #endregion
 
@@ -815,52 +757,11 @@ namespace Manager
                     keyWatchDog = null;
                 }
 
-                AdvancedTask[] activeTasksAtShutdown = GetActiveTasksSnapshot();
-                if (activeTasksAtShutdown.Length != 0)
-                {
-                    double waitAllTimeout = 3.5d;
-                    DateTime taskCleanUpStartTime = DateTime.UtcNow;
-                    int activeTasksCount = activeTasksAtShutdown.Length;
+                TaskManager.StopAll(TimeSpan.FromSeconds(3.5d));
 
-                    try
-                    {
-                        // Collect the running tasks and cancel them. A task can already be disposed (its delayed
-                        // TaskDisposer ran), and Task.WaitAll throws for null entries, so skip those.
-                        List<Task> tasksToCancel = new List<Task>(activeTasksCount);
-                        for (int i = 0; i < activeTasksCount; i++)
-                        {
-                            AdvancedTask advancedTask = activeTasksAtShutdown[i];
-
-                            Task runningTask = advancedTask.Task;
-                            if (runningTask != null)
-                                tasksToCancel.Add(runningTask);
-
-                            advancedTask.RequestCancellation();
-                        }
-
-                        if (Task.WaitAll(tasksToCancel.ToArray(), TimeSpan.FromSeconds(waitAllTimeout)))
-                        {
-                            for (int i = 0; i < activeTasksAtShutdown.Length; i++)
-                                activeTasksAtShutdown[i].Dispose();
-
-                            TimeSpan timeResult = (DateTime.UtcNow - taskCleanUpStartTime);
-                            Logger.LogDebugEx("{0} active tasks stopped. This process took {1}.{2} seconds.", activeTasksCount, timeResult.Seconds, timeResult.Milliseconds);
-                        }
-                        else
-                        {
-                            Logger.LogWarningEx("Could not get rid of {0} active tasks after waiting for {1} seconds.", activeTasksCount, waitAllTimeout);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogErrorEx("Stopping {0} active tasks failed. Details: {1}", activeTasksCount, ex);
-                    }
-
-                    lock (activeTasksLock)
-                        activeTasks.Clear();
-                }
-
-                pendingPopups.Clear();
+                UserNotices.NotificationRequested -= ShowUserNotice;
+                UserNotices.PromptRequested -= ShowUserPrompt;
+                while (pendingPopups.TryDequeue(out ImPopup _)) { }
                 TierOneSupporters.Clear();
                 TierTwoSupporters.Clear();
                 TierThreeSupporters.Clear();
@@ -907,21 +808,11 @@ namespace Manager
         // 'Running' for API callers means the script can receive events: constructed, not stopped and (IV-SDK .NET) initialized
         public override bool IsScriptRunning(Guid id)
         {
-            FoundScript foundScript = ScriptManager.GetFoundScript(id);
-
-            if (foundScript != null)
-                return foundScript.IsReady();
-
-            return false;
+            return ScriptManager.IsScriptRunning(id);
         }
         public override bool IsScriptRunning(string name)
         {
-            FoundScript foundScript = ScriptManager.GetFoundScript(name);
-
-            if (foundScript != null)
-                return foundScript.IsReady();
-
-            return false;
+            return ScriptManager.IsScriptRunning(name);
         }
 
         public override bool IsIVSDKDotNetScript(Guid id)
@@ -975,24 +866,15 @@ namespace Manager
             return ScriptManager.SendScriptCommand(sender, toScript, command, parameters, out result);
         }
 
-        // TODO: Get rid of these probably
         public override Guid StartNewTask(Guid forScript, Func<object> funcToExecute, Action<object> continueWithAction)
         {
             FoundScript s = ScriptManager.GetFoundScript(forScript);
-            if (s == null)
-                return Guid.Empty;
-
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Custom, faultHandler: ex => ScriptManager.HandleScriptException(s, "Task", ex));
-            return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction, "Script " + s.ID);
+            return s == null ? Guid.Empty : TaskManager.StartScriptTask(s, funcToExecute, continueWithAction);
         }
         public override Guid StartNewTimer(Guid forScript, int interval, Action actionToExecute)
         {
             FoundScript s = ScriptManager.GetFoundScript(forScript);
-            if (s == null)
-                return Guid.Empty;
-
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), s.ID, TaskUseCase.Timer, interval, ex => ScriptManager.HandleScriptException(s, "Timer", ex));
-            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Script " + s.ID);
+            return s == null ? Guid.Empty : TaskManager.StartScriptTimer(s, interval, actionToExecute);
         }
         #endregion
 
@@ -1017,25 +899,7 @@ namespace Manager
         // Texture stuff
         public override void Direct3D9_RegisterScriptTexture(string forScript, IntPtr ptr)
         {
-            FoundScript fs = ScriptManager.GetFoundScript(forScript);
-
-            if (fs != null)
-            {
-                if (!fs.Textures.Contains(ptr))
-                {
-                    fs.Textures.Add(ptr);
-                    Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, fs.EntryPoint.FullName);
-                }
-                else
-                {
-                    Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, fs.EntryPoint.FullName);
-                }
-            }
-            else
-            {
-                Logger.LogDebug("Could not find script to assign texture to! Adding to global texture list.");
-                globalRegisteredTextures.Add(ptr);
-            }
+            ScriptManager.RegisterScriptTexture(forScript, ptr);
         }
 
         #endregion
@@ -1258,55 +1122,21 @@ namespace Manager
         #endregion
 
         #region Tasks
-        // Task list helpers (thread safe). The snapshot is iterated outside the lock, so a task that blocks (Wait) or
-        // ends meanwhile cannot break the loop or hold up other threads.
-        internal void AddActiveTask(AdvancedTask task)
-        {
-            lock (activeTasksLock)
-                activeTasks.Add(task);
-        }
-        internal bool RemoveActiveTask(AdvancedTask task)
-        {
-            lock (activeTasksLock)
-                return activeTasks.Remove(task);
-        }
-        internal AdvancedTask[] GetActiveTasksSnapshot()
-        {
-            lock (activeTasksLock)
-                return activeTasks == null ? new AdvancedTask[0] : activeTasks.ToArray();
-        }
-        internal int GetActiveTasksCount()
-        {
-            lock (activeTasksLock)
-                return activeTasks == null ? 0 : activeTasks.Count;
-        }
-        private AdvancedTask FindActiveTask(Guid id)
-        {
-            lock (activeTasksLock)
-                return activeTasks?.Find(x => x.ID == id);
-        }
-
         public override void WaitInTask(Guid id, int waitTimeInMilliseconds)
         {
-            FindActiveTask(id)?.Wait(waitTimeInMilliseconds);
+            TaskManager.Wait(id, waitTimeInMilliseconds);
         }
         public override void AbortTaskOrTimer(Guid id)
         {
-            AdvancedTask t = FindActiveTask(id);
-            if (t != null)
-                t.RequestCancellation();
+            TaskManager.RequestCancellation(id);
         }
         public override void ChangeTimerState(Guid id, bool pause)
         {
-            AdvancedTask t = FindActiveTask(id);
-            if (t != null)
-                t.PauseTimer = pause;
+            TaskManager.SetTimerPaused(id, pause);
         }
         public override void ChangeTimerInterval(Guid id, int interval)
         {
-            AdvancedTask t = FindActiveTask(id);
-            if (t != null)
-                t.TimerInterval = interval;
+            TaskManager.SetTimerInterval(id, interval);
         }
         #endregion
 

@@ -141,9 +141,9 @@ namespace Manager.Classes.Scripts
 
             script.RaiseKeyUp(e);
         }
-        protected override object OnScriptCommandReceived(Guid sender, string command, object[] args)
+        protected override object OnScriptCommandReceived(FoundScript sender, string command, object[] args)
         {
-            Script senderScript = ScriptManager.GetIVSDKDotNetScript(sender);
+            Script senderScript = sender?.GetTheScriptObject() as Script;
             return TheScript.RaiseScriptCommandReceived(senderScript, args, command);
         }
         protected override void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -183,11 +183,11 @@ namespace Manager.Classes.Scripts
                 theScriptObject = script;
 
                 // Check if script ID is already assigned to another script
-                FoundScript possibleConflictingScript = ScriptManager.GetFoundScript(script.ID);
+                FoundScript possibleConflictingScript = Host.FindScript(script.ID);
                 if (possibleConflictingScript != null && possibleConflictingScript.TheFileInfo.FileName != TheFileInfo.FileName)
                 {
                     Helper.WriteToDebugOutput(Priority.High, "ID of script '{0}' conflicts with script '{1}'!", TheFileInfo.FileName, possibleConflictingScript.TheFileInfo.FileName);
-                    ScriptManager.HandleScriptIdConflict(ScriptType.IVSDKDotNet, script, EntryPoint.FullName);
+                    Host.HandleScriptIdConflict(ScriptType.IVSDKDotNet, script, EntryPoint.FullName);
                     return false;
                 }
 
@@ -216,7 +216,7 @@ namespace Manager.Classes.Scripts
             CollectPublicFields();
 
             // Let plugins know a new script was loaded
-            PluginManager.RaiseOnScriptLoad(ID);
+            Host.OnScriptLoaded(ID);
 
             // Raise Initialize
             try
@@ -225,7 +225,7 @@ namespace Manager.Classes.Scripts
             }
             catch (Exception ex)
             {
-                ScriptManager.HandleScriptException(this, "Initialized", ex);
+                Host.HandleScriptFault(this, "Initialized", ex, false);
             }
 
             return true;

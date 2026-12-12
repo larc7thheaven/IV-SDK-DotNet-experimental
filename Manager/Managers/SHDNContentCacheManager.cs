@@ -29,6 +29,10 @@ namespace Manager.Managers
         private static ConcurrentDictionary<int, CachedEntity> cachedEntities;
         private static ConcurrentDictionary<int, Player> cachedPlayers;
         private static ConcurrentQueue<Action> deleteQueue;
+
+        // Set by Process before the delete queue runs (on the main thread), read by the queued deletes
+        private static int currentPlayerPedHandle;
+        private static int currentPlayerVehicleHandle;
         #endregion
 
         #region Methods
@@ -66,10 +70,15 @@ namespace Manager.Managers
             }
         }
 
-        public static void Process()
+        /// <param name="playerPedHandle">The player's ped this frame; queued deletes skip it.</param>
+        /// <param name="playerVehicleHandle">The player's vehicle this frame; queued deletes skip it.</param>
+        public static void Process(int playerPedHandle, int playerVehicleHandle)
         {
             if (!wasInitialized)
                 return;
+
+            currentPlayerPedHandle = playerPedHandle;
+            currentPlayerVehicleHandle = playerVehicleHandle;
 
             // Process delete queue (only what was queued before this call; one failing delete must not stop the rest)
             ConcurrentQueue<Action> queue = deleteQueue;
@@ -97,7 +106,7 @@ namespace Manager.Managers
                 deleteQueue.Enqueue(() =>
                 {
                     if (cachedEntities.TryRemove(entry.Key, out CachedEntity ent))
-                        ent.TryDelete();
+                        ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
                 });
 
                 Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Type: {1}, UID: {2}) will be removed from cache! Reason: {3}", obj.GetType().Name, obj.Type, obj.UID, entry.Value.RemovalReason);
@@ -160,7 +169,7 @@ namespace Manager.Managers
                     deleteQueue.Enqueue(() =>
                     {
                         if (cachedEntities.TryRemove(entry.Key, out CachedEntity ent))
-                            ent.TryDelete();
+                            ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
                     });
                 }
             }

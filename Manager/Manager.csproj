@@ -79,6 +79,7 @@
     <Compile Include="Classes\Tasks\DelayedAction.cs" />
     <Compile Include="Classes\Plugins\FoundPlugin.cs" />
     <Compile Include="Classes\Scripts\FoundScript.cs" />
+    <Compile Include="Classes\Scripts\IScriptHost.cs" />
     <Compile Include="Classes\Scripts\IVSDKDotNetFoundScript.cs" />
     <Compile Include="Classes\Scripts\SHDNFoundScript.cs" />
     <Compile Include="Classes\Remote\IVSessionInfo.cs" />
@@ -107,7 +108,9 @@
     <Compile Include="Managers\ScriptManager.cs" />
     <Compile Include="Managers\SHDNContentCacheManager.cs" />
     <Compile Include="Managers\SHDNManager.cs" />
+    <Compile Include="Managers\TaskManager.cs" />
     <Compile Include="Managers\ThreadManager.cs" />
+    <Compile Include="Managers\UserNotices.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>

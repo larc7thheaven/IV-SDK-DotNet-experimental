@@ -8,6 +8,10 @@ namespace Manager.Classes
         #region Variables
         private static SettingsFile theSettingsFile;
 
+        // Runtime-only debug switches (DEBUG tab), not saved
+        public static bool DisableKeyEvents;
+        public static bool AllowWriteToDebugOutput = true;
+
         // DEBUG
         // DEBUG.LaunchDebugger and DEBUG.DisablePluginsLoadOnStartup act before the manager exists,
         // so only the native wrapper reads them (CLRBridge.cpp)

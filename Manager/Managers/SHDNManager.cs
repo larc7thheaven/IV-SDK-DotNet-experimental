@@ -69,7 +69,7 @@ namespace Manager.Managers
         }
 
         // Processes all the things for ScriptHookDotNet
-        public static void Process()
+        public static void Process(int playerPedHandle, int playerVehicleHandle)
         {
             if (!wasInitialized)
                 return;
@@ -80,7 +80,7 @@ namespace Manager.Managers
             DrawMessage();
 
             // Process the content cache
-            SHDNContentCacheManager.Process();
+            SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle);
         }
         public static void OnBeforeNewImGuiFrame()
         {

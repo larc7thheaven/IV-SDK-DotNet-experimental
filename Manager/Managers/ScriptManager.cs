@@ -33,6 +33,9 @@ namespace Manager.Managers
         private static volatile FoundScript[] activeScriptsSnapshot = new FoundScript[0];
 
         public static DateTime LastScriptLoadTime;
+
+        // Textures registered for a script name that matched no active script; released when all scripts are aborted
+        private static readonly List<IntPtr> unownedTextures = new List<IntPtr>();
         #endregion
 
         #region Methods
@@ -48,10 +51,22 @@ namespace Manager.Managers
                 throw new InvalidOperationException("ScriptManager." + caller + " was called before ScriptManager.Init() or after ScriptManager.Shutdown().");
         }
 
+        /// <summary>Gives the script types what they need from the manager without them referencing it.</summary>
+        private sealed class ScriptHost : IScriptHost
+        {
+            public void HandleScriptFault(FoundScript script, string eventName, Exception ex, bool inConstructor) => HandleScriptException(script, eventName, ex, inConstructor);
+            public FoundScript FindScript(Guid id) => GetFoundScript(id);
+            public void HandleScriptIdConflict(ScriptType scriptType, object script, string fullName) => ScriptManager.HandleScriptIdConflict(scriptType, script, fullName);
+            public void OnScriptLoaded(Guid id) => PluginManager.RaiseOnScriptLoad(id);
+            public void OnScriptAborted(Guid id) => PluginManager.RaiseOnScriptAbort(id);
+        }
+
         public static void Init()
         {
             if (wasInitialized)
                 return;
+
+            FoundScript.Host = new ScriptHost();
 
             lock (listLock)
             {
@@ -168,7 +183,7 @@ namespace Manager.Managers
 
             if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
             {
-                NotificationUI.ShowNotification(NotificationType.Warning, DateTime.UtcNow.AddSeconds(7d), "Could not load ScriptHookDotNet mods", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
+                UserNotices.Notify(NotificationType.Warning, 7d, "Could not load ScriptHookDotNet mods", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
                 return;
             }
             if (!Config.LoadScriptHookDotNetScripts)
@@ -278,7 +293,7 @@ namespace Manager.Managers
 
                 // Get rid of registered textures that couldn't be assigned to any script
                 if (onlyType == null)
-                    Main.Instance.DestroyGlobalRegisteredTextures();
+                    DestroyUnownedTextures();
 
                 if (onlyType == null || onlyType == ScriptType.ScriptHookDotNet)
                     SHDNContentCacheManager.ForceRemoveAll();
@@ -291,25 +306,6 @@ namespace Manager.Managers
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
-        public static void AbortScriptTasks(Guid scriptId)
-        {
-            if (!wasInitialized)
-                return;
-
-            AdvancedTask[] tasks = Main.Instance.GetActiveTasksSnapshot().Where(x => x.OwnerID == scriptId).ToArray();
-
-            if (tasks.Length == 0)
-                return;
-
-            for (int i = 0; i < tasks.Length; i++)
-            {
-                AdvancedTask advancedTask = tasks[i];
-
-                advancedTask.PauseTimer = true;
-                advancedTask.RequestCancellation();
-            }
-        }
-
         public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex, bool exceptionWithinCtor = false, double notifySecondsVisible = 8.0d)
         {
             if (!wasInitialized)
@@ -352,16 +348,7 @@ namespace Manager.Managers
             if (exceptionWithinCtor)
                 notificationMsg = string.Format("[{0}] An error occured while constructing script {1}! More details in console.", scriptType, scriptName);
 
-            NotificationContent content = new NotificationContent(
-                notificationMsg,
-                ex.Message,
-                possibleSolution);
-
-            NotificationUI.ShowNotificationEx(
-                NotificationType.Error,
-                DateTime.UtcNow.AddSeconds(notifySecondsVisible),
-                content,
-                string.Concat("ERROR_IN_SCRIPT_", scriptName));
+            UserNotices.Notify(NotificationType.Error, notifySecondsVisible, notificationMsg, ex.Message, string.Concat("ERROR_IN_SCRIPT_", scriptName), possibleSolution);
 
             if (!exceptionWithinCtor)
             {
@@ -406,17 +393,11 @@ namespace Manager.Managers
 
             Logger.LogError("Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");
 
-            // Show notification
-            NotificationContent content = new NotificationContent(
+            UserNotices.Notify(NotificationType.Error, 8d,
                 string.Format("Could not load IV-SDK .NET script '{0}'!", fullName),
                 "The ID of this script conflicts with another ID of an already loaded script.",
+                null,
                 "Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");
-
-            NotificationUI.ShowNotificationEx(
-                NotificationType.Error,
-                DateTime.UtcNow.AddSeconds(8d),
-                content,
-                null);
         }
 
         #endregion
@@ -530,6 +511,64 @@ namespace Manager.Managers
 
             return activeScriptsSnapshot.Where(x => x.ID == id).FirstOrDefault();
         }
+        public static bool IsScriptRunning(Guid id)
+        {
+            FoundScript foundScript = GetFoundScript(id);
+            return foundScript != null && foundScript.IsReady();
+        }
+        public static bool IsScriptRunning(string name)
+        {
+            FoundScript foundScript = GetFoundScript(name);
+            return foundScript != null && foundScript.IsReady();
+        }
+
+        /// <summary>Registers a Direct3D9 texture for the script <paramref name="forScript"/>, which releases it when it is aborted.</summary>
+        public static void RegisterScriptTexture(string forScript, IntPtr ptr)
+        {
+            FoundScript fs = GetFoundScript(forScript);
+
+            if (fs == null)
+            {
+                Logger.LogDebug("Could not find script to assign texture to! Adding to global texture list.");
+                lock (unownedTextures)
+                    unownedTextures.Add(ptr);
+                return;
+            }
+
+            if (fs.Textures.Contains(ptr))
+            {
+                Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, fs.EntryPoint.FullName);
+                return;
+            }
+
+            fs.Textures.Add(ptr);
+            Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, fs.EntryPoint.FullName);
+        }
+        private static void DestroyUnownedTextures()
+        {
+            IntPtr[] textures;
+            lock (unownedTextures)
+            {
+                textures = unownedTextures.ToArray();
+                unownedTextures.Clear();
+            }
+
+            if (textures.Length == 0)
+                return;
+
+            Logger.LogDebugEx("Trying to get rid of {0} textures registered in the global textures list.", textures.Length);
+
+            for (int i = 0; i < textures.Length; i++)
+            {
+                IntPtr texturePtr = textures[i];
+
+                if (!ImGuiIV.IsTextureValid(texturePtr))
+                    Logger.LogDebugEx("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr);
+                else if (!ImGuiIV.ReleaseTexture(ref texturePtr))
+                    Logger.LogWarningEx("Could not release texture {0} registered in the global textures list.", texturePtr);
+            }
+        }
+
         public static FoundScript GetFoundScript(string name)
         {
             if (!wasInitialized)
@@ -693,7 +732,7 @@ namespace Manager.Managers
                     {
                         if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
                         {
-                            NotificationUI.ShowNotification(NotificationType.Warning, DateTime.UtcNow.AddSeconds(7d), "Could not load ScriptHookDotNet mod", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
+                            UserNotices.Notify(NotificationType.Warning, 7d, "Could not load ScriptHookDotNet mod", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
                             return false;
                         }
 
@@ -725,7 +764,7 @@ namespace Manager.Managers
                             Logger.LogWarningEx("Script '{0}' did not get loaded because it was created with an older version of the IVSDKDotNetWrapper.dll ({1}) and the setting 'DoNotLoadLegacyScripts' is set to true." +
                                 " The current version of the IVSDKDotNetWrapper.dll is: {2}", scriptFileInfo.FileName, referencedWrapperAssembly.Version, CLR.CLRBridge.Version);
 
-                            NotificationUI.ShowNotification(NotificationType.Error, DateTime.UtcNow.AddSeconds(6d),
+                            UserNotices.Notify(NotificationType.Error, 6d,
                                 string.Format("Script {0} did not get loaded.", scriptFileInfo.FileName),
                                 "Check console for details.",
                                 "COULD_NOT_LOAD_SCRIPT");
@@ -755,7 +794,7 @@ namespace Manager.Managers
                             sb.AppendLine("Required Dependencies");
                             sb.AppendLine(string.Join(Environment.NewLine, newScript.Config.Dependencies));
 
-                            Main.Instance.AddPendingPopup(new ImPopup(scriptFileInfo.FileName, sb.ToString(), true, "OK", null, null, null));
+                            UserNotices.Prompt(new UserPrompt() { Title = scriptFileInfo.FileName, Text = sb.ToString() });
 
                             Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because there are some required dependencies missing.", scriptFileInfo.FileName);
 
@@ -774,13 +813,18 @@ namespace Manager.Managers
                             sb.AppendLine("Incompatible Modifications");
                             sb.AppendLine("- " + string.Join(", ", newScript.Config.IncompatibleMods));
 
-                            Main.Instance.AddPendingPopup(new ImPopup(scriptFileInfo.FileName, sb.ToString(), new System.Numerics.Vector2(600f, 0f), true, "OK", "Load anyway", 
-                                () =>
+                            UserNotices.Prompt(new UserPrompt()
+                            {
+                                Title = scriptFileInfo.FileName,
+                                Text = sb.ToString(),
+                                Size = new System.Numerics.Vector2(600f, 0f),
+                                AlternativeText = "Load anyway",
+                                OnConfirm = () =>
                                 {
                                     RemoveFoundScript(newScript);
                                     Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", scriptFileName);
                                 },
-                                () =>
+                                OnAlternative = () =>
                                 {
                                     Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", scriptFileName);
 
@@ -795,7 +839,8 @@ namespace Manager.Managers
                                     {
                                         Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", scriptFileName);
                                     }
-                                }));
+                                }
+                            });
 
                             return false;
                         }
@@ -873,7 +918,7 @@ namespace Manager.Managers
                 try
                 {
                     // Try send script command to target script
-                    if (foundScript.RaiseScriptCommandReceived(sender, command, parameters, out object res))
+                    if (foundScript.RaiseScriptCommandReceived(GetFoundScript(sender), command, parameters, out object res))
                     {
                         result = res;
                         return true;

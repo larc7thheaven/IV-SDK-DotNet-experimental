@@ -22,6 +22,9 @@ namespace Manager.Classes.Scripts
     public abstract class FoundScript
     {
 
+        /// <summary>The owner of all scripts; set once by ScriptManager.Init.</summary>
+        internal static IScriptHost Host;
+
         #region Variables and Properties
         // Script stuff
         public ScriptFileInfo TheFileInfo;
@@ -89,7 +92,8 @@ namespace Manager.Classes.Scripts
         protected abstract void DisposeScript();
         protected abstract void OnKeyDown(object sender, KeyEventArgs e);
         protected abstract void OnKeyUp(object sender, KeyEventArgs e);
-        protected abstract object OnScriptCommandReceived(Guid sender, string command, object[] args);
+        /// <param name="sender">The script that sent the command, or null when it is not an active script.</param>
+        protected abstract object OnScriptCommandReceived(FoundScript sender, string command, object[] args);
         protected abstract void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx);
         #endregion
 
@@ -128,7 +132,7 @@ namespace Manager.Classes.Scripts
             if (IsReady())
                 OnKeyUp(sender, e);
         }
-        public bool RaiseScriptCommandReceived(Guid sender, string command, object[] args, out object result)
+        public bool RaiseScriptCommandReceived(FoundScript sender, string command, object[] args, out object result)
         {
             if (!IsReady())
             {
@@ -164,7 +168,7 @@ namespace Manager.Classes.Scripts
             if (ThreadID != -1)
                 ThreadManager.TryShutdownThread(ThreadID);
 
-            ScriptManager.AbortScriptTasks(ID);
+            TaskManager.CancelTasksOf(ID);
 
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
@@ -199,7 +203,7 @@ namespace Manager.Classes.Scripts
                 }
             }
 
-            PluginManager.RaiseOnScriptAbort(ID);
+            Host.OnScriptAborted(ID);
 
             DisposeScript();
 
@@ -355,7 +359,7 @@ namespace Manager.Classes.Scripts
         }
 
         /// <summary>
-        /// Logs a construction failure and lets <see cref="ScriptManager.HandleScriptException"/> handle it.
+        /// Logs a construction failure and lets the <see cref="Host"/> handle it.
         /// </summary>
         protected void HandleConstructionException(string kindName, Exception ex)
         {
@@ -364,7 +368,7 @@ namespace Manager.Classes.Scripts
             Logger.LogErrorEx("Details: {0}", ex);
             Logger.LogError("=======================================================================================");
 
-            ScriptManager.HandleScriptException(this, string.Empty, ex, true);
+            Host.HandleScriptFault(this, string.Empty, ex, true);
         }
 
         /// <summary>

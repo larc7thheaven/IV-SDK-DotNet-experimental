@@ -101,7 +101,7 @@ namespace Manager.Managers
                 Logger.LogWarningEx("[RemoteConnectionManager] '{0}' ({1}) has connected to IV-SDK .NET!", connectionName, connectionAddress);
 
                 if (Config.ShowNotificationOnConnection)
-                    NotificationUI.ShowNotification(NotificationType.Default, DateTime.UtcNow.AddSeconds(6), "New API Connection", string.Format("'{0}' has connected to IV-SDK .NET!", connectionName), null);
+                    UserNotices.Notify(NotificationType.Default, 6d, "New API Connection", string.Format("'{0}' has connected to IV-SDK .NET!", connectionName), null);
             }
             catch (Exception ex)
             {
@@ -150,7 +150,7 @@ namespace Manager.Managers
                         server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_GetActiveScriptsCountResponse).AddInt(ScriptManager.GetActiveScriptsCount()), client);
                         break;
                     case RemoteMessageID.Manager_IsScriptRunningRequest:
-                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_IsScriptRunningResponse).AddBool(Main.Instance.IsScriptRunning(request.GetString())), client);
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_IsScriptRunningResponse).AddBool(ScriptManager.IsScriptRunning(request.GetString())), client);
                         break;
                     case RemoteMessageID.Manager_SendScriptCommandRequest:
                         {
@@ -194,7 +194,7 @@ namespace Manager.Managers
                 return;
             }
 
-            Main.Instance.LoadScripts();
+            ScriptManager.LoadAllScripts();
             Logger.LogEx("API client '{0}' reloaded all scripts.", GetConnectionName(client));
 
             server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_ReloadScriptsResponse).AddBool(true), client);

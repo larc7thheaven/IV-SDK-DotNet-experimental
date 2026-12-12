@@ -226,8 +226,8 @@ namespace Manager.UI
 
             // General Debug
             ImGuiIV.SeparatorText("Debug");
-            ImGuiIV.CheckBox("Disable Key Events", ref Main.Instance.DisableKeyEvents);
-            ImGuiIV.CheckBox("Allow Write To Debug Output", ref Main.Instance.AllowWriteToDebugOutput);
+            ImGuiIV.CheckBox("Disable Key Events", ref Config.DisableKeyEvents);
+            ImGuiIV.CheckBox("Allow Write To Debug Output", ref Config.AllowWriteToDebugOutput);
             ImGuiIV.TextUnformatted("Console Log Items: {0}", Logger.GetLogItems().Count);
             ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleUI.GetLastConsoleCommand());
 
@@ -236,7 +236,7 @@ namespace Manager.UI
             ImGuiIV.SeparatorText("Lists");
             ImGuiIV.TextUnformatted("Active Scripts: {0}", ScriptManager.GetActiveScriptsCount());
             ImGuiIV.TextUnformatted("Action Queue: {0}", ThreadManager.GetMainThreadActionQueueCount());
-            ImGuiIV.TextUnformatted("Active Tasks: {0}", Main.Instance.GetActiveTasksCount());
+            ImGuiIV.TextUnformatted("Active Tasks: {0}", TaskManager.GetActiveTasksCount());
             ImGuiIV.TextUnformatted("Delayed Actions: {0}", DelayedActionManager.GetDelayedActionsCount());
 
 
@@ -346,9 +346,13 @@ namespace Manager.UI
 
             ImGuiIV.SeparatorText("States");
             ImGuiIV.BeginDisabled();
-            ImGuiIV.CheckBox("FirstFrame", ref Main.Instance.FirstFrame);
-            ImGuiIV.CheckBox("IsGTAIVWindowInFocus", ref Main.Instance.IsGTAIVWindowInFocus);
-            ImGuiIV.CheckBox("OnWindowFocusChangedEventCalled", ref Main.Instance.OnWindowFocusChangedEventCalled);
+            // Read-only display (the checkboxes are disabled), so copies are enough
+            bool firstFrame = Main.Instance.FirstFrame;
+            bool isWindowInFocus = Main.Instance.IsGTAIVWindowInFocus;
+            bool focusChangedEventCalled = Main.Instance.OnWindowFocusChangedEventCalled;
+            ImGuiIV.CheckBox("FirstFrame", ref firstFrame);
+            ImGuiIV.CheckBox("IsGTAIVWindowInFocus", ref isWindowInFocus);
+            ImGuiIV.CheckBox("OnWindowFocusChangedEventCalled", ref focusChangedEventCalled);
             ImGuiIV.EndDisabled();
 
             ImGuiIV.Spacing();
@@ -687,7 +691,7 @@ namespace Manager.UI
             ImGuiIV.TextUnformatted(fs.TheFileInfo.FileName);
             ImGuiIV.TextUnformatted(fs.TheFileInfo.FullPath);
             ImGuiIV.SetItemTooltip(fs.TheFileInfo.FullPath);
-            ImGuiIV.TextUnformatted(Main.Instance.GetActiveTasksSnapshot().Count(x => x.OwnerID == fs.ID).ToString());
+            ImGuiIV.TextUnformatted(TaskManager.GetActiveTasksCountOf(fs.ID).ToString());
             ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString());
             if (showNoAbortForced)
                 ImGuiIV.TextUnformatted(fs.GetScriptAs<Script>().ForceNoAbort.ToString());

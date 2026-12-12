@@ -54,21 +54,21 @@ namespace Manager.Classes.ScriptHookDotNet
         }
 
         /// <summary>
-        /// Tries to delete the entity from the world
+        /// Tries to delete the entity from the world. The player's ped and vehicle are never deleted.
         /// </summary>
-        public void TryDelete()
+        public void TryDelete(int playerPedHandle, int playerVehicleHandle)
         {
             if (!TheEntity.Exists())
                 return;
 
             // Do not delete the player ped
             if (TheEntity.Type == HandleType.Ped
-                && TheEntity.UID == Main.Instance.PlayerPedHandle)
+                && TheEntity.UID == playerPedHandle)
                 return;
 
             // Do not delete the player vehicle
             if (TheEntity.Type == HandleType.Vehicle
-                && TheEntity.UID == Main.Instance.PlayerVehicleHandle)
+                && TheEntity.UID == playerVehicleHandle)
                 return;
 
             // Based on the entity type, this will either directly delete the entity, or mark is as no longer needed so its more seamless

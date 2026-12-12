@@ -247,9 +247,9 @@ namespace Manager.Managers
             string pluginName = target.EntryPoint.FullName;
 
             // Show and Log the error
-            NotificationUI.ShowNotification(
+            UserNotices.Notify(
                 NotificationType.Error,
-                DateTime.UtcNow.AddSeconds(notifySecondsVisible),
+                notifySecondsVisible,
                 string.Format("An error occured in IV-SDK .NET Manager Plugin {0} {1}.", pluginName, eventErrorOccuredIn),
                 ex.Message,
                 string.Format("ERROR_IN_PLUGIN_{0}", pluginName));
