@@ -68,6 +68,11 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return;
+            if (!Config.AllowPluginLoading)
+            {
+                Logger.Log("Not loading plugins because plugin loading is disabled (AllowPluginLoading).");
+                return;
+            }
 
             if (!Directory.Exists(CLR.CLRBridge.IVSDKDotNetPluginsPath))
             {
@@ -96,6 +101,11 @@ namespace Manager.Managers
                 return false;
             if (string.IsNullOrWhiteSpace(path))
                 return false;
+            if (!Config.AllowPluginLoading)
+            {
+                Logger.LogEx("Not loading plugin {0} because plugin loading is disabled (AllowPluginLoading).", path);
+                return false;
+            }
 
             // Get file name without extension from given path
             string fileName = Path.GetFileNameWithoutExtension(path).Replace(".plug", "");

@@ -816,9 +816,8 @@ namespace Manager
                 SHDNContentCacheManager.Init();
             }
 
-            // Start the server if allowed
-            if (Config.AllowRemoteConnections)
-                ConnectionManager.Start(false);
+            // Start the API server (does nothing unless API.AllowConnections is set)
+            ConnectionManager.Start(false);
 
             // Automatically load scripts
             if (!Config.DisableScriptLoadOnStartup)
@@ -954,6 +953,7 @@ namespace Manager
         {
             return ScriptManager.GetIVSDKDotNetScript(name);
         }
+        // 'Running' for API callers means the script can receive events: constructed, not stopped and (IV-SDK .NET) initialized
         public override bool IsScriptRunning(Guid id)
         {
             FoundScript foundScript = ScriptManager.GetFoundScript(id);
@@ -1048,9 +1048,7 @@ namespace Manager
         #region Plugin
         public override void LoadPlugins()
         {
-            // Load plugins if allowed
-            if (Config.AllowPluginLoading)
-                PluginManager.LoadPlugins();
+            PluginManager.LoadPlugins();
         }
 
         public override bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
@@ -1095,7 +1093,7 @@ namespace Manager
         #region Hooking Stuff
         public override bool MinHook_RegisterHook(string ofScript, uint address)
         {
-            return MinHookManager.RegisterHook(address, ofScript);
+            return MinHookManager.RegisterHook(ofScript, address);
         }
         #endregion
 

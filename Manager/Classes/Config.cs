@@ -2,7 +2,7 @@
 
 namespace Manager.Classes
 {
-    internal class Config
+    internal static class Config
     {
 
         #region Variables
@@ -52,6 +52,8 @@ namespace Manager.Classes
         public static bool AllowRemoteLoadScripts;
         public static bool AllowRemoteAbortScripts;
         public static bool AllowRemoteNativeFunctionCalls;
+        public static bool AllowRemoteScriptCommands;
+        public static bool AllowRemoteSessionInfo;
         #endregion
 
         public static void ApplySettings(SettingsFile settings)
@@ -100,6 +102,8 @@ namespace Manager.Classes
             AllowRemoteAbortScripts =           settings.GetBoolean("API", "AllowRemoteAbortScripts", true);
 
             AllowRemoteNativeFunctionCalls =    settings.GetBoolean("API", "AllowRemoteNativeFunctionCalls", true);
+            AllowRemoteScriptCommands =         settings.GetBoolean("API", "AllowRemoteScriptCommands", true);
+            AllowRemoteSessionInfo =            settings.GetBoolean("API", "AllowRemoteSessionInfo", true);
         }
 
         public static bool SaveSettings()
@@ -142,6 +146,8 @@ namespace Manager.Classes
             theSettingsFile.SetBoolean("API", "AllowRemoteLoadScripts", AllowRemoteLoadScripts);
             theSettingsFile.SetBoolean("API", "AllowRemoteAbortScripts", AllowRemoteAbortScripts);
             theSettingsFile.SetBoolean("API", "AllowRemoteNativeFunctionCalls", AllowRemoteNativeFunctionCalls);
+            theSettingsFile.SetBoolean("API", "AllowRemoteScriptCommands", AllowRemoteScriptCommands);
+            theSettingsFile.SetBoolean("API", "AllowRemoteSessionInfo", AllowRemoteSessionInfo);
 
             return theSettingsFile.Save();
         }
@@ -184,6 +190,8 @@ namespace Manager.Classes
             AllowRemoteLoadScripts = true;
             AllowRemoteAbortScripts = true;
             AllowRemoteNativeFunctionCalls = true;
+            AllowRemoteScriptCommands = true;
+            AllowRemoteSessionInfo = true;
         }
 
     }

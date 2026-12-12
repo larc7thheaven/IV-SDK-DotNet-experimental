@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace Manager.Classes
 {
-    internal class Reflection
+    internal static class Reflection
     {
 
         #region Functions

@@ -1872,6 +1872,14 @@ SKIP_TO_END:
                     ImGuiIV.SameLine();
                     ImGuiIV.CheckBox("AllowRemoteNativeFunctionCalls", ref Config.AllowRemoteNativeFunctionCalls);
 
+                    ImGuiIV.HelpMarker("Allows connected API clients to send script commands to running scripts.");
+                    ImGuiIV.SameLine();
+                    ImGuiIV.CheckBox("AllowRemoteScriptCommands", ref Config.AllowRemoteScriptCommands);
+
+                    ImGuiIV.HelpMarker("Allows connected API clients to read multiplayer session info (server name, player names).");
+                    ImGuiIV.SameLine();
+                    ImGuiIV.CheckBox("AllowRemoteSessionInfo", ref Config.AllowRemoteSessionInfo);
+
                     ImGuiIV.Dummy(new Vector2(0f, 4f));
                 }
                 /// @end CollapsingHeader

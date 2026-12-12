@@ -165,7 +165,9 @@ namespace Manager.Managers
 
                     // Game Requests
                     case RemoteMessageID.Game_GetSessionInfoRequest:
-                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_GetSessionInfoResponse).AddString(JsonConvert.SerializeObject(GetSessionInfo())), client);
+                        // When not allowed, the client gets an empty session info (no network session) instead of the server and player names
+                        IVSessionInfo sessionInfo = Config.AllowRemoteSessionInfo ? GetSessionInfo() : new IVSessionInfo();
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_GetSessionInfoResponse).AddString(JsonConvert.SerializeObject(sessionInfo)), client);
                         break;
                     case RemoteMessageID.Game_CallNativeRequest:
                         HandleCallNative(client, request.GetString());
@@ -264,6 +266,12 @@ namespace Manager.Managers
 
         private void HandleSendScriptCommand(Connection client, string script, string command)
         {
+            if (!Config.AllowRemoteScriptCommands)
+            {
+                SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ErrorNotAllowed);
+                return;
+            }
+
             FoundScript target = Guid.TryParse(script, out Guid id) ? ScriptManager.GetFoundScript(id) : ScriptManager.GetFoundScript(script);
             if (target == null)
             {
@@ -356,15 +364,24 @@ namespace Manager.Managers
             disposed = true;
         }
 
-        public void Start(bool logAlreadyRunningMsg)
+        /// <summary>Starts the API server if API.AllowConnections is set.</summary>
+        /// <param name="userRequested">True for a start the user asked for (console), which explains why nothing happened.</param>
+        public void Start(bool userRequested)
         {
             if (disposed)
                 return;
 
             if (server.IsRunning)
             {
-                if (logAlreadyRunningMsg)
+                if (userRequested)
                     Logger.Log("[RemoteConnectionManager] Already running.");
+                return;
+            }
+
+            if (!Config.AllowRemoteConnections)
+            {
+                if (userRequested)
+                    Logger.Log("[RemoteConnectionManager] Not starting because API connections are disabled (API.AllowConnections).");
                 return;
             }
 
@@ -425,7 +442,9 @@ namespace Manager.Managers
                 AllowRemoteReloadScripts = Config.AllowRemoteReloadScripts,
                 AllowRemoteLoadScripts = Config.AllowRemoteLoadScripts,
                 AllowRemoteAbortScripts = Config.AllowRemoteAbortScripts,
-                AllowRemoteNativeFunctionCalls = Config.AllowRemoteNativeFunctionCalls
+                AllowRemoteNativeFunctionCalls = Config.AllowRemoteNativeFunctionCalls,
+                AllowRemoteScriptCommands = Config.AllowRemoteScriptCommands,
+                AllowRemoteSessionInfo = Config.AllowRemoteSessionInfo
             };
         }
 

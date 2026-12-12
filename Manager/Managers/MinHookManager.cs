@@ -80,7 +80,7 @@ namespace Manager.Managers
             return registeredHooks.Count;
         }
 
-        public static bool RegisterHook(uint address, string ownerScript)
+        public static bool RegisterHook(string ownerScript, uint address)
         {
             if (!wasInitialized)
                 return false;

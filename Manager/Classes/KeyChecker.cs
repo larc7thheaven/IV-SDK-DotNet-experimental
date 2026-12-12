@@ -8,7 +8,7 @@ namespace Manager.Classes
     /// <summary>
     /// Contains key checks seperated from the Main.cs file to keep it a bit clean.
     /// </summary>
-    internal class KeyChecker
+    internal static class KeyChecker
     {
 
         #region Functions
