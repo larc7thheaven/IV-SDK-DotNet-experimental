@@ -32,8 +32,12 @@ namespace Manager.Managers
         private static bool canShowMessage;
 
         // Other
-        // The ScriptHookDotNet script whose event is running right now, indexed by ScriptEvent
-        private static readonly Script[] currentScripts = new Script[Enum.GetValues(typeof(ScriptEvent)).Length];
+        // The ScriptHookDotNet script whose event is running right now on this thread, indexed by ScriptEvent.
+        // Per thread because every SHDN script constructs and ticks on its own ScriptThread, and ScriptHookDotNet reads the slot
+        // back on the thread that set it; one shared array let a script constructing in parallel overwrite another's ctor slot.
+        [ThreadStatic]
+        private static Script[] currentScripts;
+        private static readonly int scriptEventCount = Enum.GetValues(typeof(ScriptEvent)).Length;
 
         public static Version CurrentSHDNVersion;
         #endregion
@@ -109,8 +113,18 @@ namespace Manager.Managers
                 return;
 
             int index = (int)forEvent;
-            if (index >= 0 && index < currentScripts.Length)
-                currentScripts[index] = script;
+            if (index < 0 || index >= scriptEventCount)
+                return;
+
+            if (currentScripts == null)
+            {
+                if (script == null)
+                    return;
+
+                currentScripts = new Script[scriptEventCount];
+            }
+
+            currentScripts[index] = script;
         }
         /// <summary>Wrapper entry point: <paramref name="forEvent"/> is a <see cref="ScriptEvent"/> passed as int.</summary>
         public static void SetCurrentScript(int forEvent, object script)
@@ -206,13 +220,15 @@ namespace Manager.Managers
 
             return false;
         }
+        /// <summary>Gets the script whose <paramref name="ofEvent"/> event is running on the calling thread.</summary>
         public static Script GetCurrentScript(ScriptEvent ofEvent)
         {
             if (!wasInitialized)
                 return null;
 
+            Script[] slots = currentScripts;
             int index = (int)ofEvent;
-            return index >= 0 && index < currentScripts.Length ? currentScripts[index] : null;
+            return slots != null && index >= 0 && index < slots.Length ? slots[index] : null;
         }
         /// <summary>Wrapper entry point: <paramref name="ofEvent"/> is a <see cref="ScriptEvent"/> passed as int.</summary>
         public static object GetCurrentScript(int ofEvent)

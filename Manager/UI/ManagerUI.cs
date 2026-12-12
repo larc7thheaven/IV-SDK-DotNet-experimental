@@ -252,7 +252,7 @@ namespace Manager.UI
             ImGuiIV.CheckBox("Enable Native Call Logging", ref SHDNManager.NativeCallLoggingEnabled);
 
             ImGuiIV.Spacing();
-            ImGuiIV.SeparatorText("Current Running Scripts");
+            ImGuiIV.SeparatorText("Current Running Scripts (render thread)");
             foreach (GTA.ScriptEvent scriptEvent in Enum.GetValues(typeof(GTA.ScriptEvent)))
             {
                 GTA.Script current = SHDNManager.GetCurrentScript(scriptEvent);
