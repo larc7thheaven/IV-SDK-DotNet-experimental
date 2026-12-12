@@ -12,6 +12,9 @@ using Manager.Managers;
 namespace Manager.Classes
 {
     /// <summary>
+    /// The Manager side of <c>FunctionV2.Call</c> (the wrapper forwards to it through <c>Main.CallNativeUsingManagedNativeCaller</c>).
+    /// The wrapper's older <c>Function.Call</c> stays separate: it is what old scripts and the remote API use, and it can return an untyped
+    /// result, which <see cref="Extensions.IntPtrExtensions.ToGeneric{T}"/> cannot.
     /// Calls game natives by hash or name. Every failure throws: <see cref="IVSDKDotNet.Exceptions.NativeNotFoundException"/>
     /// for unknown names, and the original exception for failed calls, so script callers see it through the usual script error handling.
     /// </summary>
@@ -81,13 +84,14 @@ namespace Manager.Classes
                             NativeArg arg = args[i];
 
                             // If argument is an object then that means it should be an out parameter
+                            // A skipped argument would shift every later one, so anything that cannot be pushed fails the call
                             if (arg.IsOutArgument)
                             {
-                                if (context.PushOut(Marshal.SizeOf(arg.Type), out IntPtr outArg))
-                                {
-                                    outArguments.Add(i, outArg);
-                                    outArgCount++;
-                                }
+                                if (!context.PushOut(Marshal.SizeOf(arg.Type), out IntPtr outArg))
+                                    throw new InvalidOperationException(string.Format("Could not push out argument {0} ({1}) for native 0x{2:X}.", i, arg.Type, hash));
+
+                                outArguments.Add(i, outArg);
+                                outArgCount++;
                                 continue;
                             }
 
@@ -155,6 +159,11 @@ namespace Manager.Classes
                                 }
 
                                 context.Push(hGlobal);
+                            }
+                            else
+                            {
+                                // For example Vector4, which NativeArg converts from but the native context cannot push
+                                throw new NotSupportedException(string.Format("Argument {0} of native 0x{1:X} has unsupported type {2}.", i, hash, arg.Type));
                             }
                         }
                     }

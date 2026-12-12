@@ -319,6 +319,7 @@ namespace Manager.Managers
                 }
             }
 
+            // The wrapper's Function.Call, not ManagedNativeCaller: remote clients send untyped arguments and expect an untyped result
             object result = Function.Call<object>(context.Name, context.Arguments);
 
             Message msg = Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_CallNativeResponse);
