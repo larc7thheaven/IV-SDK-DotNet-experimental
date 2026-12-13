@@ -56,7 +56,7 @@ namespace Manager.Classes.Scripts
             if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
                 thread.TickNow();
         }
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         public override void RaiseThreadedTick()
         {
             if (!IsReady())
@@ -102,7 +102,7 @@ namespace Manager.Classes.Scripts
             // ScriptHookDotNet script commands have no return value
             return null;
         }
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             if (Natives.IS_PAUSE_MENU_ACTIVE() || Natives.IS_SCREEN_FADING_OUT() || Natives.IS_SCREEN_FADED_OUT())
@@ -141,7 +141,7 @@ namespace Manager.Classes.Scripts
             return false;
         }
 
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override bool Construct()
         {
             Logger.LogEx("Constructing ScriptHookDotNet script: {0} ({1})...", EntryPoint.FullName, TheFileInfo.FileName);

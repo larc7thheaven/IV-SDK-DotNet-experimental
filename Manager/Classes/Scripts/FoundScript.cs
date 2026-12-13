@@ -240,7 +240,7 @@ Textures = new List<IntPtr>(8);
         {
             return Volatile.Read(ref abortStarted) != 0;
         }
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         private static void RunAbortStep(string scriptName, string step, Action action)
         {
             try

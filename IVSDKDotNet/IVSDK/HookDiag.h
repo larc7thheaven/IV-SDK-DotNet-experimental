@@ -275,9 +275,11 @@ namespace HookDiag
 	{
 		if (current == 0)
 		{
+			// Normal outside script processing and handled by the dummy thread: only show that it happens
 			LONG n = InterlockedIncrement(nullCounter);
-			if (n <= 5 || (n % 1000) == 0)
-				Log("%s: CTheScripts::m_pCurrentThread was NULL (time #%ld); the event's dummy script thread is used for the call", eventName, n);
+			if (n <= 3)
+				Log("%s: CTheScripts::m_pCurrentThread was NULL (time #%ld); the event's dummy script thread is used for the call%s",
+					eventName, n, n == 3 ? " (not logged again this session)" : "");
 		}
 
 		if (*reportCounter > 0)

@@ -94,6 +94,7 @@ namespace Manager
         private volatile bool playerPedHandleAtLastTickKnown;
         private int playerChangeHoldsLogged;
         private bool logFrameEventHoldEnd; // only when its start was logged too
+        private static volatile IVPool cachedPedPool;
 
 #if PREVIEW
         private SettingsFile previewDatFile;
@@ -547,7 +548,12 @@ namespace Manager
             if (ped == UIntPtr.Zero)
                 return 0;
 
-            IVPool pool = IVPools.GetPedPool();
+            // Called by every ProcessAutomobile (thousands of times a second): GetPedPool allocates a new wrapper each
+            // call, so keep one. The game creates its ped pool once and never replaces it.
+            IVPool pool = cachedPedPool;
+            if (pool == null)
+                cachedPedPool = pool = IVPools.GetPedPool();
+
             return pool == null ? 0 : pool.GetIndex(ped);
         }
         /// <summary>

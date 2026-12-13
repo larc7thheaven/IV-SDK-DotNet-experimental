@@ -165,7 +165,7 @@ namespace Manager.Classes.Scripts
         #endregion
 
         #region Lifecycle
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override bool Construct()
         {
             // Log
@@ -223,7 +223,7 @@ namespace Manager.Classes.Scripts
 
             return true;
         }
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override void OnConstructed()
         {
             // Let plugins know a new script was loaded

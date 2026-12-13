@@ -420,7 +420,7 @@ namespace Manager.Classes.Threading
         /// <summary>
         /// Entry-point of the managed thread.
         /// </summary>
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         private void ThreadEntryPoint()
         {
             try
