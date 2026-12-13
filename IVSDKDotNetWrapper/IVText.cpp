@@ -14,9 +14,32 @@ namespace
     {
         size_t capacity;            // in wchar_t, including the terminator
         std::wstring lastWritten;
+        bool truncationLogged;      // the truncation warning is logged once per label (callers may write every frame)
     };
     std::unordered_map<const wchar_t*, LabelInfo> s_labels;
     SRWLOCK s_labelsLock = SRWLOCK_INIT;
+
+    // Names the first method on the stack outside this wrapper, so a truncation warning says which mod wrote the text.
+    System::String^ DescribeCaller()
+    {
+        try
+        {
+            System::Reflection::Assembly^ self = System::Reflection::Assembly::GetExecutingAssembly();
+            array<System::Diagnostics::StackFrame^>^ frames = (gcnew System::Diagnostics::StackTrace(1, false))->GetFrames();
+            if (frames)
+            {
+                for each (System::Diagnostics::StackFrame^ frame in frames)
+                {
+                    System::Reflection::MethodBase^ method = frame->GetMethod();
+                    if (!method || !method->DeclaringType || method->DeclaringType->Assembly == self)
+                        continue;
+                    return System::String::Format("{0}.{1} in {2}", method->DeclaringType->FullName, method->Name, method->DeclaringType->Assembly->GetName()->Name);
+                }
+            }
+        }
+        catch (System::Exception^) {}
+        return "unknown caller";
+    }
 }
 
 namespace IVSDKDotNet
@@ -33,18 +56,21 @@ namespace IVSDKDotNet
         size_t length = (size_t)newText->Length;
         size_t capacity;
         bool truncated = false;
+        bool logTruncation = false;
 
         AcquireSRWLockExclusive(&s_labelsLock);
         {
             auto it = s_labels.find(label);
             if (it == s_labels.end() || it->second.lastWritten != label)
-                it = s_labels.insert_or_assign(label, LabelInfo{ wcslen(label) + 1, std::wstring() }).first;
+                it = s_labels.insert_or_assign(label, LabelInfo{ wcslen(label) + 1, std::wstring(), false }).first;
 
             capacity = it->second.capacity;
             if (length + 1 > capacity)
             {
                 length = capacity - 1;
                 truncated = true;
+                logTruncation = !it->second.truncationLogged;
+                it->second.truncationLogged = true;
             }
 
             wmemcpy(label, src, length);
@@ -53,8 +79,9 @@ namespace IVSDKDotNet
         }
         ReleaseSRWLockExclusive(&s_labelsLock);
 
-        if (truncated)
-            Logger::LogWarning(String::Format("[IVText] Text for label {0} is {1} characters long but the label only has room for {2}. The text was truncated.", labelName, newText->Length, capacity - 1));
+        if (truncated && logTruncation)
+            Logger::LogWarning(String::Format("[IVText] Text for label {0} is {1} characters long but the label only has room for {2}, so it was truncated (written by {3}). Later truncations of this label are not logged.",
+                labelName, newText->Length, capacity - 1, DescribeCaller()));
     }
 
     // - - - Constructor - - -
