@@ -93,6 +93,7 @@ namespace Manager
         private volatile uint playerPedHandleAtLastTick;
         private volatile bool playerPedHandleAtLastTickKnown;
         private int playerChangeHoldsLogged;
+        private bool logFrameEventHoldEnd; // only when its start was logged too
 
 #if PREVIEW
         private SettingsFile previewDatFile;
@@ -533,6 +534,7 @@ namespace Manager
             frameEventHoldTicksWithPlayer = 0;
             frameEventHoldStartedAt = DateTime.UtcNow;
             holdFrameEvents = true;
+            logFrameEventHoldEnd = true;
 
             Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad, Drawing, OnImGuiRendering and KeyDown are held back from scripts until the player exists again.");
         }
@@ -577,7 +579,8 @@ namespace Manager
 
             // Respawns happen a lot in a session: log the first ones, then only every 50th
             playerChangeHoldsLogged++;
-            if (playerChangeHoldsLogged <= 10 || (playerChangeHoldsLogged % 50) == 0)
+            logFrameEventHoldEnd = playerChangeHoldsLogged <= 10 || (playerChangeHoldsLogged % 50) == 0;
+            if (logFrameEventHoldEnd)
                 Logger.Log(string.Format("[Manager] The player ped changed (handle 0x{0:X8} -> 0x{1:X8}, e.g. a respawn or model change; #{2}): per-frame script events are held until the scripts ticked with the new one.",
                     playerPedHandleAtLastTick, current, playerChangeHoldsLogged));
 
@@ -606,7 +609,8 @@ namespace Manager
             if (frameEventHoldTicksWithPlayer >= FrameEventHoldTicksAfterPlayer)
             {
                 holdFrameEvents = false;
-                Logger.Log(string.Format("[Manager] The player exists again and scripts ticked {0} times: per-frame script events resume ({1:0.0} s after the load began).", frameEventHoldTicksWithPlayer, heldSeconds));
+                if (logFrameEventHoldEnd)
+                    Logger.Log(string.Format("[Manager] The player exists and scripts ticked {0} times with it: per-frame script events resume ({1:0.0} s after the hold began).", frameEventHoldTicksWithPlayer, heldSeconds));
             }
             else if (heldSeconds > FrameEventHoldMaxSeconds)
             {
