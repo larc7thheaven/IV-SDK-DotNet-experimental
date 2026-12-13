@@ -1,0 +1,118 @@
+# Bug fixes in this fork
+
+Fixes on the `ce-1.2.0.59` branch compared to the original
+[IV-SDK .NET 1.9.1](https://github.com/ClonkAndre/IV-SDK-DotNet/releases/tag/1.9.1) by ItsClonkAndre.
+Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refactors are not listed here; see
+[Documentation/CompleteEdition.md](Documentation/CompleteEdition.md) for the Complete Edition port.
+
+> [!NOTE]
+> Fixes from different work sessions are listed together. The commit history on `ce-1.2.0.59` has the details of each one.
+
+## Contents
+
+- [Crashes and freezes](#crashes-and-freezes)
+- [Display and input](#display-and-input)
+- [Scripts and plugins](#scripts-and-plugins)
+- [Settings, network and threading](#settings-network-and-threading)
+- [Native layer and logging](#native-layer-and-logging)
+
+## Crashes and freezes
+
+- **In-game save load crash.** While the world reloads, scripts used a player handle they had cached before the load
+  (for example LibertyTweaks in `ProcessCamera`). The per-frame script events (`ProcessCamera`, `ProcessAutomobile`,
+  `ProcessPad`, `Drawing`, `OnImGuiRendering`, `KeyDown`) are now held until the player exists and scripts have ticked
+  twice.
+- **Stale player handle after a respawn, arrest or model change.** The same hold starts whenever the player ped's handle
+  changes.
+- **Access violations in script code ended the game.** On .NET 4 they skip ordinary `catch` blocks. They now stop only
+  the script that caused them: script events, ScriptHookDotNet ticks and drawing, constructors, aborts and script
+  threads.
+- **No current script thread in the camera, vehicle and pad events.** Natives called from them crashed when the game had
+  none set. A placeholder script thread is now set around those events.
+- **A fault inside any game hook took down the game.** Every hook callback now runs inside a native crash guard that
+  logs the fault.
+- **Scripts aborted or added during an event** threw `InvalidOperationException` into the game. Events now iterate a
+  snapshot of the script list.
+- **An action that re-queues itself froze the frame.** Per-frame queues only run the actions queued before the call, and
+  a failing action is logged and skipped.
+- **A script constructor that never returned** kept the game on the loading screen forever. The wait now ends after
+  120 seconds.
+- **Exiting the game** could hang on cleanup. The wait is limited to 15 seconds, and `CanTerminate` is always set.
+- **NetThread:**
+  - an unstarted thread was treated as dead and dropped;
+  - ending an already disposed thread killed the process;
+  - disposing a waiting thread left it blocked forever.
+- **Supporters list:** empty or malformed data caused a `NullReferenceException` every frame.
+- **Assembly resolver** ran after the file cache shut down and threw a `NullReferenceException`.
+- **Script field editor:** exceptions escaped in the middle of a frame, and collections changed while drawn threw.
+- **Manager UI:** the Debug tab dereferenced a null pad, and the Scripts tab could unbalance `BeginDisabled`/`EndDisabled`.
+
+## Display and input
+
+- **The ImGui overlay was invisible until the game reset its D3D9 device** (what `IVOverlayFix.asi` worked around). Only
+  the font texture was created on the first frame; the shaders and the vertex declaration were created only by a
+  device reset. All DX9 objects are now created on the first frame, failed attempts are retried, and nothing is drawn
+  without them.
+- **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text is now cut off
+  with a warning.
+- **`{`, `}` and `%`** in script names, paths, console output and notifications broke formatting.
+- **Hotkeys** were case-sensitive.
+- **Conflicts with shadow and light mods.** `CShadows::AddSceneLight` and `RenderCorona` were hooked even when no script
+  used them, so mods such as Liberty's Shadows refused to start. They are now hooked only once a script subscribes.
+
+## Scripts and plugins
+
+- **Aborting a script:**
+  - an abort could run twice or let errors escape into the game tick;
+  - a refused abort (`ForceNoAbort`) removed the script from the list while it kept running;
+  - "abort all" removed scripts it had not aborted, and aborted ScriptHookDotNet scripts when only IV-SDK .NET
+    scripts were meant.
+- **A script that failed in `Initialized`** stayed half-loaded and was reported as loaded.
+- **Lookups:**
+  - looking up a script while it was being aborted threw;
+  - looking up a script by GUID matched any script that was not constructed yet;
+  - `GetIVSDKDotNetScript(name)` returned the first script for any name;
+  - the file cache matched partial names (`Lib.dll` found `MyLib.dll`);
+  - `.ivsdk` and `.net` were matched anywhere in a file name instead of only as a suffix.
+- **`ForceNoAbort` plugins** were never unloaded, not even on reload or shutdown.
+- **ScriptHookDotNet scripts:**
+  - two scripts constructing at the same time could mix up their metadata;
+  - late initialization could pick the wrong script;
+  - a script whose constructor never handed back its instance counted as constructed.
+- **Exceptions in script tasks, timers and continuations** were only logged; they now go through the normal script error
+  handling.
+- **Native calls:**
+  - arguments that cannot be pushed were dropped silently, shifting every later argument;
+  - errors in `ManagedNativeCaller` returned default values silently.
+- **Loading screen** waited on scripts that were waiting for an answer from the user, and its counter was wrong.
+
+## Settings, network and threading
+
+- **`config.ini`:** duplicate keys or sections broke it, and values containing `=` were cut off.
+- **Version comparison** was done as text, so `1.10` counted as lower than `1.9` (update check and dependency checks).
+- **Update check** replaced the process-wide security protocol with TLS 1.2 only; it now only adds TLS 1.2.
+- **Remote API:**
+  - every client after the first was disconnected;
+  - clients from other machines were accepted (now only with `API.AllowNonLocalConnections`);
+  - `LoadScript` allowed path traversal;
+  - `AbortScript`, `GetActiveScriptsInfo` and `SendScriptCommand` never worked or never answered;
+  - `GetPreferences` reported every setting as off.
+- **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).
+- **Thread safety** fixed for the Logger, tasks, plugin events, notifications, the Dispatcher, the SHDN font queue,
+  console commands and bound phone numbers; flags shared between threads are volatile.
+- **Game address lookups** were not thread-safe between the game and render threads, and parsed the INI on every call.
+
+## Native layer and logging
+
+- **The last log lines before a crash were lost.** The Logger now flushes on warnings and errors.
+- **Garbage-collector churn:** the player-change check allocated an object on every vehicle event (thousands per
+  second).
+- **New diagnostics:**
+  - `IVSDKDotNet.native.log` next to `GTAIV.exe`: the load sequence and every fault caught in a hook, with registers
+    and stack;
+  - in `IVSDKDotNet.log`:
+    - whether the overlay is ready, or why it failed;
+    - which window blocks keyboard or mouse input, and pause-key presses swallowed while one is open;
+    - native-call crashes: the native, its arguments, where it faulted, and whether its first argument is still a valid
+      ped;
+    - when the save-load and player-change holds start and end.
