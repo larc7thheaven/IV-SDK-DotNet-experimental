@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Text;
 using System.Windows.Forms;
 
@@ -335,6 +337,10 @@ namespace Manager.Managers
             else if (ex is NotImplementedException)
             {
                 possibleSolution = "Let the mod developer know that something was marked as not implemented yet.";
+            }
+            else if (ex is AccessViolationException)
+            {
+                possibleSolution = "The script called a native or game function that crashed (Access Violation): usually a handle or pointer that is no longer valid, for example right after a save was loaded or the player respawned. Let the mod developer know; the stack trace below names the call.";
             }
             else if (ex is IVSDKDotNet.Exceptions.NativeNotFoundException)
             {
@@ -989,6 +995,11 @@ namespace Manager.Managers
 
             ForEachActive(fs => RaiseOn(fs, eventName, raise));
         }
+        // HandleProcessCorruptedStateExceptions: on .NET 4 an AccessViolationException (a script passing a stale handle
+        // to a native, e.g. LibertyTweaks' ShakeWhenBulletsAreNear in ProcessCamera) skips every ordinary catch and ends
+        // the game. With the attribute it reaches HandleScriptException like any other script error: the script stops,
+        // the game goes on.
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
         private static void RaiseOn(FoundScript fs, string eventName, Action<FoundScript> raise)
         {
             try

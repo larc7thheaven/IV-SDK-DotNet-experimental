@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Threading;
 
 namespace Manager.Classes.Threading
@@ -418,6 +420,7 @@ namespace Manager.Classes.Threading
         /// <summary>
         /// Entry-point of the managed thread.
         /// </summary>
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
         private void ThreadEntryPoint()
         {
             try

@@ -74,6 +74,26 @@ namespace Manager
         public int PlayerPedHandle => playerPedHandle;
         public int PlayerVehicleHandle => playerVehicleHandle;
 
+        // Per-frame script events are held back from IngameStartup (a save is about to load, a new game starts, the
+        // episode changes) until the player exists again and the scripts have ticked a few times. While the game
+        // rebuilds the world, ProcessCamera/ProcessAutomobile/ProcessPad/Drawing/ImGui drawing/KeyDown keep firing, but the player ped and
+        // vehicles a script cached in its Tick are already deleted: a native given one of their handles reads freed
+        // memory and crashes the game (LibertyTweaks' ShakeWhenBulletsAreNear did exactly that in ProcessCamera).
+        private const int FrameEventHoldTicksAfterPlayer = 2;
+        private const double FrameEventHoldMaxSeconds = 60d;
+        //
+        // The same happens without any load when the game replaces the player ped (respawn after death or arrest, a model
+        // or outfit change, some missions): until a script's next Tick, the handle it cached belongs to a ped that no longer
+        // exists. So the per-frame events also compare the player ped's pool handle (it includes the slot's generation, so
+        // a new ped in the same slot counts as a change) with the one the scripts last ticked with, and hold back the
+        // events the same way when it differs.
+        private volatile bool holdFrameEvents;
+        private int frameEventHoldTicksWithPlayer;
+        private DateTime frameEventHoldStartedAt;
+        private volatile uint playerPedHandleAtLastTick;
+        private volatile bool playerPedHandleAtLastTickKnown;
+        private int playerChangeHoldsLogged;
+
 #if PREVIEW
         private SettingsFile previewDatFile;
 #endif
@@ -250,7 +270,9 @@ namespace Manager
                 // Always give the thread its own context back, also when drawing throws
                 try
                 {
-                    ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
+                    // Not while a save loads or right after the player ped changed (see holdFrameEvents)
+                    if (!holdFrameEvents && !IsPlayerPedChangedSinceLastTick(out _))
+                        ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
                 }
                 finally
                 {
@@ -402,6 +424,9 @@ namespace Manager
 
             ScriptManager.RaiseTick();
 
+            // The scripts ticked: see if the per-frame events can go to them again
+            UpdateFrameEventHold();
+
             // Process bound phone numbers of scripts
             IVPhoneInfo phoneInfo = IVPhoneInfo.ThePhoneInfo;
 
@@ -451,6 +476,9 @@ namespace Manager
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
+            // Render thread: only read the state, a hold is started by the main thread's events
+            if (holdFrameEvents || IsPlayerPedChangedSinceLastTick(out _))
+                return;
 
             ScriptManager.RaiseDrawing();
         }
@@ -458,12 +486,16 @@ namespace Manager
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
                 return;
+            if (ShouldHoldFrameEvents())
+                return;
 
             ScriptManager.RaiseProcessCamera();
         }
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
             if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+                return;
+            if (ShouldHoldFrameEvents())
                 return;
 
             ScriptManager.RaiseProcessAutomobile(vehPtr);
@@ -489,7 +521,98 @@ namespace Manager
             if (keyWatchDog != null)
                 keyWatchDog.Process();
 
-            ScriptManager.RaiseProcessPad(padPtr);
+            // Not while a save loads or right after the player ped changed (see holdFrameEvents)
+            if (!ShouldHoldFrameEvents())
+                ScriptManager.RaiseProcessPad(padPtr);
+        }
+        /// <summary>
+        /// Starts holding back the per-frame script events (see <see cref="holdFrameEvents"/>).
+        /// </summary>
+        private void BeginFrameEventHold()
+        {
+            frameEventHoldTicksWithPlayer = 0;
+            frameEventHoldStartedAt = DateTime.UtcNow;
+            holdFrameEvents = true;
+
+            Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad, Drawing, OnImGuiRendering and KeyDown are held back from scripts until the player exists again.");
+        }
+        /// <summary>
+        /// The pool handle of the player ped right now, or 0 when there is none.
+        /// </summary>
+        private static uint GetCurrentPlayerPedHandle()
+        {
+            UIntPtr ped = IVPlayerInfo.FindThePlayerPed();
+            if (ped == UIntPtr.Zero)
+                return 0;
+
+            IVPool pool = IVPools.GetPedPool();
+            return pool == null ? 0 : pool.GetIndex(ped);
+        }
+        /// <summary>
+        /// True when the player ped is not the one the scripts saw in their last Tick. Only reads: safe from any thread.
+        /// </summary>
+        private bool IsPlayerPedChangedSinceLastTick(out uint current)
+        {
+            current = 0;
+            if (!playerPedHandleAtLastTickKnown)
+                return false;
+
+            current = GetCurrentPlayerPedHandle();
+            return current != playerPedHandleAtLastTick;
+        }
+        /// <summary>
+        /// For the per-frame events of the game's main thread. True when they must be held back: a hold is running, or the
+        /// player ped changed since the scripts' last Tick (then a hold starts, ended by <see cref="UpdateFrameEventHold"/>).
+        /// </summary>
+        private bool ShouldHoldFrameEvents()
+        {
+            if (holdFrameEvents)
+                return true;
+            if (!IsPlayerPedChangedSinceLastTick(out uint current))
+                return false;
+
+            frameEventHoldTicksWithPlayer = 0;
+            frameEventHoldStartedAt = DateTime.UtcNow;
+            holdFrameEvents = true;
+
+            // Respawns happen a lot in a session: log the first ones, then only every 50th
+            playerChangeHoldsLogged++;
+            if (playerChangeHoldsLogged <= 10 || (playerChangeHoldsLogged % 50) == 0)
+                Logger.Log(string.Format("[Manager] The player ped changed (handle 0x{0:X8} -> 0x{1:X8}, e.g. a respawn or model change; #{2}): per-frame script events are held until the scripts ticked with the new one.",
+                    playerPedHandleAtLastTick, current, playerChangeHoldsLogged));
+
+            return true;
+        }
+        /// <summary>
+        /// Called after every script Tick: ends the hold once the player has existed for a few ticks, so scripts have
+        /// refreshed what they cached in their Tick before any per-frame event reaches them again.
+        /// </summary>
+        private void UpdateFrameEventHold()
+        {
+            // The handle the scripts just ticked with (see IsPlayerPedChangedSinceLastTick)
+            playerPedHandleAtLastTick = GetCurrentPlayerPedHandle();
+            playerPedHandleAtLastTickKnown = true;
+
+            if (!holdFrameEvents)
+                return;
+
+            double heldSeconds = (DateTime.UtcNow - frameEventHoldStartedAt).TotalSeconds;
+
+            if (IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
+                frameEventHoldTicksWithPlayer++;
+            else
+                frameEventHoldTicksWithPlayer = 0;
+
+            if (frameEventHoldTicksWithPlayer >= FrameEventHoldTicksAfterPlayer)
+            {
+                holdFrameEvents = false;
+                Logger.Log(string.Format("[Manager] The player exists again and scripts ticked {0} times: per-frame script events resume ({1:0.0} s after the load began).", frameEventHoldTicksWithPlayer, heldSeconds));
+            }
+            else if (heldSeconds > FrameEventHoldMaxSeconds)
+            {
+                holdFrameEvents = false;
+                Logger.LogWarning(string.Format("[Manager] Per-frame script events resume after {0:0} s although the player was not found: the hold does not last longer than that.", heldSeconds));
+            }
         }
         public override void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
@@ -543,6 +666,8 @@ namespace Manager
         {
             wasLoadingMessageShown = false;
 
+            BeginFrameEventHold();
+
             if (Config.ReloadScriptsOnReload)
                 ScriptManager.LoadIVSDKDotNetScripts();
 
@@ -560,6 +685,11 @@ namespace Manager
             KeyChecker.CheckAll(e);
 
             if (Config.DisableKeyEvents)
+                return;
+
+            // Not while a save loads or right after the player ped changed (see holdFrameEvents). KeyUp still goes
+            // through, so no key stays held in a script.
+            if (ShouldHoldFrameEvents())
                 return;
 
             ScriptManager.RaiseKeyDown(sender, e);

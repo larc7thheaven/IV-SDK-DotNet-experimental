@@ -1,5 +1,7 @@
 #pragma unmanaged
 
+#include "HookDiag.h"
+
 namespace plugin
 {
 	namespace processScriptsEvent
@@ -15,7 +17,7 @@ namespace plugin
 
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "processScriptsEvent");
 			}
 
 			CTheScripts::m_pCurrentThread = bak;
@@ -44,9 +46,11 @@ namespace plugin
 
 		void Run()
 		{
+			HookDiag::Log("gameLoadPriorityEvent (before the first LoadLevel), m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
+
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "gameLoadPriorityEvent");
 			}
 		}
 		void __declspec(naked) MainHook()
@@ -73,9 +77,12 @@ namespace plugin
 
 		void Run()
 		{
+			HookDiag::Log("gameLoadEvent (after the last LoadLevel), m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
+			HookDiag::ArmPostLoadReport();
+
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "gameLoadEvent");
 			}
 		}
 		void __declspec(naked) MainHook()
@@ -104,11 +111,13 @@ namespace plugin
 		void Run()
 		{
 			auto bak = CTheScripts::m_pCurrentThread;
+			HookDiag::Log("ingameStartupEvent (a save is about to load / new game / episode switch), m_pCurrentThread = 0x%08X", (unsigned)bak);
+			HookDiag::ArmPostLoadReport();
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "ingameStartupEvent");
 			}
 
 			CTheScripts::m_pCurrentThread = bak;
@@ -138,9 +147,11 @@ namespace plugin
 
 		void Run()
 		{
+			HookDiag::Log("mountDeviceEvent, m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
+
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "mountDeviceEvent");
 			}
 		}
 		void __declspec(naked) MainHook()
@@ -167,9 +178,10 @@ namespace plugin
 
 		void Run()
 		{
+			// Runs on the render thread: CTheScripts::m_pCurrentThread belongs to the main thread and is not touched here.
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "drawingEvent");
 			}
 		}
 		void __declspec(naked) MainHook()
@@ -194,12 +206,23 @@ namespace plugin
 		uintptr_t returnAddress;
 		std::list<void(*)()> funcPtrs;
 
+		// Same as processScriptsEvent: natives that scripts call from this event need a current script thread. Right
+		// after a save is loaded from inside the game, the game has killed every script thread and
+		// CTheScripts::m_pCurrentThread can be NULL here, and a native that reads it crashes the game.
+		uint8_t threadDummy[256];
+
 		void Run()
 		{
+			auto bak = CTheScripts::m_pCurrentThread;
+			HookDiag::NoteScriptThread("processCameraEvent", bak, &HookDiag::s_reportCamera, &HookDiag::s_nullThreadCamera);
+			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
+
 			for (auto& f : funcPtrs)
 			{
-				f();
+				HookDiag::SafeInvoke(f, "processCameraEvent");
 			}
+
+			CTheScripts::m_pCurrentThread = bak;
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -224,12 +247,20 @@ namespace plugin
 		uintptr_t callAddress;
 		std::list<void(*)(CVehicle*)> funcPtrs;
 
+		uint8_t threadDummy[256]; // see processCameraEvent
+
 		void Run()
 		{
+			auto bak = CTheScripts::m_pCurrentThread;
+			HookDiag::NoteScriptThread("processAutomobileEvent", bak, &HookDiag::s_reportAutomobile, &HookDiag::s_nullThreadAutomobile);
+			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
+
 			for (auto& f : funcPtrs)
 			{
-				f(thisParam);
+				HookDiag::SafeInvoke<CVehicle>(f, thisParam, "processAutomobileEvent");
 			}
+
+			CTheScripts::m_pCurrentThread = bak;
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -256,12 +287,20 @@ namespace plugin
 		uintptr_t callAddress;
 		std::list<void(*)(CPad*)> funcPtrs;
 
+		uint8_t threadDummy[256]; // see processCameraEvent
+
 		void Run()
 		{
+			auto bak = CTheScripts::m_pCurrentThread;
+			HookDiag::NoteScriptThread("processPadEvent", bak, &HookDiag::s_reportPad, &HookDiag::s_nullThreadPad);
+			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
+
 			for (auto& f : funcPtrs)
 			{
-				f(thisParam);
+				HookDiag::SafeInvoke<CPad>(f, thisParam, "processPadEvent");
 			}
+
+			CTheScripts::m_pCurrentThread = bak;
 		}
 		void __declspec(naked) MainHook()
 		{

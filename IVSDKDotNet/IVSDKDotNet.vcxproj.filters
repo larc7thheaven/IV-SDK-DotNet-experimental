@@ -209,6 +209,9 @@
     <ClInclude Include="IVSDK\grcTextureFactory.h">
       <Filter>Header Files\IVSDK</Filter>
     </ClInclude>
+    <ClInclude Include="IVSDK\HookDiag.h">
+      <Filter>Header Files\IVSDK</Filter>
+    </ClInclude>
     <ClInclude Include="IVSDK\Hooks.h">
       <Filter>Header Files\IVSDK</Filter>
     </ClInclude>

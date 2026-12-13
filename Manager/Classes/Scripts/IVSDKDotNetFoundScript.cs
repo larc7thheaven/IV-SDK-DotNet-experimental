@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -163,6 +165,7 @@ namespace Manager.Classes.Scripts
         #endregion
 
         #region Lifecycle
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
         protected override bool Construct()
         {
             // Log
@@ -220,6 +223,7 @@ namespace Manager.Classes.Scripts
 
             return true;
         }
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // an AccessViolationException from script code is caught too, instead of ending the game
         protected override void OnConstructed()
         {
             // Let plugins know a new script was loaded

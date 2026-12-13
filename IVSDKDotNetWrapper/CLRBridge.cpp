@@ -259,6 +259,20 @@ namespace CLR
 		{
 			CPad* pad = reinterpret_cast<CPad*>(padPtr);
 
+			// Diagnostics: the pause key is about to be swallowed. Say so (at most every 2 s), with the reason, so a
+			// "the pause menu does not open" report can be traced to the window that keeps the keyboard.
+			if (ImGuiIV::DisableKeyboardInput)
+			{
+				static ULONGLONG s_lastPauseLog = 0;
+				tPadValues* pause = &pad->m_aValues[(int)IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_PAUSE];
+				if (pause->m_nCurrentValue != 0 && pause->m_nLastValue == 0 && GetTickCount64() - s_lastPauseLog > 2000)
+				{
+					s_lastPauseLog = GetTickCount64();
+					Logger::Log(String::Format("[ImGuiIV] The pause key was pressed but IV-SDK .NET keeps the keyboard from the game: {0} window(s) open (see the last 'Input to the game' line), forced cursor {1}. Close them (Manager window: OpenManagerWindowKey, console: OpenConsoleKey, cursor: SwitchCursorKey) to get the pause menu back.",
+						ImGuiIV::ActiveScriptWindows, ImGuiIV::ForceCursor ? "on" : "off"));
+				}
+			}
+
 			for (int i = 0; i < 187; i++)
 			{
 				tPadValues* values = &pad->m_aValues[i];

@@ -6587,6 +6587,7 @@ private:
 	static void InitializeImGui(IDirect3DDevice9* d3d9Device);
 	static void DoDockspace();
 	static void ReportDeviceObjectsState(const char* when);
+	static void ReportInputBlockState();
 
 private:
 	static inline bool m_bDidResetInputStates;
