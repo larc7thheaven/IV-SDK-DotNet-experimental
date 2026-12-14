@@ -190,6 +190,8 @@ namespace Manager.Managers
             }
             if (!Config.LoadScriptHookDotNetScripts)
                 return;
+            if (!SHDNManager.ScriptHookDotNetHasExpectedMembers)
+                return; // another ScriptHookDotNet is in use (logged by SHDNManager); it runs these scripts itself
 
             Helper.WriteToDebugOutput(Priority.Default, "- About to load ScriptHookDotNet scripts... -");
 

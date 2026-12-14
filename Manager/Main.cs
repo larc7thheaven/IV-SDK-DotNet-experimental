@@ -903,7 +903,14 @@ namespace Manager
 
             // Late initialize SHDN stuff
             SHDNManager.LoadIncludedScriptHookDotNetAssembly();
-            if (Config.LoadScriptHookDotNetScripts && !CLR.CLRBridge.DisableScriptHookDotNetLoading)
+            if (!SHDNManager.ScriptHookDotNetHasExpectedMembers)
+            {
+                // Another ScriptHookDotNet (e.g. the standalone one) is in use and runs the ScriptHookDotNet scripts itself.
+                // The scripts IV-SDK .NET already found must not be constructed a second time against it.
+                ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager);
+                Logger.LogWarning("[Manager] IV-SDK .NET does not run ScriptHookDotNet scripts this session because another ScriptHookDotNet is in use. Set LoadScriptHookDotNetScripts=false in IVSDKDotNet\\config.ini to keep it that way without these messages.");
+            }
+            if (Config.LoadScriptHookDotNetScripts && !CLR.CLRBridge.DisableScriptHookDotNetLoading && SHDNManager.ScriptHookDotNetHasExpectedMembers)
             {
                 SHDNManager.Init();
                 SHDNContentCacheManager.Init();

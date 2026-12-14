@@ -421,8 +421,15 @@ namespace CLR
 	{
 		if (Settings->GetBoolean("Scripts", "LoadScriptHookDotNetScripts", true))
 		{
-			if (File::Exists("ScriptHookDotNet.dll") || File::Exists("ScriptHookDotNet.asi"))
+			// Look in the game folder: a relative path is resolved against the current directory, which is not the
+			// game folder when the game is started through a launcher, so the old ScriptHookDotNet went undetected.
+			String^ oldDll = System::IO::Path::Combine(Application::StartupPath, "ScriptHookDotNet.dll");
+			String^ oldAsi = System::IO::Path::Combine(Application::StartupPath, "ScriptHookDotNet.asi");
+			if (File::Exists(oldDll) || File::Exists(oldAsi))
 			{
+				Logger::LogWarning(String::Format("[CLRBridge] The old ScriptHookDotNet is installed (ScriptHookDotNet.dll: {0}, ScriptHookDotNet.asi: {1}, in {2}). It conflicts with the ScriptHookDotNet mod loader of IV-SDK .NET (LoadScriptHookDotNetScripts).",
+					File::Exists(oldDll), File::Exists(oldAsi), Application::StartupPath));
+
 				String^ msg = String::Format("Incompability detected!{0}{0}"
 					+ "Please remove the old ScriptHookDotNet if you want to use the ScriptHookDotNet mod loader from IV-SDK .NET!{0}{0}"
 					+ "The files that would need to be removed: ScriptHookDotNet.dll and ScriptHookDotNet.asi{0}{0}"
