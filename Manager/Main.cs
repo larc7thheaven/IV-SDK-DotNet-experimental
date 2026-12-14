@@ -340,6 +340,8 @@ namespace Manager
         }
         #endregion
 
+        private int shdnProcessErrorCount;
+
         // How long the loading screen waits for all scripts to construct before the game continues anyway
         private const int ScriptConstructionTimeoutSeconds = 120;
 
@@ -360,7 +362,18 @@ namespace Manager
             Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out playerPedHandle);
             Natives.GET_CAR_CHAR_IS_USING(playerPedHandle, out playerVehicleHandle);
 
-            SHDNManager.Process(PlayerPedHandle, PlayerVehicleHandle);
+            // A failure here (e.g. a MissingMethodException from a wrong ScriptHookDotNet.dll, see
+            // SHDNManager.ReportScriptHookDotNetBinding) must not skip the rest of this tick: plugins and scripts below.
+            try
+            {
+                SHDNManager.Process(PlayerPedHandle, PlayerVehicleHandle);
+            }
+            catch (Exception ex)
+            {
+                shdnProcessErrorCount++;
+                if (shdnProcessErrorCount <= 5 || shdnProcessErrorCount % 600 == 0)
+                    Logger.LogErrorEx("[Manager] ScriptHookDotNet processing failed (occurrence {0}); the other scripts keep running. Details: {1}", shdnProcessErrorCount, ex);
+            }
 
             AnniversaryEvents.Process(PlayerPedHandle);
 

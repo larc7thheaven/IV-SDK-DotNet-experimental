@@ -209,6 +209,7 @@ namespace Manager.Managers
                 if (a != null)
                 {
                     Logger.LogDebug("Loaded included ScriptHookDotNet.dll assembly");
+                    ReportScriptHookDotNetBinding(path);
                     return true;
                 }
             }
@@ -225,6 +226,49 @@ namespace Manager.Managers
 
             return false;
         }
+        /// <summary>
+        /// Logs which ScriptHookDotNet.dll the Manager is really using. The Manager is compiled against the one in
+        /// IVSDKDotNet\bin, but .NET looks in the game folder first: another ScriptHookDotNet.dll there (e.g. the
+        /// original ScriptHookDotNet) is used instead, and every Manager call into a member it lacks then throws
+        /// MissingMethodException (for example 'GTA.HandleType GTA.base.Object.get_Type()').
+        /// </summary>
+        private static void ReportScriptHookDotNetBinding(string includedPath)
+        {
+            try
+            {
+                Assembly used = typeof(GTA.Script).Assembly; // binds the Manager's own reference
+                string usedPath = string.IsNullOrEmpty(used.Location) ? "(no file)" : used.Location;
+                string fileVersion = string.IsNullOrEmpty(used.Location) ? "?" : System.Diagnostics.FileVersionInfo.GetVersionInfo(used.Location).FileVersion;
+
+                Logger.LogEx("[SHDNManager] ScriptHookDotNet used by IV-SDK .NET: {0} (file version {1}) from {2}", used.FullName, fileVersion, usedPath);
+
+                foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (loaded != used && loaded.GetName().Name == "ScriptHookDotNet")
+                        Logger.LogWarningEx("[SHDNManager] Another ScriptHookDotNet is also loaded: {0} from {1}", loaded.FullName, string.IsNullOrEmpty(loaded.Location) ? "(no file)" : loaded.Location);
+                }
+
+                bool isIncluded = !string.IsNullOrEmpty(used.Location)
+                    && string.Equals(System.IO.Path.GetFullPath(used.Location), System.IO.Path.GetFullPath(includedPath), StringComparison.OrdinalIgnoreCase);
+
+                // The member the Manager's content cache needs, looked up by reflection so a mismatch can't throw here
+                PropertyInfo typeProperty = used.GetType("GTA.base.Object", false)?.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance);
+                bool hasExpectedMembers = typeProperty != null && typeProperty.PropertyType.FullName == "GTA.HandleType";
+
+                if (!isIncluded || !hasExpectedMembers)
+                {
+                    Logger.LogErrorEx("[SHDNManager] IV-SDK .NET is not using its own ScriptHookDotNet.dll ({0}) but {1}{2}. " +
+                        "Remove or rename that file (often an old ScriptHookDotNet.dll in the GTA IV folder) so IV-SDK .NET uses the one in IVSDKDotNet\\bin. " +
+                        "Until then ScriptHookDotNet scripts and the content cache can fail with MissingMethodException.",
+                        includedPath, usedPath, hasExpectedMembers ? "" : ", which lacks members IV-SDK .NET needs (GTA.base.Object.Type)");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarningEx("[SHDNManager] Could not check which ScriptHookDotNet.dll is used. Details: {0}", ex);
+            }
+        }
+
         /// <summary>Gets the script whose <paramref name="ofEvent"/> event is running on the calling thread.</summary>
         public static Script GetCurrentScript(ScriptEvent ofEvent)
         {
