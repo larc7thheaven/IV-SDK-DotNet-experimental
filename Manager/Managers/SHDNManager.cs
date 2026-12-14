@@ -16,6 +16,13 @@ namespace Manager.Managers
 
         #region Variables
         private static bool wasInitialized;
+        private static bool bindingReported;
+
+        /// <summary>
+        /// False when the ScriptHookDotNet.dll in use lacks members the Manager was compiled against
+        /// (see <see cref="ReportScriptHookDotNetBinding"/>).
+        /// </summary>
+        public static bool ScriptHookDotNetHasExpectedMembers { get; private set; } = true;
 
         // Lists
         // Filled from script threads, emptied on the render thread
@@ -79,8 +86,9 @@ namespace Manager.Managers
             // Draw current message
             DrawMessage();
 
-            // Process the content cache
-            SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle);
+            // Process the content cache (not even called with a wrong ScriptHookDotNet.dll: compiling it would throw)
+            if (ScriptHookDotNetHasExpectedMembers)
+                SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle);
         }
         public static void OnBeforeNewImGuiFrame()
         {
@@ -200,16 +208,15 @@ namespace Manager.Managers
         #region Functions
         public static bool LoadIncludedScriptHookDotNetAssembly()
         {
+            string path = CLR.CLRBridge.IVSDKDotNetBinaryPath + "\\ScriptHookDotNet.dll";
             try
             {
-                string path = CLR.CLRBridge.IVSDKDotNetBinaryPath + "\\ScriptHookDotNet.dll";
-
                 Assembly a = Assembly.UnsafeLoadFrom(path);
 
                 if (a != null)
                 {
                     Logger.LogDebug("Loaded included ScriptHookDotNet.dll assembly");
-                    ReportScriptHookDotNetBinding(path);
+                    TryReportScriptHookDotNetBinding(path);
                     return true;
                 }
             }
@@ -224,7 +231,22 @@ namespace Manager.Managers
 #endif
             }
 
+            // Without the included one, .NET may still find another ScriptHookDotNet.dll: report which one
+            TryReportScriptHookDotNetBinding(path);
             return false;
+        }
+        private static void TryReportScriptHookDotNetBinding(string includedPath)
+        {
+            try
+            {
+                ReportScriptHookDotNetBinding(includedPath);
+            }
+            catch (Exception ex)
+            {
+                // Compiling the check already needs ScriptHookDotNet: this lands here when no ScriptHookDotNet.dll can be found at all
+                ScriptHookDotNetHasExpectedMembers = false;
+                Logger.LogErrorEx("[SHDNManager] No usable ScriptHookDotNet.dll was found; the ScriptHookDotNet content cache is switched off for this session. Details: {0}", ex);
+            }
         }
         /// <summary>
         /// Logs which ScriptHookDotNet.dll the Manager is really using. The Manager is compiled against the one in
@@ -234,6 +256,10 @@ namespace Manager.Managers
         /// </summary>
         private static void ReportScriptHookDotNetBinding(string includedPath)
         {
+            if (bindingReported)
+                return;
+            bindingReported = true;
+
             try
             {
                 Assembly used = typeof(GTA.Script).Assembly; // binds the Manager's own reference
@@ -248,12 +274,16 @@ namespace Manager.Managers
                         Logger.LogWarningEx("[SHDNManager] Another ScriptHookDotNet is also loaded: {0} from {1}", loaded.FullName, string.IsNullOrEmpty(loaded.Location) ? "(no file)" : loaded.Location);
                 }
 
+                // The content cache calls members the wrong dll lacks; the JIT then throws on every call (every frame)
+                ScriptHookDotNetHasExpectedMembers = false;
+
                 bool isIncluded = !string.IsNullOrEmpty(used.Location)
                     && string.Equals(System.IO.Path.GetFullPath(used.Location), System.IO.Path.GetFullPath(includedPath), StringComparison.OrdinalIgnoreCase);
 
                 // The member the Manager's content cache needs, looked up by reflection so a mismatch can't throw here
                 PropertyInfo typeProperty = used.GetType("GTA.base.Object", false)?.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance);
                 bool hasExpectedMembers = typeProperty != null && typeProperty.PropertyType.FullName == "GTA.HandleType";
+                ScriptHookDotNetHasExpectedMembers = hasExpectedMembers;
 
                 if (!isIncluded || !hasExpectedMembers)
                 {
@@ -261,6 +291,9 @@ namespace Manager.Managers
                         "Remove or rename that file (often an old ScriptHookDotNet.dll in the GTA IV folder) so IV-SDK .NET uses the one in IVSDKDotNet\\bin. " +
                         "Until then ScriptHookDotNet scripts and the content cache can fail with MissingMethodException.",
                         includedPath, usedPath, hasExpectedMembers ? "" : ", which lacks members IV-SDK .NET needs (GTA.base.Object.Type)");
+
+                    if (!hasExpectedMembers)
+                        Logger.LogError("[SHDNManager] The ScriptHookDotNet content cache is switched off for this session, so it does not fail every frame. ScriptHookDotNet scripts may not work until the right ScriptHookDotNet.dll is used.");
                 }
             }
             catch (Exception ex)
