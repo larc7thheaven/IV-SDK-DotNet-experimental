@@ -16,13 +16,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVCamera^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				CCamera* c = &TheCamera;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeCamera);
-				c = value->NativeCamera;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 		static property IVCam^ TheFinalCam
@@ -38,11 +32,9 @@ namespace IVSDKDotNet
 			{
 				NULLPTR_CHECK(value);
 
-				CCam* c = CCamera::g_pFinalCam;
-				NULLPTR_CHECK(c);
-
 				NULLPTR_CHECK(value->NativeCam);
-				c = value->NativeCam;
+
+				CCamera::g_pFinalCam = value->NativeCam;
 			}
 		}
 

@@ -84,7 +84,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 
 				for (int i = 0; i < Math::Min(value->Length, (int)(MaxItems)); i++)
-					GetNativeStore<uint32_t>()->m_storeArray[i] = *(uint32_t*)value[i].ToPointer();
+					GetNativeStore<uint32_t>()->m_storeArray[i] = value[i].ToUInt32(); // the values themselves, same as get
 			}
 		}
 

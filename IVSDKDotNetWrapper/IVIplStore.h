@@ -17,6 +17,7 @@ namespace IVSDKDotNet
 			void set(IVQuadTreeNode^ value)
 			{
 				NULLPTR_CHECK(value);
+				NULLPTR_CHECK(value->NativeQuadTreeNode);
 
 				CQuadTreeNode*& ptr = CIplStore::ms_pQuadTree;
 				NULLPTR_CHECK(ptr);

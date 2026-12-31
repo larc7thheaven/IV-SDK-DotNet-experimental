@@ -61,7 +61,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 12); i++)
-					ptr[i] = *value[i]->NativePedWeaponSlot;
+					if (value[i] && value[i]->NativePedWeaponSlot)
+						ptr[i] = *value[i]->NativePedWeaponSlot;
 			}
 		}
 

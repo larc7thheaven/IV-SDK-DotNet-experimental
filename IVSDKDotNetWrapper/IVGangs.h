@@ -28,7 +28,8 @@ namespace IVSDKDotNet
 				CGangInfo* ptr = CGangs::Gang;
 
 				for (int i = 0; i < Math::Min(value->Length, 12); i++)
-					ptr[i] = *value[i]->NativeGangInfo;
+					if (value[i] && value[i]->NativeGangInfo)
+						ptr[i] = *value[i]->NativeGangInfo;
 			}
 		}
 

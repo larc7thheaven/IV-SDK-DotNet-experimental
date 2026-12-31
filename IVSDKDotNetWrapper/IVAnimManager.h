@@ -105,7 +105,7 @@ namespace IVSDKDotNet
 				{
 					IVAnimAssocDefinition^ def = value[i];
 
-					if (!def)
+					if (!def || !def->NativeAnimAssocDefPtr)
 						continue;
 
 					allDefinitions[i] = *def->NativeAnimAssocDefPtr;

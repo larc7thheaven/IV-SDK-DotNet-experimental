@@ -3433,7 +3433,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 
 				for(int i = 0; i < Math::Min(value->Length, (int)(WheelCount)); i++)
-					NativeVehicle->m_pWheels[i] = *value[i]->NativeVehicleWheel;
+					if (value[i] && value[i]->NativeVehicleWheel)
+						NativeVehicle->m_pWheels[i] = *value[i]->NativeVehicleWheel;
 			}
 		}
 		property uint32_t WheelCount
@@ -3471,7 +3472,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 
 				for(int i = 0; i < Math::Min(value->Length, (int)(DoorCount)); i++)
-					NativeVehicle->m_pDoors[i] = *value[i]->NativeVehicleDoor;
+					if (value[i] && value[i]->NativeVehicleDoor)
+						NativeVehicle->m_pDoors[i] = *value[i]->NativeVehicleDoor;
 			}
 		}
 		property uint32_t DoorCount

@@ -28,7 +28,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 160); i++)
-					ptr[i] = *value[i]->NativeHandlingData;
+					if (value[i] && value[i]->NativeHandlingData)
+						ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
 		static property array<IVHandlingData^>^ BikeHandlingData
@@ -54,7 +55,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 40); i++)
-					ptr[i] = *value[i]->NativeHandlingData;
+					if (value[i] && value[i]->NativeHandlingData)
+						ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
 		static property array<IVHandlingData^>^ FlyingHandlingData
@@ -80,7 +82,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 40); i++)
-					ptr[i] = *value[i]->NativeHandlingData;
+					if (value[i] && value[i]->NativeHandlingData)
+						ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
 		static property array<IVHandlingData^>^ BoatHandlingData
@@ -106,7 +109,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 40); i++)
-					ptr[i] = *value[i]->NativeHandlingData;
+					if (value[i] && value[i]->NativeHandlingData)
+						ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
 

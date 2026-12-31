@@ -17,13 +17,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVAudConfig^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				audConfig* c = &audEngine::m_pSoundsConfig;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeAudConfig);
-				c = value->NativeAudConfig;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 		static property IVAudConfig^ CurvesConfig
@@ -38,13 +32,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVAudConfig^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				audConfig* c = &audEngine::m_pCurvesConfig;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeAudConfig);
-				c = value->NativeAudConfig;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 		static property IVAudConfig^ GameConfig
@@ -59,13 +47,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVAudConfig^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				audConfig* c = &audEngine::m_pGameConfig;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeAudConfig);
-				c = value->NativeAudConfig;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 
@@ -81,13 +63,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVAudEngine^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				audEngine* c = &AudioEngine;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeAudEngine);
-				c = value->NativeAudEngine;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 

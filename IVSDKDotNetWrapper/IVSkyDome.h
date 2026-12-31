@@ -48,6 +48,7 @@ namespace IVSDKDotNet
 			{
 				NULLPTR_CHECK(NativeSkyDome);
 				NULLPTR_CHECK(value);
+				NULLPTR_CHECK(value->NativeSkyhatMiniNoise);
 				NativeSkyDome->m_sSkyhatMiniNoise = *value->NativeSkyhatMiniNoise;
 			}
 		}

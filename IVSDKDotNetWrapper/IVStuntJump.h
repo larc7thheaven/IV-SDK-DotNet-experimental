@@ -17,6 +17,7 @@ namespace IVSDKDotNet
 			{
 				NULLPTR_CHECK(NativeStuntJump);
 				NULLPTR_CHECK(value);
+				NULLPTR_CHECK(value->NativeBoundBox);
 				NativeStuntJump->m_bbStart = *value->NativeBoundBox;
 			}
 		}
@@ -32,6 +33,7 @@ namespace IVSDKDotNet
 			{
 				NULLPTR_CHECK(NativeStuntJump);
 				NULLPTR_CHECK(value);
+				NULLPTR_CHECK(value->NativeBoundBox);
 				NativeStuntJump->m_bbEnd = *value->NativeBoundBox;
 			}
 		}

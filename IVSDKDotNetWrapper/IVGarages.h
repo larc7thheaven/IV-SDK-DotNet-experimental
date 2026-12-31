@@ -163,7 +163,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 40); i++)
-					ptr[i] = *value[i]->NativeGarage;
+					if (value[i] && value[i]->NativeGarage)
+						ptr[i] = *value[i]->NativeGarage;
 			}
 		}
 		static property array<IVStoredCar^>^ CarsInSafeHouse
@@ -189,7 +190,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(ptr);
 
 				for(int i = 0; i < Math::Min(value->Length, 40); i++)
-					ptr[i] = *value[i]->NativeStoredCar;
+					if (value[i] && value[i]->NativeStoredCar)
+						ptr[i] = *value[i]->NativeStoredCar;
 			}
 		}
 

@@ -37,7 +37,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(CTheZones::MapZoneArray);
 
 				for(int i = 0; i < Math::Min(value->Length, (int)(TotalNumberOfMapZones)); i++)
-					CTheZones::MapZoneArray[i] = *value[i]->NativeZone;
+					if (value[i] && value[i]->NativeZone)
+						CTheZones::MapZoneArray[i] = *value[i]->NativeZone;
 			}
 		}
 		static property uint32_t ZonesRevealed

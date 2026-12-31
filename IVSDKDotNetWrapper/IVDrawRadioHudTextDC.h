@@ -42,6 +42,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeDrawRadioHudTextDC);
 				NULLPTR_CHECK(value);
 
+				NULLPTR_CHECK(value->NativeSprite2D);
 				NativeDrawRadioHudTextDC->m_sSprite = *value->NativeSprite2D;
 			}
 		}

@@ -17,13 +17,7 @@ namespace IVSDKDotNet
 			}
 			void set(IVAudRadioAudioEntity^ value)
 			{
-				NULLPTR_CHECK(value);
-
-				audRadioAudioEntity* c = &RadioAudioEntity;
-				NULLPTR_CHECK(c);
-
-				NULLPTR_CHECK(value->NativeRadioAudioEntity);
-				c = value->NativeRadioAudioEntity;
+				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
 

@@ -148,6 +148,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeGlobalScene);
 				NULLPTR_CHECK(value);
 				CHECK_ARRAY_MINIMUM_LENGTH(value->Length, 2);
+				UINTPTR_ZERO_CHECK(value[0]);
+				UINTPTR_ZERO_CHECK(value[1]);
 
 				NativeGlobalScene->m_sVertexBuffer[0] = *(rage::grcVertexBufferD3D*)value[0].ToPointer();
 				NativeGlobalScene->m_sVertexBuffer[1] = *(rage::grcVertexBufferD3D*)value[1].ToPointer();

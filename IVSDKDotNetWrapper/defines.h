@@ -74,7 +74,7 @@ static ImRect Vector4ToImRect(Vector4 vec)
 
 static RectangleF ImRectToRectangleF(ImRect rect)
 {
-	return RectangleF(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
+	return RectangleF(rect.Min.x, rect.Min.y, rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
 }
 
 static Vector3 CVectorPadToVector3(CVector_pad v)

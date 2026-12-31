@@ -41,7 +41,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 
 				for(int i = 0; i < Math::Min(value->Length, 6); i++)
-					NativeSkyhatMiniNoise->m_pTexture[i] = *value[i]->NativeSprite2D;
+					if (value[i] && value[i]->NativeSprite2D)
+						NativeSkyhatMiniNoise->m_pTexture[i] = *value[i]->NativeSprite2D;
 			}
 		}
 

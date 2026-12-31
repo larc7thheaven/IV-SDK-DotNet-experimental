@@ -386,7 +386,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 
 				for(int i = 0; i < Math::Min(value->Length, 60); i++)
-					aWeaponInfo[i] = *value[i]->NativeWeaponInfo;
+					if (value[i] && value[i]->NativeWeaponInfo)
+						aWeaponInfo[i] = *value[i]->NativeWeaponInfo;
 			}
 		}
 		static property array<String^>^ WeaponNames
