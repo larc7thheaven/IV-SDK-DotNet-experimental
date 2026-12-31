@@ -128,6 +128,33 @@ namespace Manager.Managers
         }
 
         /// <summary>
+        /// Detaches a script file whose scripts are all gone from the game: its MinHook hooks and its handlers of the static hook
+        /// events. Those are not tied to the script object, so an aborted script kept answering them (for example claimed that a
+        /// network game is running), and after a reload the old and the new instance both did.
+        /// </summary>
+        private static void DetachHooksIfUnused(IEnumerable<Assembly> scriptAssemblies)
+        {
+            foreach (Assembly assembly in scriptAssemblies.Distinct())
+            {
+                if (assembly == null || activeScriptsSnapshot.Any(x => x.ScriptAssembly == assembly))
+                    continue;
+
+                try
+                {
+                    MinHookManager.ReleaseHooksOf(assembly);
+
+                    int removed = Reflection.LocalHooking.RemoveAllHandlersOf(assembly);
+                    if (removed > 0)
+                        Logger.LogDebugEx("Removed {0} hook handler(s) that {1} left behind.", removed, assembly.GetName().Name);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogErrorEx("Could not detach the hooks of {0}. Details: {1}", assembly.GetName().Name, ex);
+                }
+            }
+        }
+
+        /// <summary>
         /// Runs the action for every active script, iterating a snapshot: scripts may be added or removed meanwhile
         /// (also by the action itself) without breaking the loop. Scripts removed during the loop are skipped.
         /// </summary>
@@ -292,6 +319,7 @@ namespace Manager.Managers
 
                 // Scripts that refused the abort (ForceNoAbort) stay in the list
                 RemoveActiveScriptsWhere(aborted.Contains);
+                DetachHooksIfUnused(aborted.Select(x => x.ScriptAssembly));
 
                 PluginManager.RaiseOnAfterScriptsAbort();
 
@@ -414,16 +442,6 @@ namespace Manager.Managers
         #region Functions
 
         /// <summary>
-        /// Returns a copy of the active scripts list. Changing it does not change the active scripts.
-        /// </summary>
-        public static List<FoundScript> GetActiveScripts()
-        {
-            if (!wasInitialized)
-                return new List<FoundScript>();
-
-            return new List<FoundScript>(activeScriptsSnapshot);
-        }
-        /// <summary>
         /// Returns the current snapshot of the active scripts (do not modify). Safe to iterate from any thread.
         /// </summary>
         public static FoundScript[] GetActiveScriptsSnapshot()
@@ -504,13 +522,6 @@ namespace Manager.Managers
                 return null;
 
             return foundScript.GetScriptAs<Script>();
-        }
-        public static GTA.Script GetScriptHookDotNetScript(Guid id)
-        {
-            if (!wasInitialized)
-                return null;
-
-            return GetScriptHookDotNetScripts().Where(x => x.GUID == id).FirstOrDefault();
         }
 
         public static string[] GetEntryPointNameOfActiveScripts()
@@ -627,6 +638,16 @@ namespace Manager.Managers
                 ?? GetFoundScript(typeFullName);
         }
 
+        /// <param name="name">Name of a script's assembly, without the '.ivsdk' suffix. Not the file name: a renamed file keeps its assembly name.</param>
+        public static FoundScript GetActiveScriptByAssemblyName(string name)
+        {
+            if (!wasInitialized || string.IsNullOrEmpty(name))
+                return null;
+
+            return activeScriptsSnapshot.LastOrDefault(x => x.ScriptAssembly != null
+                && string.Equals(x.ScriptAssembly.GetName().Name.Replace(".ivsdk", ""), name, StringComparison.OrdinalIgnoreCase));
+        }
+
         public static bool DoesFoundScriptExists(Guid id)
         {
             if (!wasInitialized)
@@ -662,13 +683,6 @@ namespace Manager.Managers
             }
             return true;
         }
-        public static bool ContainsFoundScript(FoundScript script)
-        {
-            if (!wasInitialized)
-                return false;
-
-            return Array.IndexOf(activeScriptsSnapshot, script) >= 0;
-        }
         public static bool RemoveFoundScript(FoundScript script)
         {
             if (!wasInitialized)
@@ -679,14 +693,15 @@ namespace Manager.Managers
                 if (activeScripts == null) // Shutdown ran meanwhile
                     return false;
 
-                bool removed = activeScripts.Remove(script);
-                if (removed)
-                {
-                    script.RemovedFromManager = true;
-                    RebuildSnapshot();
-                }
-                return removed;
+                if (!activeScripts.Remove(script))
+                    return false;
+
+                script.RemovedFromManager = true;
+                RebuildSnapshot();
             }
+
+            DetachHooksIfUnused(new[] { script.ScriptAssembly });
+            return true;
         }
 
         public static bool AbortScript(AbortReason reason, FoundScript script, bool showMessage, bool forceAbort = false)

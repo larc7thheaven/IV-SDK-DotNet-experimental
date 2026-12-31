@@ -132,11 +132,6 @@ namespace Manager.UI
         #endregion
 
         #region Functions
-        /// <summary>Whether the Public Fields window can show fields of type <paramref name="t"/>.</summary>
-        public static bool IsSupported(Type t)
-        {
-            return GetEditor(t) != null;
-        }
         private static Editor GetEditor(Type t)
         {
             if (editors.TryGetValue(t, out Editor editor))

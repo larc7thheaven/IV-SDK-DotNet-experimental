@@ -41,6 +41,22 @@ namespace IVSDKDotNet
 			/// <returns>A MinHook status code containing information about the operation.</returns>
 			static eMinHookStatus DisableHook(uint32_t address);
 
+		internal:
+			/// <summary>
+			/// Called by the manager (via reflection) for the hooks of a script that got aborted: disables the hook and lets the
+			/// next CreateHook for this address replace it. It is not removed right away, because a game thread can still be
+			/// inside of the detour and about to call the original function, whose code would be freed with the hook.
+			/// </summary>
+			static eMinHookStatus ReleaseHook(uint32_t address);
+
+		private:
+			static List<uint32_t>^ s_releasedHooks = gcnew List<uint32_t>();
+
+			static eMinHookStatus CreateHookFor(Assembly^ owner, uint32_t address, Delegate^ detour, IntPtr% pOriginal);
+
+			// The game calls the detours through native thunks the garbage collector does not know about, so a detour has to
+			// be referenced from here. Never cleared: a thread could still be inside of one when its hook is removed.
+			static List<Delegate^>^ s_detours = gcnew List<Delegate^>();
 		};
 	}
 }

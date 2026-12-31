@@ -193,13 +193,6 @@ namespace Manager.Managers
         #endregion
 
         #region Functions
-        public static int GetCachedFilesCount()
-        {
-            if (!wasInitialized)
-                return 0;
-
-            return CurrentCache.Count;
-        }
 
         private static FileSystemWatcher CreateWatcher(string path)
         {
@@ -266,19 +259,6 @@ namespace Manager.Managers
             }
 
             return null;
-        }
-        public static string GetFullPathOfCachedFileWithVersionInfo(string fileName, out FileVersionInfo fileVersionInfo, Folder hasToBeInFolder = Folder.Any)
-        {
-            string path = GetFullPathOfCachedFile(fileName, hasToBeInFolder);
-
-            if (path == null)
-            {
-                fileVersionInfo = null;
-                return null;
-            }
-
-            fileVersionInfo = FileVersionInfo.GetVersionInfo(path);
-            return path;
         }
 
         public static bool IsFilePresent(Folder folderToLookInto, string fileName)

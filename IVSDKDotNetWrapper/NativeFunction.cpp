@@ -123,42 +123,15 @@ namespace IVSDKDotNet
 				foundMethod = foundMethods[0];
 			}
 
-			//name = name->ToUpperInvariant(); // ->ToLower()
-
-			//Type^ type = Natives::typeid;
-
-			//// Get all methods
-			//array<MethodInfo^>^ methodsArray = type->GetMethods(BindingFlags::Public | BindingFlags::Static);
-
-			//// Try to find method that match the name and argument count
-			//MethodInfo^ foundMethod = nullptr;
-
-			//for (int i = 0; i < methodsArray->Length; i++)
-			//{
-			//	MethodInfo^ method = methodsArray[i];
-
-			//	if (!method)
-			//		continue;
-
-			//	System::String^ mName = method->Name; // ->ToLower()
-
-			//	if (mName->StartsWith("_"))
-			//		mName = mName->Remove(0, 1);
-
-			//	if (mName == name && method->GetParameters()->Length == args->Length)
-			//	{
-			//		foundMethod = method;
-			//		break;
-			//	}
-			//}
-
 			// Invoke found method
 			if (foundMethod)
 			{
 				// Convert given argument types to expected function types
 				array<ParameterInfo^>^ methodParamaters = foundMethod->GetParameters();
 
-				for (int i = 0; i < args->Length; i++)
+				// More arguments than the native has: the extra ones are dropped by the resize below
+				int convertCount = Math::Min(args->Length, methodParamaters->Length);
+				for (int i = 0; i < convertCount; i++)
 				{
 					Object^ arg = args[i];
 
@@ -172,8 +145,12 @@ namespace IVSDKDotNet
 
 					// Convert arg to Int32 (int)
 					if (methodParamInfo->ParameterType == System::Int32::typeid
-						&& (argType == System::UInt32::typeid || argType == System::Boolean::typeid))
+						&& argType == System::Boolean::typeid)
 						args[i] = Convert::ToInt32(arg);
+
+					// int <-> uint keeps the bits. Convert would throw for values such as -1 or a hash above int.MaxValue
+					if (methodParamInfo->ParameterType == System::Int32::typeid && argType == System::UInt32::typeid)
+						args[i] = (int32_t)safe_cast<uint32_t>(arg);
 
 					// Convert arg from float to Int32 (int)
 					if (methodParamInfo->ParameterType == System::Int32::typeid
@@ -187,22 +164,20 @@ namespace IVSDKDotNet
 
 					// Convert arg to UInt32 (uint)
 					if (methodParamInfo->ParameterType == System::UInt32::typeid && argType == System::Int32::typeid)
-						args[i] = Convert::ToUInt32(arg);
+						args[i] = (uint32_t)safe_cast<int32_t>(arg);
 
 					// Convert arg to Boolean (bool)
 					if (methodParamInfo->ParameterType == System::Boolean::typeid && Helper::IsNumericType(argType))
 						args[i] = Convert::ToBoolean(arg);
 				}
 
-				// Resize array to the correct size if the given array is smaller then the expected parameter count
-				if (args->Length < methodParamaters->Length)
+				// Resize array to the expected parameter count
+				if (args->Length != methodParamaters->Length)
 				{
 					Array::Resize(args, methodParamaters->Length);
 				}
 
 				Object^ n = foundMethod->Invoke(nullptr, args);
-				//T res = (T)ConvertResult<T>(n);
-
 				return (T)n;
 			}
 #if _DEBUG

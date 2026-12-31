@@ -5,6 +5,9 @@ namespace IVSDKDotNet
 	public ref class IVWorld
 	{
 	public:
+		/// <summary>
+		/// The 32 player slots. The array has no null entries: an empty slot is an IVPlayerInfo whose GetUIntPtr() returns UIntPtr.Zero.
+		/// </summary>
 		static property array<IVPlayerInfo^>^ Players
 		{
 		public:
@@ -21,12 +24,17 @@ namespace IVSDKDotNet
 			}
 			void set(array<IVPlayerInfo^>^ value)
 			{
+				NULLPTR_CHECK(CWorld::Players);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
-					CWorld::Players[i] = value[i]->NativePlayerInfo;
+				int count = Math::Min(value->Length, 32);
+				for(int i = 0; i < count; i++)
+					CWorld::Players[i] = value[i] ? value[i]->NativePlayerInfo : nullptr;
 			}
 		}
+		/// <summary>
+		/// The index (0 to 31) of the player the game follows. Other values are ignored: the game reads its player list with this index.
+		/// </summary>
 		static property int32_t PlayerInFocus
 		{
 		public:
@@ -36,6 +44,9 @@ namespace IVSDKDotNet
 			}
 			void set(int32_t value)
 			{
+				if (value < 0 || value > 31)
+					return;
+
 				CWorld::PlayerInFocus = value;
 			}
 		}

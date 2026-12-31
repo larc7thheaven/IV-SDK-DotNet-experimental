@@ -18,10 +18,6 @@ namespace Manager.Managers
         // We could theoratically also use this caching system for IV-SDK .NET for less GC pressure
         // Tho it would be suited better for ClonksCodingLib.GTAIV because this extension is aimed towards being more like ScriptHookDotNet anyway
 
-        #region Consts
-        public const int MAX_FIRES = 100;
-        #endregion
-
         #region Variables
         private static bool wasInitialized;
         private static bool blockCacheProcessing;

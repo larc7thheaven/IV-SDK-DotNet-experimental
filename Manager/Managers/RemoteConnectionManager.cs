@@ -40,6 +40,9 @@ namespace Manager.Managers
         private const byte ScriptCommandErrorFailed = 2;
         #endregion
 
+        // Room for the JSON of a response, less the message ID, the success flag, the error ID and the length of the string
+        private static int MaxJsonBytes => Message.MaxPayloadSize - 8;
+
         #region Variables
         // Names clients sent with their connect message. Keyed by connection: Riptide only assigns the client ID after
         // the connection got accepted, so the ID is not known yet in HandleConnection.
@@ -167,7 +170,7 @@ namespace Manager.Managers
                     case RemoteMessageID.Game_GetSessionInfoRequest:
                         // When not allowed, the client gets an empty session info (no network session) instead of the server and player names
                         IVSessionInfo sessionInfo = Config.AllowRemoteSessionInfo ? GetSessionInfo() : new IVSessionInfo();
-                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_GetSessionInfoResponse).AddString(JsonConvert.SerializeObject(sessionInfo)), client);
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Game_GetSessionInfoResponse).AddString(SerializeSessionInfo(sessionInfo)), client);
                         break;
                     case RemoteMessageID.Game_CallNativeRequest:
                         HandleCallNative(client, request.GetString());
@@ -300,7 +303,11 @@ namespace Manager.Managers
                 .Select(fs => new RunningScriptInfo(fs.GetEntryPointName(), fs.TheFileInfo.FullPath, fs.ID, Guid.Empty))
                 .ToList();
 
-            server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_GetActiveScriptsInfoResponse).AddString(JsonConvert.SerializeObject(infos)), client);
+            string json = ApiPayload.FitItems(infos, MaxJsonBytes, JsonConvert.SerializeObject, out int included);
+            if (included < infos.Count)
+                Logger.LogWarningEx("[RemoteConnectionManager] Only {0} of {1} running scripts fit into the answer for '{2}'.", included, infos.Count, GetConnectionName(client));
+
+            server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_GetActiveScriptsInfoResponse).AddString(json), client);
         }
 
         private void HandleSendScriptCommand(Connection client, string script, string command)
@@ -466,7 +473,7 @@ namespace Manager.Managers
             msg.AddByte(errorId);
 
             if (error != null)
-                msg.AddString(JsonConvert.SerializeObject(error));
+                msg.AddString(ApiPayload.FitException(error, MaxJsonBytes));
 
             server.Send(msg, client);
         }
@@ -490,6 +497,16 @@ namespace Manager.Managers
             };
         }
 
+        private static string SerializeSessionInfo(IVSessionInfo info)
+        {
+            List<string> allPlayers = info.Players ?? new List<string>();
+
+            return ApiPayload.FitItems(allPlayers, MaxJsonBytes, players =>
+            {
+                info.Players = players;
+                return JsonConvert.SerializeObject(info);
+            }, out _);
+        }
         private static IVSessionInfo GetSessionInfo()
         {
             IVSessionInfo info = new IVSessionInfo();
@@ -513,9 +530,10 @@ namespace Manager.Managers
             STORE_SCORE(CONVERT_INT_TO_PLAYERINDEX(playerId), out uint score);
             info.Score = score;
 
-            for (int i = 0; i < info.PlayerCount; i++)
+            // The indices have gaps once somebody left, so the player count is no upper bound for them
+            for (int i = 0; i < 32; i++)
             {
-                if (IS_PLAYER_PLAYING(i))
+                if (IS_NETWORK_PLAYER_ACTIVE(i))
                     info.Players.Add(GET_PLAYER_NAME(i));
             }
 

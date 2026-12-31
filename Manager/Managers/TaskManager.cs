@@ -131,7 +131,7 @@ namespace Manager.Managers
             if (ownerId == Guid.Empty)
                 return;
 
-AdvancedTask[] tasks = GetActiveTasksSnapshot().Where(x => x.OwnerID == ownerId).ToArray();
+            AdvancedTask[] tasks = GetActiveTasksSnapshot().Where(x => x.OwnerID == ownerId).ToArray();
 
             for (int i = 0; i < tasks.Length; i++)
             {

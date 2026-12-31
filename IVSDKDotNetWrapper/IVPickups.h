@@ -248,20 +248,7 @@ namespace IVSDKDotNet
 			}
 			void set(array<char>^ value)
 			{
-				//NULLPTR_CHECK(value);
-				//NULLPTR_CHECK(CPickups::Pickups);
-
-				//for (int i = 0; i < value->Length; i++)
-				//{
-				//	IVPickup^ obj = value[i];
-
-				//	if (!obj)
-				//	{
-				//		continue;
-				//	}
-
-				//	CPickups::Pickups[i] = obj->NativePickup;
-				//}
+				// Not supported: the game itself keeps the types in step with its pickups
 			}
 		}
 

@@ -62,61 +62,61 @@ namespace IVSDKDotNet
 			}
 			static void CREATE_CHAR(int type, int model, float x, float y, float z, [OutAttribute] Ped% pPed, b8 unknownTrue)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_CHAR, type, model, x, y, z, &p, unknownTrue);
 				pPed = p;
 			}
 			static void CREATE_CHAR_AS_PASSENGER(Vehicle vehicle, unsigned int charType, unsigned int model, unsigned int passengerIndex, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_CHAR_AS_PASSENGER, vehicle, charType, model, passengerIndex, &p);
 				pPed = p;
 			}
 			static void CREATE_CHAR_INSIDE_CAR(Vehicle vehicle, unsigned int charType, unsigned int model, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_CHAR_INSIDE_CAR, vehicle, charType, model, &p);
 				pPed = p;
 			}
 			static void CREATE_RANDOM_CHAR(Vector3 pos, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_CHAR, pos.X, pos.Y, pos.Z, &p);
 				pPed = p;
 			}
 			static void CREATE_RANDOM_CHAR(float x, float y, float z, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_CHAR, x, y, z, &p);
 				pPed = p;
 			}
 			static void CREATE_RANDOM_CHAR_AS_PASSENGER(Vehicle vehicle, unsigned int seat, [OutAttribute] Ped% pPed)
 			{
-				Ped ped;
+				Ped ped{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_CHAR_AS_PASSENGER, vehicle, seat, &ped);
 				pPed = ped;
 			}
 			static void CREATE_RANDOM_FEMALE_CHAR(Vector3 pos, [OutAttribute] Ped% pPed)
 			{
-				Ped ped;
+				Ped ped{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_FEMALE_CHAR, pos.X, pos.Y, pos.Z, &ped);
 				pPed = ped;
 			}
 			static void CREATE_RANDOM_FEMALE_CHAR(float x, float y, float z, [OutAttribute] Ped% pPed)
 			{
-				Ped ped;
+				Ped ped{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_FEMALE_CHAR, x, y, z, &ped);
 				pPed = ped;
 			}
 			static void CREATE_RANDOM_MALE_CHAR(Vector3 pos, [OutAttribute] Ped% pPed)
 			{
-				Ped ped;
+				Ped ped{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_MALE_CHAR, pos.X, pos.Y, pos.Z, &ped);
 				pPed = ped;
 			}
 			static void CREATE_RANDOM_MALE_CHAR(float x, float y, float z, [OutAttribute] Ped% pPed)
 			{
-				Ped ped;
+				Ped ped{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_MALE_CHAR, x, y, z, &ped);
 				pPed = ped;
 			}
@@ -135,33 +135,33 @@ namespace IVSDKDotNet
 			static void FREEZE_CHAR_POSITION_AND_DONT_LOAD_COLLISION(Ped ped, b8 frozen) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FREEZE_CHAR_POSITION_AND_DONT_LOAD_COLLISION, ped, frozen); }
 			static void GET_CHAR_ANIM_CURRENT_TIME(Ped ped, String^ animGroup, String^ animName, [OutAttribute] float% pValue)
 			{
-				float v;
+				float v{};
 				msclr::interop::marshal_context ctx;
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_ANIM_CURRENT_TIME, ped, ctx.marshal_as<const char*>(animGroup), ctx.marshal_as<const char*>(animName), &v);
 				pValue = v;
 			}
 			static void GET_CHAR_ANIM_TOTAL_TIME(Ped ped, String^ animGroup, String^ animName, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				msclr::interop::marshal_context ctx;
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_ANIM_TOTAL_TIME, ped, ctx.marshal_as<const char*>(animGroup), ctx.marshal_as<const char*>(animName), &p);
 				pValue = p;
 			}
 			static void GET_CHAR_ARMOUR(Ped ped, [OutAttribute] unsigned int% pArmour)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_ARMOUR, ped, &p);
 				pArmour = p;
 			}
 			static void GET_CHAR_COORDINATES(Ped ped, [OutAttribute] Vector3% pos)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_COORDINATES, ped, &x, &y, &z);
 				pos = Vector3(x, y, z);
 			}
 			static void GET_CHAR_COORDINATES(Ped ped, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_COORDINATES, ped, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -169,7 +169,7 @@ namespace IVSDKDotNet
 			}
 			static void GET_CHAR_EXTRACTED_DISPLACEMENT(Ped ped, b8 unknown, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_EXTRACTED_DISPLACEMENT, ped, unknown, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -177,7 +177,7 @@ namespace IVSDKDotNet
 			}
 			static void GET_CHAR_EXTRACTED_VELOCITY(Ped ped, b8 Unk5, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_EXTRACTED_VELOCITY, ped, Unk5, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -185,81 +185,81 @@ namespace IVSDKDotNet
 			}
 			static void GET_CHAR_HEADING(Ped ped, [OutAttribute] f32% pValue)
 			{
-				f32 p;
+				f32 p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_HEADING, ped, &p);
 				pValue = p;
 			}
 			static void GET_CHAR_HEALTH(Ped ped, [OutAttribute] unsigned int% pHealth)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_HEALTH, ped, &p);
 				pHealth = p;
 			}
 			static void GET_CHAR_HEIGHT_ABOVE_GROUND(Ped ped, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_HEIGHT_ABOVE_GROUND, ped, &p);
 				pValue = p;
 			}
 			static b8 GET_CHAR_LAST_DAMAGE_BONE(Ped ped, [OutAttribute] int% boneIndex)
 			{
-				int i;
+				int i{};
 				bool result = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_GET_CHAR_LAST_DAMAGE_BONE, ped, &i);
 				boneIndex = i;
 				return result;
 			}
 			static void GET_CHAR_HIGHEST_PRIORITY_EVENT(Ped ped, [OutAttribute] int% pEvent)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_HIGHEST_PRIORITY_EVENT, ped, &p);
 				pEvent = p;
 			}
 			static void GET_CHAR_IN_CAR_PASSENGER_SEAT(Vehicle vehicle, unsigned int seatIndex, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_IN_CAR_PASSENGER_SEAT, vehicle, seatIndex, &p);
 				pPed = p;
 			}
 			static void GET_CHAR_MODEL(Ped ped, [OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_MODEL, ped, &p);
 				pModel = p;
 			}
 			static void GET_CHAR_MODEL(Ped ped, [OutAttribute] int% pModel)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_MODEL, ped, &p);
 				pModel = p;
 			}
 			static uint32_t GET_CHAR_MONEY(Ped ped) { return NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_GET_CHAR_MONEY, ped); }
 			static void GET_CHAR_MOVE_ANIM_SPEED_MULTIPLIER(Ped ped, [OutAttribute] float% pMultiplier)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_MOVE_ANIM_SPEED_MULTIPLIER, ped, &p);
 				pMultiplier = p;
 			}
 			static void GET_CHAR_PROP_INDEX(Ped ped, int unknown, [OutAttribute] int% pIndex)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_PROP_INDEX, ped, unknown, &p);
 				pIndex = p;
 			}
 			static void GET_CHAR_SPEED(Ped ped, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_SPEED, ped, &p);
 				pValue = p;
 			}
 			static void GET_CHAR_VELOCITY(Ped ped, [OutAttribute] Vector3% velocity)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_VELOCITY, ped, &x, &y, &z);
 				velocity = Vector3(x, y, z);
 			}
 			static void GET_CHAR_VELOCITY(Ped ped, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_VELOCITY, ped, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -267,7 +267,7 @@ namespace IVSDKDotNet
 			}
 			static void GET_DEAD_CHAR_PICKUP_COORDS(Ped ped, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_DEAD_CHAR_PICKUP_COORDS, ped, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -275,19 +275,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_KEY_FOR_CHAR_IN_ROOM(Ped ped, [OutAttribute] unsigned int% pKey)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_KEY_FOR_CHAR_IN_ROOM, ped, &p);
 				pKey = p;
 			}
 			static void GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(Ped ped, Vector3 pos, [OutAttribute] Vector3% pOffset)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS, ped, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				pOffset = Vector3(x, y, z);
 			}
 			static void GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(Ped ped, float pX, float pY, float pZ, [OutAttribute] float% pOffX, [OutAttribute] float% pOffY, [OutAttribute] float% pOffZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS, ped, pX, pY, pZ, &x, &y, &z);
 				pOffX = x;
 				pOffY = y;
@@ -432,13 +432,13 @@ namespace IVSDKDotNet
 			static void CLEAR_PLAYER_HAS_DAMAGED_AT_LEAST_ONE_VEHICLE(int player) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_PLAYER_HAS_DAMAGED_AT_LEAST_ONE_VEHICLE, player); }
 			static void CREATE_PLAYER(unsigned int playerId, Vector3 pos, [OutAttribute] Player% pPlayerIndex)
 			{
-				Player p;
+				Player p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PLAYER, playerId, pos.X, pos.Y, pos.Z, &p);
 				pPlayerIndex = p;
 			}
 			static void CREATE_PLAYER(unsigned int playerId, float x, float y, float z, [OutAttribute] Player% pPlayerIndex)
 			{
-				Player p;
+				Player p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PLAYER, playerId, x, y, z, &p);
 				pPlayerIndex = p;
 			}
@@ -449,37 +449,37 @@ namespace IVSDKDotNet
 			static void FORCE_AIR_DRAG_MULT_FOR_PLAYERS_CAR(int player, float multiplier) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FORCE_AIR_DRAG_MULT_FOR_PLAYERS_CAR, player, multiplier); }
 			static void GET_NUM_OF_MODELS_KILLED_BY_PLAYER(int player, unsigned int model, [OutAttribute] int% num)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NUM_OF_MODELS_KILLED_BY_PLAYER, player, model, &p);
 				num = p;
 			}
 			static void GET_PLAYERS_LAST_CAR_NO_SAVE([OutAttribute] Vehicle% pVehicle)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYERS_LAST_CAR_NO_SAVE, &p);
 				pVehicle = p;
 			}
 			static void GET_PLAYER_CHAR(Player playerIndex, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYER_CHAR, playerIndex, &p);
 				pPed = p;
 			}
 			static void GET_PLAYER_GROUP(Player playerIndex, [OutAttribute] Group% pGroup)
 			{
-				Group p;
+				Group p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYER_GROUP, playerIndex, &p);
 				pGroup = p;
 			}
 			static void GET_PLAYER_MAX_ARMOUR(Player playerIndex, [OutAttribute] unsigned int% pMaxArmour)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYER_MAX_ARMOUR, playerIndex, &p);
 				pMaxArmour = p;
 			}
 			static void GET_PLAYER_MAX_HEALTH(int player, [OutAttribute] int% maxhealth)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYER_MAX_HEALTH, player, &p);
 				maxhealth = p;
 			}
@@ -543,7 +543,7 @@ namespace IVSDKDotNet
 			static void SET_USE_LEG_IK(int player, b8 set) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_USE_LEG_IK, player, set); }
 			static void STORE_SCORE(Player playerIndex, [OutAttribute] unsigned int% value)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_STORE_SCORE, playerIndex, &p);
 				value = p;
 			}
@@ -561,7 +561,7 @@ namespace IVSDKDotNet
 			static void COPY_ANIMATIONS(Ped toPed, Ped fromPed, float speed) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_COPY_ANIMATIONS, toPed, fromPed, speed); }
 			static void CREATE_GROUP(b8 unknownFalse, [OutAttribute] Group% pGroup, b8 unknownTrue)
 			{
-				Group p;
+				Group p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_GROUP, unknownFalse, &p, unknownTrue);
 				pGroup = p;
 			}
@@ -586,51 +586,51 @@ namespace IVSDKDotNet
 			}
 			static void GET_DRIVER_OF_CAR(Vehicle vehicle, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DRIVER_OF_CAR, vehicle, &p);
 				pPed = p;
 			}
 			static float GET_ENGINE_HEALTH(Vehicle vehicle) { return NativeInvoke::Invoke<float>(eNativeHash::NATIVE_GET_ENGINE_HEALTH, vehicle); }
 			static void GET_GROUP_FORMATION(int group, [OutAttribute] int% formation)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUP_FORMATION, group, &p);
 				formation = p;
 			}
 			static void GET_GROUP_FORMATION_SPACING(int group, [OutAttribute] float% spacing)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUP_FORMATION_SPACING, group, &p);
 				spacing = p;
 			}
 			static void GET_GROUP_LEADER(Group group, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUP_LEADER, group, &p);
 				pPed = p;
 			}
 			static void GET_GROUP_MEMBER(Group group, int index, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUP_MEMBER, group, index, &p);
 				pPed = p;
 			}
 			static void GET_GROUP_SIZE(Group group, [OutAttribute] int% pStartIndex, [OutAttribute] int% pCount)
 			{
-				int index, count;
+				int index{}, count{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUP_SIZE, group, &index, &count);
 				pStartIndex = index;
 				pCount = count;
 			}
 			static void GET_NTH_GROUP_MEMBER(int group, int n, [OutAttribute] Ped% ped)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NTH_GROUP_MEMBER, group, n, &p);
 				ped = p;
 			}
 			static void GET_NUMBER_OF_FOLLOWERS(Ped ped, [OutAttribute] int% followers)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NUMBER_OF_FOLLOWERS, ped, &p);
 				followers = p;
 			}
@@ -648,19 +648,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_PED_GROUP_INDEX(Ped ped, [OutAttribute] unsigned int% pIndex)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PED_GROUP_INDEX, ped, &p);
 				pIndex = p;
 			}
 			static void GET_PED_TYPE(Ped ped, [OutAttribute] unsigned int% pType)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PED_TYPE, ped, &p);
 				pType = p;
 			}
 			static void GET_SCRIPT_TASK_STATUS(Ped ped, int task, [OutAttribute] int% status)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_TASK_STATUS, ped, task, &p);
 				status = p;
 			}
@@ -784,13 +784,13 @@ namespace IVSDKDotNet
 			static void CONTROL_CAR_DOOR(Vehicle vehicle, unsigned int door, unsigned int unknown_maybe_open, float angle) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CONTROL_CAR_DOOR, vehicle, door, unknown_maybe_open, angle); }
 			static void CREATE_CAR(int nameHash, Vector3 pos, [OutAttribute] Vehicle% pVehicle, b8 unknownTrue)
 			{
-				Vehicle v;
+				Vehicle v{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_CAR, nameHash, pos.X, pos.Y, pos.Z, &v, unknownTrue);
 				pVehicle = v;
 			}
 			static void CREATE_CAR(int nameHash, float x, float y, float z, [OutAttribute] Vehicle% pVehicle, b8 unknownTrue)
 			{
-				Vehicle v;
+				Vehicle v{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_CAR, nameHash, x, y, z, &v, unknownTrue);
 				pVehicle = v;
 			}
@@ -799,13 +799,13 @@ namespace IVSDKDotNet
 			
 			static void CREATE_MISSION_TRAIN(int trainTypeMaybe, Vector3 pos, int direction, [OutAttribute] Train% pTrain)
 			{
-				Train p;
+				Train p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_MISSION_TRAIN, trainTypeMaybe, pos.X, pos.Y, pos.Z, direction, &p);
 				pTrain = p;
 			}
 			static void CREATE_MISSION_TRAIN(int trainTypeMaybe, float x, float y, float z, int direction, [OutAttribute] Train% pTrain)
 			{
-				Train p;
+				Train p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_MISSION_TRAIN, trainTypeMaybe, x, y, z, direction, &p);
 				pTrain = p;
 			}
@@ -813,7 +813,7 @@ namespace IVSDKDotNet
 			static void CREATE_RANDOM_CAR_FOR_CAR_PARK(float x, float y, float z, float radius) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_CAR_FOR_CAR_PARK, x, y, z, radius); }
 			static void CREATE_RANDOM_CHAR_AS_DRIVER(Vehicle vehicle, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_RANDOM_CHAR_AS_DRIVER, vehicle, &p);
 				pPed = p;
 			}
@@ -850,45 +850,45 @@ namespace IVSDKDotNet
 			static void GET_CAR_ANIM_CURRENT_TIME(Vehicle car, String^ animname0, String^ animname1, [OutAttribute] float% time)
 			{
 				msclr::interop::marshal_context ctx;
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_ANIM_CURRENT_TIME, car, ctx.marshal_as<const char*>(animname0), ctx.marshal_as<const char*>(animname1), &p);
 				time = p;
 			}
 			static void GET_CAR_ANIM_TOTAL_TIME(Vehicle car, String^ animname0, String^ animname1, [OutAttribute] float% time)
 			{
 				msclr::interop::marshal_context ctx;
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_ANIM_TOTAL_TIME, car, ctx.marshal_as<const char*>(animname0), ctx.marshal_as<const char*>(animname1), &p);
 				time = p;
 			}
 			static void GET_CAR_BLOCKING_CAR(Vehicle car0, [OutAttribute] Vehicle% car1)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_BLOCKING_CAR, car0, &p);
 				car1 = p;
 			}
 			static void GET_CAR_CHAR_IS_USING(Ped ped, [OutAttribute] Vehicle% pVehicle)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_CHAR_IS_USING, ped, &p);
 				pVehicle = p;
 			}
 			static void GET_CAR_COLOURS(Vehicle vehicle, [OutAttribute] ColourIndex% pColour1, [OutAttribute] ColourIndex% pColour2)
 			{
-				ColourIndex p1, p2;
+				ColourIndex p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_COLOURS, vehicle, &p1, &p2);
 				pColour1 = p1;
 				pColour2 = p2;
 			}
 			static void GET_CAR_COORDINATES(Vehicle vehicle, [OutAttribute] Vector3% pos)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_COORDINATES, vehicle, &x, &y, &z);
 				pos = Vector3(x, y, z);
 			}
 			static void GET_CAR_COORDINATES(Vehicle vehicle, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_COORDINATES, vehicle, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -896,19 +896,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_CAR_DEFORMATION_AT_POS(Vehicle vehicle, Vector3 pos, [OutAttribute] Vector3% pDeformation)
 			{
-				float pX, pY, pZ;
+				float pX{}, pY{}, pZ{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CAR_DEFORMATION_AT_POS, vehicle, pos.X, pos.Y, pos.Z, &pX, &pY, &pZ);
 				pDeformation = Vector3(pX, pY, pZ);
 			}
 			static void GET_CAR_DEFORMATION_AT_POS(Vehicle vehicle, float x, float y, float z, [OutAttribute] Vector3% pDeformation)
 			{
-				float pX, pY, pZ;
+				float pX{}, pY{}, pZ{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_CAR_DEFORMATION_AT_POS, vehicle, x, y, z, &pX, &pY, &pZ);
 				pDeformation = Vector3(pX, pY, pZ);
 			}
 			static void GET_CAR_DOOR_LOCK_STATUS(Vehicle vehicle, [OutAttribute] unsigned int% pValue)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_DOOR_LOCK_STATUS, vehicle, &p);
 				pValue = p;
 			}
@@ -920,67 +920,67 @@ namespace IVSDKDotNet
 			}
 			static void GET_CAR_FORWARD_X(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_FORWARD_X, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_FORWARD_Y(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_FORWARD_Y, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_HEADING(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_HEADING, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_HEALTH(Vehicle vehicle, [OutAttribute] unsigned int% pValue)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_HEALTH, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_LIVERY(Vehicle car, [OutAttribute] int% livery)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_LIVERY, car, &p);
 				livery = p;
 			}
 			static void GET_CAR_MASS(Vehicle car, [OutAttribute] float% mass)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_MASS, car, &p);
 				mass = p;
 			}
 			static void GET_CAR_MODEL(Vehicle vehicle, [OutAttribute] unsigned int% pValue)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_MODEL, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_MODEL_VALUE(Vehicle car, [OutAttribute] int% value)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_MODEL_VALUE, car, &p);
 				value = p;
 			}
 			static void GET_CAR_PITCH(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_PITCH, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_ROLL(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_ROLL, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CAR_SPEED(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_SPEED, vehicle, &p);
 				pValue = p;
 			}
@@ -992,19 +992,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_CAR_UPRIGHT_VALUE(Vehicle vehicle, [OutAttribute] float% pValue)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAR_UPRIGHT_VALUE, vehicle, &p);
 				pValue = p;
 			}
 			static void GET_CURRENT_TAXI_CAR_MODEL([OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_TAXI_CAR_MODEL, &p);
 				pModel = p;
 			}
 			static void GET_DEAD_CAR_COORDINATES(Vehicle vehicle, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DEAD_CAR_COORDINATES, vehicle, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -1012,50 +1012,50 @@ namespace IVSDKDotNet
 			}
 			static void GET_DOOR_ANGLE_RATIO(Vehicle vehicle, unsigned int door, [OutAttribute] float% pAngleRatio)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DOOR_ANGLE_RATIO, vehicle, door, &p);
 				pAngleRatio = p;
 			}
 			static void GET_EXTRA_CAR_COLOURS(Vehicle vehicle, [OutAttribute] ColourIndex% pColour1, [OutAttribute] ColourIndex% pColour2)
 			{
-				ColourIndex p1, p2;
+				ColourIndex p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_EXTRA_CAR_COLOURS, vehicle, &p1, &p2);
 				pColour1 = p1;
 				pColour2 = p2;
 			}
 			static void GET_KEY_FOR_CAR_IN_ROOM(Vehicle vehicle, [OutAttribute] unsigned int% pKey)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_KEY_FOR_CAR_IN_ROOM, vehicle, &p);
 				pKey = p;
 			}
 			static void GET_MAXIMUM_NUMBER_OF_PASSENGERS(Vehicle vehicle, [OutAttribute] int% pMax)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MAXIMUM_NUMBER_OF_PASSENGERS, vehicle, &p);
 				pMax = p;
 			}
 			static void GET_NEAREST_CABLE_CAR(float x, float y, float z, float radius, [OutAttribute] Vehicle% pVehicle)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NEAREST_CABLE_CAR, x, y, z, radius, &p);
 				pVehicle = p;
 			}
 			static void GET_NUMBER_OF_PASSENGERS(Vehicle vehicle, [OutAttribute] unsigned int% pNumPassengers)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NUMBER_OF_PASSENGERS, vehicle, &p);
 				pNumPassengers = p;
 			}
 			static void GET_NUM_CAR_COLOURS(Vehicle vehicle, [OutAttribute] unsigned int% pNumColours)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NUM_CAR_COLOURS, vehicle, &p);
 				pNumColours = p;
 			}
 			static void GET_NUM_CAR_LIVERIES(Vehicle car, [OutAttribute] int% num)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NUM_CAR_LIVERIES, car, &p);
 				num = p;
 			}
@@ -1068,13 +1068,13 @@ namespace IVSDKDotNet
 			}
 			static void GET_OFFSET_FROM_CAR_GIVEN_WORLD_COORDS(Vehicle vehicle, Vector3 pos, [OutAttribute] Vector3% offset)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CAR_GIVEN_WORLD_COORDS, vehicle, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				offset = Vector3(x, y, z);
 			}
 			static void GET_OFFSET_FROM_CAR_GIVEN_WORLD_COORDS(Vehicle vehicle, float pX, float pY, float pZ, [OutAttribute] float% pOffX, [OutAttribute] float% pOffY, [OutAttribute] float% pOffZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CAR_GIVEN_WORLD_COORDS, vehicle, pX, pY, pZ, &x, &y, &z);
 				pOffX = x;
 				pOffY = y;
@@ -1082,46 +1082,46 @@ namespace IVSDKDotNet
 			}
 			static void GET_OFFSET_FROM_CAR_IN_WORLD_COORDS(Vehicle vehicle, Vector3 pos, [OutAttribute] Vector3% offset)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CAR_IN_WORLD_COORDS, vehicle, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				offset = Vector3(x, y, z);
 			}
 			static void GET_OFFSET_FROM_CAR_IN_WORLD_COORDS(Vehicle vehicle, float pX, float pY, float pZ, [OutAttribute] float% pOffX, [OutAttribute] float% pOffY, [OutAttribute] float% pOffZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_CAR_IN_WORLD_COORDS, vehicle, pX, pY, pZ, &x, &y, &z);
 				pOffX = x;
 				pOffY = y;
 				pOffZ = z;
 			}
-			static float GET_PETROL_TANK_HEALTH(Vehicle veh) { return NativeInvoke::Invoke<float>(eNativeHash::NATIVE_HAND_VEHICLE_CONTROL_BACK_TO_PLAYER, veh); }
+			static float GET_PETROL_TANK_HEALTH(Vehicle veh) { return NativeInvoke::Invoke<float>(eNativeHash::NATIVE_GET_PETROL_TANK_HEALTH, veh); }
 			static void GET_PLANE_UNDERCARRIAGE_POSITION(Vehicle plane, [OutAttribute] float% pos)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLANE_UNDERCARRIAGE_POSITION, plane, &p);
 				pos = p;
 			}
 			static void GET_POSITION_OF_CAR_RECORDING_AT_TIME(int CarRec, float time, [OutAttribute] float% pos)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_POSITION_OF_CAR_RECORDING_AT_TIME, CarRec, time, &p);
 				pos = p;
 			}
 			static void GET_TRAIN_CABOOSE(Vehicle train, [OutAttribute] Vehicle% caboose)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TRAIN_CABOOSE, train, &p);
 				caboose = p;
 			}
 			static void GET_TRAIN_CARRIAGE(Vehicle train, int num, [OutAttribute] Vehicle% carriage)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TRAIN_CARRIAGE, train, num, &p);
 				carriage = p;
 			}
 			static void GET_TRAIN_PLAYER_WOULD_ENTER(int player, [OutAttribute] int% train)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TRAIN_PLAYER_WOULD_ENTER, player, &p);
 				train = p;
 			}
@@ -1144,25 +1144,25 @@ namespace IVSDKDotNet
 			}
 			static void GET_VEHICLE_DIRT_LEVEL(Vehicle vehicle, [OutAttribute] float% pIntensity)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VEHICLE_DIRT_LEVEL, vehicle, &p);
 				pIntensity = p;
 			}
 			static void GET_VEHICLE_PLAYER_WOULD_ENTER(int player, [OutAttribute] Vehicle% veh)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VEHICLE_PLAYER_WOULD_ENTER, player, &p);
 				veh = p;
 			}
 			static void GET_VEHICLE_QUATERNION(Vehicle veh, [OutAttribute] Quaternion% quat)
 			{
-				float x, y, z, w;
+				float x{}, y{}, z{}, w{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VEHICLE_QUATERNION, veh, &x, &y, &z, &w);
 				quat = Quaternion(x, y, z, w);
 			}
 			static void GET_VEHICLE_QUATERNION(Vehicle veh, [OutAttribute] float% qx, [OutAttribute] float% qy, [OutAttribute] float% qz, [OutAttribute] float% qw)
 			{
-				float x, y, z, w;
+				float x{}, y{}, z{}, w{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VEHICLE_QUATERNION, veh, &x, &y, &z, &w);
 				qx = x;
 				qy = y;
@@ -1372,25 +1372,25 @@ namespace IVSDKDotNet
 			static void CONNECT_LODS(Entity obj0, Entity obj1) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CONNECT_LODS, obj0, obj1); }
 			static void CREATE_OBJECT(int model, Vector3 pos, [OutAttribute] Entity% pObj, b8 unknownTrue)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_OBJECT, model, pos.X, pos.Y, pos.Z, &p, unknownTrue);
 				pObj = p;
 			}
 			static void CREATE_OBJECT(int model, float x, float y, float z, [OutAttribute] Entity% pObj, b8 unknownTrue)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_OBJECT, model, x, y, z, &p, unknownTrue);
 				pObj = p;
 			}
 			static void CREATE_OBJECT_NO_OFFSET(int model, Vector3 pos, [OutAttribute] Entity% pObj, b8 unknownTrue)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_OBJECT_NO_OFFSET, model, pos.X, pos.Y, pos.Z, &p, unknownTrue);
 				pObj = p;
 			}
 			static void CREATE_OBJECT_NO_OFFSET(int model, float x, float y, float z, [OutAttribute] Entity% pObj, b8 unknownTrue)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_OBJECT_NO_OFFSET, model, x, y, z, &p, unknownTrue);
 				pObj = p;
 			}
@@ -1410,14 +1410,14 @@ namespace IVSDKDotNet
 			static void FREEZE_POSITION_OF_CLOSEST_OBJECT_OF_TYPE(float x, float y, float z, float radius, unsigned int model, b8 frozen) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FREEZE_POSITION_OF_CLOSEST_OBJECT_OF_TYPE, x, y, z, radius, model, frozen); }
 			static void GET_CLOSEST_STEALABLE_OBJECT(float x, float y, float z, float radius, [OutAttribute] Entity% obj)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CLOSEST_STEALABLE_OBJECT, x, y, z, radius, &p);
 				obj = p;
 			}
 			static void GET_DOOR_STATE(Entity obj, [OutAttribute] unsigned int% Unk92, [OutAttribute] float% Unk93)
 			{
-				unsigned int p1;
-				float p2;
+				unsigned int p1{};
+				float p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DOOR_STATE, obj, &p1, &p2);
 				Unk92 = p1;
 				Unk93 = p2;
@@ -1425,26 +1425,26 @@ namespace IVSDKDotNet
 			static void GET_OBJECT_ANIM_CURRENT_TIME(Entity obj, String^ animname0, String^ animname1, [OutAttribute] float% time)
 			{
 				msclr::interop::marshal_context ctx;
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_ANIM_CURRENT_TIME, obj, ctx.marshal_as<const char*>(animname0), ctx.marshal_as<const char*>(animname1), &p);
 				time = p;
 			}
 			static void GET_OBJECT_ANIM_TOTAL_TIME(Entity obj, String^ animname0, String^ animname1, [OutAttribute] float% time)
 			{
 				msclr::interop::marshal_context ctx;
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_ANIM_TOTAL_TIME, obj, ctx.marshal_as<const char*>(animname0), ctx.marshal_as<const char*>(animname1), &p);
 				time = p;
 			}
 			static void GET_OBJECT_COORDINATES(Entity obj, [OutAttribute] Vector3% pos)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_COORDINATES, obj, &x, &y, &z);
 				pos = Vector3(x, y, z);
 			}
 			static void GET_OBJECT_COORDINATES(Entity obj, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_COORDINATES, obj, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -1452,31 +1452,31 @@ namespace IVSDKDotNet
 			}
 			static void GET_OBJECT_HEADING(Entity obj, [OutAttribute] float% pHeading)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_HEADING, obj, &p);
 				pHeading = p;
 			}
 			static void GET_OBJECT_HEALTH(Entity obj, [OutAttribute] float% pHealth)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_HEALTH, obj, &p);
 				pHealth = p;
 			}
 			static void GET_OBJECT_MASS(Entity obj, [OutAttribute] float% mass)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_MASS, obj, &p);
 				mass = p;
 			}
 			static void GET_OBJECT_MODEL(Entity obj, [OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_MODEL, obj, &p);
 				pModel = p;
 			}
 			static void GET_OBJECT_QUATERNION(Entity obj, [OutAttribute] float% qx, [OutAttribute] float% qy, [OutAttribute] float% qz, [OutAttribute] float% qw)
 			{
-				float x, y, z, w;
+				float x{}, y{}, z{}, w{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_QUATERNION, obj, &x, &y, &z, &w);
 				qx = x;
 				qy = y;
@@ -1485,7 +1485,7 @@ namespace IVSDKDotNet
 			}
 			static void GET_OBJECT_ROTATION_VELOCITY(Entity obj, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_ROTATION_VELOCITY, obj, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -1493,19 +1493,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_OBJECT_SPEED(Entity obj, [OutAttribute] float% pSpeed)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_SPEED, obj, &p);
 				pSpeed = p;
 			}
 			static void GET_OBJECT_TURN_MASS(Entity obj, [OutAttribute] float% turnmass)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_TURN_MASS, obj, &p);
 				turnmass = p;
 			}
 			static void GET_OBJECT_VELOCITY(Entity obj, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_VELOCITY, obj, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -1513,13 +1513,13 @@ namespace IVSDKDotNet
 			}
 			static void GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(Entity obj, Vector3 pos, [OutAttribute] Vector3% offset)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS, obj, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				offset = Vector3(x, y, z);
 			}
 			static void GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(Entity obj, float pX, float pY, float pZ, [OutAttribute] float% pOffX, [OutAttribute] float% pOffY, [OutAttribute] float% pOffZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS, obj, pX, pY, pZ, &x, &y, &z);
 				pOffX = x;
 				pOffY = y;
@@ -1527,21 +1527,21 @@ namespace IVSDKDotNet
 			}
 			static void GET_ROOM_KEY_FROM_OBJECT(Entity obj, [OutAttribute] unsigned int% pRoomKey)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_ROOM_KEY_FROM_OBJECT, obj, &p);
 				pRoomKey = p;
 			}
 			static void GET_STATE_OF_CLOSEST_DOOR_OF_TYPE(unsigned int model, float x, float y, float z, [OutAttribute] int% state, [OutAttribute] float% Unk94)
 			{
-				int p1;
-				float p2;
+				int p1{};
+				float p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_STATE_OF_CLOSEST_DOOR_OF_TYPE, model, x, y, z, &p1, &p2);
 				state = p1;
 				Unk94 = p2;
 			}
 			static void GRAB_NEARBY_OBJECT_WITH_SPECIAL_ATTRIBUTE(int attribute, [OutAttribute] Entity% obj)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GRAB_NEARBY_OBJECT_WITH_SPECIAL_ATTRIBUTE, attribute, &p);
 				obj = p;
 			}
@@ -1616,7 +1616,7 @@ namespace IVSDKDotNet
 			static void ADD_COVER_BLOCKING_AREA(ScriptAny Unk110, ScriptAny Unk111, ScriptAny Unk112, ScriptAny Unk113, ScriptAny Unk114, ScriptAny Unk115, ScriptAny Unk116, ScriptAny Unk117, ScriptAny Unk118) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_COVER_BLOCKING_AREA, Unk110, Unk111, Unk112, Unk113, Unk114, Unk115, Unk116, Unk117, Unk118); }
 			static void ADD_COVER_POINT(float Unk119, float Unk120, float Unk121, int Unk122, float Unk123, int Unk124, int Unk125, [OutAttribute] uint32_t% Unk126)
 			{
-				uint32_t p;
+				uint32_t p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_COVER_POINT, Unk119, Unk120, Unk121, Unk122, Unk123, Unk124, Unk125, &p);
 				Unk126 = p;
 			}
@@ -1630,7 +1630,7 @@ namespace IVSDKDotNet
 			
 			static void OPEN_SEQUENCE_TASK([OutAttribute] TaskSequence% pTaskSequence)
 			{
-				TaskSequence ts;
+				TaskSequence ts{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_OPEN_SEQUENCE_TASK, &ts);
 				pTaskSequence = ts;
 			}
@@ -1850,31 +1850,31 @@ namespace IVSDKDotNet
 
 			static void GET_CURRENT_BASIC_COP_MODEL([OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_BASIC_COP_MODEL, &p);
 				pModel = p;
 			}
 			static void GET_CURRENT_BASIC_POLICE_CAR_MODEL([OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_BASIC_POLICE_CAR_MODEL, &p);
 				pModel = p;
 			}
 			static void GET_CURRENT_COP_MODEL([OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_COP_MODEL, &p);
 				pModel = p;
 			}
 			static void GET_CURRENT_POLICE_CAR_MODEL([OutAttribute] unsigned int% pModel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_POLICE_CAR_MODEL, &p);
 				pModel = p;
 			}
 			static void GET_MAX_WANTED_LEVEL([OutAttribute] unsigned int% pMaxWantedLevel)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MAX_WANTED_LEVEL, &p);
 				pMaxWantedLevel = p;
 			}
@@ -1900,7 +1900,7 @@ namespace IVSDKDotNet
 			static void SPECIFY_SCRIPT_POPULATION_ZONE_PERCENTAGE_COPS(int percentage) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SPECIFY_SCRIPT_POPULATION_ZONE_PERCENTAGE_COPS, percentage); }
 			static void STORE_WANTED_LEVEL(Player playerIndex, [OutAttribute] unsigned int% value)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_STORE_WANTED_LEVEL, playerIndex, &p);
 				value = p;
 			}
@@ -1947,7 +1947,7 @@ namespace IVSDKDotNet
 			static void FIND_NEAREST_COLLECTABLE_BIN_BAGS(float x, float y, float z) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FIND_NEAREST_COLLECTABLE_BIN_BAGS, x, y, z); }
 			static void FIND_STREET_NAME_AT_POSITION(float pX, float pY, float pZ, [OutAttribute] uint32_t% strHash0, [OutAttribute] uint32_t% strHash1)
 			{
-				uint32_t p1, p2;
+				uint32_t p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FIND_STREET_NAME_AT_POSITION, pX, pY, pZ, &p1, &p2);
 				strHash0 = p1;
 				strHash1 = p2;
@@ -1965,26 +1965,26 @@ namespace IVSDKDotNet
 			static void FORCE_WIND(float wind) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FORCE_WIND, wind); }
 			static void GET_ANGLE_BETWEEN_2D_VECTORS(float x1, float y1, float x2, float y2, [OutAttribute] float% pResult)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_ANGLE_BETWEEN_2D_VECTORS, x1, y1, x2, y2, &p);
 				pResult = p;
 			}
 			static void GET_CURRENT_DATE([OutAttribute] unsigned int% day, [OutAttribute] unsigned int% month)
 			{
-				unsigned int p1, p2;
+				unsigned int p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_DATE, &p1, &p2);
 				day = p1;
 				month = p2;
 			}
 			static void GET_CURRENT_WEATHER([OutAttribute] int% pWeather)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_WEATHER, &p);
 				pWeather = p;
 			}
 			static void GET_CURRENT_WEATHER_FULL([OutAttribute] int% weatherparam0, [OutAttribute] int% weatherparam1, [OutAttribute] int% weatherparam2)
 			{
-				int p1, p2, p3;
+				int p1{}, p2{}, p3{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CURRENT_WEATHER_FULL, &p1, &p2, &p3);
 				weatherparam0 = p1;
 				weatherparam1 = p2;
@@ -1992,38 +1992,38 @@ namespace IVSDKDotNet
 			}
 			static void GET_DISTANCE_BETWEEN_COORDS_2D(float x1, float y1, float x2, float y2, [OutAttribute] float% pDist)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DISTANCE_BETWEEN_COORDS_2D, x1, y1, x2, y2, &p);
 				pDist = p;
 			}
 			static void GET_DISTANCE_BETWEEN_COORDS_3D(float x1, float y1, float z1, float x2, float y2, float z2, [OutAttribute] float% pDist)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DISTANCE_BETWEEN_COORDS_3D, x1, y1, z1, x2, y2, z2, &p);
 				pDist = p;
 			}
 			static void GET_FRONTEND_DESIGN_VALUE(int frontendid, [OutAttribute] float% Unk499, [OutAttribute] float% Unk500)
 			{
-				float p1, p2;
+				float p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_FRONTEND_DESIGN_VALUE, frontendid, &p1, &p2);
 				Unk499 = p1;
 				Unk500 = p2;
 			}
 			static void GET_HEADING_FROM_VECTOR_2D(Vector2 pos, [OutAttribute] float% pHeading)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_HEADING_FROM_VECTOR_2D, pos.X, pos.Y, &p);
 				pHeading = p;
 			}
 			static void GET_HEADING_FROM_VECTOR_2D(float x, float y, [OutAttribute] float% pHeading)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_HEADING_FROM_VECTOR_2D, x, y, &p);
 				pHeading = p;
 			}
 			static void GET_HUD_COLOUR(unsigned int type, [OutAttribute] int% pR, [OutAttribute] int% pG, [OutAttribute] int% pB, [OutAttribute] int% pA)
 			{
-				int r, g, b, a;
+				int r{}, g{}, b{}, a{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_HUD_COLOUR, type, &r, &g, &b, &a);
 				pR = r;
 				pG = g;
@@ -2032,13 +2032,13 @@ namespace IVSDKDotNet
 			}
 			static void GET_SEQUENCE_PROGRESS(int seq, [OutAttribute] int% progress)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SEQUENCE_PROGRESS, seq, &p);
 				progress = p;
 			}
 			static void LIMIT_ANGLE(float angle, [OutAttribute] float% anglelimited)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_LIMIT_ANGLE, angle, &p);
 				anglelimited = p;
 			}
@@ -2066,8 +2066,6 @@ namespace IVSDKDotNet
 			static void REPORT_TAGGED_RADIO_TRACK(int TrackTextId) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_REPORT_TAGGED_RADIO_TRACK, TrackTextId); }
 			static void SAVE_SETTINGS() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SAVE_SETTINGS); }
 			static void SET_ALLOW_DUMMY_CONVERSIONS(b8 set) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_ALLOW_DUMMY_CONVERSIONS, set); }
-			//static void SET_BIT(int* val, int bit) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_BIT, val, bit); }
-			//static void SET_BITS_IN_RANGE(int* Unk506, int rangebegin, int rangeend, int val) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_BITS_IN_RANGE, Unk506, rangebegin, rangeend, val); }
 			static void SET_CLEAR_HELP_IN_MISSION_CLEANUP(b8 set) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_CLEAR_HELP_IN_MISSION_CLEANUP, set); }
 			static void SET_CLEAR_MANIFOLDS(b8 set) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_CLEAR_MANIFOLDS, set); }
 			static void SET_COLLECTABLE1_TOTAL(int total) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_COLLECTABLE1_TOTAL, total); }
@@ -2131,7 +2129,7 @@ namespace IVSDKDotNet
 			static void ADD_LINE_TO_SCRIPTED_CONVERSATION(unsigned int conversation, int Unk527, int Unk528) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_LINE_TO_SCRIPTED_CONVERSATION, conversation, Unk527, Unk528); }
 			static void ADD_NEW_CONVERSATION_SPEAKER(int id, int Unk529, [OutAttribute] int% Unk530)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_NEW_CONVERSATION_SPEAKER, id, Unk529, &p);
 				Unk530 = p;
 			}
@@ -2160,13 +2158,13 @@ namespace IVSDKDotNet
 			}
 			static void GET_SOUND_LEVEL_AT_COORDS(Ped ped, Vector3 pos, [OutAttribute] int% level)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SOUND_LEVEL_AT_COORDS, ped, pos.X, pos.Y, pos.Z, &p);
 				level = p;
 			}
 			static void GET_SOUND_LEVEL_AT_COORDS(Ped ped, float x, float y, float z, [OutAttribute] int% level)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SOUND_LEVEL_AT_COORDS, ped, x, y, z, &p);
 				level = p;
 			}
@@ -2322,37 +2320,37 @@ namespace IVSDKDotNet
 			static void ACTIVATE_INTERIOR(Interior interior, b8 unknownTrue) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ACTIVATE_INTERIOR, interior, unknownTrue); }
 			static void GET_INTERIOR_AT_COORDS(Vector3 pos, [OutAttribute] Interior% pInterior)
 			{
-				Interior p;
+				Interior p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_INTERIOR_AT_COORDS, pos.X, pos.Y, pos.Z, &p);
 				pInterior = p;
 			}
 			static void GET_INTERIOR_AT_COORDS(float x, float y, float z, [OutAttribute] Interior% pInterior)
 			{
-				Interior p;
+				Interior p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_INTERIOR_AT_COORDS, x, y, z, &p);
 				pInterior = p;
 			}
 			static void GET_INTERIOR_FROM_CAR(Vehicle vehicle, [OutAttribute] Interior% pInterior)
 			{
-				Interior p;
+				Interior p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_INTERIOR_FROM_CAR, vehicle, &p);
 				pInterior = p;
 			}
 			static void GET_INTERIOR_FROM_CHAR(Ped ped, [OutAttribute] Interior% pInterior)
 			{
-				Interior p;
+				Interior p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_INTERIOR_FROM_CHAR, ped, &p);
 				pInterior = p;
 			}
 			static void GET_INTERIOR_HEADING(Interior interior, [OutAttribute] float% pHeading)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_INTERIOR_HEADING, interior, &p);
 				pHeading = p;
 			}
 			static void GET_OFFSET_FROM_INTERIOR_IN_WORLD_COORDS(Interior interior, float x, float y, float z, [OutAttribute] float% pOffset)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OFFSET_FROM_INTERIOR_IN_WORLD_COORDS, interior, x, y, z, &p);
 				pOffset = p;
 			}
@@ -2365,7 +2363,7 @@ namespace IVSDKDotNet
 			static void ATTACH_CAM_TO_VIEWPORT(int cam, int viewportid) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ATTACH_CAM_TO_VIEWPORT, cam, viewportid); }
 			static void BEGIN_CAM_COMMANDS([OutAttribute] int% Unk540)
 			{
-				int arg1;
+				int arg1{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_BEGIN_CAM_COMMANDS, &arg1);
 				Unk540 = arg1;
 			}
@@ -2375,7 +2373,7 @@ namespace IVSDKDotNet
 			static void CAM_SEQUENCE_CLOSE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CAM_SEQUENCE_CLOSE); }
 			static void CAM_SEQUENCE_GET_PROGRESS(int Unk541, [OutAttribute] int% progress)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CAM_SEQUENCE_GET_PROGRESS, Unk541, &p);
 				progress = p;
 			}
@@ -2397,25 +2395,25 @@ namespace IVSDKDotNet
 			static void CLEAR_ROOM_FOR_VIEWPORT(int viewportid) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_ROOM_FOR_VIEWPORT, viewportid); }
 			static void CLONE_CAM(int cam, [OutAttribute] int% camcopy)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLONE_CAM, cam, &p);
 				camcopy = p;
 			}
 			static void CREATE_CAM(unsigned int camtype_usually14, [OutAttribute] int% camera)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_CAM, camtype_usually14, &p);
 				camera = p;
 			}
 			static void CREATE_HTML_VIEWPORT([OutAttribute] int% htmlviewport)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_HTML_VIEWPORT, &p);
 				htmlviewport = p;
 			}
 			static void CREATE_VIEWPORT([OutAttribute] int% viewport)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_VIEWPORT, &p);
 				viewport = p;
 			}
@@ -2428,7 +2426,7 @@ namespace IVSDKDotNet
 			static void ENABLE_FOV_LOD_MULTIPLIER(b8 enable) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ENABLE_FOV_LOD_MULTIPLIER, enable); }
 			static void END_CAM_COMMANDS([OutAttribute] int% Unk558)
 			{
-				int arg1;
+				int arg1{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_END_CAM_COMMANDS, &arg1);
 				Unk558 = arg1;
 			}
@@ -2436,49 +2434,49 @@ namespace IVSDKDotNet
 			static void FORCE_NO_CAM_PAUSE(b8 foce) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FORCE_NO_CAM_PAUSE, foce); }
 			static void GET_CAM_FAR_CLIP(int cam, [OutAttribute] float% clip)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_FAR_CLIP, cam, &p);
 				clip = p;
 			}
 			static void GET_CAM_FAR_DOF(int cam, [OutAttribute] float% fardof)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_FAR_DOF, cam, &p);
 				fardof = p;
 			}
 			static void GET_CAM_FOV(int camera, [OutAttribute] float% fov)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_FOV, camera, &p);
 				fov = p;
 			}
 			static void GET_CAM_MOTION_BLUR(int cam, [OutAttribute] int% blur)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_MOTION_BLUR, cam, &p);
 				blur = p;
 			}
 			static void GET_CAM_NEAR_CLIP(int cam, [OutAttribute] float% clip)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_NEAR_CLIP, cam, &p);
 				clip = p;
 			}
 			static void GET_CAM_NEAR_DOF(int cam, [OutAttribute] float% dof)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_NEAR_DOF, cam, &p);
 				dof = p;
 			}
 			static void GET_CAM_POS(int camera, [OutAttribute] Vector3% pos)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_POS, camera, &x, &y, &z);
 				pos = Vector3(x, y, z);
 			}
 			static void GET_CAM_POS(int camera, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_POS, camera, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -2486,13 +2484,13 @@ namespace IVSDKDotNet
 			}
 			static void GET_CAM_ROT(int camera, [OutAttribute] Vector3% angle)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_ROT, camera, &x, &y, &z);
 				angle = Vector3(x, y, z);
 			}
 			static void GET_CAM_ROT(int camera, [OutAttribute] float% angleX, [OutAttribute] float% angleY, [OutAttribute] float% angleZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAM_ROT, camera, &x, &y, &z);
 				angleX = x;
 				angleY = y;
@@ -2500,49 +2498,49 @@ namespace IVSDKDotNet
 			}
 			static void GET_CINEMATIC_CAM([OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CINEMATIC_CAM, &p);
 				cam = p;
 			}
 			static void GET_FOLLOW_VEHICLE_CAM_SUBMODE([OutAttribute] int% mode)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_FOLLOW_VEHICLE_CAM_SUBMODE, &p);
 				mode = p;
 			}
 			static void GET_FREE_CAM([OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_FREE_CAM, &p);
 				cam = p;
 			}
 			static void GET_GAME_CAM([OutAttribute] int% camera)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GAME_CAM, &p);
 				camera = p;
 			}
 			static void GET_GAME_CAM_CHILD([OutAttribute] Camera% camera)
 			{
-				Camera p;
+				Camera p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GAME_CAM_CHILD, &p);
 				camera = p;
 			}
 			static void GET_GAME_VIEWPORT_ID([OutAttribute] int% viewportid)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GAME_VIEWPORT_ID, &p);
 				viewportid = p;
 			}
 			static void GET_GROUND_Z_FOR_3D_COORD(Vector3 pos, [OutAttribute] f32% pGroundZ)
 			{
-				f32 p;
+				f32 p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUND_Z_FOR_3D_COORD, pos.X, pos.Y, pos.Z, &p);
 				pGroundZ = p;
 			}
 			static void GET_GROUND_Z_FOR_3D_COORD(f32 x, f32 y, f32 z, [OutAttribute] f32% pGroundZ)
 			{
-				f32 p;
+				f32 p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GROUND_Z_FOR_3D_COORD, x, y, z, &p);
 				pGroundZ = p;
 			}
@@ -2560,43 +2558,43 @@ namespace IVSDKDotNet
 			}
 			static void GET_KEY_FOR_VIEWPORT_IN_ROOM(int viewportid, [OutAttribute] int% roomkey)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_KEY_FOR_VIEWPORT_IN_ROOM, viewportid, &p);
 				roomkey = p;
 			}
 			static void GET_RADAR_VIEWPORT_ID([OutAttribute] int% viewport)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RADAR_VIEWPORT_ID, &p);
 				viewport = p;
 			}
 			static void GET_ROOT_CAM([OutAttribute] Cam% rootcam)
 			{
-				Cam p;
+				Cam p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_ROOT_CAM, &p);
 				rootcam = p;
 			}
 			static void GET_SCREEN_VIEWPORT_ID([OutAttribute] int% viewportid)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCREEN_VIEWPORT_ID, &p);
 				viewportid = p;
 			}
 			static void GET_SCRIPT_CAM([OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_CAM, &p);
 				cam = p;
 			}
 			static void GET_SCRIPT_DRAW_CAM([OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_DRAW_CAM, &p);
 				cam = p;
 			}
 			static void GET_VIEWPORT_POS_AND_SIZE(int viewportid, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pXSize, [OutAttribute] float% pYSize)
 			{
-				float x, y, sX, sY;
+				float x{}, y{}, sX{}, sY{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VIEWPORT_POS_AND_SIZE, viewportid, &x, &y, &sX, &sY);
 				pX = x;
 				pY = y;
@@ -2706,13 +2704,13 @@ namespace IVSDKDotNet
 			static void FORCE_CHAR_TO_DROP_WEAPON(Ped ped) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FORCE_CHAR_TO_DROP_WEAPON, ped); }
 			static void GET_AMMO_IN_CHAR_WEAPON(Ped ped, int weapon, [OutAttribute] int% pAmmo)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_AMMO_IN_CHAR_WEAPON, ped, weapon, &p);
 				pAmmo = p;
 			}
 			static void GET_CHAR_WEAPON_IN_SLOT(Ped ped, int slot, [OutAttribute] int% pWeapon, [OutAttribute] int% pAmmo0, [OutAttribute] int% pAmmo1)
 			{
-				int p1, p2, p3;
+				int p1{}, p2{}, p3{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CHAR_WEAPON_IN_SLOT, ped, slot, &p1, &p2, &p3);
 				pWeapon = p1;
 				pAmmo0 = p2;
@@ -2720,19 +2718,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_MAX_AMMO_IN_CLIP(Ped ped, int weapon, [OutAttribute] int% pMaxAmmo)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MAX_AMMO_IN_CLIP, ped, weapon, &p);
 				pMaxAmmo = p;
 			}
 			static void GET_WEAPONTYPE_MODEL(int weapontype, [OutAttribute] unsigned int% model)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_WEAPONTYPE_MODEL, weapontype, &p);
 				model = p;
 			}
 			static void GET_WEAPONTYPE_SLOT(int weapon, [OutAttribute] int% slot)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_WEAPONTYPE_SLOT, weapon, &p);
 				slot = p;
 			}
@@ -2844,7 +2842,7 @@ namespace IVSDKDotNet
 			static uint32_t GET_MAP_AREA_FROM_COORDS(float x, float y, float z) { return NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_GET_MAP_AREA_FROM_COORDS, x, y, z); }
 			static void GET_SCRIPT_RENDERTARGET_RENDER_ID([OutAttribute] int% pRenderId)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_RENDERTARGET_RENDER_ID, &p);
 				pRenderId = p;
 			}
@@ -2870,49 +2868,49 @@ namespace IVSDKDotNet
 			static void ACTIVATE_SAVE_MENU() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ACTIVATE_SAVE_MENU); }
 			static void ADD_BLIP_FOR_CAR(Vehicle vehicle, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_CAR, vehicle, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_CHAR(Ped ped, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_CHAR, ped, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_CONTACT(float x, float y, float z, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_CONTACT, x, y, z, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_COORD(float x, float y, float z, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_COORD, x, y, z, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_GANG_TERRITORY(float x0, float y0, float x1, float y1, int colour, [OutAttribute] Blip% blip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_GANG_TERRITORY, x0, y0, x1, y1, colour, &p);
 				blip = p;
 			}
 			static void ADD_BLIP_FOR_OBJECT(Entity obj, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_OBJECT, obj, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_PICKUP(Pickup pickup, [OutAttribute] Blip% pBlip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_PICKUP, pickup, &p);
 				pBlip = p;
 			}
 			static void ADD_BLIP_FOR_WEAPON(float x, float y, float z, [OutAttribute] Blip% blip)
 			{
-				Blip p;
+				Blip p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ADD_BLIP_FOR_WEAPON, x, y, z, &p);
 				blip = p;
 			}
@@ -3109,13 +3107,13 @@ namespace IVSDKDotNet
 			static void FLASH_WEAPON_ICON(b8 on) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FLASH_WEAPON_ICON, on); }
 			static void GET_BLIP_ALPHA(int blip, [OutAttribute] int% alpha)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_BLIP_ALPHA, blip, &p);
 				alpha = p;
 			}
 			static void GET_BLIP_COLOUR(Blip blip, [OutAttribute] uint32_t% pColour)
 			{
-				uint32_t p;
+				uint32_t p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_BLIP_COLOUR, blip, &p);
 				pColour = p;
 			}
@@ -3476,58 +3474,58 @@ namespace IVSDKDotNet
 			static void ENABLE_SHADOWS(b8 enable) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ENABLE_SHADOWS, enable); }
 			static void GET_FRAME_TIME([OutAttribute] float% time)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_FRAME_TIME, &p);
 				time = p;
 			}
 			static void GET_HELP_MESSAGE_BOX_SIZE([OutAttribute] Vector2% size)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_HELP_MESSAGE_BOX_SIZE, &x, &y);
 				size = Vector2(x, y);
 			}
 			static void GET_HELP_MESSAGE_BOX_SIZE([OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_HELP_MESSAGE_BOX_SIZE, &x, &y);
 				pX = x;
 				pY = y;
 			}
 			static void GET_PHYSICAL_SCREEN_RESOLUTION([OutAttribute] Vector2% res)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PHYSICAL_SCREEN_RESOLUTION, &x, &y);
 				res = Vector2(x, y);
 			}
 			static void GET_PHYSICAL_SCREEN_RESOLUTION([OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PHYSICAL_SCREEN_RESOLUTION, &x, &y);
 				pX = x;
 				pY = y;
 			}
 			static void GET_SCREEN_RESOLUTION([OutAttribute] Vector2% res)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_SCREEN_RESOLUTION, &x, &y);
 				res = Vector2(Convert::ToSingle(x), Convert::ToSingle(y));
 			}
 			static void GET_SCREEN_RESOLUTION([OutAttribute] int% pX, [OutAttribute] int% pY)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCREEN_RESOLUTION, &x, &y);
 				pX = x;
 				pY = y;
 			}
 			static void GET_TEXTURE_RESOLUTION(unsigned int texture, [OutAttribute] Vector2% res)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TEXTURE_RESOLUTION, texture, &x, &y);
 				res = Vector2(x, y);
 			}
 			static void GET_TEXTURE_RESOLUTION(unsigned int texture, [OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TEXTURE_RESOLUTION, texture, &x, &y);
 				pX = x;
 				pY = y;
@@ -3608,7 +3606,7 @@ namespace IVSDKDotNet
 			static void DESTROY_MOBILE_PHONE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_DESTROY_MOBILE_PHONE); }
 			static void GET_MOBILE_PHONE_RENDER_ID([OutAttribute] unsigned int% pRenderId)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MOBILE_PHONE_RENDER_ID, &p);
 				pRenderId = p;
 			}
@@ -3647,7 +3645,7 @@ namespace IVSDKDotNet
 			static void DELETE_HTML_SCRIPT_OBJECT(int htmlobj) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_DELETE_HTML_SCRIPT_OBJECT, htmlobj); }
 			static void GET_WEB_PAGE_LINK_POSN(int htmlviewport, int linkid, [OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_WEB_PAGE_LINK_POSN, htmlviewport, linkid, &x, &y);
 				pX = x;
 				pY = y;
@@ -3666,13 +3664,13 @@ namespace IVSDKDotNet
 			static void FREEZE_ONSCREEN_TIMER(b8 freeze) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FREEZE_ONSCREEN_TIMER, freeze); }
 			static void GET_GAME_TIMER([OutAttribute] unsigned int% pTimer)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_GAME_TIMER, &p);
 				pTimer = p;
 			}
 			static void GET_TIME_OF_DAY([OutAttribute] int% hour, [OutAttribute] int% minute)
 			{
-				int p1, p2;
+				int p1{}, p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TIME_OF_DAY, &p1, &p2);
 				hour = p1;
 				minute = p2;
@@ -3691,7 +3689,7 @@ namespace IVSDKDotNet
 			static void SET_TIME_SCALE(float scale) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_TIME_SCALE, scale); }
 			static void GENERATE_DIRECTIONS(float x, float y, float z, [OutAttribute] int% direction, [OutAttribute] Vector3% Unk811)
 			{
-				int p1;
+				int p1{};
 				Vector3 p2;
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GENERATE_DIRECTIONS, x, y, z, &p1, &p2);
 				direction = p1;
@@ -3699,51 +3697,51 @@ namespace IVSDKDotNet
 			}
 			static void GET_RANDOM_CAR_BACK_BUMPER_IN_SPHERE(float x, float y, float z, float radius, int Unk812, int Unk813, [OutAttribute] Vehicle% veh)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_BACK_BUMPER_IN_SPHERE, x, y, z, radius, Unk812, Unk813, &p);
 				veh = p;
 			}
 			static void GET_RANDOM_CAR_FRONT_BUMPER_IN_SPHERE_NO_SAVE(float x, float y, float z, float radius, b8 flag0, b8 flag1, [OutAttribute] int% handle, b8 flag2)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_FRONT_BUMPER_IN_SPHERE_NO_SAVE, x, y, z, radius, flag0, flag1, &p, flag2);
 				handle = p;
 			}
 			static void GET_RANDOM_CAR_IN_SPHERE(float x, float y, float z, float radius, unsigned int model, int Unk814, [OutAttribute] Vehicle% car)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_IN_SPHERE, x, y, z, radius, model, Unk814, &p);
 				car = p;
 			}
 			static void GET_RANDOM_CAR_IN_SPHERE_NO_SAVE(float x, float y, float z, float radius, unsigned int model, b8 flag, [OutAttribute] Vehicle% car)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_IN_SPHERE_NO_SAVE, x, y, z, radius, model, flag, &p);
 				car = p;
 			}
 			static void GET_RANDOM_CAR_MODEL_IN_MEMORY(b8 MustIncludeSpecialModels, [OutAttribute] unsigned int% pHash, [OutAttribute] int% pErrorId)
 			{
-				unsigned int p1;
-				int p2;
+				unsigned int p1{};
+				int p2{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_MODEL_IN_MEMORY, MustIncludeSpecialModels, &p1, &p2);
 				pHash = p1;
 				pErrorId = p2;
 			}
 			static void GET_RANDOM_CAR_OF_TYPE_IN_ANGLED_AREA_NO_SAVE(float Unk815, float Unk816, float Unk817, float Unk818, float Unk819, unsigned int type, [OutAttribute] Vehicle% car)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_OF_TYPE_IN_ANGLED_AREA_NO_SAVE, Unk815, Unk816, Unk817, Unk818, Unk819, type, &p);
 				car = p;
 			}
 			static void GET_RANDOM_CAR_OF_TYPE_IN_AREA_NO_SAVE(float x0, float y0, float x1, float y1, unsigned int model, [OutAttribute] Vehicle% car)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CAR_OF_TYPE_IN_AREA_NO_SAVE, x0, y0, x1, y1, model, &p);
 				car = p;
 			}
 			static void GET_RANDOM_CHAR_IN_AREA_OFFSET_NO_SAVE(float x, float y, float z, float sx, float sy, float sz, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_RANDOM_CHAR_IN_AREA_OFFSET_NO_SAVE, x, y, z, sx, sy, sz, &p);
 				pPed = p;
 			}
@@ -3762,13 +3760,13 @@ namespace IVSDKDotNet
 			
 			static void GET_KEYBOARD_MOVE_INPUT([OutAttribute] Point% input)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_KEYBOARD_MOVE_INPUT, &x, &y);
 				input = Point(x, y);
 			}
 			static void GET_KEYBOARD_MOVE_INPUT([OutAttribute] int% pX, [OutAttribute] int% pY)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_KEYBOARD_MOVE_INPUT, &x, &y);
 				pX = x;
 				pY = y;
@@ -3776,13 +3774,13 @@ namespace IVSDKDotNet
 
 			static void GET_MOUSE_INPUT([OutAttribute] Point% input)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MOUSE_INPUT, &x, &y);
 				input = Point(x, y);
 			}
 			static void GET_MOUSE_INPUT([OutAttribute] int% pX, [OutAttribute] int% pY)
 			{
-				int x, y;
+				int x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MOUSE_INPUT, &x, &y);
 				pX = x;
 				pY = y;
@@ -3790,13 +3788,13 @@ namespace IVSDKDotNet
 
 			static void GET_MOUSE_POSITION([OutAttribute] Vector2% pos)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_MOUSE_POSITION, &x, &y);
 				pos = Vector2(x, y);
 			}
 			static void GET_MOUSE_POSITION([OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_MOUSE_POSITION, &x, &y);
 				pX = x;
 				pY = y;
@@ -3804,7 +3802,7 @@ namespace IVSDKDotNet
 
 			static void GET_MOUSE_WHEEL([OutAttribute] int% wheelValue)
 			{
-				int p1;
+				int p1{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MOUSE_WHEEL, &p1);
 				wheelValue = p1;
 			}
@@ -3814,14 +3812,14 @@ namespace IVSDKDotNet
 			}
 			static void GET_PAD_STATE(int Unk835, int Unk836, [OutAttribute] int% Unk837)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PAD_STATE, Unk835, Unk836, &p);
 				Unk837 = p;
 			}
 			static void GET_POSITION_OF_ANALOGUE_STICKS(unsigned int padIndex, [OutAttribute] int% pLeftX, [OutAttribute] int% pLeftY, [OutAttribute] int% pRightX, [OutAttribute] int% pRightY)
 			{
-				int lX, lY;
-				int rX, rY;
+				int lX{}, lY{};
+				int rX{}, rY{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_POSITION_OF_ANALOGUE_STICKS, padIndex, &lX, &lY, &rX, &rY);
 				pLeftX = lX;
 				pLeftY = lY;
@@ -3841,13 +3839,13 @@ namespace IVSDKDotNet
 			static void EXTINGUISH_OBJECT_FIRE(Entity obj) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_EXTINGUISH_OBJECT_FIRE, obj); }
 			static void GET_SCRIPT_FIRE_COORDS(int fire, [OutAttribute] Vector3% coords)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_FIRE_COORDS, fire, &x, &y, &z);
 				coords = Vector3(x, y, z);
 			}
 			static void GET_SCRIPT_FIRE_COORDS(int fire, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SCRIPT_FIRE_COORDS, fire, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -3905,14 +3903,14 @@ namespace IVSDKDotNet
 			static void CREATE_MENU(String^ gxtentry, ScriptAny Unk859, ScriptAny Unk860, ScriptAny Unk861, ScriptAny Unk862, ScriptAny Unk863, ScriptAny Unk864, ScriptAny Unk865, [OutAttribute] int% menuid)
 			{
 				msclr::interop::marshal_context ctx;
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_MENU, ctx.marshal_as<const char*>(gxtentry), Unk859, Unk860, Unk861, Unk862, Unk863, Unk864, Unk865, &p);
 				menuid = p;
 			}
 			static void DELETE_MENU(int menuid) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_DELETE_MENU, menuid); }
 			static void GET_MENU_POSITION(int menuid, [OutAttribute] float% pX, [OutAttribute] float% pY)
 			{
-				float x, y;
+				float x{}, y{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_MENU_POSITION, menuid, &x, &y);
 				pX = x;
 				pY = y;
@@ -3945,43 +3943,43 @@ namespace IVSDKDotNet
 			static void GET_COORDINATES_FOR_NETWORK_RESTART_NODE(ScriptAny Unk914, ScriptAny Unk915, ScriptAny Unk916) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_COORDINATES_FOR_NETWORK_RESTART_NODE, Unk914, Unk915, Unk916); }
 			static void GET_NETWORK_ID_FROM_OBJECT(Entity obj, [OutAttribute] int% netid)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NETWORK_ID_FROM_OBJECT, obj, &p);
 				netid = p;
 			}
 			static void GET_NETWORK_ID_FROM_PED(Ped ped, [OutAttribute] int% netid)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NETWORK_ID_FROM_PED, ped, &p);
 				netid = p;
 			}
 			static void GET_NETWORK_ID_FROM_VEHICLE(Vehicle vehicle, [OutAttribute] int% netid)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_NETWORK_ID_FROM_VEHICLE, vehicle, &p);
 				netid = p;
 			}
 			static void GET_NETWORK_TIMER([OutAttribute] int% timer)
 			{
-				int t;
+				int t{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_NETWORK_TIMER, &t);
 				timer = t;
 			}
 			static void GET_OBJECT_FROM_NETWORK_ID(int netid, [OutAttribute] Entity% obj)
 			{
-				Entity p;
+				Entity p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_OBJECT_FROM_NETWORK_ID, netid, &p);
 				obj = p;
 			}
 			static void GET_PED_FROM_NETWORK_ID(int netid, [OutAttribute] Ped% ped)
 			{
-				Ped p;
+				Ped p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PED_FROM_NETWORK_ID, netid, &p);
 				ped = p;
 			}
 			static void GET_PLAYER_RGB_COLOUR(int Player, [OutAttribute] int% pR, [OutAttribute] int% pG, [OutAttribute] int% pB)
 			{
-				int r, g, b;
+				int r{}, g{}, b{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PLAYER_RGB_COLOUR, Player, &r, &g, &b);
 				pR = r;
 				pG = g;
@@ -3990,7 +3988,7 @@ namespace IVSDKDotNet
 			static void GET_SPAWN_COORDINATES_FOR_CAR_NODE(ScriptAny Unk918, ScriptAny Unk919, ScriptAny Unk920, ScriptAny Unk921, ScriptAny Unk922, ScriptAny Unk923) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SPAWN_COORDINATES_FOR_CAR_NODE, Unk918, Unk919, Unk920, Unk921, Unk922, Unk923); }
 			static void GET_TEAM_RGB_COLOUR(int team, [OutAttribute] int% pR, [OutAttribute] int% pG, [OutAttribute] int% pB)
 			{
-				int r, g, b;
+				int r{}, g{}, b{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_TEAM_RGB_COLOUR, team, &r, &g, &b);
 				pR = r;
 				pG = g;
@@ -3998,7 +3996,7 @@ namespace IVSDKDotNet
 			}
 			static void GET_VEHICLE_FROM_NETWORK_ID(int netid, [OutAttribute] Vehicle% vehicle)
 			{
-				Vehicle p;
+				Vehicle p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_VEHICLE_FROM_NETWORK_ID, netid, &p);
 				vehicle = p;
 			}
@@ -4042,24 +4040,24 @@ namespace IVSDKDotNet
 			static void OBFUSCATE_INT(int Unk941, int Unk942) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_OBFUSCATE_INT, Unk941, Unk942); }
 			static void OBFUSCATE_INT_ARRAY(ScriptAny Unk943, ScriptAny Unk944) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_OBFUSCATE_INT_ARRAY, Unk943, Unk944); }
 			
+			// The game keeps the pointer it gets and syncs the memory behind it from then on: pass the address of the data
+			// itself (never of a local variable), and keep that memory allocated and pinned until the network game ended.
 			static void REGISTER_CLIENT_BROADCAST_VARIABLES(IntPtr data, int sizeOfData, int brodcastID)
 			{
-				void* d = data.ToPointer();
-				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_CLIENT_BROADCAST_VARIABLES, &d, sizeOfData, brodcastID);
+				REGISTER_CLIENT_BROADCAST_VARIABLES_UNSAFE(data.ToPointer(), sizeOfData, brodcastID);
 			}
 			static void REGISTER_CLIENT_BROADCAST_VARIABLES_UNSAFE(void* data, int sizeOfData, int brodcastID)
 			{
-				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_CLIENT_BROADCAST_VARIABLES, &data, sizeOfData, brodcastID);
+				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_CLIENT_BROADCAST_VARIABLES, data, sizeOfData, brodcastID);
 			}
 
 			static void REGISTER_HOST_BROADCAST_VARIABLES(IntPtr data, int sizeOfData, int brodcastID)
 			{
-				void* d = data.ToPointer();
-				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_HOST_BROADCAST_VARIABLES, data.ToPointer(), sizeOfData, brodcastID);
+				REGISTER_HOST_BROADCAST_VARIABLES_UNSAFE(data.ToPointer(), sizeOfData, brodcastID);
 			}
 			static void REGISTER_HOST_BROADCAST_VARIABLES_UNSAFE(void* data, int sizeOfData, int brodcastID)
 			{
-				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_HOST_BROADCAST_VARIABLES, &data, sizeOfData, brodcastID);
+				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_REGISTER_HOST_BROADCAST_VARIABLES, data, sizeOfData, brodcastID);
 			}
 
 			static void REGISTER_KILL_IN_MULTIPLAYER_GAME(Player playerIndex, int id, unsigned int ukn) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_REGISTER_KILL_IN_MULTIPLAYER_GAME, playerIndex, id, ukn); }
@@ -4135,7 +4133,7 @@ namespace IVSDKDotNet
 			static void USE_PLAYER_COLOUR_INSTEAD_OF_TEAM_COLOUR(b8 Unk1005) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_USE_PLAYER_COLOUR_INSTEAD_OF_TEAM_COLOUR, Unk1005); }
 			static void GET_CAMERA_FROM_NETWORK_ID(int net_id, [OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CAMERA_FROM_NETWORK_ID, net_id, &p);
 				cam = p;
 			}
@@ -4161,31 +4159,31 @@ namespace IVSDKDotNet
 			static void UPDATE_PTFX_OFFSETS(int ptfx, float x, float y, float z, float Unk1081, float Unk1082, float Unk1083) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_UPDATE_PTFX_OFFSETS, ptfx, x, y, z, Unk1081, Unk1082, Unk1083); }
 			static float GENERATE_RANDOM_FLOAT()
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GENERATE_RANDOM_FLOAT, &p);
 				return p;
 			}
 			static float GENERATE_RANDOM_FLOAT_IN_RANGE(float min, float max)
 			{
-				float p;
+				float p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GENERATE_RANDOM_FLOAT_IN_RANGE, min, max, &p);
 				return p;
 			}
 			static int GENERATE_RANDOM_INT()
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GENERATE_RANDOM_INT, &p);
 				return p;
 			}
 			static int GENERATE_RANDOM_INT_IN_RANGE(int min, int max)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GENERATE_RANDOM_INT_IN_RANGE, min, max, &p);
 				return p;
 			}
 			static void GET_CORRECTED_COLOUR(uint32_t r, uint32_t g, uint32_t b, [OutAttribute] uint32_t% pR, [OutAttribute] uint32_t% pG, [OutAttribute] uint32_t% pB)
 			{
-				uint32_t _r, _g, _b;
+				uint32_t _r{}, _g{}, _b{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_CORRECTED_COLOUR, r, g, b, &_r, &_g, &_b);
 				pR = _r;
 				pG = _g;
@@ -4203,61 +4201,61 @@ namespace IVSDKDotNet
 			}
 			static void CREATE_MONEY_PICKUP(Vector3 pos, unsigned int amount, b8 unknownTrue, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_MONEY_PICKUP, pos.X, pos.Y, pos.Z, amount, unknownTrue, &p);
 				pPickup = p;
 			}
 			static void CREATE_MONEY_PICKUP(float x, float y, float z, unsigned int amount, b8 unknownTrue, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_MONEY_PICKUP, x, y, z, amount, unknownTrue, &p);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP(unsigned int model, unsigned int pickupType, Vector3 pos, [OutAttribute] Pickup% pPickup, b8 unknownFalse)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP, model, pickupType, pos.X, pos.Y, pos.Z, &p, unknownFalse);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP(unsigned int model, unsigned int pickupType, float x, float y, float z, [OutAttribute] Pickup% pPickup, b8 unknownFalse)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP, model, pickupType, x, y, z, &p, unknownFalse);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP_ROTATE(unsigned int model, unsigned int pickupType, unsigned int unknown, Vector3 pos, Vector3 rot, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP_ROTATE, model, pickupType, unknown, pos.X, pos.Y, pos.Z, rot.X, rot.Y, rot.Z, &p);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP_ROTATE(unsigned int model, unsigned int pickupType, unsigned int unknown, float x, float y, float z, float rX, float rY, float rZ, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP_ROTATE, model, pickupType, unknown, x, y, z, rX, rY, rZ, &p);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP_WITH_AMMO(unsigned int model, unsigned int pickupType, unsigned int unknown, Vector3 pos, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP_WITH_AMMO, model, pickupType, unknown, pos.X, pos.Y, pos.Z, &p);
 				pPickup = p;
 			}
 			static void CREATE_PICKUP_WITH_AMMO(unsigned int model, unsigned int pickupType, unsigned int unknown, float x, float y, float z, [OutAttribute] Pickup% pPickup)
 			{
-				Pickup p;
+				Pickup p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CREATE_PICKUP_WITH_AMMO, model, pickupType, unknown, x, y, z, &p);
 				pPickup = p;
 			}
 			static void GET_PICKUP_COORDINATES(Pickup pickup, [OutAttribute] Vector3% coords)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PICKUP_COORDINATES, pickup, &x, &y, &z);
 				coords = Vector3(x, y, z);
 			}
 			static void GET_PICKUP_COORDINATES(Pickup pickup, [OutAttribute] float% pX, [OutAttribute] float% pY, [OutAttribute] float% pZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_PICKUP_COORDINATES, pickup, &x, &y, &z);
 				pX = x;
 				pY = y;
@@ -4265,19 +4263,19 @@ namespace IVSDKDotNet
 			}
 			static void GET_ROOM_KEY_FROM_PICKUP(int pickup, [OutAttribute] unsigned int% hash)
 			{
-				unsigned int p;
+				unsigned int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_ROOM_KEY_FROM_PICKUP, pickup, &p);
 				hash = p;
 			}
 			static void GET_SAFE_PICKUP_COORDS(Vector3 pos, [OutAttribute] Vector3% safePos)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SAFE_PICKUP_COORDS, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				safePos = Vector3(x, y, z);
 			}
 			static void GET_SAFE_PICKUP_COORDS(float pX, float pY, float pZ, [OutAttribute] float% pSafeX, [OutAttribute] float% pSafeY, [OutAttribute] float% pSafeZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SAFE_PICKUP_COORDS, pX, pY, pZ, &x, &y, &z);
 				pSafeX = x;
 				pSafeY = y;
@@ -4309,7 +4307,7 @@ namespace IVSDKDotNet
 			static void ENABLE_DEBUG_CAM(b8 enable) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ENABLE_DEBUG_CAM, enable); }
 			static void GET_DEBUG_CAM([OutAttribute] int% cam)
 			{
-				int p;
+				int p{};
 				NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_DEBUG_CAM, &p);
 				cam = p;
 			}
@@ -4347,7 +4345,7 @@ namespace IVSDKDotNet
 			static b8 GET_CHAR_READY_TO_BE_STUNNED(Ped ped) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CHAR_READY_TO_BE_STUNNED, ped); }
 			static b8 GET_CHAR_SWIM_STATE(Ped ped, [OutAttribute] int% state)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CHAR_SWIM_STATE, ped, &p);
 				state = p;
 				return r;
@@ -4355,7 +4353,7 @@ namespace IVSDKDotNet
 			static b8 GET_CHAR_WILL_COWER_INSTEAD_OF_FLEEING(Ped ped) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CHAR_WILL_COWER_INSTEAD_OF_FLEEING, ped); }
 			static b8 GET_CLOSEST_CHAR(float x, float y, float z, float radius, int unknown1, int unknown2, [OutAttribute] Ped% pPed)
 			{
-				Ped p;
+				Ped p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CHAR, x, y, z, radius, unknown1, unknown2, &p);
 				pPed = p;
 				return r;
@@ -4545,8 +4543,8 @@ namespace IVSDKDotNet
 			static b8 CREATE_EMERGENCY_SERVICES_CAR(unsigned int model, float x, float y, float z) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_CREATE_EMERGENCY_SERVICES_CAR, model, x, y, z); }
 			static b8 CREATE_EMERGENCY_SERVICES_CAR_RETURN_DRIVER(unsigned int model, Vector3 pos, [OutAttribute] Vehicle% car, [OutAttribute] Ped% cardriver, [OutAttribute] Ped% carpass)
 			{
-				Vehicle v;
-				Ped p1, p2;
+				Vehicle v{};
+				Ped p1{}, p2{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_CREATE_EMERGENCY_SERVICES_CAR_RETURN_DRIVER, model, pos.X, pos.Y, pos.Z, &v, &p1, &p2);
 				car = v;
 				cardriver = p1;
@@ -4555,8 +4553,8 @@ namespace IVSDKDotNet
 			}
 			static b8 CREATE_EMERGENCY_SERVICES_CAR_RETURN_DRIVER(unsigned int model, float x, float y, float z, [OutAttribute] Vehicle% car, [OutAttribute] Ped% cardriver, [OutAttribute] Ped% carpass)
 			{
-				Vehicle v;
-				Ped p1, p2;
+				Vehicle v{};
+				Ped p1{}, p2{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_CREATE_EMERGENCY_SERVICES_CAR_RETURN_DRIVER, model, x, y, z, &v, &p1, &p2);
 				car = v;
 				cardriver = p1;
@@ -4789,7 +4787,7 @@ namespace IVSDKDotNet
 			static b8 STRING_TO_INT(String^ str, [OutAttribute] int% intval)
 			{
 				msclr::interop::marshal_context ctx;
-				int v;
+				int v{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_STRING_TO_INT, ctx.marshal_as<const char*>(str), &v);
 				intval = v;
 				return r;
@@ -4820,14 +4818,14 @@ namespace IVSDKDotNet
 			static b8 DOES_VIEWPORT_EXIST(int viewportid) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_DOES_VIEWPORT_EXIST, viewportid); }
 			static b8 GET_VIEWPORT_POSITION_OF_COORD(Vector3 worldPos, int viewportid, [OutAttribute] Vector2% screenPos)
 			{
-				float x, y;
+				float x{}, y{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_GET_VIEWPORT_POSITION_OF_COORD, worldPos.X, worldPos.Y, worldPos.Z, viewportid, &x, &y);
 				screenPos = Vector2(x, y);
 				return r;
 			}
 			static b8 GET_VIEWPORT_POSITION_OF_COORD(float pX, float pY, float pZ, int viewportid, [OutAttribute] float% vX, [OutAttribute] float% vY)
 			{
-				float x, y;
+				float x{}, y{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_GET_VIEWPORT_POSITION_OF_COORD, pX, pY, pZ, viewportid, &x, &y);
 				vX = x;
 				vY = y;
@@ -4844,21 +4842,21 @@ namespace IVSDKDotNet
 			static b8 IS_VIEWPORT_ACTIVE(int viewportid) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_VIEWPORT_ACTIVE, viewportid); }
 			static b8 GET_AMMO_IN_CLIP(Ped ped, int weapon, [OutAttribute] int% pAmmo)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_AMMO_IN_CLIP, ped, weapon, &p);
 				pAmmo = p;
 				return r;
 			}
 			static b8 GET_CURRENT_CHAR_WEAPON(Ped ped, [OutAttribute] int% pWeapon)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CURRENT_CHAR_WEAPON, ped, &p);
 				pWeapon = p;
 				return r;
 			}
 			static b8 GET_MAX_AMMO(Ped ped, int weapon, [OutAttribute] int% pMaxAmmo)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_MAX_AMMO, ped, weapon, &p);
 				pMaxAmmo = p;
 				return r;
@@ -4977,7 +4975,7 @@ namespace IVSDKDotNet
 			static b8 CODE_WANTS_MOBILE_PHONE_REMOVED_FOR_WEAPON_SWITCHING() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_CODE_WANTS_MOBILE_PHONE_REMOVED_FOR_WEAPON_SWITCHING); }
 			static b8 GET_MOBILE_PHONE_TASK_SUB_TASK(Ped ped, [OutAttribute] int% Unk798)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_MOBILE_PHONE_TASK_SUB_TASK, ped, &p);
 				Unk798 = p;
 				return r;
@@ -4993,14 +4991,14 @@ namespace IVSDKDotNet
 			static Vehicle GET_CLOSEST_CAR(float x, float y, float z, float radius, uint32_t vehicleModelHashKey, uint32_t searchFlags_70) { return NativeInvoke::Invoke<Vehicle>(eNativeHash::NATIVE_GET_CLOSEST_CAR, x, y, z, radius, vehicleModelHashKey, searchFlags_70); }
 			static b8 GET_CLOSEST_CAR_NODE(Vector3 pos, [OutAttribute] Vector3% pResult)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				pResult = Vector3(x, y, z);
 				return r;
 			}
 			static b8 GET_CLOSEST_CAR_NODE(float pX, float pY, float pZ, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE, pX, pY, pZ, &x, &y, &z);
 				pResX = x;
 				pResY = y;
@@ -5010,7 +5008,7 @@ namespace IVSDKDotNet
 			static b8 GET_CLOSEST_NETWORK_RESTART_NODE(Vector3 v, [OutAttribute] Vector3% ret, [OutAttribute] float% heading)
 			{
 				Vector3 v2;
-				float f;
+				float f{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_NETWORK_RESTART_NODE, v, &v2, &f);
 				ret = v2;
 				heading = f;
@@ -5018,7 +5016,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_CAR_NODE_FAVOUR_DIRECTION(int Unk802, Vector3 pos, [OutAttribute] Vector3% pResult, [OutAttribute] float% rHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE_FAVOUR_DIRECTION, Unk802, pos.X, pos.Y, pos.Z, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				rHeading = h;
@@ -5026,7 +5024,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_CAR_NODE_FAVOUR_DIRECTION(int Unk802, float pX, float pY, float pZ, [OutAttribute] float% rX, [OutAttribute] float% rY, [OutAttribute] float% rZ, [OutAttribute] float% rHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE_FAVOUR_DIRECTION, Unk802, pX, pY, pZ, &x, &y, &z, &h);
 				rX = x;
 				rY = y;
@@ -5036,7 +5034,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_CAR_NODE_WITH_HEADING(float pX, float pY, float pZ, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE_WITH_HEADING, pX, pY, pZ, &x, &y, &z, &h);
 				pResX = x;
 				pResY = y;
@@ -5046,7 +5044,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_CAR_NODE_WITH_HEADING(Vector3 pos, [OutAttribute] Vector3% pResult, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_CAR_NODE_WITH_HEADING, pos.X, pos.Y, pos.Z, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pHeading = h;
@@ -5054,7 +5052,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_MAJOR_CAR_NODE(float pX, float pY, float pZ, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_MAJOR_CAR_NODE, pX, pY, pZ, &x, &y, &z);
 				pResX = x;
 				pResY = y;
@@ -5063,7 +5061,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_CLOSEST_MAJOR_CAR_NODE(Vector3 pos, [OutAttribute] Vector3% pResult)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_MAJOR_CAR_NODE, pos.X, pos.Y, pos.Z, &x, &y, &z);
 				pResult = Vector3(x, y, z);
 				return r;
@@ -5071,7 +5069,7 @@ namespace IVSDKDotNet
 			static b8 GET_CLOSEST_ROAD(float pX, float pY, float pZ, float Unk803, int Unk804, [OutAttribute] Vector3% Unk805, [OutAttribute] Vector3% Unk806, [OutAttribute] float% Unk807, [OutAttribute] float% Unk808, [OutAttribute] float% Unk809)
 			{
 				Vector3 ve, ve2;
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_ROAD, pX, pY, pZ, Unk803, Unk804, &ve, &ve2, &x, &y, &z);
 				Unk805 = ve;
 				Unk806 = ve2;
@@ -5082,7 +5080,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NEXT_CLOSEST_CAR_NODE(float pX, float pY, float pZ, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NEXT_CLOSEST_CAR_NODE, pX, pY, pZ, &x, &y, &z);
 				pRetX = x;
 				pRetY = y;
@@ -5091,7 +5089,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NEXT_CLOSEST_CAR_NODE_FAVOUR_DIRECTION(float pX, float pY, float pZ, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetDirection)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NEXT_CLOSEST_CAR_NODE_FAVOUR_DIRECTION, pX, pY, pZ, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5101,7 +5099,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NEXT_CLOSEST_CAR_NODE_WITH_HEADING(float pX, float pY, float pZ, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NEXT_CLOSEST_CAR_NODE_WITH_HEADING, pX, pY, pZ, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5111,7 +5109,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NEXT_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND(float pX, float pY, float pZ, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NEXT_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND, pX, pY, pZ, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5121,14 +5119,14 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE(Vector3 pos, int pN, [OutAttribute] Vector3% pResult)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE, pos.X, pos.Y, pos.Z, pN, &x, &y, &z);
 				pResult = Vector3(x, y, z);
 				return r;
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE(float pX, float pY, float pZ, int pN, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE, pX, pY, pZ, pN, &x, &y, &z);
 				pRetX = x;
 				pRetY = y;
@@ -5137,7 +5135,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_FAVOUR_DIRECTION(int Unk810, Vector3 pos, int pN, [OutAttribute] Vector3% pResult, [OutAttribute] float% pRetDirection)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_FAVOUR_DIRECTION, Unk810, pos.X, pos.Y, pos.Z, pN, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pRetDirection = h;
@@ -5145,7 +5143,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_FAVOUR_DIRECTION(int Unk810, float pX, float pY, float pZ, int pN, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetDirection)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_FAVOUR_DIRECTION, Unk810, pX, pY, pZ, pN, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5155,7 +5153,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING(Vector3 pos, unsigned int nodeNum, [OutAttribute] Vector3% pResult, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING, pos.X, pos.Y, pos.Z, nodeNum, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pHeading = h;
@@ -5163,7 +5161,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING(float pX, float pY, float pZ, unsigned int nodeNum, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING, pX, pY, pZ, nodeNum, &x, &y, &z, &h);
 				pResX = x;
 				pResY = y;
@@ -5173,8 +5171,8 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND(Vector3 pos, unsigned int pNodeNum, unsigned int pAreaId, [OutAttribute] Vector3% pResult, [OutAttribute] float% pHeading, [OutAttribute] unsigned int% pUnknownMaybeAreaId)
 			{
-				float x, y, z, h;
-				unsigned int areaId;
+				float x{}, y{}, z{}, h{};
+				unsigned int areaId{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND, pos.X, pos.Y, pos.Z, pNodeNum, pAreaId, &x, &y, &z, &h, &areaId);
 				pResult = Vector3(x, y, z);
 				pHeading = h;
@@ -5183,8 +5181,8 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND(float pX, float pY, float pZ, unsigned int pNodeNum, unsigned int pAreaId, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ, [OutAttribute] float% pHeading, [OutAttribute] unsigned int% pUnknownMaybeAreaId)
 			{
-				float x, y, z, h;
-				unsigned int areaId;
+				float x{}, y{}, z{}, h{};
+				unsigned int areaId{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_CAR_NODE_WITH_HEADING_ON_ISLAND, pX, pY, pZ, pNodeNum, pAreaId, &x, &y, &z, &h, &areaId);
 				pResX = x;
 				pResY = y;
@@ -5195,7 +5193,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_RANDOM_CAR_NODE(Vector3 pos, float pRadius, b8 flag0, b8 flag1, b8 flag2, [OutAttribute] Vector3% pResult, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_RANDOM_CAR_NODE, pos.X, pos.Y, pos.Z, pRadius, flag0, flag1, flag2, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pRetHeading = h;
@@ -5203,7 +5201,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_RANDOM_CAR_NODE(float pX, float pY, float pZ, float pRadius, b8 flag0, b8 flag1, b8 flag2, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_RANDOM_CAR_NODE, pX, pY, pZ, pRadius, flag0, flag1, flag2, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5213,7 +5211,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_RANDOM_CAR_NODE_INCLUDE_SWITCHED_OFF_NODES(Vector3 pos, float pRadius, b8 flag0, b8 flag1, b8 flag2, [OutAttribute] Vector3% pResult, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_RANDOM_CAR_NODE_INCLUDE_SWITCHED_OFF_NODES, pos.X, pos.Y, pos.Z, pRadius, flag0, flag1, flag2, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pRetHeading = h;
@@ -5221,7 +5219,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_RANDOM_CAR_NODE_INCLUDE_SWITCHED_OFF_NODES(float pX, float pY, float pZ, float pRadius, b8 flag0, b8 flag1, b8 flag2, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_RANDOM_CAR_NODE_INCLUDE_SWITCHED_OFF_NODES, pX, pY, pZ, pRadius, flag0, flag1, flag2, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5232,7 +5230,7 @@ namespace IVSDKDotNet
 			
 			static b8 GET_RANDOM_WATER_NODE(Vector3 pos, float pRadius, b8 flag0, b8 flag1, b8 flag2, b8 flag3, [OutAttribute] Vector3% pResult, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_GET_RANDOM_WATER_NODE, pos.X, pos.Y, pos.Z, pRadius, flag0, flag1, flag2, flag3, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pRetHeading = h;
@@ -5240,7 +5238,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_RANDOM_WATER_NODE(float pX, float pY, float pZ, float pRadius, b8 flag0, b8 flag1, b8 flag2, b8 flag3, [OutAttribute] float% pRetX, [OutAttribute] float% pRetY, [OutAttribute] float% pRetZ, [OutAttribute] float% pRetHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_GET_RANDOM_WATER_NODE, pX, pY, pZ, pRadius, flag0, flag1, flag2, flag3, &x, &y, &z, &h);
 				pRetX = x;
 				pRetY = y;
@@ -5251,7 +5249,7 @@ namespace IVSDKDotNet
 			
 			static b8 GET_NTH_CLOSEST_WATER_NODE_WITH_HEADING(Vector3 pos, b8 flag0, b8 flag1, [OutAttribute] Vector3% pResult, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_WATER_NODE_WITH_HEADING, pos.X, pos.Y, pos.Z, flag0, flag1, &x, &y, &z, &h);
 				pResult = Vector3(x, y, z);
 				pHeading = h;
@@ -5259,7 +5257,7 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_NTH_CLOSEST_WATER_NODE_WITH_HEADING(float pX, float pY, float pZ, b8 flag0, b8 flag1, [OutAttribute] float% pResX, [OutAttribute] float% pResY, [OutAttribute] float% pResZ, [OutAttribute] float% pHeading)
 			{
-				float x, y, z, h;
+				float x{}, y{}, z{}, h{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_NTH_CLOSEST_WATER_NODE_WITH_HEADING, pX, pY, pZ, flag0, flag1, &x, &y, &z, &h);
 				pResX = x;
 				pResY = y;
@@ -5270,14 +5268,14 @@ namespace IVSDKDotNet
 
 			static b8 GET_SAFE_POSITION_FOR_CHAR(Vector3 pos, b8 onGround, [OutAttribute] Vector3% pResult)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_SAFE_POSITION_FOR_CHAR, pos.X, pos.Y, pos.Z, onGround, &x, &y, &z);
 				pResult = Vector3(x, y, z);
 				return r;
 			}
 			static b8 GET_SAFE_POSITION_FOR_CHAR(float pX, float pY, float pZ, b8 onGround, [OutAttribute] float% pSafeX, [OutAttribute] float% pSafeY, [OutAttribute] float% pSafeZ)
 			{
-				float x, y, z;
+				float x{}, y{}, z{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_SAFE_POSITION_FOR_CHAR, pX, pY, pZ, onGround, &x, &y, &z);
 				pSafeX = x;
 				pSafeY = y;
@@ -5286,21 +5284,21 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_ASCII_PRESSED(int key, [OutAttribute] int% Unk820)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_ASCII_PRESSED, key, &p);
 				Unk820 = p;
 				return r;
 			}
 			static b8 GET_BUFFERED_ASCII(int key, [OutAttribute] int% Unk821)
 			{
-				int p;
+				int p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_BUFFERED_ASCII, key, &p);
 				Unk821 = p;
 				return r;
 			}
 			static b8 GET_PAD_PITCH_ROLL(unsigned int padIndex, [OutAttribute] float% pPitch, [OutAttribute] float% pRoll)
 			{
-				float p1, p2;
+				float p1{}, p2{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_PAD_PITCH_ROLL, padIndex, &p1, &p2);
 				pPitch = p1;
 				pRoll = p2;
@@ -5308,7 +5306,7 @@ namespace IVSDKDotNet
 			}
 			static b8 HAS_RELOADED_WITH_MOTION_CONTROL(int ukn0, [OutAttribute] b8% ukn)
 			{
-				b8 p1;
+				b8 p1{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_HAS_RELOADED_WITH_MOTION_CONTROL, ukn0, &p1);
 				ukn = p1;
 				return r;
@@ -5348,28 +5346,28 @@ namespace IVSDKDotNet
 			}
 			static b8 GET_WATER_HEIGHT(Vector3 pos, [OutAttribute] float% pheight)
 			{
-				float p;
+				float p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_WATER_HEIGHT, pos.X, pos.Y, pos.Z, &p);
 				pheight = p;
 				return r;
 			}
 			static b8 GET_WATER_HEIGHT(float x, float y, float z, [OutAttribute] float% pheight)
 			{
-				float p;
+				float p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_WATER_HEIGHT, x, y, z, &p);
 				pheight = p;
 				return r;
 			}
 			static b8 GET_WATER_HEIGHT_NO_WAVES(Vector3 pos, [OutAttribute] float% height)
 			{
-				float p;
+				float p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_WATER_HEIGHT_NO_WAVES, pos.X, pos.Y, pos.Z, &p);
 				height = p;
 				return r;
 			}
 			static b8 GET_WATER_HEIGHT_NO_WAVES(float x, float y, float z, [OutAttribute] float% height)
 			{
-				float p;
+				float p{};
 				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_WATER_HEIGHT_NO_WAVES, x, y, z, &p);
 				height = p;
 				return r;
@@ -5745,7 +5743,7 @@ namespace IVSDKDotNet
 
 			static void GET_STREAM_BEAT_INFO([OutAttribute] int% unk1, [OutAttribute] int% unk2, [OutAttribute] int% unk3)
 			{
-				int u1, u2, u3;
+				int u1{}, u2{}, u3{};
 				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_GET_STREAM_BEAT_INFO, &u1, &u2, &u3);
 				unk1 = u1;
 				unk2 = u2;
@@ -5759,13 +5757,13 @@ namespace IVSDKDotNet
 			// DecisionMaker stuff
 			static void LOAD_CHAR_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_LOAD_CHAR_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
 			static void LOAD_COMBAT_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_LOAD_COMBAT_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
@@ -5774,10 +5772,6 @@ namespace IVSDKDotNet
 			{
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_ADD_CHAR_DECISION_MAKER_EVENT_RESPONSE, dm, eventid, responseid, param1, param2, param3, param4, unknown0_1, unknown1_1);
 			}
-			//static void ADD_COMBAT_DECISION_MAKER_EVENT_RESPONSE(DecisionMaker dm, uint32_t eventid, uint32_t responseid, float param1, float param2, float param3, float param4, uint32_t unknown0_1, uint32_t unknown1_1)
-			//{
-			//	NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_ADD_COMBAT_DECISION_MAKER_EVENT_RESPONSE, dm, eventid, responseid, param1, param2, param3, param4, unknown0_1, unknown1_1);
-			//}
 			static void ADD_GROUP_DECISION_MAKER_EVENT_RESPONSE(DecisionMaker dm, uint32_t eventid, uint32_t responseid, float param1, float param2, float param3, float param4, uint32_t unknown0_1, uint32_t unknown1_1)
 			{
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_ADD_GROUP_DECISION_MAKER_EVENT_RESPONSE, dm, eventid, responseid, param1, param2, param3, param4, unknown0_1, unknown1_1);
@@ -5785,37 +5779,29 @@ namespace IVSDKDotNet
 
 			static void COPY_CHAR_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_COPY_CHAR_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
 			static void COPY_COMBAT_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_COPY_COMBAT_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
 			static void COPY_GROUP_CHAR_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_COPY_GROUP_CHAR_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
 			static void COPY_GROUP_COMBAT_DECISION_MAKER(uint32_t type, [OutAttribute] DecisionMaker% pDM)
 			{
-				DecisionMaker dm;
+				DecisionMaker dm{};
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_COPY_GROUP_COMBAT_DECISION_MAKER, type, &dm);
 				pDM = dm;
 			}
 
-			//static void CLEAR_CHAR_DECISION_MAKER_EVENT_RESPONSE(DecisionMaker dm, uint32_t eventid)
-			//{
-			//	NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_CLEAR_CHAR_DECISION_MAKER_EVENT_RESPONSE, dm, eventid);
-			//}
-			//static void CLEAR_COMBAT_DECISION_MAKER_EVENT_RESPONSE(DecisionMaker dm, uint32_t eventid)
-			//{
-			//	NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_CLEAR_COMBAT_DECISION_MAKER_EVENT_RESPONSE, dm, eventid);
-			//}
 			static void CLEAR_GROUP_DECISION_MAKER_EVENT_RESPONSE(DecisionMaker dm, uint32_t eventid)
 			{
 				NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_CLEAR_GROUP_DECISION_MAKER_EVENT_RESPONSE, dm, eventid);

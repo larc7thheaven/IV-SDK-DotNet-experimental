@@ -12,7 +12,8 @@ namespace Manager.Classes
             // Both run even if the first fails: each only disables its own features
             bool rageFound = LocalRAGE.Init();
             bool imGuiFound = LocalImGuiIV.Init();
-            return rageFound && imGuiFound;
+            bool hookingFound = LocalHooking.Init();
+            return rageFound && imGuiFound && hookingFound;
         }
         #endregion
 
@@ -54,6 +55,38 @@ namespace Manager.Classes
             {
                 if (IsRaiseOnWindowFocusChangedAvailable())
                     raiseOnWindowFocusChangedMethod.Invoke(null, new object[] { focused });
+            }
+        }
+        internal class LocalHooking
+        {
+            private static MethodInfo removeAllHandlersOfMethod;
+            private static MethodInfo releaseHookMethod;
+
+            internal static bool Init()
+            {
+                BindingFlags searchFlags = BindingFlags.Static | BindingFlags.NonPublic;
+                removeAllHandlersOfMethod = typeof(IVSDKDotNet.Hooking.GameHooks).GetMethod("RemoveAllHandlersOf", searchFlags);
+                releaseHookMethod = typeof(IVSDKDotNet.Hooking.ManagedMinHook).GetMethod("ReleaseHook", searchFlags);
+
+                if (removeAllHandlersOfMethod != null && releaseHookMethod != null)
+                    return true;
+
+                Logger.LogError("Failed to find the hook cleanup methods! Hooks of aborted scripts stay active until the game is restarted.");
+                return false;
+            }
+
+            /// <summary>Removes every GameHooks, native hook and RAGE event handler that is defined in <paramref name="scriptAssembly"/>.</summary>
+            /// <returns>How many handlers got removed.</returns>
+            public static int RemoveAllHandlersOf(Assembly scriptAssembly)
+            {
+                return removeAllHandlersOfMethod == null ? 0 : (int)removeAllHandlersOfMethod.Invoke(null, new object[] { scriptAssembly });
+            }
+            /// <summary>Disables a MinHook hook, or releases it so it can be created again when the wrapper supports that.</summary>
+            public static IVSDKDotNet.Enums.eMinHookStatus ReleaseHook(uint address)
+            {
+                return releaseHookMethod == null
+                    ? IVSDKDotNet.Hooking.ManagedMinHook.DisableHook(address)
+                    : (IVSDKDotNet.Enums.eMinHookStatus)releaseHookMethod.Invoke(null, new object[] { address });
             }
         }
         internal class LocalImGuiIV

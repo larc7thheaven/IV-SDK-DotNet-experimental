@@ -128,22 +128,7 @@ namespace IVSDKDotNet
 				NativeGlobalScene->m_pUnkShaderFx[1] = (rage::grmShaderFx*)value[1].ToPointer();
 			}
 		}
-		// TODO
-		//property RAGE::SkyhatPerlinNoise^ SkyhatNoise
-		//{
-		//public:
-		//	RAGE::SkyhatPerlinNoise^ get()
-		//	{
-		//		NULLPTR_CHECK_WITH_RETURN(NativeGlobalScene, nullptr);
-		//		NULLPTR_CHECK_WITH_RETURN(&NativeGlobalScene->m_sSkyhatNoise, nullptr);
-		//		return gcnew RAGE::SkyhatPerlinNoise(&NativeGlobalScene->m_sSkyhatNoise);
-		//	}
-		//	void set(RAGE::SkyhatPerlinNoise^ value)
-		//	{
-		//		NULLPTR_CHECK(value);
-		//		// TODO
-		//	}
-		//}
+		// TODO: SkyhatNoise (m_sSkyhatNoise) is not exposed
 		property array<UIntPtr>^ VertexBuffer
 		{
 		public:

@@ -549,6 +549,9 @@
     <ClInclude Include="GameHooks.h">
       <Filter>Hooks</Filter>
     </ClInclude>
+    <ClInclude Include="HookHandlers.h">
+      <Filter>Hooks</Filter>
+    </ClInclude>
     <ClInclude Include="Patterns.h">
       <Filter>Hooks</Filter>
     </ClInclude>

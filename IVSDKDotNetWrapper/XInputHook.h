@@ -4,10 +4,14 @@ static XInputGetState_t originalXInputGetState = NULL;
 
 static DWORD WINAPI HookedXInputGetState(DWORD dwUserIndex, XINPUT_STATE* pState)
 {
-    if (ImGuiIV::DisableControllerInput)
-        return ERROR_DEVICE_NOT_CONNECTED;
+	DWORD result = originalXInputGetState(dwUserIndex, pState);
 
-	return originalXInputGetState(dwUserIndex, pState);
+	// Report a connected controller with nothing pressed. Returning ERROR_DEVICE_NOT_CONNECTED here made the game treat
+	// every controller as unplugged for as long as the window was open (also the one of a second player).
+	if (result == ERROR_SUCCESS && pState && ImGuiIV::DisableControllerInput)
+		ZeroMemory(&pState->Gamepad, sizeof(pState->Gamepad));
+
+	return result;
 }
 
 class XInputHook
@@ -15,7 +19,12 @@ class XInputHook
 public:
 	static bool Initialize()
 	{
+        // The game uses 1_3. The others are what controller mods and wrappers replace it with
         HMODULE hXInput = GetModuleHandle(L"xinput1_3.dll");
+        if (!hXInput)
+            hXInput = GetModuleHandle(L"xinput1_4.dll");
+        if (!hXInput)
+            hXInput = GetModuleHandle(L"xinput9_1_0.dll");
 
         if (hXInput)
         {

@@ -23,10 +23,6 @@ public:
 
 		if (!arguments)
 			return 0;
-		if (!&arguments[idx])
-			return 0;
-		if (!arguments[idx])
-			return 0;
 
 		return *(T*)&arguments[idx];
 	}
@@ -37,10 +33,6 @@ public:
 		uintptr_t* returnValues = (uintptr_t*)m_pReturn;
 
 		if (!returnValues)
-			return false;
-		if (!&returnValues[idx])
-			return false;
-		if (!returnValues[idx])
 			return false;
 
 		*(T*)&returnValues[idx] = value;
@@ -72,6 +64,9 @@ public:
 		m_pReturn = &m_TempStack;
 		m_nArgCount = 0;
 		m_nDataCount = 0;
+
+		// A native that is not found or writes no result must not return stack garbage
+		memset(m_TempStack, 0, sizeof(m_TempStack));
 	}
 
 	template <typename T>
@@ -235,7 +230,6 @@ private:
 			WRITE_TO_DEBUG_OUTPUT(String::Format("- Calling thread: {0}", callingThread));
 			WRITE_TO_DEBUG_OUTPUT(String::Format("- Access type: {0}", accessType));
 			WRITE_TO_DEBUG_OUTPUT(String::Format("- Faulting address: {0}", address.ToString("X")));
-			//WRITE_TO_DEBUG_OUTPUT(String::Format("Instruction ptr (EAX): {0}", ((ULONG_PTR)ep->ContextRecord->Eax).ToString("X")));
 
 			// Only catch the exception when the calling thread is the render thread for scripts.
 			// For other threads, i think it's better to not catch it as the exception might occur in the script thread which should not happen?
@@ -839,17 +833,28 @@ namespace IVSDKDotNet
 
 					array<Vector3>^ arr = gcnew array<Vector3>(4);
 
-					for (int i = 0; i < arr->Length; i++)
-						arr[i] = CVectorToVector3(*NativeCallContext->m_pOriginalData[i]);
+					// Only the first DataCount entries point to a vector
+					int count = Math::Min((int)NativeCallContext->m_nDataCount, arr->Length);
+					for (int i = 0; i < count; i++)
+					{
+						if (NativeCallContext->m_pOriginalData[i])
+							arr[i] = CVectorToVector3(*NativeCallContext->m_pOriginalData[i]);
+					}
 
 					return arr;
 				}
 				void set(array<Vector3>^ value)
 				{
 					NULLPTR_CHECK(NativeCallContext);
+					NULLPTR_CHECK(value);
 
-					for (int i = 0; i < value->Length; i++)
-						NativeCallContext->m_pOriginalData[i] = &Vector3ToCVector(value[i]);
+					// Write into the vectors the context points to
+					int count = Math::Min((int)NativeCallContext->m_nDataCount, Math::Min(value->Length, 4));
+					for (int i = 0; i < count; i++)
+					{
+						if (NativeCallContext->m_pOriginalData[i])
+							*NativeCallContext->m_pOriginalData[i] = Vector3ToCVector(value[i]);
+					}
 				}
 			}
 			property array<Quaternion>^ TemporaryData
@@ -869,8 +874,10 @@ namespace IVSDKDotNet
 				void set(array<Quaternion>^ value)
 				{
 					NULLPTR_CHECK(NativeCallContext);
+					NULLPTR_CHECK(value);
 
-					for (int i = 0; i < value->Length; i++)
+					int count = Math::Min(value->Length, 4);
+					for (int i = 0; i < count; i++)
 						NativeCallContext->m_TemporaryData[i] = QuaternionToCQuaternion(value[i]);
 				}
 			}
@@ -998,8 +1005,27 @@ namespace IVSDKDotNet
 			bool SetResult(uint32_t idx, String^ value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeCallContext, false);
-				msclr::interop::marshal_context ctx;
-				return NativeCallContext->SetResult(idx, (char*)ctx.marshal_as<const char*>(value));
+
+				// The game reads the string after this call returned, so it has to stay allocated: one copy per different string
+				System::Threading::Monitor::Enter(s_resultStrings);
+				try
+				{
+					if (value == nullptr)
+						value = String::Empty;
+
+					IntPtr text;
+					if (!s_resultStrings->TryGetValue(value, text))
+					{
+						text = Marshal::StringToHGlobalAnsi(value);
+						s_resultStrings->Add(value, text);
+					}
+
+					return NativeCallContext->SetResult(idx, (char*)text.ToPointer());
+				}
+				finally
+				{
+					System::Threading::Monitor::Exit(s_resultStrings);
+				}
 			}
 
 			bool SetResult(uint32_t idx, wchar_t* value)
@@ -1051,6 +1077,9 @@ namespace IVSDKDotNet
 
 		internal:
 			CNativeCallContext* NativeCallContext;
+
+		private:
+			static Dictionary<String^, IntPtr>^ s_resultStrings = gcnew Dictionary<String^, IntPtr>();
 		};
 
 		public ref class IVNativeContext : public IVNativeCallContext, public IDisposable
@@ -1073,8 +1102,10 @@ namespace IVSDKDotNet
 				void set(array<uint8_t>^ value)
 				{
 					NULLPTR_CHECK(NativeContext);
+					NULLPTR_CHECK(value);
 
-					for (int i = 0; i < value->Length; i++)
+					int count = Math::Min(value->Length, CNativeContext::MaxNativeParams * CNativeContext::ArgSize);
+					for (int i = 0; i < count; i++)
 						NativeContext->m_TempStack[i] = value[i];
 				}
 			}
@@ -1083,6 +1114,7 @@ namespace IVSDKDotNet
 
 			IntPtr GetTempStack()
 			{
+				NULLPTR_CHECK_WITH_RETURN(NativeContext, IntPtr::Zero);
 				return IntPtr(NativeContext->m_TempStack);
 			}
 
@@ -1376,7 +1408,9 @@ namespace IVSDKDotNet
 			/// <returns>A new instance of the IVNativeContext class.</returns>
 			static IVNativeContext^ AllocateNew()
 			{
-				return gcnew IVNativeContext(new CNativeContext());
+				IVNativeContext^ context = gcnew IVNativeContext(new CNativeContext());
+				context->m_bOwnsNativeContext = true;
+				return context;
 			}
 
 			/// <summary>
@@ -1399,6 +1433,7 @@ namespace IVSDKDotNet
 
 				delete NativeContext;
 				NativeContext = nullptr;
+				NativeCallContext = nullptr;
 			}
 
 			/// <summary>
@@ -1428,13 +1463,15 @@ namespace IVSDKDotNet
 			}
 			!IVNativeContext()
 			{
-				// Free unmanaged data
-				Delete();
+				// Free unmanaged data. A context that was only wrapped (FromUIntPtr) belongs to someone else, usually the game
+				if (m_bOwnsNativeContext)
+					Delete();
 			}
 
 		internal:
 			CNativeContext* NativeContext;
 			bool m_bIsDisposed;
+			bool m_bOwnsNativeContext;
 		};
 
 		public ref class IVNativeInvoke

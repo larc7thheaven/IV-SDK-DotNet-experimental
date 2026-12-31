@@ -19,6 +19,15 @@ namespace IVSDKDotNet
 		return gcnew IVPad(ptr);
 	}
 
+	IVPad^ IVPad::GetPad(int index)
+	{
+		if (index < 0 || index > 3)
+			return nullptr;
+
+		NULLPTR_CHECK_WITH_RETURN(Pads, nullptr);
+		return gcnew IVPad(&Pads[index]);
+	}
+
 	IVPad^ IVPad::FromUIntPtr(UIntPtr ptr)
 	{
 		UINTPTR_ZERO_CHECK_WITH_RETURN(ptr, nullptr);

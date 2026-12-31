@@ -68,15 +68,11 @@ namespace IVSDKDotNet
 				void add(AddSceneLightDelegate^ d)
 				{
 					EnsureLazyHook(LazyHook::AddSceneLight);
-					System::Threading::Monitor::Enter(s_eventLock);
-					try { s_onAddSceneLight = (AddSceneLightDelegate^)Delegate::Combine(s_onAddSceneLight, d); }
-					finally { System::Threading::Monitor::Exit(s_eventLock); }
+					s_onAddSceneLight->Add(d);
 				}
 				void remove(AddSceneLightDelegate^ d)
 				{
-					System::Threading::Monitor::Enter(s_eventLock);
-					try { s_onAddSceneLight = (AddSceneLightDelegate^)Delegate::Remove(s_onAddSceneLight, d); }
-					finally { System::Threading::Monitor::Exit(s_eventLock); }
+					s_onAddSceneLight->Remove(d);
 				}
 			}
 			static event RenderCoronaDelegate^ OnRenderCorona
@@ -84,104 +80,83 @@ namespace IVSDKDotNet
 				void add(RenderCoronaDelegate^ d)
 				{
 					EnsureLazyHook(LazyHook::RenderCorona);
-					System::Threading::Monitor::Enter(s_eventLock);
-					try { s_onRenderCorona = (RenderCoronaDelegate^)Delegate::Combine(s_onRenderCorona, d); }
-					finally { System::Threading::Monitor::Exit(s_eventLock); }
+					s_onRenderCorona->Add(d);
 				}
 				void remove(RenderCoronaDelegate^ d)
 				{
-					System::Threading::Monitor::Enter(s_eventLock);
-					try { s_onRenderCorona = (RenderCoronaDelegate^)Delegate::Remove(s_onRenderCorona, d); }
-					finally { System::Threading::Monitor::Exit(s_eventLock); }
+					s_onRenderCorona->Remove(d);
 				}
 			}
-			static event GetTrafficLightStateDelegate^ OnGetTrafficLightState1;
-			static event GetTrafficLightStateDelegate^ OnGetTrafficLightState2;
+			IVSDK_HOOK_EVENT(GetTrafficLightStateDelegate, OnGetTrafficLightState1, s_onGetTrafficLightState1)
+			IVSDK_HOOK_EVENT(GetTrafficLightStateDelegate, OnGetTrafficLightState2, s_onGetTrafficLightState2)
 
-			static event RegisterNativeDelegate^ OnRegisterNative;
-			static event RegisterNativeDelegate^ OnRegisterNativeNoChecks;
+			IVSDK_HOOK_EVENT(RegisterNativeDelegate, OnRegisterNative, s_onRegisterNative)
+			IVSDK_HOOK_EVENT(RegisterNativeDelegate, OnRegisterNativeNoChecks, s_onRegisterNativeNoChecks)
 
-			static event IsNetworkGameRunningDelegate^ OnIsNetworkGameRunning;
-			static event IsThisMachineTheServerDelegate^ OnIsThisMachineTheServer;
+			IVSDK_HOOK_EVENT(IsNetworkGameRunningDelegate, OnIsNetworkGameRunning, s_onIsNetworkGameRunning)
+			IVSDK_HOOK_EVENT(IsThisMachineTheServerDelegate, OnIsThisMachineTheServer, s_onIsThisMachineTheServer)
 
-			static event OnDoPickupGlowDelegate^ OnDoPickupGlow;
+			IVSDK_HOOK_EVENT(OnDoPickupGlowDelegate, OnDoPickupGlow, s_onDoPickupGlow)
 
 		internal:
+			// Called by the manager (via reflection) when a script got aborted
+			static int RemoveAllHandlersOf(Assembly^ assembly)
+			{
+				return HookHandlerListBase::RemoveAllHandlersOf(assembly);
+			}
+
 			static HookCallback<int> RaiseOnAddSceneLight(uint32_t a1, uint32_t nLightType, uint32_t nFlags, CVector* vDir, CVector* vTanDir, CVector* vPos, CVector* vColor, float fIntensity, int32_t texHash, int32_t txdSlot, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID)
 			{
-				AddSceneLightDelegate^ handlers = s_onAddSceneLight;
-				if (handlers == nullptr)
+				if (s_onAddSceneLight->Get()->Length == 0)
 					return HookCallback<int>(false);
 
-				return handlers(a1,
-					nLightType,
-					nFlags,
-					CVectorToVector3(*vDir),
-					CVectorToVector3(*vTanDir),
-					CVectorToVector3(*vPos),
-					CVectorToVector3(*vColor),
-					fIntensity,
-					texHash,
-					txdSlot,
-					fRange,
-					fInnerConeAngle,
-					fOuterConeAngle,
-					fVolIntensity,
-					fVolSizeScale,
-					interiorId,
-					a15,
-					nID);
+				Vector3 dir = CVectorToVector3(*vDir);
+				Vector3 tanDir = CVectorToVector3(*vTanDir);
+				Vector3 pos = CVectorToVector3(*vPos);
+				Vector3 color = CVectorToVector3(*vColor);
+
+				IVSDK_RAISE_HOOK(AddSceneLightDelegate, HookCallback<int>, s_onAddSceneLight, (a1, nLightType, nFlags, dir, tanDir, pos, color, fIntensity, texHash, txdSlot, fRange, fInnerConeAngle, fOuterConeAngle, fVolIntensity, fVolSizeScale, interiorId, a15, nID))
 			}
 			static HookCallback<int> RaiseOnRenderCorona(int id, uint8_t r, uint8_t g, uint8_t b, float a5, CVector* pos, float range, float a8, float a9, int a10, float a11, char a12, char a13, int a14)
 			{
-				RenderCoronaDelegate^ handlers = s_onRenderCorona;
-				if (handlers == nullptr)
+				if (s_onRenderCorona->Get()->Length == 0)
 					return HookCallback<int>(false);
 
-				return handlers(
-					id,
-					Color::FromArgb(255, r, g, b),
-					a5,
-					CVectorToVector3(*pos),
-					range,
-					a8,
-					a9,
-					a10,
-					a11,
-					a12,
-					a13,
-					a14);
+				Color color = Color::FromArgb(255, r, g, b);
+				Vector3 position = CVectorToVector3(*pos);
+
+				IVSDK_RAISE_HOOK(RenderCoronaDelegate, HookCallback<int>, s_onRenderCorona, (id, color, a5, position, range, a8, a9, a10, a11, a12, a13, a14))
 			}
 			static HookCallback<int> RaiseOnGetTrafficLightState1(bool a1, int timeOffsetMilliseconds)
 			{
-				return OnGetTrafficLightState1(a1, timeOffsetMilliseconds);
+				IVSDK_RAISE_HOOK(GetTrafficLightStateDelegate, HookCallback<int>, s_onGetTrafficLightState1, (a1, timeOffsetMilliseconds))
 			}
 			static HookCallback<int> RaiseOnGetTrafficLightState2(bool a1, int timeOffsetMilliseconds)
 			{
-				return OnGetTrafficLightState2(a1, timeOffsetMilliseconds);
+				IVSDK_RAISE_HOOK(GetTrafficLightStateDelegate, HookCallback<int>, s_onGetTrafficLightState2, (a1, timeOffsetMilliseconds))
 			}
 
 			static HookCallback<bool> RaiseOnRegisterNative(uint32_t% hash, IntPtr% funcPtr)
 			{
-				return OnRegisterNative(hash, funcPtr);
+				IVSDK_RAISE_HOOK(RegisterNativeDelegate, HookCallback<bool>, s_onRegisterNative, (hash, funcPtr))
 			}
 			static HookCallback<bool> RaiseOnRegisterNativeNoChecks(uint32_t% hash, IntPtr% funcPtr)
 			{
-				return OnRegisterNativeNoChecks(hash, funcPtr);
+				IVSDK_RAISE_HOOK(RegisterNativeDelegate, HookCallback<bool>, s_onRegisterNativeNoChecks, (hash, funcPtr))
 			}
 
 			static HookCallback<bool> RaiseOnIsNetworkGameRunning()
 			{
-				return OnIsNetworkGameRunning();
+				IVSDK_RAISE_HOOK(IsNetworkGameRunningDelegate, HookCallback<bool>, s_onIsNetworkGameRunning, ())
 			}
 			static HookCallback<bool> RaiseOnIsThisMachineTheServer()
 			{
-				return OnIsThisMachineTheServer();
+				IVSDK_RAISE_HOOK(IsThisMachineTheServerDelegate, HookCallback<bool>, s_onIsThisMachineTheServer, ())
 			}
 
 			static HookCallback<int> RaiseOnDoPickupGlow()
 			{
-				return OnDoPickupGlow();
+				IVSDK_RAISE_HOOK(OnDoPickupGlowDelegate, HookCallback<int>, s_onDoPickupGlow, ())
 			}
 
 		internal:
@@ -191,9 +166,15 @@ namespace IVSDKDotNet
 			// Creates and enables the native hook on first use (defined in GameHooks.cpp)
 			static void EnsureLazyHook(LazyHook which);
 
-			static Object^ s_eventLock = gcnew Object();
-			static AddSceneLightDelegate^ s_onAddSceneLight;
-			static RenderCoronaDelegate^ s_onRenderCorona;
+			static HookHandlerList<AddSceneLightDelegate>^ s_onAddSceneLight = gcnew HookHandlerList<AddSceneLightDelegate>("GameHooks.OnAddSceneLight");
+			static HookHandlerList<RenderCoronaDelegate>^ s_onRenderCorona = gcnew HookHandlerList<RenderCoronaDelegate>("GameHooks.OnRenderCorona");
+			static HookHandlerList<GetTrafficLightStateDelegate>^ s_onGetTrafficLightState1 = gcnew HookHandlerList<GetTrafficLightStateDelegate>("GameHooks.OnGetTrafficLightState1");
+			static HookHandlerList<GetTrafficLightStateDelegate>^ s_onGetTrafficLightState2 = gcnew HookHandlerList<GetTrafficLightStateDelegate>("GameHooks.OnGetTrafficLightState2");
+			static HookHandlerList<RegisterNativeDelegate>^ s_onRegisterNative = gcnew HookHandlerList<RegisterNativeDelegate>("GameHooks.OnRegisterNative");
+			static HookHandlerList<RegisterNativeDelegate>^ s_onRegisterNativeNoChecks = gcnew HookHandlerList<RegisterNativeDelegate>("GameHooks.OnRegisterNativeNoChecks");
+			static HookHandlerList<IsNetworkGameRunningDelegate>^ s_onIsNetworkGameRunning = gcnew HookHandlerList<IsNetworkGameRunningDelegate>("GameHooks.OnIsNetworkGameRunning");
+			static HookHandlerList<IsThisMachineTheServerDelegate>^ s_onIsThisMachineTheServer = gcnew HookHandlerList<IsThisMachineTheServerDelegate>("GameHooks.OnIsThisMachineTheServer");
+			static HookHandlerList<OnDoPickupGlowDelegate>^ s_onDoPickupGlow = gcnew HookHandlerList<OnDoPickupGlowDelegate>("GameHooks.OnDoPickupGlow");
 
 		};
 
@@ -227,8 +208,6 @@ private:
 	static inline IsThisMachineTheServerT* originalIsThisMachineTheServer = nullptr;
 
 	static inline DoPickupGlowT* originalDoPickupGlow = nullptr;
-
-	//static inline AddExplosionT* originalAddExplosion;
 
 private:
 	static inline int __cdecl AddSceneLightHook(uint32_t a1, uint32_t nLightType, uint32_t nFlags, CVector* vDir, CVector* vTanDir, CVector* vPos, CVector* vColor, float fIntensity, int32_t texHash, int32_t txdSlot, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID)
@@ -349,10 +328,7 @@ private:
 		return originalDoPickupGlow();
 	}
 
-	//static inline bool __cdecl AddExplosionHook(int a1, int a2, int a3, int a4, int a5, char a6, int a7, int a8, float a9, int a10, int a11, int a12, int a13, int a14, char a15, char a16, int a17, char a18, int a19)
-	//{
-	//	a18 = 1; // Always set to 1 to prevent crashes when manually specifying that the current session is a network game
-	//	return originalAddExplosion(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19);
-	//}
+	// Known crash when a script makes OnIsNetworkGameRunning return true in singleplayer: the game's AddExplosion then needs its
+	// 18th argument (a char) to be 1. A hook that forces it was tried here but never enabled.
 
 };

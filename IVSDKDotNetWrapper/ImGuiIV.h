@@ -2549,12 +2549,6 @@ namespace IVSDKDotNet
 			IsValid = true;
 		}
 
-		// Explicit operator
-		//static explicit operator IntPtr(ImTexture^ t)
-		//{
-		//	return t->GetTexture();
-		//}
-
 		// Implicit operator
 		static operator IntPtr(ImTexture^ t)
 		{
@@ -3354,31 +3348,6 @@ namespace IVSDKDotNet
 			if (result)
 			{
 				ImGuiStorage* windowStorage = ImGui::GetStateStorage();
-
-				//const char* titleBarContextMenuName = ctx.marshal_as<const char*>(String::Format("{0}##TitleBarPopup", name));
-
-				//if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
-				//{
-				//	ImRect rect = ImGui::GetCurrentWindow()->TitleBarRect();
-
-				//	if (ImGui::IsMouseHoveringRect(rect.Min, rect.Max, false))
-				//	{
-				//		ImGui::OpenPopup(titleBarContextMenuName);
-				//	}
-				//}
-
-				//if (ImGui::BeginPopup(titleBarContextMenuName))
-				//{
-				//	
-				//	if (ImGui::Selectable("Pin"))
-				//	{
-				//		ImGui::GetCurrentWindow()->DisableInputsFrames = 1000;
-				//	}
-				//	ImGui::SameLine();
-				//	HelpMarker("This will pin the window to the screen at the current location disabling the ");
-
-				//	ImGui::EndPopup();
-				//}
 
 				// Check and set flags
 				if (additionalFlags.HasFlag(eImGuiWindowFlagsEx::NoMouseEnable)) // NoMouseEnable

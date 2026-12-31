@@ -108,7 +108,7 @@ void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
     String^ fileName = "IVSDKDotNet.log";
 
     if (!settings->GetBoolean("Main", "CreateLogFilesInMainDirectory", true))
-        fileName = Path::Combine("IVSDKDotNet", "logs", DateTime::Now.ToString()->Replace(":", "-"));
+        fileName = Path::Combine("IVSDKDotNet", "logs", DateTime::Now.ToString("yyyy-MM-dd HH-mm-ss") + ".log");
 
     // Now create the file at the given path
     CreateStream(fileName);
@@ -146,11 +146,8 @@ void Logger::CreateStream(String^ fileName)
 
     String^ dirName = Path::GetDirectoryName(fileName);
 
-    if (!String::IsNullOrWhiteSpace(dirName) && !Directory::Exists(fileName))
-        Directory::CreateDirectory(fileName);
-
-    //m_FileStream = File::Create(fileName);
-    //m_StreamWriter = gcnew StreamWriter(m_FileStream);
+    if (!String::IsNullOrWhiteSpace(dirName) && !Directory::Exists(dirName))
+        Directory::CreateDirectory(dirName);
 
     m_StreamWriter = File::CreateText(fileName);
 }

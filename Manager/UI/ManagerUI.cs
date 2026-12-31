@@ -25,8 +25,6 @@ namespace Manager.UI
         #region Variables
         public static bool IsConfigUIOpened;
 
-        private static DateTime nextRefresh = DateTime.MinValue;
-
         // Filter
         private static bool showIVSDKDotNetScripts = true;
         private static bool showScriptHookDotNetScripts = true;

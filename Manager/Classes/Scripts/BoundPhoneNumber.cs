@@ -6,7 +6,6 @@ namespace Manager.Classes.Scripts
     {
         #region Variables
         public string Number;
-        public bool WasDialed;
         public Action DialedAction;
         #endregion
 

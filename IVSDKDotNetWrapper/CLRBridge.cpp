@@ -165,23 +165,6 @@ namespace CLR
 
 		// Tell the manager the initialization has finished and it can now do the stuff it needs to do after initialization
 		ManagerScript::GetInstance()->InitializationFinished(Settings);
-
-		//// Do additional checks
-		//DoAdditionalChecks();
-
-		//// Do early assembly loading
-		//if (!DoEarlyAdditionalAssemblyLoading())
-		//{
-		//	LetUserKnowAboutFailedInitialization();
-		//	return;
-		//}
-
-		//// Load and initialize the manager
-		//if (!InitManager())
-		//{
-		//	LetUserKnowAboutFailedInitialization();
-		//	return;
-		//}
 	}
 
 	void CLRBridge::InvokeTickEvents()
@@ -252,10 +235,12 @@ namespace CLR
 		if (!ManagerScript::HasInstance())
 			return;
 
-		bool isUsingController = *(bool*)((uint32_t)CPad::GetPad() + 0x328C);
+		CPad* playerOnePad = CPad::GetPad();
+		bool isUsingController = playerOnePad && *(bool*)((uint32_t)playerOnePad + 0x328C);
 
-		// Disable inputs if ImGui wants text input
-		if (!isUsingController && (ImGuiIV::DisableMouseInput || ImGuiIV::DisableKeyboardInput))
+		// Disable inputs if ImGui wants text input. Only for the pad mouse and keyboard belong to: this runs for every pad, and
+		// blanking the others too froze the controller of a second player while player 1 had a window open.
+		if (padPtr == (uint32_t*)playerOnePad && !isUsingController && (ImGuiIV::DisableMouseInput || ImGuiIV::DisableKeyboardInput))
 		{
 			CPad* pad = reinterpret_cast<CPad*>(padPtr);
 

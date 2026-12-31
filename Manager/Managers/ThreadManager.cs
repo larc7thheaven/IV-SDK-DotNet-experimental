@@ -298,13 +298,6 @@ namespace Manager.Managers
 
             return threads.Values.ToArray();
         }
-        public static int GetActiveThreadsCount()
-        {
-            if (!wasInitialized)
-                return 0;
-
-            return threads.Count;
-        }
 
         public static KeyValuePair<GameThread, ThreadData>[] GetDataOfGameThreads()
         {
@@ -487,27 +480,6 @@ namespace Manager.Managers
             if (threads.TryGetValue(threadId, out NetThread thread))
             {
                 thread.Wait(milliseconds);
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Tries to launch the thread with the given ID.
-        /// </summary>
-        /// <param name="threadId">The ID of the target thread to try launching.</param>
-        /// <returns><see langword="true"/> if the thread was found. Otherwise, <see langword="false"/>.</returns>
-        public static bool LaunchThread(int threadId)
-        {
-            if (!wasInitialized)
-                return false;
-            if (threadId < 0)
-                return false;
-
-            if (threads.TryGetValue(threadId, out NetThread thread))
-            {
-                thread.Launch();
                 return true;
             }
 

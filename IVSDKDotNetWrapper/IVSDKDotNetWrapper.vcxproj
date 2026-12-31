@@ -126,6 +126,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="GameHooks.h" />
+    <ClInclude Include="HookHandlers.h" />
     <ClInclude Include="ImGui\ImGuiIncludes.h" />
     <ClInclude Include="ImGui\imgui_extensions.h" />
     <ClInclude Include="ImGui\imgui_hex.h" />

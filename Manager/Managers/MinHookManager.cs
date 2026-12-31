@@ -1,72 +1,53 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 using IVSDKDotNet.Enums;
-using IVSDKDotNet.Hooking;
+
+using Manager.Classes;
+using Manager.Classes.Scripts;
 
 namespace Manager.Managers
 {
+    /// <summary>
+    /// Knows which script created which MinHook hook, and releases the hooks of a script assembly that is not running anymore.
+    /// </summary>
     internal static class MinHookManager
     {
 
         #region Variables
-        private static bool wasInitialized;
-        private static ConcurrentDictionary<uint, string> registeredHooks;
-        private static ConcurrentQueue<uint> deleteQueue;
+        private static readonly object hooksLock = new object();
+        private static readonly Dictionary<uint, Assembly> registeredHooks = new Dictionary<uint, Assembly>();
         #endregion
 
         #region Methods
-        public static void Init()
-        {
-            if (wasInitialized)
-                return;
-
-            registeredHooks = new ConcurrentDictionary<uint, string>();
-            deleteQueue = new ConcurrentQueue<uint>();
-
-            wasInitialized = true;
-        }
+        /// <summary>Forgets all hooks. The wrapper removes them itself when it shuts MinHook down.</summary>
         public static void Shutdown()
         {
-            if (!wasInitialized)
-                return;
-
-            wasInitialized = false;
-
-            if (registeredHooks != null)
-            {
+            lock (hooksLock)
                 registeredHooks.Clear();
-                registeredHooks = null;
-            }
-            if (deleteQueue != null)
-            {
-                deleteQueue = null;
-            }
         }
 
-        public static void Process()
+        /// <summary>
+        /// Releases every hook of <paramref name="scriptAssembly"/>. This has to happen before a reload creates the next instance of the
+        /// script: its CreateHook for the same function would fail otherwise.
+        /// </summary>
+        public static void ReleaseHooksOf(Assembly scriptAssembly)
         {
-            if (!wasInitialized)
-                return;
-
-            // Process delete queue
-            while (deleteQueue.TryDequeue(out uint key))
+            uint[] addresses;
+            lock (hooksLock)
             {
-                registeredHooks.TryRemove(key, out string ownerScript);
+                addresses = registeredHooks.Where(x => x.Value == scriptAssembly).Select(x => x.Key).ToArray();
+
+                for (int i = 0; i < addresses.Length; i++)
+                    registeredHooks.Remove(addresses[i]);
             }
 
-            // Remove hooks from scripts that are no longer running
-            foreach (KeyValuePair<uint, string> entry in registeredHooks)
+            for (int i = 0; i < addresses.Length; i++)
             {
-                if (!ScriptManager.DoesFoundScriptExists(entry.Value))
-                {
-                    deleteQueue.Enqueue(entry.Key);
-
-                    eMinHookStatus status = ManagedMinHook.DisableHook(entry.Key);
-
-                    Helper.WriteToDebugOutput(Priority.Default, "Disabling and removing hook {0} of script {1} because script is no longer running. DisableHook result: {2}", entry.Key.ToString("X"), entry.Value, status);
-                }
+                eMinHookStatus status = Reflection.LocalHooking.ReleaseHook(addresses[i]);
+                Logger.LogDebugEx("Released hook {0} because its script {1} is no longer running. Result: {2}", addresses[i].ToString("X"), scriptAssembly.GetName().Name, status);
             }
         }
         #endregion
@@ -74,26 +55,27 @@ namespace Manager.Managers
         #region Functions
         public static int GetRegisteredHooksCount()
         {
-            if (!wasInitialized)
-                return 0;
-
-            return registeredHooks.Count;
+            lock (hooksLock)
+                return registeredHooks.Count;
         }
 
-        public static bool RegisterHook(string ownerScript, uint address)
+        /// <param name="ownerAssembly">Name of the assembly that created the hook, without the '.ivsdk' suffix.</param>
+        public static bool RegisterHook(string ownerAssembly, uint address)
         {
-            // Scripts only run after Init, so this is only hit by a script registering during shutdown, which is ignored
-            if (!wasInitialized)
+            FoundScript owner = ScriptManager.GetActiveScriptByAssemblyName(ownerAssembly);
+
+            if (owner == null)
+            {
+                // Created by a library a script uses, or by a plugin. There is no script whose end would end this hook too.
+                Logger.LogDebugEx("Hook {0} was created by {1}, which is no active script. It stays until the game closes.", address.ToString("X"), ownerAssembly ?? "an unknown assembly");
                 return false;
-            if (registeredHooks.ContainsKey(address))
-                return false;
+            }
 
-            bool result = registeredHooks.TryAdd(address, ownerScript);
+            lock (hooksLock)
+                registeredHooks[address] = owner.ScriptAssembly;
 
-            if (result)
-                Helper.WriteToDebugOutput(Priority.Default, "Script '{0}' added hook for address {1}.", ownerScript, address.ToString("X"));
-
-            return result;
+            Helper.WriteToDebugOutput(Priority.Default, "Script '{0}' added hook for address {1}.", ownerAssembly, address.ToString("X"));
+            return true;
         }
         #endregion
 

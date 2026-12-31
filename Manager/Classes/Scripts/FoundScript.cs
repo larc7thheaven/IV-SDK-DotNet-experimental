@@ -35,6 +35,8 @@ namespace Manager.Classes.Scripts
 
         // Assembly stuff
         protected readonly Assembly theAssembly;
+        /// <summary>The loaded script file. ScriptHookDotNet scripts of the same file share it; a reload loads a new one.</summary>
+        public Assembly ScriptAssembly => theAssembly;
         public Type EntryPoint;
         protected object theScriptObject;
         private bool wasConstructed;
@@ -84,10 +86,9 @@ namespace Manager.Classes.Scripts
             EntryPoint = entryPoint;
 
             // Lists
-            // Initializing all lists with a Capacity of 8 so they don't need to resize for every new item that is added to them (Aslong as they don't reach the set Capacity).
             ConsoleCommands = new ConcurrentDictionary<string, Action<string[]>>();
             BoundPhoneNumbers = new ConcurrentDictionary<string, BoundPhoneNumber>();
-Textures = new List<IntPtr>(8);
+            Textures = new List<IntPtr>(8);
         }
         #endregion
 
@@ -367,18 +368,6 @@ Textures = new List<IntPtr>(8);
         public virtual bool CanScriptConstructInstantly()
         {
             return true;
-        }
-
-        /// <summary>
-        /// Tries to construct the script aslong as <see cref="CanScriptConstructInstantly"/> allows it.
-        /// </summary>
-        /// <returns><see langword="true"/> if the script was successfully constructed. <see langword="false"/> when the script could not construct yet, it was already constructed or the construction failed.</returns>
-        public bool TryConstructScript()
-        {
-            if (CanScriptConstructInstantly())
-                return ConstructScript();
-
-            return false;
         }
 
         /// <summary>

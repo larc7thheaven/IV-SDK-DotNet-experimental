@@ -73,6 +73,7 @@ using namespace IVSDKDotNet::Enums;
 
 // For any game related hooking stuff
 #include "NativeHashes.h"
+#include "HookHandlers.h"
 #include "GameHooks.h"
 
 #include "Attributes.h"

@@ -21,60 +21,52 @@ namespace IVSDKDotNet
 
 		public: // Events
 			/// <summary>The PRINTSTRING native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
-			static event SingleStringDelegate^ PrintStringHook;
+			IVSDK_HOOK_EVENT(SingleStringDelegate, PrintStringHook, s_printStringHook)
 			/// <summary>The PRINTINT native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
-			static event SingleIntDelegate^ PrintIntHook;
+			IVSDK_HOOK_EVENT(SingleIntDelegate, PrintIntHook, s_printIntHook)
 			/// <summary>The PRINTFLOAT native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
-			static event SingleFloatDelegate^ PrintFloatHook;
+			IVSDK_HOOK_EVENT(SingleFloatDelegate, PrintFloatHook, s_printFloatHook)
 
-			static event DefaultHookDelegate^ ShowSignInUIHook;
-			static event SingleStringDelegate^ NetworkShowFriendProfileUIHook;
+			IVSDK_HOOK_EVENT(DefaultHookDelegate, ShowSignInUIHook, s_showSignInUIHook)
+			IVSDK_HOOK_EVENT(SingleStringDelegate, NetworkShowFriendProfileUIHook, s_networkShowFriendProfileUIHook)
 
-			static event SingleIntDelegate^ AwardAchievementHook;
-			static event SingleBoolDelegate^ EnableChaseAudioHook;
+			IVSDK_HOOK_EVENT(SingleIntDelegate, AwardAchievementHook, s_awardAchievementHook)
+			IVSDK_HOOK_EVENT(SingleBoolDelegate, EnableChaseAudioHook, s_enableChaseAudioHook)
 
+			// Never raised: their natives are not hooked. They only stay so that scripts using them still load.
 			static event DefaultHookDelegate^ IsWorldPointWithinBrainActivationRangeHook;
 			static event SingleIntDelegate^ IsObjectWithinBrainActivationRangeHook;
 
 		internal: // Event Raisers
 			static bool RaisePrintStringHook(String^ str)
 			{
-				return PrintStringHook(str);
+				IVSDK_RAISE_BOOL_HOOK(SingleStringDelegate, s_printStringHook, (str))
 			}
 			static bool RaisePrintIntHook(int num)
 			{
-				return PrintIntHook(num);
+				IVSDK_RAISE_BOOL_HOOK(SingleIntDelegate, s_printIntHook, (num))
 			}
 			static bool RaisePrintFloatHook(float num)
 			{
-				return PrintFloatHook(num);
+				IVSDK_RAISE_BOOL_HOOK(SingleFloatDelegate, s_printFloatHook, (num))
 			}
 
 			static bool RaiseShowSignInUIHook()
 			{
-				return ShowSignInUIHook();
+				IVSDK_RAISE_BOOL_HOOK(DefaultHookDelegate, s_showSignInUIHook, ())
 			}
 			static bool RaiseNetworkShowFriendProfileUIHook(String^ friendName)
 			{
-				return NetworkShowFriendProfileUIHook(friendName);
+				IVSDK_RAISE_BOOL_HOOK(SingleStringDelegate, s_networkShowFriendProfileUIHook, (friendName))
 			}
 
 			static bool RaiseAwardAchievementHook(int id)
 			{
-				return AwardAchievementHook(id);
+				IVSDK_RAISE_BOOL_HOOK(SingleIntDelegate, s_awardAchievementHook, (id))
 			}
 			static bool RaiseEnableChaseAudioHook(bool enable)
 			{
-				return EnableChaseAudioHook(enable);
-			}
-
-			static bool RaiseIsWorldPointWithinBrainActivationRangeHook()
-			{
-				return IsWorldPointWithinBrainActivationRangeHook();
-			}
-			static bool RaiseIsObjectWithinBrainActivationRangeHook(int obj)
-			{
-				return IsObjectWithinBrainActivationRangeHook(obj);
+				IVSDK_RAISE_BOOL_HOOK(SingleBoolDelegate, s_enableChaseAudioHook, (enable))
 			}
 
 		internal:
@@ -129,6 +121,14 @@ namespace IVSDKDotNet
 			static bool VerifyHooks();
 
 		private:
+			static Hooking::HookHandlerList<SingleStringDelegate>^ s_printStringHook = gcnew Hooking::HookHandlerList<SingleStringDelegate>("Native.Hooks.PrintStringHook");
+			static Hooking::HookHandlerList<SingleIntDelegate>^ s_printIntHook = gcnew Hooking::HookHandlerList<SingleIntDelegate>("Native.Hooks.PrintIntHook");
+			static Hooking::HookHandlerList<SingleFloatDelegate>^ s_printFloatHook = gcnew Hooking::HookHandlerList<SingleFloatDelegate>("Native.Hooks.PrintFloatHook");
+			static Hooking::HookHandlerList<DefaultHookDelegate>^ s_showSignInUIHook = gcnew Hooking::HookHandlerList<DefaultHookDelegate>("Native.Hooks.ShowSignInUIHook");
+			static Hooking::HookHandlerList<SingleStringDelegate>^ s_networkShowFriendProfileUIHook = gcnew Hooking::HookHandlerList<SingleStringDelegate>("Native.Hooks.NetworkShowFriendProfileUIHook");
+			static Hooking::HookHandlerList<SingleIntDelegate>^ s_awardAchievementHook = gcnew Hooking::HookHandlerList<SingleIntDelegate>("Native.Hooks.AwardAchievementHook");
+			static Hooking::HookHandlerList<SingleBoolDelegate>^ s_enableChaseAudioHook = gcnew Hooking::HookHandlerList<SingleBoolDelegate>("Native.Hooks.EnableChaseAudioHook");
+
 			static List<InstalledHook^>^ installedHooks;
 			static bool wasInitialized;
 		};

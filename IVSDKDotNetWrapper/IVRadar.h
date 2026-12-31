@@ -30,30 +30,7 @@ namespace IVSDKDotNet
 			}
 		}
 
-		// TODO
-		//static property array<IVRadarTrace^>^ RadarTrace
-		//{
-		//public:
-		//	array<IVRadarTrace^>^ get()
-		//	{
-		//		NULLPTR_CHECK_WITH_RETURN(CRadar::RadarTrace, nullptr);
-
-		//		array<IVRadarTrace^>^ arr = gcnew array<IVRadarTrace^>(1500);
-
-		//		for(int i = 0; i < arr->Length; i++)
-		//			arr[i] = gcnew IVRadarTrace(CRadar::RadarTrace[i]);
-
-		//		return arr;
-		//	}
-		//	void set(array<IVRadarTrace^>^ value)
-		//	{
-		//		NULLPTR_CHECK(value);
-		//		NULLPTR_CHECK(CRadar::RadarTrace);
-
-		//		for(int i = 0; i < value->Length; i++)
-		//			CRadar::RadarTrace[i] = value[i]->NativeRadarTrace;
-		//	}
-		//}
+		// TODO: CRadar::RadarTrace is not exposed
 		static property UIntPtr RadarRingBack
 		{
 		public:

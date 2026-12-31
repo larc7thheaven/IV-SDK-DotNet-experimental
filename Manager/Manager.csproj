@@ -83,6 +83,7 @@
     <Compile Include="Classes\Scripts\IScriptHost.cs" />
     <Compile Include="Classes\Scripts\IVSDKDotNetFoundScript.cs" />
     <Compile Include="Classes\Scripts\SHDNFoundScript.cs" />
+    <Compile Include="Classes\Remote\ApiPayload.cs" />
     <Compile Include="Classes\Remote\IVSessionInfo.cs" />
     <Compile Include="JsonHelper.cs" />
     <Compile Include="Classes\Remote\ManagerApiPreferences.cs" />

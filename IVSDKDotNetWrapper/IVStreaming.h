@@ -5,23 +5,7 @@ namespace IVSDKDotNet
 	public ref class IVStreaming
 	{
 	public:
-		// <summary>
-		// Use with: IVFiPackfile.FromPointer(...);
-		// </summary>
-		//static property UIntPtr PlayerPackfile
-		//{
-		//public:
-		//	UIntPtr get()
-		//	{
-		//		NULLPTR_CHECK_WITH_RETURN(CStreaming::m_pPlayerPackfile, UIntPtr::Zero);
-		//		return UIntPtr(CStreaming::m_pPlayerPackfile);
-		//	}
-		//	void set(UIntPtr value)
-		//	{
-		//		UINTPTR_ZERO_CHECK(value);
-		//		CStreaming::m_pPlayerPackfile = (rage::fiPackfile*)value.ToPointer();
-		//	}
-		//}
+		// TODO: CStreaming::m_pPlayerPackfile is not exposed
 		static property uint32_t PedModelBudget
 		{
 		public:

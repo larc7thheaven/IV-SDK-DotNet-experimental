@@ -27,6 +27,7 @@
     <Compile Include="..\Manager\Classes\Threading\Dispatcher.cs" Link="Linked\Dispatcher.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
     <Compile Include="..\Manager\UI\ImText.cs" Link="Linked\ImText.cs" />
+    <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
   </ItemGroup>
 
   <ItemGroup>

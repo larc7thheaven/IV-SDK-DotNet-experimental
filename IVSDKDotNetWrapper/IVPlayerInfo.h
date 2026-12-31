@@ -34,7 +34,6 @@ namespace IVSDKDotNet
 			void set(UIntPtr value)
 			{
 				NULLPTR_CHECK(NativePlayerInfo);
-				NULLPTR_CHECK(NativePlayerInfo->m_pPlayerPed2);
 				UINTPTR_ZERO_CHECK(value);
 				NativePlayerInfo->m_pPlayerPed2 = (CPed*)value.ToPointer();
 			}
@@ -317,7 +316,6 @@ namespace IVSDKDotNet
 			void set(UIntPtr value)
 			{
 				NULLPTR_CHECK(NativePlayerInfo);
-				NULLPTR_CHECK(NativePlayerInfo->m_pPlayerPed);
 				UINTPTR_ZERO_CHECK(value);
 				NativePlayerInfo->m_pPlayerPed = (CPed*)value.ToPointer();
 			}
@@ -334,8 +332,7 @@ namespace IVSDKDotNet
 			void set(UIntPtr value)
 			{
 				NULLPTR_CHECK(NativePlayerInfo);
-				NULLPTR_CHECK(NativePlayerInfo->m_pOnlyEnterThisVehicle);
-				UINTPTR_ZERO_CHECK(value);
+				// Zero is valid here: it removes the restriction
 				NativePlayerInfo->m_pOnlyEnterThisVehicle = (CVehicle*)value.ToPointer();
 			}
 		}

@@ -57,7 +57,6 @@ namespace Manager
         public UpdateChecker UpdateChecker { get; private set; }
         private WebClient downloadClient;
         public Process GTAIVProcess { get; private set; }
-        private Guid processCheckerTimerID;
         private ImGuiIV_DrawingContext globalDrawCtx;
 
         private bool isShuttingDown;
@@ -250,7 +249,6 @@ namespace Manager
             // Shutdown stops ThreadManager last, after every user of its threads.
             DelayedActionManager.Init();
             FileCacheManager.Init();
-            MinHookManager.Init();
             PluginManager.Init();
             ConnectionManager = new RemoteConnectionManager();
             ScriptManager.Init();
@@ -262,6 +260,12 @@ namespace Manager
             keyWatchDog = new KeyWatchDog();
             keyWatchDog.KeyDown += KeyWatchDog_KeyDown;
             keyWatchDog.KeyUp += KeyWatchDog_KeyUp;
+
+            // Methods of the wrapper the manager only finds via reflection. Before any script or plugin gets loaded
+            if (Reflection.Init())
+                Logger.LogDebug("Initialized Reflection class.");
+            else
+                Logger.LogDebug("Failed to initialize Reflection class!");
 
             // Threading
             drawThread = ThreadManager.CreateGenericThread(() =>
@@ -295,19 +299,9 @@ namespace Manager
 
             GTAIVProcess = Process.GetCurrentProcess();
 
-            if (Reflection.Init())
-                Logger.LogDebug("Initialized Reflection class.");
-            else
-                Logger.LogDebug("Failed to initialize Reflection class!");
-
-            processCheckerTimerID = TaskManager.StartManagerTimer(1000, () =>
+            // Scripts and hotkeys pause while the window is not in focus, so this also is how long they stay paused after it got the focus back
+            TaskManager.StartManagerTimer(250, () =>
             {
-
-                if (!Reflection.LocalRAGE.IsRaiseOnWindowFocusChangedAvailable())
-                {
-                    TaskManager.RequestCancellation(processCheckerTimerID);
-                    return;
-                }
 
                 IsGTAIVWindowInFocus = ProcessHelper.IsProcessInFocus(GTAIVProcess);
 
@@ -341,11 +335,25 @@ namespace Manager
         #endregion
 
         private int shdnProcessErrorCount;
+        private bool wasFocusPauseLogged;
 
         // How long the loading screen waits for all scripts to construct before the game continues anyway
         private const int ScriptConstructionTimeoutSeconds = 120;
 
         #region Raisers
+        /// <summary>
+        /// True while scripts have to pause because the game is not in focus (Scripts.PauseExecutionWhenNotInFocus). Never during a
+        /// network game (also not when a script makes the game believe in one through GameHooks): the other machines go on, so a
+        /// script that stops answering them only because of an Alt+Tab would lose its connection.
+        /// </summary>
+        private bool ArePausedBecauseUnfocused()
+        {
+            if (!Config.PauseScriptExecutionWhenNotInFocus || IsGTAIVWindowInFocus)
+                return false;
+
+            return !IVNetwork.IsNetworkSession() && !IVNetwork.IsNetworkGameRunning();
+        }
+
         public override void RaiseTick()
         {
             if (isShuttingDown)
@@ -353,10 +361,15 @@ namespace Manager
             
             ThreadManager.ProcessMainThread();
 
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (ArePausedBecauseUnfocused())
+            {
+                if (!wasFocusPauseLogged)
+                {
+                    wasFocusPauseLogged = true;
+                    Logger.Log("[Manager] Scripts are paused while the GTA IV window is not in focus (only logged once). A script with its own network connection, such as a co-op mod, can time out meanwhile: set PauseExecutionWhenNotInFocus to false in the Scripts section of IVSDKDotNet\\config.ini to keep scripts running.");
+                }
                 return;
-
-            MinHookManager.Process();
+            }
 
             // Store the handle of the player ped and vehicle
             Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out playerPedHandle);
@@ -506,7 +519,7 @@ namespace Manager
         }
         public override void RaiseDrawing()
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (ArePausedBecauseUnfocused())
                 return;
             // Render thread: only read the state, a hold is started by the main thread's events
             if (holdFrameEvents || IsPlayerPedChangedSinceLastTick(out _))
@@ -516,7 +529,7 @@ namespace Manager
         }
         public override void RaiseProcessCamera()
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (ArePausedBecauseUnfocused())
                 return;
             if (ShouldHoldFrameEvents())
                 return;
@@ -525,7 +538,7 @@ namespace Manager
         }
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (ArePausedBecauseUnfocused())
                 return;
             if (ShouldHoldFrameEvents())
                 return;
@@ -538,7 +551,7 @@ namespace Manager
 
             ConnectionManager.Update();
 
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (ArePausedBecauseUnfocused())
                 return;
 
             if (FirstFrame)
@@ -608,7 +621,13 @@ namespace Manager
                 return false;
 
             current = GetCurrentPlayerPedHandle();
-            return current != playerPedHandleAtLastTick;
+            uint last = playerPedHandleAtLastTick;
+            if (current == last)
+                return false;
+
+            // A script that follows several players (split screen, co-op) switches the player in focus, also in the middle of a
+            // frame. Then the previous ped still exists and every handle the scripts cached stays valid: nothing to hold back.
+            return current == 0 || last == 0 || cachedPedPool == null || cachedPedPool.GetAt(last) == UIntPtr.Zero;
         }
         /// <summary>
         /// For the per-frame events of the game's main thread. True when they must be held back: a hold is running, or the
@@ -888,11 +907,6 @@ namespace Manager
         }
 
 #endregion
-
-        #region Functions
-
-
-        #endregion
 
         #region Overrides
 
