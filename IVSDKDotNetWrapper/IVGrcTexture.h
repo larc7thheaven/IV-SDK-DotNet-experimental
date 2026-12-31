@@ -24,6 +24,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativeTexturePC);
 				UINTPTR_ZERO_CHECK(value);
 				NativeTexturePC->m_pD3DTexture = (LPDIRECT3DTEXTURE9)value.ToPointer();
 			}

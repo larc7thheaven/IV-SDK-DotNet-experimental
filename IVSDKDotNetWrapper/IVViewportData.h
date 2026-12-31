@@ -25,10 +25,11 @@ namespace IVSDKDotNet
 			RectangleF get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeData, RectangleF());
-				return RectangleF(NativeData->m_fLeft, NativeData->m_fTop, NativeData->m_fRight, NativeData->m_fBottom);
+				return RectangleF(NativeData->m_fLeft, NativeData->m_fTop, NativeData->m_fRight - NativeData->m_fLeft, NativeData->m_fBottom - NativeData->m_fTop);
 			}
 			void set(RectangleF value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fLeft = value.X;
 				NativeData->m_fTop = value.Y;
 				NativeData->m_fRight = value.Right;
@@ -45,6 +46,7 @@ namespace IVSDKDotNet
 			}
 			void set(Size value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_nResX = Convert::ToUInt32(value.Width);
 				NativeData->m_nResY = Convert::ToUInt32(value.Height);
 			}
@@ -60,6 +62,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fFOV = value;
 			}
 		}
@@ -73,6 +76,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fAspect = value;
 			}
 		}
@@ -86,6 +90,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fNearClip = value;
 			}
 		}
@@ -99,6 +104,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fFarClip = value;
 			}
 		}
@@ -113,6 +119,7 @@ namespace IVSDKDotNet
 			}
 			void set(PointF value)
 			{
+				NULLPTR_CHECK(NativeData);
 				NativeData->m_fScaleX = value.X;
 				NativeData->m_fScaleY = value.Y;
 			}

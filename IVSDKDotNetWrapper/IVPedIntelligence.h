@@ -16,6 +16,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativePedIntelligence);
 				UINTPTR_ZERO_CHECK(value);
 				NativePedIntelligence->m_pOwnerPed = (CPed*)value.ToPointer();
 			}
@@ -31,7 +32,9 @@ namespace IVSDKDotNet
 			}
 			void set(IVPedTasks^ value)
 			{
+				NULLPTR_CHECK(NativePedIntelligence);
 				NULLPTR_CHECK(value);
+				NULLPTR_CHECK(value->NativePedTasks);
 				NativePedIntelligence->m_Tasks = *(CPedTasks*)value->NativePedTasks;
 			}
 		}
@@ -45,6 +48,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativePedIntelligence);
 				NativePedIntelligence->m_fSenseRange1 = value;
 			}
 		}
@@ -58,6 +62,7 @@ namespace IVSDKDotNet
 			}
 			void set(float value)
 			{
+				NULLPTR_CHECK(NativePedIntelligence);
 				NativePedIntelligence->m_fSenseRange2 = value;
 			}
 		}

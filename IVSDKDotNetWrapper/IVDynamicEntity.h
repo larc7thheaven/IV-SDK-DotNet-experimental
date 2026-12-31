@@ -18,6 +18,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativeDynEntity);
 				UINTPTR_ZERO_CHECK(value);
 				NativeDynEntity->m_pAnim = (uint32_t*)value.ToPointer();
 			}
@@ -48,6 +49,7 @@ namespace IVSDKDotNet
 		/// <returns>A pointer to the animation instance created or played.</returns>
 		IntPtr PlayAnimation(int animGroupId, int animId, int flags, int unkMaybeBlendData, float unk1)
 		{
+			NULLPTR_CHECK_WITH_RETURN(NativeDynEntity, IntPtr::Zero);
 			return IntPtr(NativeDynEntity->PlayAnimation(animGroupId, animId, flags, unkMaybeBlendData, unk1));
 		}
 

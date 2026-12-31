@@ -53,6 +53,11 @@ namespace IVSDKDotNet
 		generic <typename T>
 		T Function::Call(String^ name, ...array<Object^>^ args)
 		{
+			if (String::IsNullOrWhiteSpace(name))
+				throw gcnew ArgumentException("The name of the native function is missing.", "name");
+			if (!args) // Call(name, null)
+				args = gcnew array<Object^>(1);
+
 			name = name->ToUpperInvariant()->Trim();
 
 			// Generate unique hash for this native based on the name and parameter count for faster lookups

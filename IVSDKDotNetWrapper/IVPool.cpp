@@ -67,120 +67,39 @@ namespace IVSDKDotNet
 		return slot >= 0 && (uint32_t)slot < pool->m_nCount && pool->IsValid(slot);
 	}
 
+	// The game creates its pools while loading, until then there is nothing to wrap
+	template<typename T>
+	static IVPool^ WrapPool(T* pool, ePool type)
+	{
+		return pool ? gcnew IVPool(pool, type) : nullptr;
+	}
+
 	IVPool^ IVPool::GetFromType(ePool type)
 	{
 		switch(type)
 		{
-			case ePool::PedPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pPedPool, nullptr);
-				return gcnew IVPool(CPools::ms_pPedPool, type);
-			}
-			case ePool::VehiclePool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pVehiclePool, nullptr);
-				return gcnew IVPool(CPools::ms_pVehiclePool, type);
-			}
-			case ePool::ObjectPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pObjectPool, nullptr);
-				return gcnew IVPool(CPools::ms_pObjectPool, type);
-			}
-			case ePool::BuildingPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pBuildingPool, nullptr);
-				return gcnew IVPool(CPools::ms_pBuildingPool, type);
-			}
-			case ePool::CameraPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pCameraPool, nullptr);
-				return gcnew IVPool(CPools::ms_pCameraPool, type);
-			}
-			case ePool::TaskPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pTaskPool, nullptr);
-				return gcnew IVPool(CPools::ms_pTaskPool, type);
-			}
-			case ePool::InteriorInstPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pInteriorInstPool, nullptr);
-				return gcnew IVPool(CPools::ms_pInteriorInstPool, type);
-			}
-			case ePool::VehicleStructPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pVehicleStructPool, nullptr);
-				return gcnew IVPool(CPools::ms_pVehicleStructPool, type);
-			}
-			case ePool::PedMoveBlendPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pPedMoveBlendPool, nullptr);
-				return gcnew IVPool(CPools::ms_pPedMoveBlendPool, type);
-			}
-			case ePool::DummyPedPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pDummyPedPool, nullptr);
-				return gcnew IVPool(CPools::ms_pDummyPedPool, type);
-			}
-			case ePool::DummyTaskPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pDummyTaskPool, nullptr);
-				return gcnew IVPool(CPools::ms_pDummyTaskPool, type);
-			}
-			case ePool::UnkPedDataPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pUnkPedDataPool, nullptr);
-				return gcnew IVPool(CPools::ms_pUnkPedDataPool, type);
-			}
-			case ePool::PedIntelligencePool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pPedIntelligencePool, nullptr);
-				return gcnew IVPool(CPools::ms_pPedIntelligencePool, type);
-			}
-			case ePool::AnimBlenderPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pAnimBlenderPool, nullptr);
-				return gcnew IVPool(CPools::ms_pAnimBlenderPool, type);
-			}
-			case ePool::FragInstNMGtaPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pFragInstNMGtaPool, nullptr);
-				return gcnew IVPool(CPools::ms_pFragInstNMGtaPool, type);
-			}
-			case ePool::PedDataPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pPedDataPool, nullptr);
-				return gcnew IVPool(CPools::ms_pPedDataPool, type);
-			}
-			case ePool::QuadTreeNodePool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pQuadTreeNodePool, nullptr);
-				return gcnew IVPool(CPools::ms_pQuadTreeNodePool, type);
-			}
-			case ePool::TxdPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pTxdPool, nullptr);
-				return gcnew IVPool(CPools::ms_pTxdPool, type);
-			}
-			case ePool::IplPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pIplPool, nullptr);
-				return gcnew IVPool(CPools::ms_pIplPool, type);
-			}
-			case ePool::PedTargettingPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pPedTargettingPool, nullptr);
-				return gcnew IVPool(CPools::ms_pPedTargettingPool, type);
-			}
-			case ePool::StuntJumpPool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CStuntJumpManager::mp_poolStuntJumps, nullptr);
-				return gcnew IVPool(CStuntJumpManager::mp_poolStuntJumps, type);
-			}
-			case ePool::ScriptStorePool:
-			{
-				NULLPTR_CHECK_WITH_RETURN(CPools::ms_pScriptStorePool, nullptr);
-				return gcnew IVPool(CPools::ms_pScriptStorePool, type);
-			}
+			case ePool::PedPool: return WrapPool(CPools::ms_pPedPool, type);
+			case ePool::VehiclePool: return WrapPool(CPools::ms_pVehiclePool, type);
+			case ePool::ObjectPool: return WrapPool(CPools::ms_pObjectPool, type);
+			case ePool::BuildingPool: return WrapPool(CPools::ms_pBuildingPool, type);
+			case ePool::CameraPool: return WrapPool(CPools::ms_pCameraPool, type);
+			case ePool::TaskPool: return WrapPool(CPools::ms_pTaskPool, type);
+			case ePool::InteriorInstPool: return WrapPool(CPools::ms_pInteriorInstPool, type);
+			case ePool::VehicleStructPool: return WrapPool(CPools::ms_pVehicleStructPool, type);
+			case ePool::PedMoveBlendPool: return WrapPool(CPools::ms_pPedMoveBlendPool, type);
+			case ePool::DummyPedPool: return WrapPool(CPools::ms_pDummyPedPool, type);
+			case ePool::DummyTaskPool: return WrapPool(CPools::ms_pDummyTaskPool, type);
+			case ePool::UnkPedDataPool: return WrapPool(CPools::ms_pUnkPedDataPool, type);
+			case ePool::PedIntelligencePool: return WrapPool(CPools::ms_pPedIntelligencePool, type);
+			case ePool::AnimBlenderPool: return WrapPool(CPools::ms_pAnimBlenderPool, type);
+			case ePool::FragInstNMGtaPool: return WrapPool(CPools::ms_pFragInstNMGtaPool, type);
+			case ePool::PedDataPool: return WrapPool(CPools::ms_pPedDataPool, type);
+			case ePool::QuadTreeNodePool: return WrapPool(CPools::ms_pQuadTreeNodePool, type);
+			case ePool::TxdPool: return WrapPool(CPools::ms_pTxdPool, type);
+			case ePool::IplPool: return WrapPool(CPools::ms_pIplPool, type);
+			case ePool::PedTargettingPool: return WrapPool(CPools::ms_pPedTargettingPool, type);
+			case ePool::StuntJumpPool: return WrapPool(CStuntJumpManager::mp_poolStuntJumps, type);
+			case ePool::ScriptStorePool: return WrapPool(CPools::ms_pScriptStorePool, type);
 		}
 
 		return nullptr;

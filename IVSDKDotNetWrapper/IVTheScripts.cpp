@@ -42,8 +42,14 @@ namespace IVSDKDotNet
         NULLPTR_CHECK(task);
 
         SetDummyThread(); // This needs to be called otherwise GivePedScriptedTask will attempt to read a nullptr!
-        CTheScripts::GivePedScriptedTask(handle, task->NativeBaseTask, unk);
-        RestorePreviousThread();
+        try
+        {
+            CTheScripts::GivePedScriptedTask(handle, task->NativeBaseTask, unk);
+        }
+        finally
+        {
+            RestorePreviousThread();
+        }
     }
     void IVTheScripts::AddToBuildingSwapArray(IVBuilding^ pBildng, int32_t oldModIndx, int32_t newModIndx)
     {

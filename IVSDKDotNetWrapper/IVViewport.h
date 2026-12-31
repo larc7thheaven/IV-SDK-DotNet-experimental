@@ -16,6 +16,7 @@ namespace IVSDKDotNet
 			void set(IVViewportData^ value)
 			{
 				NULLPTR_CHECK(NativeViewport);
+				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(value->NativeData);
 				NativeViewport->m_pData = *value->NativeData;
 			}

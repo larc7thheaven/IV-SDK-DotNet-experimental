@@ -130,6 +130,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativePedTasks);
 				UINTPTR_ZERO_CHECK(value);
 				NativePedTasks->m_pOwnerPed = (CPed*)value.ToPointer();
 			}

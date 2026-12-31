@@ -245,7 +245,7 @@ namespace IVSDKDotNet
 				RECT rect;
 
 				if (GetWindowRect((HWND)CLR::CLRBridge::TheGTAProcess->MainWindowHandle.ToInt32(), &rect))
-					return System::Drawing::Rectangle(rect.left, rect.top, rect.right, rect.bottom);
+					return System::Drawing::Rectangle(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 
 				return System::Drawing::Rectangle::Empty;
 			}

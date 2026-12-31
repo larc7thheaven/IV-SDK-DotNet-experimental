@@ -15,6 +15,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativePedIntelligenceNY);
 				UINTPTR_ZERO_CHECK(value);
 				NativePedIntelligenceNY->m_pEventHandler = (uint32_t*)value.ToPointer();
 			}
@@ -29,6 +30,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativePedIntelligenceNY);
 				UINTPTR_ZERO_CHECK(value);
 				NativePedIntelligenceNY->m_pEventScanner = (uint32_t*)value.ToPointer();
 			}

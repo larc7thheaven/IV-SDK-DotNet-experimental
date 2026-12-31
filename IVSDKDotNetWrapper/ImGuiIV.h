@@ -4863,7 +4863,7 @@ namespace IVSDKDotNet
 		//-------------------------------------------------------------------------
 		static bool Combo(String^ label, int% selectedIndex, array<String^>^ items)
 		{
-			if (String::IsNullOrWhiteSpace(label))
+			if (String::IsNullOrWhiteSpace(label) || items == nullptr)
 				return false;
 
 			msclr::interop::marshal_context ctx;

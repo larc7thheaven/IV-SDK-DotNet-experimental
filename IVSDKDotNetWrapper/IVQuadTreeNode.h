@@ -13,7 +13,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK_WITH_RETURN(NativeQuadTreeNode, RectangleF::Empty);
 
 				CRect nRect = NativeQuadTreeNode->m_sRect;
-				return RectangleF(nRect.left, nRect.top, nRect.right, nRect.bottom);
+				return RectangleF(nRect.left, nRect.top, nRect.right - nRect.left, nRect.bottom - nRect.top);
 			}
 			void set(RectangleF value)
 			{

@@ -130,6 +130,10 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   `GivePedScriptedTask` in between.
 - **`IVTheScripts.SetGlobal`** with a text could write past the last global variable. Globals can now be read before the
   game has created them (the result is 0 or an empty text).
+- **`IVGame.Bounds`, `IVViewportData.Rect` and `IVQuadTreeNode.Rect`** returned the right and bottom edge as width and
+  height. LibertyTweaks uses the bounds to keep the mouse inside the game window.
+- **`IVVehicle.Handling`** and other setters crashed on `null` or an object without a game pointer.
+- **`IVTheScripts.GivePedScriptedTask`** left the placeholder script thread set when the game call failed.
 - **`IVPool`:** a wrong slot or handle read outside the pool, and a vehicle or ped that was already deleted still got a
   handle that looked valid to the game.
 - **`IVPhInstGta.DetachFragmentGroup`** with a part that does not exist (LibertyTweaks tries random ones after a crash)

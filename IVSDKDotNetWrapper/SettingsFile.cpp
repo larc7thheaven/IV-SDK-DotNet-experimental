@@ -155,6 +155,9 @@ namespace IVSDKDotNet
 	}
 	array<String^>^ SettingsFile::GetValueNames(String^ section)
 	{
+		if (String::IsNullOrWhiteSpace(section))
+			return nullptr;
+
 		section = section->TrimStart()->TrimEnd();
 
 		if (!DoesSectionExists(section))

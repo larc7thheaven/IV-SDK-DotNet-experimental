@@ -14,6 +14,7 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	void IVGameConfigReader::LoadFile(String^ fileName)
 	{
+		NULLPTR_CHECK(NativeConfigReader);
 		CHECK_NULL_OR_WHITESPACE_STRING(fileName);
 		msclr::interop::marshal_context ctx;
 		NativeConfigReader->LoadFile((char*)ctx.marshal_as<const char*>(fileName));

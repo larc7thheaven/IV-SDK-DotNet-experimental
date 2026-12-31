@@ -211,26 +211,6 @@ private:
 					info.gathered ? "" : " (gathering the details faulted too)"));
 			}
 
-			WRITE_TO_DEBUG_OUTPUT("================== ACCESS VIOLATION CAUGHT WHILE TRYING TO INVOKE NATIVE FUNCTION! ==================");
-			
-			// Access type: 0 = read, 1 = write, 8 = DEP (execute)
-			String^ accessType = "unknown";
-			ULONG_PTR violationType = ep->ExceptionRecord->ExceptionInformation[0];
-
-			switch (violationType)
-			{
-				case 0: accessType = "read"; break;
-				case 1: accessType = "write"; break;
-				case 8: accessType = "execute (DEP)"; break;
-			}
-
-			ULONG_PTR address = ep->ExceptionRecord->ExceptionInformation[1];
-			
-			WRITE_TO_DEBUG_OUTPUT(String::Format("- Native Hash: {0}", nativeHash));
-			WRITE_TO_DEBUG_OUTPUT(String::Format("- Calling thread: {0}", callingThread));
-			WRITE_TO_DEBUG_OUTPUT(String::Format("- Access type: {0}", accessType));
-			WRITE_TO_DEBUG_OUTPUT(String::Format("- Faulting address: {0}", address.ToString("X")));
-
 			return EXCEPTION_EXECUTE_HANDLER;
 		}
 

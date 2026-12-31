@@ -3319,6 +3319,8 @@ namespace IVSDKDotNet
 			void set(IVHandlingData^ value)
 			{
 				NULLPTR_CHECK(NativeVehicle);
+				NULLPTR_CHECK(value); // the game reads the handling of every vehicle without checking it
+				NULLPTR_CHECK(value->NativeHandlingData);
 				NativeVehicle->m_pHandling = value->NativeHandlingData;
 			}
 		}

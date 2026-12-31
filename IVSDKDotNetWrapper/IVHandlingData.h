@@ -1668,6 +1668,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativeHandlingData);
 				UINTPTR_ZERO_CHECK(value);
 				NativeHandlingData->m_pBikeHandling = (tBikeHandlingData*)value.ToPointer();
 			}
@@ -1682,6 +1683,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativeHandlingData);
 				UINTPTR_ZERO_CHECK(value);
 				NativeHandlingData->m_pFlyingHandling = (tFlyingHandlingData*)value.ToPointer();
 			}
@@ -1696,6 +1698,7 @@ namespace IVSDKDotNet
 			}
 			void set(UIntPtr value)
 			{
+				NULLPTR_CHECK(NativeHandlingData);
 				UINTPTR_ZERO_CHECK(value);
 				NativeHandlingData->m_pBoatHandling = (tBoatHandlingData*)value.ToPointer();
 			}
