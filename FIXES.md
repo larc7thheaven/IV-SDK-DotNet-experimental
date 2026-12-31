@@ -45,6 +45,13 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - ending an already disposed thread killed the process;
   - disposing a waiting thread left it blocked forever.
 - **Supporters list:** empty or malformed data caused a `NullReferenceException` every frame.
+- **Scripts that hang were never stopped.** A thread that did not end within 2.5 seconds after its script was aborted should
+  be ended by force, but that check never worked. Aborting a script while its constructor still ran left it running, too.
+- **An error while scripts were constructed** left the game paused behind the loading screen.
+- **Unknown addresses:** a game function or native that was not found was patched anyway. It is now logged and skipped,
+  or the game closes with a message that names the missing entry.
+- **Null and range checks** for `RAGE.AtStringHash`, `MemoryAccess`, `Patterns`, `IVPopulation.RemovePed`,
+  `IVFileLoader.MountWavePack`, `IVGameLogic.RestorePlayerStuffDuringResurrection` and the ImGui text boxes.
 - **Assembly resolver** ran after the file cache shut down and threw a `NullReferenceException`.
 - **Script field editor:** exceptions escaped in the middle of a frame, and collections changed while drawn threw.
 - **Manager UI:** the Debug tab dereferenced a null pad, and the Scripts tab could unbalance `BeginDisabled`/`EndDisabled`.
@@ -57,6 +64,12 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   without them.
 - **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text, for example the
   messages of LibertyTweaks, is now shown in full without touching the other labels.
+- **Letters outside of plain English** (accents, Cyrillic, ...) were shown wrong in ImGui windows, and fonts and textures in
+  folders with such names were not found.
+- **Notifications of different heights** overlapped.
+- **Console:** showed lines that were only meant for the log file, `help` did not find a command in upper case, and
+  `abortscript` and `publicfields` did not accept names with spaces.
+- **`GlobalFontScale` of 0 or less** made all text invisible, including the setting itself.
 - **Texts with a code that is not closed** (`~INPUT_PICKUP` without the second `~`, usually from cutting a text off) could
   make the game read past the end of the text.
 - **`{`, `}` and `%`** in script names, paths, console output and notifications broke formatting.
@@ -158,6 +171,15 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 ## Settings, network and threading
 
 - **`config.ini`:** duplicate keys or sections broke it, and values containing `=` were cut off.
+- **Settings that `config.ini` did not contain yet** were not saved by the settings window, and a port or client count that
+  is out of range became another number.
+- **Settings files:** spaces after a `[Section]` put its keys into the previous section, saving dropped lines that could not
+  be read, and comments moved to the wrong place when a key was added.
+- **Remote API port already in use** (second instance of the game): no scripts were loaded.
+- **Log file that cannot be created** stopped IV-SDK .NET. It now uses the logs folder instead.
+- **Timers with an interval of 0 or less** used a whole processor core, or never ran.
+- **Turkish Windows:** script, command, setting and plugin names with an `i` did not match.
+- **Shutdown:** one failing step skipped all the following ones.
 - **Version comparison** was done as text, so `1.10` counted as lower than `1.9` (update check and dependency checks).
 - **Update check** replaced the process-wide security protocol with TLS 1.2 only; it now only adds TLS 1.2.
 - **Remote API:**
@@ -178,6 +200,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 ## Native layer and logging
 
 - **The last log lines before a crash were lost.** The Logger now flushes on warnings and errors.
+- **Memory use grew** with every log line and with aborted scripts whose hook handlers had failed. The console keeps the
+  latest 5000 lines.
 - **Garbage-collector churn:** the player-change check allocated an object on every vehicle event (thousands per
   second).
 - **Array properties** wrote past the game's fixed-size arrays when a script assigned a longer array.

@@ -5410,17 +5410,6 @@ namespace IVSDKDotNet
 
 			Utf8Context ctx;
 
-			if (String::IsNullOrEmpty(input))
-			{
-				std::string str;
-
-				bool result = ImGui::InputText(ctx.ToUtf8(label), &str, (ImGuiInputFlags)flags);
-
-				input = Utf8Context::FromUtf8(str.c_str());
-
-				return result;
-			}
-			
 			std::string str = ctx.ToUtf8String(input);
 
 			bool result = ImGui::InputText(ctx.ToUtf8(label), &str, (ImGuiInputFlags)flags);
