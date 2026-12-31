@@ -14,54 +14,40 @@ namespace IVSDKDotNet
         NativeTimeCycle = nativePtr;
     }
 
+    // The parameters of one of the 11 time slots and 9 weathers, or nullptr when there is no such slot or weather
+    static TimeCycleParams* FindParams(CTimeCycle* timeCycle, int32_t timeIndex, int32_t weather)
+    {
+        if (!timeCycle || timeIndex < 0 || timeIndex >= 11 || weather < 0 || weather >= 9)
+            return nullptr;
+
+        return &timeCycle->mParams[timeIndex][weather];
+    }
+    static TimeCycleParams* FindParamsOfHour(CTimeCycle* timeCycle, int32_t gameHour, int32_t weather)
+    {
+        const int32_t gameTimeToTimecycTimeIndex[24] = { 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 7, 8, 9, 10, 10 };
+
+        if (gameHour < 0 || gameHour > 23)
+            return nullptr;
+
+        return FindParams(timeCycle, gameTimeToTimecycTimeIndex[gameHour], weather);
+    }
+
     // - - - Methods / Functions - - -
     IVTimeCycleParams^ IVTimeCycle::GetTimeCycleParamsByIndex(int32_t timeIndex, int32_t weather)
     {
-        NULLPTR_CHECK_WITH_RETURN(NativeTimeCycle, nullptr);
-
-        if (timeIndex > 10)
-            return nullptr;
-
-        const int32_t timecycTimeIndexToGameTime[11] = { 0, 5, 6, 7, 9, 12, 18, 19, 20, 21, 22 };
-        int32_t timecycTimeIndex = timecycTimeIndexToGameTime[timeIndex];
-
-        TimeCycleParams* params = &NativeTimeCycle->mParams[timecycTimeIndex][weather];
-
-        if (params)
-            return gcnew IVTimeCycleParams(params);
-
-        return nullptr;
+        TimeCycleParams* params = FindParams(NativeTimeCycle, timeIndex, weather);
+        return params ? gcnew IVTimeCycleParams(params) : nullptr;
     }
     IVTimeCycleParams^ IVTimeCycle::GetTimeCycleParams(int32_t gameHour, int32_t weather)
     {
-        NULLPTR_CHECK_WITH_RETURN(NativeTimeCycle, nullptr);
-
-        if (gameHour > 23)
-            return nullptr;
-
-        const int32_t gameTimeToTimecycTimeIndex[24] = { 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 7, 8, 9, 10, 10 };
-        int32_t timecycTimeIndex = gameTimeToTimecycTimeIndex[gameHour];
-
-        TimeCycleParams* params = &NativeTimeCycle->mParams[timecycTimeIndex][weather];
-
-        if (params)
-            return gcnew IVTimeCycleParams(params);
-
-        return nullptr;
+        TimeCycleParams* params = FindParamsOfHour(NativeTimeCycle, gameHour, weather);
+        return params ? gcnew IVTimeCycleParams(params) : nullptr;
     }
 
     generic <typename T>
     T IVTimeCycle::GetSingleTimeCycleParameter(int32_t gameHour, int32_t weather, eTimeCycleParam param)
     {
-        NULLPTR_CHECK_WITH_RETURN(NativeTimeCycle, T());
-
-        if (gameHour > 23)
-            return T();
-
-        const int32_t gameTimeToTimecycTimeIndex[24] = { 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 7, 8, 9, 10, 10 };
-        int32_t timecycTimeIndex = gameTimeToTimecycTimeIndex[gameHour];
-
-        TimeCycleParams* params = &NativeTimeCycle->mParams[timecycTimeIndex][weather];
+        TimeCycleParams* params = FindParamsOfHour(NativeTimeCycle, gameHour, weather);
 
         if (!params)
             return T();
@@ -378,15 +364,7 @@ namespace IVSDKDotNet
     generic <typename T>
     bool IVTimeCycle::SetSingleTimeCycleParameter(int32_t gameHour, int32_t weather, eTimeCycleParam param, T value)
     {
-        NULLPTR_CHECK_WITH_RETURN(NativeTimeCycle, false);
-
-        if (gameHour > 23)
-            return false;
-
-        const int32_t gameTimeToTimecycTimeIndex[24] = { 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 7, 8, 9, 10, 10 };
-        int32_t timecycTimeIndex = gameTimeToTimecycTimeIndex[gameHour];
-
-        TimeCycleParams* params = &NativeTimeCycle->mParams[timecycTimeIndex][weather];
+        TimeCycleParams* params = FindParamsOfHour(NativeTimeCycle, gameHour, weather);
 
         if (!params)
             return false;

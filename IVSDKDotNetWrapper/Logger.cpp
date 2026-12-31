@@ -158,7 +158,6 @@ void Logger::CloseStream()
 
     m_StreamWriter->Close();
     m_StreamWriter = nullptr;
-    //m_FileStream = nullptr;
 }
 
 void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)

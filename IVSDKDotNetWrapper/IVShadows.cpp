@@ -7,20 +7,11 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	void IVShadows::AddSceneLight(uint32_t a1, uint32_t nLightType, uint32_t nFlags, Vector3 vDir, Vector3 vTanDir, Vector3 vPos, Color vColor, float fIntensity, int32_t txdSlot, int32_t texHash, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID)
 	{
-		CVector m_vDir;
-		m_vDir.x = vDir.X;
-		m_vDir.y = vDir.Y;
-		m_vDir.z = vDir.Z;
+		CVector m_vDir = Vector3ToCVector(vDir);
 
-		CVector m_vTanDir;
-		m_vTanDir.x = vTanDir.X;
-		m_vTanDir.y = vTanDir.Y;
-		m_vTanDir.z = vTanDir.Z;
+		CVector m_vTanDir = Vector3ToCVector(vTanDir);
 
-		CVector m_vPos;
-		m_vPos.x = vPos.X;
-		m_vPos.y = vPos.Y;
-		m_vPos.z = vPos.Z;
+		CVector m_vPos = Vector3ToCVector(vPos);
 
 		CVector m_vColor;
 		m_vColor.x = vColor.R / 256.0F;

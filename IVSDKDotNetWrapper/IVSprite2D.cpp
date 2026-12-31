@@ -10,6 +10,21 @@ namespace IVSDKDotNet
         NULLPTR_CHECK(nativePtr);
         NativeSprite2D = nativePtr;
     }
+    IVSprite2D::!IVSprite2D()
+    {
+        if (!m_bOwnsSprite)
+            return;
+
+        delete NativeSprite2D;
+        NativeSprite2D = nullptr;
+        m_bOwnsSprite = false;
+    }
+    IVSprite2D^ IVSprite2D::FromCopy(const CSprite2d& sprite)
+    {
+        IVSprite2D^ result = gcnew IVSprite2D(new CSprite2d(sprite));
+        result->m_bOwnsSprite = true;
+        return result;
+    }
 
     // - - - Methods / Functions - - -
     IVSprite2D^ IVSprite2D::FromUIntPtr(UIntPtr ptr)
@@ -30,11 +45,13 @@ namespace IVSDKDotNet
 
         msclr::interop::marshal_context ctx;
         NativeSprite2D->SetTexture((char*)ctx.marshal_as<const char*>(sName));
+        System::GC::KeepAlive(this); // the finalizer frees NativeSprite2D
     }
     void IVSprite2D::Delete()
     {
         NULLPTR_CHECK(NativeSprite2D);
         NativeSprite2D->Delete();
+        System::GC::KeepAlive(this);
     }
 
 

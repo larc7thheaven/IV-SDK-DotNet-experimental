@@ -144,8 +144,7 @@ namespace IVSDKDotNet
 		/// <param name="pCenterOfMass"></param>
 		void SetHandlingParams(IVHandlingData^ pHandling, Vector3 pCenterOfMass);
 		static int GetNumberOfSeats(int modelIndex);
-		// TODO
-		//void ChooseVehicleColour(uint8_t* color1, uint8_t* color2, uint8_t* color3, uint8_t* color4, int startingColor);
+		// TODO: ChooseVehicleColour is not exposed
 		void SetSecondaryAnimGroup(String^ group);
 
 	internal:

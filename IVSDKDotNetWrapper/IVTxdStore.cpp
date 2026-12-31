@@ -47,9 +47,9 @@ namespace IVSDKDotNet
         CHECK_NULL_OR_WHITESPACE_STRING_WITH_RETURN(sName, nullptr);
 
         msclr::interop::marshal_context ctx;
-        CSprite2d ptr = CTxdStore::GetTexture((char*)ctx.marshal_as<const char*>(sName));
-        NULLPTR_CHECK_WITH_RETURN(&ptr, nullptr);
+        CSprite2d sprite = CTxdStore::GetTexture((char*)ctx.marshal_as<const char*>(sName));
 
-        return gcnew IVSprite2D(&ptr);
+        // The game returns the sprite by value, so the managed object keeps a copy
+        return IVSprite2D::FromCopy(sprite);
     }
 }

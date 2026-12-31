@@ -14,9 +14,7 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	IVDrawCurvedWindowDC^ IVDrawCurvedWindowDC::Create(Vector2 pos, SizeF size, Color color)
 	{
-		CVector2D* vec = new CVector2D();
-		vec->x = pos.X;
-		vec->y = pos.Y;
+		CVector2D vec = Vector2ToCVector2D(pos);
 
 		CRGBA c = CRGBA();
 		c.r = color.R;
@@ -24,13 +22,8 @@ namespace IVSDKDotNet
 		c.b = color.B;
 		c.a = color.A;
 
-		CDrawCurvedWindowDC* dc = &CDrawCurvedWindowDC(vec, size.Width, size.Height, c);
-		
-		if (!dc)
-		{
-			delete vec;
-			return nullptr;
-		}
+		// Draw commands live in the game's own per-frame memory, which the game frees: nothing to delete here
+		CDrawCurvedWindowDC* dc = new(0) CDrawCurvedWindowDC(&vec, size.Width, size.Height, c);
 
 		return gcnew IVDrawCurvedWindowDC(dc);
 	}

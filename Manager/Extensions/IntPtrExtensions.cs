@@ -55,7 +55,8 @@ namespace Manager.Extensions
                 || typeof(T) == typeof(Vector4)
                 || typeof(T) == typeof(Quaternion))
             {
-                return (T)Marshal.PtrToStructure(ptr, typeof(T));
+                // A native that found nothing returns no vector
+                return ptr == IntPtr.Zero ? default : (T)Marshal.PtrToStructure(ptr, typeof(T));
             }
             else if (typeof(T) == typeof(string))
             {

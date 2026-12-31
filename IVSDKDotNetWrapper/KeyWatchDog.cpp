@@ -48,7 +48,8 @@ namespace IVSDKDotNet
 		// - - - Methods / Functions - - -
 		void KeyWatchDog::CheckKeyAsync(Keys key)
 		{
-			bool pressed = Helper::IsKeyPressedAsync(key);
+			// The async state is the one of the whole system: a click into another window is not one for the game
+			bool pressed = Helper::IsKeyPressedAsync(key) && IVGame::IsInFocus();
 
 			if (pressed == keystate[(int)key])
 				return;
@@ -78,14 +79,13 @@ namespace IVSDKDotNet
 					stat = ((ckeystate[i] & 0x80) != 0);
 					if (stat != keystate[i])
 					{
+						keystate[i] = stat; // first: a handler that throws must not get the same key again every frame
 						key = Helper::RemoveRedundantKeyModifiers(Keys(i) | Modifier);
 
 						if (stat)
 							OnKeyDown(gcnew KeyEventArgs(key));
 						else
 							OnKeyUp(gcnew KeyEventArgs(key));
-
-						keystate[i] = stat;
 					}
 				}
 			}

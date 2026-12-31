@@ -127,30 +127,13 @@ namespace Manager.Managers
             }
         }
 
-        /// <summary>
-        /// Detaches a script file whose scripts are all gone from the game: its MinHook hooks and its handlers of the static hook
-        /// events. Those are not tied to the script object, so an aborted script kept answering them (for example claimed that a
-        /// network game is running), and after a reload the old and the new instance both did.
-        /// </summary>
+        // Several ScriptHookDotNet scripts can come from one file: its hooks stay until the last of them is gone
         private static void DetachHooksIfUnused(IEnumerable<Assembly> scriptAssemblies)
         {
             foreach (Assembly assembly in scriptAssemblies.Distinct())
             {
-                if (assembly == null || activeScriptsSnapshot.Any(x => x.ScriptAssembly == assembly))
-                    continue;
-
-                try
-                {
-                    MinHookManager.ReleaseHooksOf(assembly);
-
-                    int removed = Reflection.LocalHooking.RemoveAllHandlersOf(assembly);
-                    if (removed > 0)
-                        Logger.LogDebugEx("Removed {0} hook handler(s) that {1} left behind.", removed, assembly.GetName().Name);
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogErrorEx("Could not detach the hooks of {0}. Details: {1}", assembly.GetName().Name, ex);
-                }
+                if (!activeScriptsSnapshot.Any(x => x.ScriptAssembly == assembly))
+                    MinHookManager.DetachAssembly(assembly);
             }
         }
 
@@ -556,7 +539,22 @@ namespace Manager.Managers
         /// <summary>Registers a Direct3D9 texture for the script <paramref name="forScript"/>, which releases it when it is aborted.</summary>
         public static void RegisterScriptTexture(string forScript, IntPtr ptr)
         {
-            FoundScript fs = GetFoundScript(forScript);
+            // The wrapper passes the name of the assembly, which stays the same when the file is renamed
+            FoundScript fs = activeScriptsSnapshot.LastOrDefault(x => x.ScriptAssembly != null && MinHookManager.GetOwnerName(x.ScriptAssembly) == forScript)
+                ?? GetFoundScript(forScript);
+
+            // Direct3D reuses the addresses of released textures: an entry of an earlier texture would release this new one
+            lock (unownedTextures)
+                unownedTextures.Remove(ptr);
+            foreach (FoundScript other in activeScriptsSnapshot)
+            {
+                if (other != fs)
+                    other.RemoveTexture(ptr);
+            }
+
+            // A plugin keeps running when the scripts are reloaded, and so do its textures
+            if (fs == null && PluginManager.GetActivePluginsSnapshot().Any(x => x.TheAssembly is Assembly plugin && MinHookManager.GetOwnerName(plugin) == forScript))
+                return;
 
             if (fs == null)
             {
@@ -585,20 +583,7 @@ namespace Manager.Managers
                 unownedTextures.Clear();
             }
 
-            if (textures.Length == 0)
-                return;
-
-            Logger.LogDebugEx("Trying to get rid of {0} textures registered in the global textures list.", textures.Length);
-
-            for (int i = 0; i < textures.Length; i++)
-            {
-                IntPtr texturePtr = textures[i];
-
-                if (!ImGuiIV.IsTextureValid(texturePtr))
-                    Logger.LogDebugEx("Not destroying texture {0} registered in the global textures list because it's not valid anymore.", texturePtr);
-                else if (!ImGuiIV.ReleaseTexture(ref texturePtr))
-                    Logger.LogWarningEx("Could not release texture {0} registered in the global textures list.", texturePtr);
-            }
+            TextureCleanup.ReleaseLater(textures, "no particular script");
         }
 
         public static FoundScript GetFoundScript(string name)
@@ -636,16 +621,6 @@ namespace Manager.Managers
                 ?? scripts.FirstOrDefault(x => x.IsScriptHookDotNetScript
                     && string.Equals(x.GetEntryPointName(), typeFullName, StringComparison.Ordinal))
                 ?? GetFoundScript(typeFullName);
-        }
-
-        /// <param name="name">Name of a script's assembly, without the '.ivsdk' suffix. Not the file name: a renamed file keeps its assembly name.</param>
-        public static FoundScript GetActiveScriptByAssemblyName(string name)
-        {
-            if (!wasInitialized || string.IsNullOrEmpty(name))
-                return null;
-
-            return activeScriptsSnapshot.LastOrDefault(x => x.ScriptAssembly != null
-                && string.Equals(x.ScriptAssembly.GetName().Name.Replace(".ivsdk", ""), name, StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool DoesFoundScriptExists(Guid id)
@@ -761,6 +736,137 @@ namespace Manager.Managers
 
             return true;
         }
+        private static bool HandleIVSDKDotNetAssemblyLoading(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        {
+            // Get the first class that inherites from the IVSDKDotNet.Script class
+            // TODO: Add the ability for the dev to mark more then 1 class as a IV-SDK .NET Script within an assembly?
+            Type entryPointType = assembly.GetTypes().FirstOrDefault(x => x.IsSubclassOf(typeof(Script)));
+
+            if (entryPointType == null)
+            {
+                Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because the entry-point could not be found.", scriptFileInfo.FileName);
+                return false;
+            }
+
+            Logger.LogEx("Found IV-SDK .NET script '{0}' within file '{1}'.", entryPointType.FullName, scriptFileInfo.FileName);
+
+            if (Config.DoNotLoadLegacyScripts && IsMadeForOlderWrapper(scriptFileInfo, assembly))
+                return false;
+
+            IVSDKDotNetFoundScript newScript = new IVSDKDotNetFoundScript(scriptFileInfo, assembly, entryPointType);
+
+            // Added before it is constructed: the script's constructor already uses the manager, which looks the script up in this list
+            AddFoundScript(newScript);
+
+            try
+            {
+                if (newScript.TryLoadScriptConfig())
+                {
+                    if (!newScript.AreScriptConfigDependenciesPresent())
+                    {
+                        RemoveFoundScript(newScript);
+                        ReportMissingDependencies(newScript);
+                        return false;
+                    }
+
+                    if (newScript.AreScriptConfigIncompatibleModsPresent())
+                    {
+                        PromptAboutIncompatibleMods(newScript);
+                        return false;
+                    }
+                }
+
+                return ConstructNowOrLater(newScript);
+            }
+            catch
+            {
+                // Otherwise a script that never got constructed stays in the list, and loading it again reports "already loaded"
+                RemoveFoundScript(newScript);
+                throw;
+            }
+        }
+        /// <summary>Checks if the script was built against an older IVSDKDotNetWrapper, and tells the user when it was.</summary>
+        private static bool IsMadeForOlderWrapper(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        {
+            AssemblyName referencedWrapperAssembly = assembly.GetReferencedAssemblies().FirstOrDefault(x => x.Name == "IVSDKDotNetWrapper");
+
+            // A script that does not reference the wrapper directly has no wrapper version to compare
+            if (referencedWrapperAssembly == null || referencedWrapperAssembly.Version >= CLR.CLRBridge.Version)
+                return false;
+
+            Logger.LogWarningEx("Script '{0}' did not get loaded because it was created with an older version of the IVSDKDotNetWrapper.dll ({1}) and the setting 'DoNotLoadLegacyScripts' is set to true." +
+                " The current version of the IVSDKDotNetWrapper.dll is: {2}", scriptFileInfo.FileName, referencedWrapperAssembly.Version, CLR.CLRBridge.Version);
+
+            UserNotices.Notify(NotificationType.Error, 6d,
+                string.Format("Script {0} did not get loaded.", scriptFileInfo.FileName),
+                "Check console for details.",
+                "COULD_NOT_LOAD_SCRIPT");
+
+            return true;
+        }
+        private static void ReportMissingDependencies(IVSDKDotNetFoundScript script)
+        {
+            string fileName = script.TheFileInfo.FileName;
+
+            StringBuilder sb = new StringBuilder("Could not load this script because it requires some dependencies which are not present in your main directory.");
+            sb.AppendLine(Environment.NewLine);
+            sb.AppendLine("Required Dependencies");
+            sb.AppendLine(string.Join(Environment.NewLine, script.Config.Dependencies));
+
+            UserNotices.Prompt(new UserPrompt() { Title = fileName, Text = sb.ToString() });
+
+            Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because there are some required dependencies missing.", fileName);
+        }
+        /// <summary>Asks the user whether to load the script anyway. It stays in the active list, not constructed, until they answered.</summary>
+        private static void PromptAboutIncompatibleMods(IVSDKDotNetFoundScript script)
+        {
+            string fileName = script.TheFileInfo.FileName;
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("Not loading this script because you've some mods that are incompatible with this script.");
+            sb.Append("You can try to load this script anyway, but you might encounter some bugs or incompatibilities.");
+            sb.AppendLine(Environment.NewLine);
+            sb.AppendLine("Incompatible Modifications");
+            sb.AppendLine("- " + string.Join(", ", script.Config.IncompatibleMods));
+
+            UserNotices.Prompt(new UserPrompt()
+            {
+                Title = fileName,
+                Text = sb.ToString(),
+                Size = new System.Numerics.Vector2(600f, 0f),
+                AlternativeText = "Load anyway",
+                OnConfirm = () =>
+                {
+                    RemoveFoundScript(script);
+                    Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", fileName);
+                },
+                OnAlternative = () =>
+                {
+                    // The scripts can have been reloaded while the prompt was open
+                    if (script.RemovedFromManager)
+                        return;
+
+                    Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", fileName);
+                    ConstructNowOrLater(script);
+                }
+            });
+        }
+        /// <summary>Constructs the script if it allows that right now. Removes it from the active scripts when that fails.</summary>
+        /// <returns>False if the construction failed.</returns>
+        private static bool ConstructNowOrLater(IVSDKDotNetFoundScript script)
+        {
+            if (!script.CanScriptConstructInstantly())
+            {
+                Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", script.TheFileInfo.FileName);
+                return true;
+            }
+
+            if (script.ConstructScript())
+                return true;
+
+            RemoveFoundScript(script);
+            return false;
+        }
         public static bool LoadAssembly(string path)
         {
             if (!wasInitialized)
@@ -802,130 +908,7 @@ namespace Manager.Managers
                         return HandleScriptHookDotNetAssemblyLoading(scriptFileInfo, assembly);
                     }
 
-                    // Get the first class that inherites from the IVSDKDotNet.Script class
-                    // TODO: Add the ability for the dev to mark more then 1 class as a IV-SDK .NET Script within an assembly?
-                    Type entryPointType = assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(Script))).FirstOrDefault();
-
-                    // Could not find any classes that inherit the IVSDKDotNet.Script class
-                    if (entryPointType == null)
-                    {
-                        Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because the entry-point could not be found.", scriptFileInfo.FileName);
-                        return false;
-                    }
-
-                    // Log
-                    Logger.LogEx("Found IV-SDK .NET script '{0}' within file '{1}'.", entryPointType.FullName, scriptFileInfo.FileName);
-
-                    // Check if script was made with an older IVSDKDotNetWrapper version and user wants to prevent older scripts from loading
-                    if (Config.DoNotLoadLegacyScripts)
-                    {
-                        AssemblyName referencedWrapperAssembly = assembly.GetReferencedAssemblies().Where(x => x.Name == "IVSDKDotNetWrapper").FirstOrDefault();
-
-                        // A script that does not reference the wrapper directly has no wrapper version to compare
-                        if (referencedWrapperAssembly != null && referencedWrapperAssembly.Version < CLR.CLRBridge.Version)
-                        {
-
-                            Logger.LogWarningEx("Script '{0}' did not get loaded because it was created with an older version of the IVSDKDotNetWrapper.dll ({1}) and the setting 'DoNotLoadLegacyScripts' is set to true." +
-                                " The current version of the IVSDKDotNetWrapper.dll is: {2}", scriptFileInfo.FileName, referencedWrapperAssembly.Version, CLR.CLRBridge.Version);
-
-                            UserNotices.Notify(NotificationType.Error, 6d,
-                                string.Format("Script {0} did not get loaded.", scriptFileInfo.FileName),
-                                "Check console for details.",
-                                "COULD_NOT_LOAD_SCRIPT");
-
-                            return false;
-                        }
-                    }
-
-                    // Create new FoundScript object
-                    IVSDKDotNetFoundScript newScript = new IVSDKDotNetFoundScript(scriptFileInfo, assembly, entryPointType);
-
-                    // Instantly add to active scripts list
-                    AddFoundScript(newScript);
-
-                    // Try get the script config
-                    if (newScript.TryLoadScriptConfig())
-                    {
-                        // Check if required dependencies are present
-                        if (!newScript.AreScriptConfigDependenciesPresent())
-                        {
-                            RemoveFoundScript(newScript);
-
-                            // Show message to user
-                            string desc = "Could not load this script because it requires some dependencies which are not present in your main directory.";
-                            StringBuilder sb = new StringBuilder(desc);
-                            sb.AppendLine(Environment.NewLine);
-                            sb.AppendLine("Required Dependencies");
-                            sb.AppendLine(string.Join(Environment.NewLine, newScript.Config.Dependencies));
-
-                            UserNotices.Prompt(new UserPrompt() { Title = scriptFileInfo.FileName, Text = sb.ToString() });
-
-                            Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because there are some required dependencies missing.", scriptFileInfo.FileName);
-
-                            return false;
-                        }
-
-                        // Check if incompatible mods are present
-                        if (newScript.AreScriptConfigIncompatibleModsPresent())
-                        {
-                            string scriptFileName = scriptFileInfo.FileName;
-
-                            StringBuilder sb = new StringBuilder();
-                            sb.AppendLine("Not loading this script because you've some mods that are incompatible with this script.");
-                            sb.Append("You can try to load this script anyway, but you might encounter some bugs or incompatibilities.");
-                            sb.AppendLine(Environment.NewLine);
-                            sb.AppendLine("Incompatible Modifications");
-                            sb.AppendLine("- " + string.Join(", ", newScript.Config.IncompatibleMods));
-
-                            UserNotices.Prompt(new UserPrompt()
-                            {
-                                Title = scriptFileInfo.FileName,
-                                Text = sb.ToString(),
-                                Size = new System.Numerics.Vector2(600f, 0f),
-                                AlternativeText = "Load anyway",
-                                OnConfirm = () =>
-                                {
-                                    RemoveFoundScript(newScript);
-                                    Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", scriptFileName);
-                                },
-                                OnAlternative = () =>
-                                {
-                                    Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", scriptFileName);
-
-                                    // Construct script instantly if allowed to
-                                    if (newScript.CanScriptConstructInstantly())
-                                    {
-                                        // Try construct the script
-                                        if (!newScript.ConstructScript())
-                                            RemoveFoundScript(newScript); // Construction failed. Remove from active scripts list
-                                    }
-                                    else
-                                    {
-                                        Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", scriptFileName);
-                                    }
-                                }
-                            });
-
-                            return false;
-                        }
-                    }
-
-                    // Construct script instantly if allowed to
-                    if (newScript.CanScriptConstructInstantly())
-                    {
-                        // Try construct the script
-                        if (!newScript.ConstructScript())
-                        {
-                            RemoveFoundScript(newScript); // Construction failed. Remove from active scripts list
-                            return false;
-                        }
-                    }
-                    else
-                    {
-                        Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", scriptFileInfo.FileName);
-                    }
-
-                    return true;
+                    return HandleIVSDKDotNetAssemblyLoading(scriptFileInfo, assembly);
                 }
             }
             catch (ReflectionTypeLoadException ex)

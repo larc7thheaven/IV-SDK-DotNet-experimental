@@ -316,21 +316,6 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Determines whether data for the specified game thread is available.
-        /// </summary>
-        /// <remarks>This method returns <see langword="false"/> if the system has not been initialized 
-        /// or if no data exists for the specified game thread.</remarks>
-        /// <param name="thread">The game thread to check for available data.</param>
-        /// <returns><see langword="true"/> if data for the specified game thread is available;  otherwise, <see langword="false"/>.</returns>
-        public static bool IsGameThreadDataAvailable(GameThread thread)
-        {
-            if (!wasInitialized)
-                return false;
-
-            return gameThreadDataStorage.ContainsKey(thread);
-        }
-
-        /// <summary>
         /// Retrieves the data of the stored game thread.
         /// </summary>
         /// <param name="thread">The thread we want to retrieve the data of.</param>
@@ -364,7 +349,7 @@ namespace Manager.Managers
             return id != -1 && GetCurrentThreadID() == id;
         }
         /// <summary>
-        /// Checks if the main thread is known yet (cheap equivalent of <c>IsGameThreadDataAvailable(GameThread.MainThread)</c>).
+        /// Checks if the main thread is known yet.
         /// </summary>
         public static bool IsMainThreadKnown()
         {

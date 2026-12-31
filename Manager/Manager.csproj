@@ -162,6 +162,7 @@
     <Compile Include="Riptide\Utils\Helper.cs" />
     <Compile Include="Riptide\Utils\PriorityQueue.cs" />
     <Compile Include="Riptide\Utils\RiptideLogger.cs" />
+    <Compile Include="Classes\TextureCleanup.cs" />
     <Compile Include="Classes\UpdateChecker.cs" />
     <Compile Include="UI\UIStyles.cs" />
   </ItemGroup>

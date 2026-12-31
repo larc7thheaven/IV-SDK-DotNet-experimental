@@ -30,16 +30,12 @@ namespace IVSDKDotNet
     {
         NULLPTR_CHECK_WITH_RETURN(NativePhysical, Vector3::Zero);
 
-        CVector* nv = new CVector();
-        nv->x = v.X;
-        nv->y = v.Y;
-        nv->z = v.Z;
+        CVector nv = Vector3ToCVector(v);
 
-        CVector* ptr = NativePhysical->GetVelocity(nv);
+        // Returns the address of nv
+        CVector* ptr = NativePhysical->GetVelocity(&nv);
 
-        delete nv;
-
-        NULLPTR_CHECK_WITH_RETURN(NativePhysical, Vector3::Zero);
+        NULLPTR_CHECK_WITH_RETURN(ptr, Vector3::Zero);
 
         return Vector3(ptr->x, ptr->y, ptr->z);
     }

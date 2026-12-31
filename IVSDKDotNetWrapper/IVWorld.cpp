@@ -30,20 +30,11 @@ namespace IVSDKDotNet
 
     bool IVWorld::ProcessLineOfSight(Vector3 source, Vector3 target, UIntPtr pUnk, [OutAttribute] IVLineOfSightResults% pResults, uint32_t nFlags, uint32_t nUnk1, uint32_t nUnk2, uint32_t nSeeThroughShootThrough, uint32_t nUnk4)
     {
-        CVector* nSource = new CVector();
-        nSource->x = source.X;
-        nSource->y = source.Y;
-        nSource->z = source.Z;
-        CVector* nTarget = new CVector();
-        nTarget->x = target.X;
-        nTarget->y = target.Y;
-        nTarget->z = target.Z;
+        CVector nSource = Vector3ToCVector(source);
+        CVector nTarget = Vector3ToCVector(target);
 
         tLineOfSightResults lineOfSightResult;
-        bool result = CWorld::ProcessLineOfSight(nSource, nTarget, pUnk == UIntPtr::Zero ? (uint32_t)0 : (uint32_t*)pUnk.ToPointer(), &lineOfSightResult, nFlags, nUnk1, nUnk2, nSeeThroughShootThrough, nUnk4);
-
-        delete nSource;
-        delete nTarget;
+        bool result = CWorld::ProcessLineOfSight(&nSource, &nTarget, pUnk == UIntPtr::Zero ? (uint32_t)0 : (uint32_t*)pUnk.ToPointer(), &lineOfSightResult, nFlags, nUnk1, nUnk2, nSeeThroughShootThrough, nUnk4);
 
         if (result)
             pResults = IVLineOfSightResults(&lineOfSightResult);
@@ -54,22 +45,13 @@ namespace IVSDKDotNet
     }
     bool IVWorld::ProcessLineOfSight(Vector3 source, Vector3 target, [OutAttribute] IVLineOfSightResults% pResults, uint32_t nSeeThroughShootThrough)
     {
-        CVector* nSource = new CVector();
-        nSource->x = source.X;
-        nSource->y = source.Y;
-        nSource->z = source.Z;
-        CVector* nTarget = new CVector();
-        nTarget->x = target.X;
-        nTarget->y = target.Y;
-        nTarget->z = target.Z;
+        CVector nSource = Vector3ToCVector(source);
+        CVector nTarget = Vector3ToCVector(target);
 
         tLineOfSightResults lineOfSightResult;
-        bool result = CWorld::ProcessLineOfSight(nSource, nTarget, (uint32_t)0, &lineOfSightResult, 142, 1, 0, nSeeThroughShootThrough, 4);
+        bool result = CWorld::ProcessLineOfSight(&nSource, &nTarget, (uint32_t)0, &lineOfSightResult, 142, 1, 0, nSeeThroughShootThrough, 4);
 
-        delete nSource;
-        delete nTarget;
-
-        if(result)
+        if (result)
             pResults = IVLineOfSightResults(&lineOfSightResult);
         else
             pResults = IVLineOfSightResults::Empty();

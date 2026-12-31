@@ -158,9 +158,6 @@ namespace Manager.Managers
                     if (Directory.Exists(resourceFolderPath))
                         plugin.PluginResourceFolder = resourceFolderPath;
 
-                    // Register AssemblyResolve event
-                    //script.ScriptDomain.AssemblyResolve += ScriptDomain_AssemblyResolve;
-
                     // Add plugin to activePlugins list.
                     lock (activePluginsLockObj)
                     {

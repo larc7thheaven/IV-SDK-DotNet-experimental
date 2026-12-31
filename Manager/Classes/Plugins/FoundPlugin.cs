@@ -23,9 +23,6 @@ namespace Manager.Classes.Plugins
         // Types
         public Type EntryPoint;
 
-        // Dear ImGui
-        //public List<IntPtr> Textures;
-
         // Other
         public volatile bool Running;
 
@@ -214,6 +211,8 @@ namespace Manager.Classes.Plugins
                         break;
                 }
             }
+
+            MinHookManager.DetachAssembly(TheAssembly);
 
             FileName = null;
             FullPath = null;

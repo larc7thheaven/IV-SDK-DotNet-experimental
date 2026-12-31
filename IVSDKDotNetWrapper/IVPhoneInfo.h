@@ -592,11 +592,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePhoneInfo);
 				NULLPTR_CHECK(value);
 
-				//if (value->Length > 9)
-				//	return;
-
 				msclr::interop::marshal_context ctx;
-				strcpy_s(NativePhoneInfo->CurrentNumberInput, 9, ctx.marshal_as<const char*>(value));
+				strncpy_s(NativePhoneInfo->CurrentNumberInput, ctx.marshal_as<const char*>(value), _TRUNCATE); // strcpy_s ends the process when the text is too long
 			}
 		}
 
@@ -627,11 +624,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePhoneInfo);
 				NULLPTR_CHECK(value);
 
-				//if (value->Length > 6)
-				//	return;
-
 				msclr::interop::marshal_context ctx;
-				strcpy_s(NativePhoneInfo->_f20C, 6, ctx.marshal_as<const char*>(value));
+				strncpy_s(NativePhoneInfo->_f20C, ctx.marshal_as<const char*>(value), _TRUNCATE); // strcpy_s ends the process when the text is too long
 			}
 		}
 		property uint8_t _f213
@@ -692,12 +686,9 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePhoneInfo);
 				NULLPTR_CHECK(value);
 
-				//if (value->Length > 4)
-				//	return;
-
 				// Size might be wrong
 				msclr::interop::marshal_context ctx;
-				strcpy_s(NativePhoneInfo->_f21C, 4, ctx.marshal_as<const char*>(value));
+				strncpy_s(NativePhoneInfo->_f21C, ctx.marshal_as<const char*>(value), _TRUNCATE); // strcpy_s ends the process when the text is too long
 			}
 		}
 		property uint8_t _f221
@@ -786,11 +777,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePhoneInfo);
 				NULLPTR_CHECK(value);
 
-				//if (value->Length > 5)
-				//	return;
-
 				msclr::interop::marshal_context ctx;
-				strcpy_s(NativePhoneInfo->_f22C, 5, ctx.marshal_as<const char*>(value));
+				strncpy_s(NativePhoneInfo->_f22C, ctx.marshal_as<const char*>(value), _TRUNCATE); // strcpy_s ends the process when the text is too long
 			}
 		}
 		property uint16_t _f230
@@ -918,11 +906,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePhoneInfo);
 				NULLPTR_CHECK(value);
 
-				//if (value->Length > 6)
-				//	return;
-
 				msclr::interop::marshal_context ctx;
-				strcpy_s(NativePhoneInfo->_f24D, 6, ctx.marshal_as<const char*>(value));
+				strncpy_s(NativePhoneInfo->_f24D, ctx.marshal_as<const char*>(value), _TRUNCATE); // strcpy_s ends the process when the text is too long
 			}
 		}
 

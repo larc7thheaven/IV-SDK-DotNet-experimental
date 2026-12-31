@@ -51,39 +51,6 @@ namespace IVSDKDotNet
 		}
 
 		generic <typename T>
-		T Function::ConvertResult(Object^ result)
-		{
-			if (!result)
-				return T();
-
-			Type^ resultType = result->GetType();
-			Type^ targetType = T::typeid;
-
-			// Convert result to Int32 (int)
-			if (targetType == System::Int32::typeid
-				&& resultType == System::UInt32::typeid)
-				return (T)System::Int32::Parse(result->ToString());
-
-			//// Convert result to UInt32 (uint)
-			//if (targetType == System::UInt32::typeid)
-			//	return safe_cast<T>(0);
-
-			//// Convert result to Single (float)
-			//if (targetType == System::Single::typeid)
-			//	return safe_cast<T>(Convert::ToSingle(result));
-
-			//// Convert result to Boolean (bool)
-			//if (targetType == System::Boolean::typeid)
-			//	return safe_cast<T>(Convert::ToBoolean(result));
-
-			//// Convert result to String (string)
-			//if (targetType == System::String::typeid)
-			//	return safe_cast<T>(Convert::ToString(result));
-
-			return T();
-		}
-
-		generic <typename T>
 		T Function::Call(String^ name, ...array<Object^>^ args)
 		{
 			name = name->ToUpperInvariant()->Trim();

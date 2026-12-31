@@ -6,19 +6,18 @@ using System.Reflection;
 using IVSDKDotNet.Enums;
 
 using Manager.Classes;
-using Manager.Classes.Scripts;
 
 namespace Manager.Managers
 {
     /// <summary>
-    /// Knows which script created which MinHook hook, and releases the hooks of a script assembly that is not running anymore.
+    /// Knows which script or plugin created which MinHook hook, and detaches the hooks of one that is not running anymore.
     /// </summary>
     internal static class MinHookManager
     {
 
         #region Variables
         private static readonly object hooksLock = new object();
-        private static readonly Dictionary<uint, Assembly> registeredHooks = new Dictionary<uint, Assembly>();
+        private static readonly Dictionary<uint, string> registeredHooks = new Dictionary<uint, string>();
         #endregion
 
         #region Methods
@@ -30,15 +29,37 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Releases every hook of <paramref name="scriptAssembly"/>. This has to happen before a reload creates the next instance of the
-        /// script: its CreateHook for the same function would fail otherwise.
+        /// Detaches a script or plugin file that is not running anymore from the game: its MinHook hooks and its handlers of the static
+        /// hook events. Those are not tied to the script object, so an aborted script kept answering them (for example claimed that a
+        /// network game is running), and after a reload the old and the new instance both did.
+        /// This has to happen before a reload creates the next instance: its CreateHook for the same function would fail otherwise.
         /// </summary>
-        public static void ReleaseHooksOf(Assembly scriptAssembly)
+        public static void DetachAssembly(Assembly assembly)
+        {
+            if (assembly == null)
+                return;
+
+            string name = GetOwnerName(assembly);
+
+            try
+            {
+                ReleaseHooksOf(name);
+
+                int removed = Reflection.LocalHooking.RemoveAllHandlersOf(assembly);
+                if (removed > 0)
+                    Logger.LogDebugEx("Removed {0} hook handler(s) that {1} left behind.", removed, name);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogErrorEx("Could not detach the hooks of {0}. Details: {1}", name, ex);
+            }
+        }
+        private static void ReleaseHooksOf(string owner)
         {
             uint[] addresses;
             lock (hooksLock)
             {
-                addresses = registeredHooks.Where(x => x.Value == scriptAssembly).Select(x => x.Key).ToArray();
+                addresses = registeredHooks.Where(x => x.Value == owner).Select(x => x.Key).ToArray();
 
                 for (int i = 0; i < addresses.Length; i++)
                     registeredHooks.Remove(addresses[i]);
@@ -47,7 +68,7 @@ namespace Manager.Managers
             for (int i = 0; i < addresses.Length; i++)
             {
                 eMinHookStatus status = Reflection.LocalHooking.ReleaseHook(addresses[i]);
-                Logger.LogDebugEx("Released hook {0} because its script {1} is no longer running. Result: {2}", addresses[i].ToString("X"), scriptAssembly.GetName().Name, status);
+                Logger.LogDebugEx("Released hook {0} because {1} is no longer running. Result: {2}", addresses[i].ToString("X"), owner, status);
             }
         }
         #endregion
@@ -59,22 +80,25 @@ namespace Manager.Managers
                 return registeredHooks.Count;
         }
 
-        /// <param name="ownerAssembly">Name of the assembly that created the hook, without the '.ivsdk' suffix.</param>
-        public static bool RegisterHook(string ownerAssembly, uint address)
+        // The name the wrapper uses for the creator of hooks and textures
+        public static string GetOwnerName(Assembly assembly)
         {
-            FoundScript owner = ScriptManager.GetActiveScriptByAssemblyName(ownerAssembly);
+            return assembly.GetName().Name.Replace(".ivsdk", "");
+        }
 
-            if (owner == null)
-            {
-                // Created by a library a script uses, or by a plugin. There is no script whose end would end this hook too.
-                Logger.LogDebugEx("Hook {0} was created by {1}, which is no active script. It stays until the game closes.", address.ToString("X"), ownerAssembly ?? "an unknown assembly");
+        /// <param name="owner">
+        /// Name of the assembly that created the hook, without the '.ivsdk' suffix. For a library used by a script there is nothing whose
+        /// end would end the hook too, so it stays until the game closes.
+        /// </param>
+        public static bool RegisterHook(string owner, uint address)
+        {
+            if (string.IsNullOrEmpty(owner))
                 return false;
-            }
 
             lock (hooksLock)
-                registeredHooks[address] = owner.ScriptAssembly;
+                registeredHooks[address] = owner;
 
-            Helper.WriteToDebugOutput(Priority.Default, "Script '{0}' added hook for address {1}.", ownerAssembly, address.ToString("X"));
+            Helper.WriteToDebugOutput(Priority.Default, "'{0}' added hook for address {1}.", owner, address.ToString("X"));
             return true;
         }
         #endregion

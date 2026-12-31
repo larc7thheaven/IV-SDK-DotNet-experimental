@@ -297,8 +297,6 @@ namespace Manager.Classes.Scripts
 
         private void DestroyScriptTextures()
         {
-            string scriptName = EntryPoint == null ? "UNKNOWN" : EntryPoint.FullName;
-
             IntPtr[] textures;
             lock (Textures)
             {
@@ -306,30 +304,7 @@ namespace Manager.Classes.Scripts
                 Textures.Clear();
             }
 
-            if (textures.Length == 0)
-            {
-                Logger.LogDebugEx("There are no textures to destroy for script {0}.", scriptName);
-                return;
-            }
-
-            int texturesCount = textures.Length;
-
-            for (int i = 0; i < textures.Length; i++)
-            {
-                IntPtr txtPtr = textures[i];
-
-                if (ImGuiIV.IsTextureValid(txtPtr))
-                {
-                    if (!ImGuiIV.ReleaseTexture(ref txtPtr))
-                        Logger.LogWarningEx("Could not release texture {0} of script {1}.", txtPtr, scriptName);
-                }
-                else
-                {
-                    Logger.LogDebugEx("Not destroying texture {0} of script {1} because it's not valid anymore.", txtPtr, scriptName);
-                }
-            }
-
-            Logger.LogDebugEx("Destroyed {0} Direct3D9 Textures of script {1}", texturesCount, scriptName);
+            TextureCleanup.ReleaseLater(textures, "script " + (EntryPoint == null ? "UNKNOWN" : EntryPoint.FullName));
         }
         #endregion
 
@@ -459,6 +434,11 @@ namespace Manager.Classes.Scripts
                 Textures.Add(ptr);
                 return true;
             }
+        }
+        public void RemoveTexture(IntPtr ptr)
+        {
+            lock (Textures)
+                Textures.Remove(ptr);
         }
         public IntPtr[] GetTexturesSnapshot()
         {

@@ -16,12 +16,7 @@ namespace IVSDKDotNet
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativeGarage, false);
 
-		CVector vec;
-		vec.x = point.X;
-		vec.y = point.Y;
-		vec.z = point.Z;
-
-		return NativeGarage->IsPointInsideGarage(vec);
+		return NativeGarage->IsPointInsideGarage(Vector3ToCVector(point));
 	}
 	void IVGarage::PlayerArrestedOrDied()
 	{

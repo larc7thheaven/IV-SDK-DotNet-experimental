@@ -30,15 +30,10 @@ namespace IVSDKDotNet
     }
     int32_t IVRadar::CreateBlip(bool unk, int32_t blipType, Vector3 vecPosition, int32_t dispFlag, String^ pScriptName)
     {
-        CVector* vec = new CVector();
-        vec->x = vecPosition.X;
-        vec->y = vecPosition.Y;
-        vec->z = vecPosition.Z;
+        CVector vec = Vector3ToCVector(vecPosition);
 
         msclr::interop::marshal_context ctx;
-        int32_t result = CRadar::CreateBlip(unk, blipType, vec, dispFlag, (char*)ctx.marshal_as<const char*>(pScriptName));
-
-        delete vec;
+        int32_t result = CRadar::CreateBlip(unk, blipType, &vec, dispFlag, (char*)ctx.marshal_as<const char*>(pScriptName));
 
         return result;
     }

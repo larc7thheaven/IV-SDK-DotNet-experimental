@@ -14,11 +14,11 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	IVDrawRectDC^ IVDrawRectDC::Create(RectangleF rect, Color color)
 	{
-		CRect* cRect = new CRect();
-		cRect->left = rect.X;
-		cRect->right = rect.Right;
-		cRect->top = rect.Y;
-		cRect->bottom = rect.Bottom;
+		CRect cRect;
+		cRect.left = rect.X;
+		cRect.right = rect.Right;
+		cRect.top = rect.Y;
+		cRect.bottom = rect.Bottom;
 
 		CRGBA c = CRGBA();
 		c.r = color.R;
@@ -26,13 +26,8 @@ namespace IVSDKDotNet
 		c.b = color.B;
 		c.a = color.A;
 
-		CDrawRectDC* dc = &CDrawRectDC(cRect, c);
-
-		if (!dc)
-		{
-			delete cRect;
-			return nullptr;
-		}
+		// Draw commands live in the game's own per-frame memory, which the game frees: nothing to delete here
+		CDrawRectDC* dc = new(0) CDrawRectDC(&cRect, c);
 
 		return gcnew IVDrawRectDC(dc);
 	}

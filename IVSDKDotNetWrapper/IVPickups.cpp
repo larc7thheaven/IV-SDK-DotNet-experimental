@@ -76,6 +76,9 @@ namespace IVSDKDotNet
 	// Helper functions
 	uint8_t IVPickups::GetTypeOfPickup(int index)
 	{
+		if (index < 0 || index >= 1500)
+			return 0;
+
 		return CPickups::PickupTypes[0x50 * index];
 	}
 

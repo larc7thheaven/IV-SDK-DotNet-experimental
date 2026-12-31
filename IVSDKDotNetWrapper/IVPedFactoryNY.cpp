@@ -16,11 +16,9 @@ namespace IVSDKDotNet
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePedFactoryNY, nullptr);
 
-		CControlledByInfo* controlledByInfo = new CControlledByInfo(info.m_bIsControlledByNetwork, info.m_bIsPlayer);
+		CControlledByInfo controlledByInfo(info.m_bIsControlledByNetwork, info.m_bIsPlayer);
 
-		CPed* ptr = NativePedFactoryNY->CreatePed(controlledByInfo, model, &mat.ToCMatrix(), bNetwork, bUnk1);
-
-		delete controlledByInfo;
+		CPed* ptr = NativePedFactoryNY->CreatePed(&controlledByInfo, model, &mat.ToCMatrix(), bNetwork, bUnk1);
 
 		NULLPTR_CHECK_WITH_RETURN(ptr, nullptr);
 

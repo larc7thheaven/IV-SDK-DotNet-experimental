@@ -43,7 +43,6 @@ namespace IVSDKDotNet
 			// Game
 			virtual bool IsGameInFocus() abstract;
 			virtual void GetPlayerAndCurrentVehicleHandle([OutAttribute] int% playerHandle, [OutAttribute] int% vehicleHandle) abstract;
-			//virtual bool IsUsingController() abstract;
 
 			// Script
 			virtual void RaiseTick()														abstract;
@@ -111,7 +110,6 @@ namespace IVSDKDotNet
 
 			// Direct3D9 Stuff
 			virtual void Direct3D9_RegisterScriptTexture(String^ forScript, IntPtr ptr)			abstract;
-			//virtual void Direct3D9_UnregisterScriptTexture(String^ forScript, IntPtr ptr)		abstract;
 
 			// Hooking Stuff
 			virtual bool MinHook_RegisterHook(String^ ofScript, uint32_t address) abstract;

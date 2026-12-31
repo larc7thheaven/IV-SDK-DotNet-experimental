@@ -15,8 +15,9 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	UIntPtr IVPool::Get(int slot)
 	{
-		NULLPTR_CHECK_WITH_RETURN(NativePool, UIntPtr::Zero);
-		
+		if (!IsValid(slot))
+			return UIntPtr::Zero;
+
 		uint32_t* ptr = GetNativePool<uint32_t>()->Get(slot);
 		NULLPTR_CHECK_WITH_RETURN(ptr, UIntPtr::Zero);
 		return UIntPtr(ptr);
@@ -24,7 +25,11 @@ namespace IVSDKDotNet
 	UIntPtr IVPool::GetAt(uint32_t nHandle)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, UIntPtr::Zero);
-		
+
+		// A handle is (slot << 8 | flags). The game does not check the slot, so a garbage handle would read outside the pool
+		if ((nHandle >> 8) >= GetNativePool<uint32_t>()->m_nCount)
+			return UIntPtr::Zero;
+
 		uint32_t* ptr = GetNativePool<uint32_t>()->GetAt(nHandle);
 		NULLPTR_CHECK_WITH_RETURN(ptr, UIntPtr::Zero);
 		return UIntPtr(ptr);
@@ -32,6 +37,7 @@ namespace IVSDKDotNet
 	uint32_t IVPool::GetIndex(UIntPtr pObject)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, 0);
+		UINTPTR_ZERO_CHECK_WITH_RETURN(pObject, 0);
 		return GetNativePool<uint32_t>()->GetIndex((uint32_t*)pObject.ToPointer());
 	}
 	UIntPtr IVPool::New()
@@ -42,7 +48,9 @@ namespace IVSDKDotNet
 	bool IVPool::IsValid(int slot)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, false);
-		return GetNativePool<uint32_t>()->IsValid(slot);
+
+		CPool<uint32_t>* pool = GetNativePool<uint32_t>();
+		return slot >= 0 && (uint32_t)slot < pool->m_nCount && pool->IsValid(slot);
 	}
 
 	IVPool^ IVPool::GetFromType(ePool type)

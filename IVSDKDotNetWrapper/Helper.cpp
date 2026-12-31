@@ -64,8 +64,7 @@ namespace IVSDKDotNet
 	}
 	float Helper::DirectionToHeading(Vector3 dir)
 	{
-		dir.Z = 0.0f;
-		dir = Vector3::Normalize(dir);
+		// Not normalized: Atan2 does not need it, and normalizing a zero vector gave NaN as the heading
 		return RadianToDegree(-System::Math::Atan2(dir.X, dir.Y));
 	}
 
@@ -131,26 +130,16 @@ namespace IVSDKDotNet
 		if (!keyboardStateStatus)
 			return String::Empty;
 
-		UINT virtualKeyCode = (UINT)key;
+		UINT virtualKeyCode = (UINT)(key & Keys::KeyCode); // without the Shift/Control/Alt flags
 		UINT scanCode = MapVirtualKey(virtualKeyCode, 0);
 		HKL inputLocaleIdentifier = GetKeyboardLayout(0);
 
 		WCHAR keyBuffer[5] = {0};
 		int result = ToUnicodeEx(virtualKeyCode, scanCode, keyState, keyBuffer, 4, 0, inputLocaleIdentifier);
 
-		switch (result) {
-			case 1: return gcnew String(keyBuffer);
-			case 2:
-			case 3:
-			case 4:
-				keyBuffer[result] = 0;
-
-				break;
-		}
-
-		return String::Empty;
+		// Negative: a dead key, which has no text of its own. More than 1: an accent that did not combine with the letter
+		return result > 0 ? gcnew String(keyBuffer, 0, result) : String::Empty;
 	}
-
 	Random^ Helper::GetRandom()
 	{
 		return m_rnd;

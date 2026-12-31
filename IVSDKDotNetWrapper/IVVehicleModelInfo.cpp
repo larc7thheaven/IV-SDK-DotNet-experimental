@@ -17,14 +17,9 @@ namespace IVSDKDotNet
         NULLPTR_CHECK(NativeVehicleModelInfo);
         NULLPTR_CHECK(pHandling);
 
-        CVector* v = new CVector();
-        v->x = pCenterOfMass.X;
-        v->y = pCenterOfMass.Y;
-        v->z = pCenterOfMass.Z;
+        CVector v = Vector3ToCVector(pCenterOfMass);
 
-        NativeVehicleModelInfo->SetHandlingParams(pHandling->NativeHandlingData, v);
-
-        delete v;
+        NativeVehicleModelInfo->SetHandlingParams(pHandling->NativeHandlingData, &v);
     }
     int IVVehicleModelInfo::GetNumberOfSeats(int modelIndex)
     {

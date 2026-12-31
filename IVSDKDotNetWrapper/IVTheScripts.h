@@ -133,6 +133,10 @@ namespace IVSDKDotNet
 		static void Save();
 		static void Load();
 
+		/// <summary>
+		/// Makes the game believe one of its scripts is running, which some natives need. Every call needs its own call to
+		/// <see cref="RestorePreviousThread"/>.
+		/// </summary>
 		static void SetDummyThread();
 		static void RestorePreviousThread();
 
@@ -148,6 +152,7 @@ namespace IVSDKDotNet
 
 	private:
 		static uint32_t m_iPreviousThread;
+		static int m_iDummyThreadDepth;
 
 	};
 }

@@ -27,14 +27,9 @@ namespace IVSDKDotNet
     {
         NULLPTR_CHECK(NativeConstrainedCollider);
 
-        CVector* nV = new CVector();
-        nV->x = v.X;
-        nV->y = v.Y;
-        nV->z = v.Z;
+        CVector nV = Vector3ToCVector(v);
 
-        NativeConstrainedCollider->SetVelocity(nV);
-
-        delete nV;
+        NativeConstrainedCollider->SetVelocity(&nV);
     }
 
 }

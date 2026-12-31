@@ -56,7 +56,7 @@ namespace Manager.Managers
         #endregion
 
         #region Functions
-        public static unsafe T Call<T>(uint hash, params NativeArg[] args)
+        public static T Call<T>(uint hash, params NativeArg[] args)
         {
             T result = default;
 
@@ -95,76 +95,9 @@ namespace Manager.Managers
                                 continue;
                             }
 
-                            // Figure out type of argument
-                            if (arg.Type == typeof(bool))
-                            {
-                                context.Push(Convert.ToBoolean(arg.Value));
-                            }
-                            else if (arg.Type == typeof(byte))
-                            {
-                                context.Push(Convert.ToByte(arg.Value));
-                            }
-                            else if (arg.Type == typeof(sbyte))
-                            {
-                                context.Push(Convert.ToSByte(arg.Value));
-                            }
-                            else if (arg.Type == typeof(char))
-                            {
-                                context.Push(Convert.ToChar(arg.Value));
-                            }
-                            else if (arg.Type == typeof(float))
-                            {
-                                context.Push(Convert.ToSingle(arg.Value));
-                            }
-                            else if (arg.Type == typeof(int))
-                            {
-
-                                context.Push(Convert.ToInt32(arg.Value));
-                            }
-                            else if (arg.Type == typeof(uint))
-                            {
-                                context.Push(Convert.ToUInt32(arg.Value));
-                            }
-                            else if (arg.Type == typeof(short))
-                            {
-                                context.Push(Convert.ToInt16(arg.Value));
-                            }
-                            else if (arg.Type == typeof(ushort))
-                            {
-                                context.Push(Convert.ToUInt16(arg.Value));
-                            }
-                            else if (arg.Type == typeof(Vector2))
-                            {
-                                context.Push((Vector2)arg.Value);
-                            }
-                            else if (arg.Type == typeof(Vector3))
-                            {
-                                context.Push((Vector3)arg.Value);
-                            }
-                            else if (arg.Type == typeof(Quaternion))
-                            {
-                                context.Push((Quaternion)arg.Value);
-                            }
-                            else if (arg.Type == typeof(string))
-                            {
-                                string str = Convert.ToString(arg.Value);
-
-                                byte[] bytes = System.Text.Encoding.ASCII.GetBytes(str + "\0"); // Convert to ASCII, add null terminator
-                                IntPtr hGlobal = Marshal.AllocHGlobal(bytes.Length);
-                                allocatedMemoryList.Add(hGlobal);
-
-                                fixed (byte* ptr = bytes)
-                                {
-                                    Buffer.MemoryCopy(ptr, (void*)hGlobal, bytes.Length, bytes.Length);
-                                }
-
-                                context.Push(hGlobal);
-                            }
-                            else
-                            {
-                                // For example Vector4, which NativeArg converts from but the native context cannot push
-                                throw new NotSupportedException(string.Format("Argument {0} of native 0x{1:X} has unsupported type {2}.", i, hash, arg.Type));
-                            }
+                            // Push fails once the native context is full (16 values, a vector counts as one per component)
+                            if (!PushArgument(context, arg, allocatedMemoryList))
+                                throw new InvalidOperationException(string.Format("Could not push argument {0} ({1}) for native 0x{2:X}: too many arguments.", i, arg.Type, hash));
                         }
                     }
 
@@ -198,6 +131,43 @@ namespace Manager.Managers
             }
 
             return result;
+        }
+        /// <summary>Pushes one input argument. The memory of a string is added to <paramref name="allocatedMemory"/>.</summary>
+        private static bool PushArgument(IVNativeContext context, NativeArg arg, List<IntPtr> allocatedMemory)
+        {
+            if (arg.Type == typeof(bool))
+                return context.Push(Convert.ToBoolean(arg.Value));
+            if (arg.Type == typeof(byte))
+                return context.Push(Convert.ToByte(arg.Value));
+            if (arg.Type == typeof(sbyte))
+                return context.Push(Convert.ToSByte(arg.Value));
+            if (arg.Type == typeof(char))
+                return context.Push(Convert.ToChar(arg.Value));
+            if (arg.Type == typeof(float))
+                return context.Push(Convert.ToSingle(arg.Value));
+            if (arg.Type == typeof(int))
+                return context.Push(Convert.ToInt32(arg.Value));
+            if (arg.Type == typeof(uint))
+                return context.Push(Convert.ToUInt32(arg.Value));
+            if (arg.Type == typeof(short))
+                return context.Push(Convert.ToInt16(arg.Value));
+            if (arg.Type == typeof(ushort))
+                return context.Push(Convert.ToUInt16(arg.Value));
+            if (arg.Type == typeof(Vector2))
+                return context.Push((Vector2)arg.Value);
+            if (arg.Type == typeof(Vector3))
+                return context.Push((Vector3)arg.Value);
+            if (arg.Type == typeof(Quaternion))
+                return context.Push((Quaternion)arg.Value);
+            if (arg.Type == typeof(string))
+            {
+                IntPtr text = Marshal.StringToHGlobalAnsi(Convert.ToString(arg.Value));
+                allocatedMemory.Add(text);
+                return context.Push(text);
+            }
+
+            // For example Vector4, which NativeArg converts from but the native context cannot push
+            throw new NotSupportedException(string.Format("Native arguments of type {0} are not supported.", arg.Type));
         }
         public static T Call<T>(eNativeHash hash, params NativeArg[] args)
         {

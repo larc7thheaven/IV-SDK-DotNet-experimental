@@ -14,7 +14,6 @@
 #define NULLPTR_CHECK(ptr)							if (!ptr) return;
 #define NULLPTR_CHECK_WITH_RETURN(ptr, ret)			if (!ptr) return ret;
 
-#define INTPTR_ZERO_CHECK(ptr)						if (ptr == IntPtr::Zero) return;
 #define INTPTR_ZERO_CHECK_WITH_RETURN(ptr, ret)	    if (ptr == IntPtr::Zero) return ret;
 #define UINTPTR_ZERO_CHECK(ptr)						if (ptr == UIntPtr::Zero) return;
 #define UINTPTR_ZERO_CHECK_WITH_RETURN(ptr, ret)	if (ptr == UIntPtr::Zero) return ret;

@@ -37,14 +37,9 @@ namespace IVSDKDotNet
 	{
 		NULLPTR_CHECK(NativeEntity);
 
-		CVector* vec = new CVector();
-		vec->x = v.X;
-		vec->y = v.Y;
-		vec->z = v.Z;
+		CVector vec = Vector3ToCVector(v);
 
-		NativeEntity->Teleport(vec, bDontUpdatePhysicsMatrix, bImmediately);
-
-		delete vec;
+		NativeEntity->Teleport(&vec, bDontUpdatePhysicsMatrix, bImmediately);
 	}
 
 	void IVEntity::PreRender(int nUnk, int nUnk2, char alpha, int nUnkNeg1)

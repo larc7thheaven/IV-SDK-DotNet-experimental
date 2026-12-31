@@ -6,6 +6,13 @@ namespace IVSDKDotNet
 
     static uint8_t ms_aThreadDummy[256];
 
+    // Address of a global variable, or nullptr when the game has not allocated its globals yet
+    static uint32_t* FindGlobal(int index)
+    {
+        uint32_t* globals = CTheScripts::m_aGlobalVariables;
+        return globals && index >= 0 ? &globals[index] : nullptr;
+    }
+
     // - - - Constructor - - -
     BuildingSwapStruct::BuildingSwapStruct(building_swap_struct* nativePtr)
     {
@@ -58,12 +65,20 @@ namespace IVSDKDotNet
 
     void IVTheScripts::SetDummyThread()
     {
-        m_iPreviousThread = CTheScripts::m_pCurrentThread;
+        // Calls can be nested (GivePedScriptedTask sets the dummy itself). Only the outermost one saves the thread:
+        // an inner one would save the dummy, and the game would be left on it for good.
+        if (m_iDummyThreadDepth++ == 0)
+            m_iPreviousThread = CTheScripts::m_pCurrentThread;
+
         CTheScripts::m_pCurrentThread = (uint32_t)&ms_aThreadDummy;
     }
     void IVTheScripts::RestorePreviousThread()
     {
-        CTheScripts::m_pCurrentThread = m_iPreviousThread;
+        if (m_iDummyThreadDepth == 0)
+            return; // No matching SetDummyThread
+
+        if (--m_iDummyThreadDepth == 0)
+            CTheScripts::m_pCurrentThread = m_iPreviousThread;
     }
 
     uint32_t IVTheScripts::GetGlobalAddress(int index)
@@ -76,94 +91,61 @@ namespace IVSDKDotNet
 
     int IVTheScripts::GetGlobalInteger(int index)
     {
-        try
-        {
-            uint32_t* addr = &CTheScripts::m_aGlobalVariables[index];
-            return *(int*)addr;
-        }
-        catch (...)
-        {
-            return 0;
-        }
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK_WITH_RETURN(addr, 0);
+        return *(int*)addr;
     }
     float IVTheScripts::GetGlobalFloat(int index)
     {
-        try
-        {
-            uint32_t* addr = &CTheScripts::m_aGlobalVariables[index];
-            return *(float*)addr;
-        }
-        catch (...)
-        {
-            return 0.0f;
-        }
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK_WITH_RETURN(addr, 0.0f);
+        return *(float*)addr;
     }
     String^ IVTheScripts::GetGlobalString(int index)
     {
-        try
-        {
-            uint32_t* addr = &CTheScripts::m_aGlobalVariables[index];
-            return gcnew String((char*)addr);
-        }
-        catch (...)
-        {
-            return String::Empty;
-        }
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK_WITH_RETURN(addr, String::Empty);
+        return gcnew String((char*)addr);
     }
 
     void IVTheScripts::SetGlobal(int index, int value)
     {
         if (index < 0 || index > 65535)
             throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
-        
-        try
-        {
-            uint32_t* addr = &CTheScripts::m_aGlobalVariables[index];
-            *(int*)addr = value;
-        }
-        catch (...) {}
+
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK(addr);
+        *(int*)addr = value;
     }
     void IVTheScripts::SetGlobal(int index, float value)
     {
         if (index < 0 || index > 65535)
             throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
 
-        try
-        {
-            uint32_t* addr = &CTheScripts::m_aGlobalVariables[index];
-            *(float*)addr = value;
-        }
-        catch (...) {}
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK(addr);
+        *(float*)addr = value;
     }
     bool IVTheScripts::SetGlobal(int index, String^ value)
     {
         if (index < 0 || index > 65535)
             throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
-        if (value == nullptr)
-            throw gcnew System::ArgumentNullException("value");
         if (String::IsNullOrWhiteSpace(value))
             throw gcnew System::ArgumentNullException("value");
 
-        if (value->Length > 264607)
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK_WITH_RETURN(addr, false);
+
+        msclr::interop::marshal_context ctx;
+        const char* text = ctx.marshal_as<const char*>(value);
+
+        // In bytes: the converted text can be longer than value->Length. It must not reach past the last global (65535).
+        size_t size = strlen(text) + 1;
+        if (size > (65536 - (size_t)index) * sizeof(uint32_t))
             return false;
 
-        try
-        {
-            msclr::interop::marshal_context ctx;
-
-            uint32_t* globalAddr = &CTheScripts::m_aGlobalVariables[index];
-
-            char* str = (char*)globalAddr;
-            char* newStr = (char*)ctx.marshal_as<const char*>(value);
-            memcpy(str, newStr, value->Length);
-
-            *(str + value->Length) = 0;
-
-            return true;
-        }
-        catch (...) {}
-
-        return false;
+        memcpy(addr, text, size);
+        return true;
     }
 
 }

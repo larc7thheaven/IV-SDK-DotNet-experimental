@@ -14,9 +14,6 @@ namespace IVSDKDotNet
 		internal:
 			static void Init();
 
-			generic <typename T>
-			static T ConvertResult(Object^ result);
-
 		public:
 			/// <summary>
 			/// Calls a native function by name and returns the result the native returned.

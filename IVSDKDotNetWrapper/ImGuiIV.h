@@ -2711,6 +2711,14 @@ namespace IVSDKDotNet
 		}
 
 		// Resource stuff
+	private:
+		// The manager releases the texture when the script it was created by is aborted
+		static void RegisterTexture(Assembly^ createdBy, IntPtr texturePtr)
+		{
+			if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
+				IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(createdBy == nullptr ? nullptr : createdBy->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+		}
+
 	public:
 
 		// Texture
@@ -2720,10 +2728,7 @@ namespace IVSDKDotNet
 
 			if (success)
 			{
-				// Register texture to script
-				Assembly^ callingAssembly = Assembly::GetCallingAssembly();
-				if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-					IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(callingAssembly == nullptr ? nullptr : callingAssembly->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+				RegisterTexture(Assembly::GetCallingAssembly(), texturePtr);
 			}
 
 			return success;
@@ -2737,10 +2742,7 @@ namespace IVSDKDotNet
 
 			if (success)
 			{
-				// Register texture to script
-				Assembly^ callingAssembly = Assembly::GetCallingAssembly();
-				if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-					IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(callingAssembly == nullptr ? nullptr : callingAssembly->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+				RegisterTexture(Assembly::GetCallingAssembly(), texturePtr);
 			
 				texture = gcnew ImTexture(texturePtr, Size(textureWidth, textureHeight));
 			}
@@ -2758,10 +2760,7 @@ namespace IVSDKDotNet
 
 			if (success)
 			{
-				// Register texture to script
-				Assembly^ callingAssembly = Assembly::GetCallingAssembly();
-				if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-					IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(callingAssembly == nullptr ? nullptr : callingAssembly->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+				RegisterTexture(Assembly::GetCallingAssembly(), texturePtr);
 			}
 
 			return success;
@@ -2775,10 +2774,7 @@ namespace IVSDKDotNet
 
 			if (success)
 			{
-				// Register texture to script
-				Assembly^ callingAssembly = Assembly::GetCallingAssembly();
-				if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-					IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(callingAssembly == nullptr ? nullptr : callingAssembly->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+				RegisterTexture(Assembly::GetCallingAssembly(), texturePtr);
 			
 				texture = gcnew ImTexture(texturePtr, Size(textureWidth, textureHeight));
 			}
@@ -2872,7 +2868,7 @@ namespace IVSDKDotNet
 				fontPtr = IntPtr::Zero;
 				return false;
 			}
-			if (data == nullptr)
+			if (data == nullptr || data->Length <= 100) // ImGui does not accept less
 			{
 				result = eResult::InvalidData;
 				fontPtr = IntPtr::Zero;
@@ -2887,10 +2883,12 @@ namespace IVSDKDotNet
 			// Get ImGui IO
 			ImGuiIO& io = ImGui::GetIO(); (void)io;
 
-			msclr::interop::marshal_context ctx;
+			// ImGui has to copy the data. By default it keeps the pointer, reads it when it builds the font texture and then
+			// frees it, but this memory belongs to the .NET array.
+			ImFontConfig config;
+			config.FontDataOwnedByAtlas = false;
 
-			// Try add font from file
-			ImFont* font = io.Fonts->AddFontFromMemoryTTF(dataPtr, data->Length, sizeInPixel);
+			ImFont* font = io.Fonts->AddFontFromMemoryTTF(dataPtr, data->Length, sizeInPixel, &config);
 
 			if (font)
 			{
@@ -5695,7 +5693,7 @@ namespace IVSDKDotNet
 		//-------------------------------------------------------------------------
 		static void PlotLines(String^ label, array<float>^ data)
 		{
-			if (String::IsNullOrWhiteSpace(label))
+			if (String::IsNullOrWhiteSpace(label) || data == nullptr || data->Length == 0)
 				return;
 
 			pin_ptr<float> pinnedData = &data[0];
@@ -5707,7 +5705,7 @@ namespace IVSDKDotNet
 		}
 		static void PlotHistogram(String^ label, array<float>^ data)
 		{
-			if (String::IsNullOrWhiteSpace(label))
+			if (String::IsNullOrWhiteSpace(label) || data == nullptr || data->Length == 0)
 				return;
 
 			pin_ptr<float> pinnedData = &data[0];

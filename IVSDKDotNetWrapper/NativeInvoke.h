@@ -1308,7 +1308,10 @@ namespace IVSDKDotNet
 					return false;
 				}
 
+				// Natives write whole 32 bit values, also for a bool or a short, and write nothing at all when they fail
+				allocationSize = Math::Max(allocationSize, 4);
 				IntPtr ptr = Marshal::AllocHGlobal(allocationSize);
+				memset(ptr.ToPointer(), 0, allocationSize);
 				bool result = NativeContext->Push(ptr.ToPointer());
 				value = ptr;
 				return result;

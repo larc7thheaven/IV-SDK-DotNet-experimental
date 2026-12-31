@@ -7,7 +7,8 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	IVBaseModelInfo^ IVModelInfo::GetModelInfo(uint32_t hashKey, [OutAttribute] int% index)
 	{
-		int i;
+		int i = -1;
+		index = -1;
 		CBaseModelInfo* ptr = CModelInfo::GetModelInfo(hashKey, &i);
 		NULLPTR_CHECK_WITH_RETURN(ptr, nullptr);
 		index = i;

@@ -41,10 +41,7 @@ namespace IVSDKDotNet
 	}
 	Vector3 IVPlayerInfo::FindThePlayerCentreOfWorld(Vector3 v)
 	{
-		CVector nv;
-		nv.x = v.X;
-		nv.y = v.Y;
-		nv.z = v.Z;
+		CVector nv = Vector3ToCVector(v);
 
 		// The returned reference can point to nv itself
 		CVector& vec = FindPlayerCentreOfWorld(&nv);
