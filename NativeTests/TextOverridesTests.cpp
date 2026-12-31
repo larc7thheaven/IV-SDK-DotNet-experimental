@@ -98,6 +98,14 @@ int main()
     CHECK(Is(ByName("SECOND"), std::wstring(12, L'a')));
     CHECK(Is(First, L"first") && Is(Third, L"third"));
 
+    // Codes in ~ are not cut in half
+    LoadTable();
+    CHECK(Write("SECOND", L"Press ~INPUT_PICKUP~ now", 0) == TextOverrides::WRITE_TRUNCATED);
+    CHECK(Is(Second, L"Press "));
+    LoadTable();
+    CHECK(Write("SECOND", L"~g~ok~s~ and more", 0) == TextOverrides::WRITE_TRUNCATED);
+    CHECK(Is(Second, L"~g~ok~s~ and"));
+
     LoadTable();
     CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_ERROR_NOT_INITIALIZED); // can be tried again
     CHECK(MH_Initialize() == MH_OK);
@@ -132,6 +140,12 @@ int main()
     // Ends at a 0 character
     CHECK(Write("SECOND", std::wstring(L"ab\0cd", 5)) == TextOverrides::WRITE_FITS);
     CHECK(Is(ByName("SECOND"), L"ab"));
+
+    // A code the mod did not close: the game would search for its end behind the text
+    CHECK(Write("SECOND", L"~y~a~s~~INP") == TextOverrides::WRITE_FITS);
+    CHECK(Is(ByName("SECOND"), L"~y~a~s~ INP"));
+    CHECK(Write("SECOND", L"~y~a long menu text~s~ ~INPUT_PI") == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("SECOND"), L"~y~a long menu text~s~  INPUT_PI"));
 
     // After the game reloaded its table the original texts are back, and can be replaced again
     CHECK(Write("SECOND", longText) == TextOverrides::WRITE_OVERRIDE);

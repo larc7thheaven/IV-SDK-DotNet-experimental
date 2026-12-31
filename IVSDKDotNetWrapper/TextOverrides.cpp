@@ -57,6 +57,18 @@ namespace
         return info;
     }
 
+    // Codes such as ~INPUT_PICKUP~ or ~s~ are enclosed in two ~. Returns the position of a ~ that is never closed, or length.
+    size_t FindUnclosedCode(const std::wstring& text, size_t length)
+    {
+        size_t open = length;
+        for (size_t i = 0; i < length; i++)
+        {
+            if (text[i] == L'~')
+                open = open == length ? i : length;
+        }
+        return open;
+    }
+
     void WriteBuffer(wchar_t* label, LabelInfo& info, const wchar_t* text, size_t length)
     {
         if (length + 1 > info.bufferCapacity)
@@ -143,7 +155,14 @@ int TextOverrides::IsTooLong(const wchar_t* tableLabel, const wchar_t* text, siz
 TextOverrides::WriteResult TextOverrides::Write(wchar_t* tableLabel, const wchar_t* text, size_t length, int useOverride)
 {
     // The game stops reading at the first 0 character
-    length = wcsnlen(text, length);
+    std::wstring value(text, wcsnlen(text, length));
+    length = value.size();
+
+    // The game reads a code up to its closing ~, without one it may run past the end of the text. Mods cause this by
+    // cutting off their own texts.
+    size_t unclosed = FindUnclosedCode(value, length);
+    if (unclosed < length)
+        value[unclosed] = L' ';
 
     AcquireSRWLockExclusive(&s_lock);
 
@@ -168,12 +187,13 @@ TextOverrides::WriteResult TextOverrides::Write(wchar_t* tableLabel, const wchar
 
     // Once a label has a buffer, shorter texts go there as well: the game may have kept the pointer to it
     if (info.active)
-        WriteBuffer(tableLabel, info, text, length);
+        WriteBuffer(tableLabel, info, value.c_str(), length);
 
-    size_t inTable = tooLong ? info.capacity - 1 : length;
-    wmemcpy(tableLabel, text, inTable);
+    // Never cut a code in half
+    size_t inTable = tooLong ? FindUnclosedCode(value, info.capacity - 1) : length;
+    wmemcpy(tableLabel, value.c_str(), inTable);
     tableLabel[inTable] = L'\0';
-    info.lastWritten.assign(text, inTable);
+    info.lastWritten.assign(value, 0, inTable);
 
     ReleaseSRWLockExclusive(&s_lock);
     return result;

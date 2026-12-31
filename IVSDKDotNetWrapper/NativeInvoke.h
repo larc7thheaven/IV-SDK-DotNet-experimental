@@ -231,15 +231,15 @@ private:
 			WRITE_TO_DEBUG_OUTPUT(String::Format("- Access type: {0}", accessType));
 			WRITE_TO_DEBUG_OUTPUT(String::Format("- Faulting address: {0}", address.ToString("X")));
 
-			// Only catch the exception when the calling thread is the render thread for scripts.
-			// For other threads, i think it's better to not catch it as the exception might occur in the script thread which should not happen?
-			if (!GetManagerScript()->IsThisThreadTheScriptRenderThread(callingThread))
-				return EXCEPTION_CONTINUE_SEARCH;
-
 			return EXCEPTION_EXECUTE_HANDLER;
 		}
 
 		return EXCEPTION_CONTINUE_SEARCH;
+	}
+
+	static void ThrowNativeFailed(uint32_t nativeHash)
+	{
+		throw gcnew AccessViolationException(String::Format("The native function 0x{0:X8} crashed (Access Violation). Usually one of its arguments is a handle that is no longer valid.", nativeHash));
 	}
 
 public:
@@ -256,6 +256,11 @@ public:
 		}
 		__except (AccessViolationFilter(GetExceptionCode(), GetExceptionInformation(), uiHash, callingThread, pNativeContext))
 		{
+			// Scripts cannot catch the original exception: .NET passes access violations by every ordinary catch block. Thrown
+			// again from here it is a normal exception, so a script that handles errors keeps running.
+			if (!GetManagerScript()->IsThisThreadTheScriptRenderThread(callingThread))
+				ThrowNativeFailed(uiHash);
+
 			// It's pretty dirty to do this, but a bunch of ScriptHookDotNet scripts call natives from the render thread,
 			// and certain natives might crash with an access violation... Or natives return a weird value, and this value
 			// is then being used to call another native resulting in an access violation. So here we just ignore the

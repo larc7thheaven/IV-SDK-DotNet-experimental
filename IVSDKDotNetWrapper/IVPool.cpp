@@ -26,8 +26,9 @@ namespace IVSDKDotNet
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, UIntPtr::Zero);
 
-		// A handle is (slot << 8 | flags). The game does not check the slot, so a garbage handle would read outside the pool
-		if ((nHandle >> 8) >= GetNativePool<uint32_t>()->m_nCount)
+		// A handle is (slot << 8 | flags), 0x80 marks a free slot. The game does not check the slot, so a garbage handle would
+		// read outside the pool, and the handle of a free slot would return the deleted object
+		if ((nHandle >> 8) >= GetNativePool<uint32_t>()->m_nCount || (nHandle & 0x80))
 			return UIntPtr::Zero;
 
 		uint32_t* ptr = GetNativePool<uint32_t>()->GetAt(nHandle);
@@ -38,7 +39,20 @@ namespace IVSDKDotNet
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, 0);
 		UINTPTR_ZERO_CHECK_WITH_RETURN(pObject, 0);
-		return GetNativePool<uint32_t>()->GetIndex((uint32_t*)pObject.ToPointer());
+
+		// The game calculates a handle for any pointer. The one of a deleted object matches its free slot, so natives would then
+		// work with the deleted object (scripts keep vehicles and peds longer than the game does).
+		CPool<uint32_t>* pool = GetNativePool<uint32_t>();
+		uintptr_t object = (uintptr_t)pObject.ToPointer();
+		uintptr_t first = (uintptr_t)pool->m_pObjects;
+		if (object < first || pool->m_nEntrySize == 0)
+			return 0;
+
+		uintptr_t slot = (object - first) / pool->m_nEntrySize;
+		if (slot >= pool->m_nCount || !pool->IsValid((int)slot))
+			return 0;
+
+		return pool->GetIndex((uint32_t*)pObject.ToPointer());
 	}
 	UIntPtr IVPool::New()
 	{

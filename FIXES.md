@@ -57,6 +57,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   without them.
 - **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text, for example the
   messages of LibertyTweaks, is now shown in full without touching the other labels.
+- **Texts with a code that is not closed** (`~INPUT_PICKUP` without the second `~`, usually from cutting a text off) could
+  make the game read past the end of the text.
 - **`{`, `}` and `%`** in script names, paths, console output and notifications broke formatting.
 - **Hotkeys** were case-sensitive.
 - **Conflicts with shadow and light mods.** `CShadows::AddSceneLight` and `RenderCorona` were hooked even when no script
@@ -128,7 +130,12 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   `GivePedScriptedTask` in between.
 - **`IVTheScripts.SetGlobal`** with a text could write past the last global variable. Globals can now be read before the
   game has created them (the result is 0 or an empty text).
-- **`IVPool`:** a wrong slot or handle read outside the pool.
+- **`IVPool`:** a wrong slot or handle read outside the pool, and a vehicle or ped that was already deleted still got a
+  handle that looked valid to the game.
+- **`IVPhInstGta.DetachFragmentGroup`** with a part that does not exist (LibertyTweaks tries random ones after a crash)
+  stopped the script; it now returns null.
+- **Natives that crash** stopped the script even when it handles errors, because .NET hides access violations from
+  `catch`. Scripts can now catch them and keep running.
 - **`IVTimeCycle`:** `GetTimeCycleParamsByIndex` returned the wrong entry or read outside the table; wrong hours and
   weathers are now rejected.
 - **`IVPhoneInfo`:** a text that was too long closed the game; it is now shortened.
