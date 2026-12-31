@@ -12,6 +12,7 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 
 - [Crashes and freezes](#crashes-and-freezes)
 - [Display and input](#display-and-input)
+- [Co-op and multiplayer mods](#co-op-and-multiplayer-mods)
 - [Scripts and plugins](#scripts-and-plugins)
 - [Settings, network and threading](#settings-network-and-threading)
 - [Native layer and logging](#native-layer-and-logging)
@@ -60,6 +61,34 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Conflicts with shadow and light mods.** `CShadows::AddSceneLight` and `RenderCorona` were hooked even when no script
   used them, so mods such as Liberty's Shadows refused to start. They are now hooked only once a script subscribes.
 
+## Co-op and multiplayer mods
+
+- **Alt+Tab froze scripts during a network game.** `PauseExecutionWhenNotInFocus` (on by default) stopped every script
+  while the game was not in focus, so the other side timed out. Scripts now keep running during a network game. For a mod
+  with its own connection in single player, turn the setting off; the log says so the first time scripts pause.
+- **Controllers:**
+  - a script window that blocks controller input made the game treat every controller as unplugged; they now stay
+    connected with nothing pressed;
+  - typing in a window also blanked the pads of the other players;
+  - `IVPad.GetPad(index)` gives access to the pad of player 2;
+  - controllers are also handled with `xinput1_4.dll` and `xinput9_1_0.dll`.
+- **Switching `IVWorld.PlayerInFocus`** between players was taken for a respawn and held back all frame events.
+- **Players:** `IVPlayerInfo` could not set a ped or vehicle that was empty before, `FindThePlayerCentreOfWorld` read
+  freed memory, and `IVWorld.Players` failed on empty slots.
+- **Script hooks** (`GameHooks`, `Native.Hooks`, `RAGE` events):
+  - with several scripts only the last one's answer counted, so another mod could undo "a network game is running";
+  - they stayed active after their script was aborted or reloaded;
+  - an exception in one reached the game.
+- **`ManagedMinHook`:** hooks created with the generic `CreateHook` were disabled again right away, a reloaded script
+  could not hook the same function again, and detours could be garbage-collected while the game still called them.
+- **Natives:**
+  - `REGISTER_CLIENT_BROADCAST_VARIABLES` registered the address of a temporary, so client variables never synced and
+    memory got corrupted (the `_UNSAFE` host version too);
+  - `GET_CLOSEST_NETWORK_RESTART_NODE` never passed its position;
+  - natives with `out` parameters returned random handles when the game wrote nothing, for example for a player who left;
+  - `GET_PETROL_TANK_HEALTH` called a different native;
+  - `Native.Function.Call` threw for values such as `-1` passed to an unsigned parameter.
+
 ## Scripts and plugins
 
 - **Aborting a script:**
@@ -96,7 +125,11 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - clients from other machines were accepted (now only with `API.AllowNonLocalConnections`);
   - `LoadScript` allowed path traversal;
   - `AbortScript`, `GetActiveScriptsInfo` and `SendScriptCommand` never worked or never answered;
-  - `GetPreferences` reported every setting as off.
+  - `GetPreferences` reported every setting as off;
+  - an answer larger than one message was never sent, it is now shortened;
+  - the player list missed players once somebody had left.
+- **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.
+- **Script settings files:** a misspelled key name ended the script, and files with duplicate keys could not be saved.
 - **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).
 - **Thread safety** fixed for the Logger, tasks, plugin events, notifications, the Dispatcher, the SHDN font queue,
   console commands and bound phone numbers; flags shared between threads are volatile.
@@ -107,6 +140,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **The last log lines before a crash were lost.** The Logger now flushes on warnings and errors.
 - **Garbage-collector churn:** the player-change check allocated an object on every vehicle event (thousands per
   second).
+- **Array properties** wrote past the game's fixed-size arrays when a script assigned a longer array.
+- **File paths and names set by scripts** pointed to freed memory.
 - **New diagnostics:**
   - `IVSDKDotNet.native.log` next to `GTAIV.exe`: the load sequence and every fault caught in a hook, with registers
     and stack;
