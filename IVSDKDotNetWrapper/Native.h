@@ -1934,7 +1934,6 @@ namespace IVSDKDotNet
 			static void CLEAR_AREA_OF_COPS(float x, float y, float z, float radius) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_AREA_OF_COPS, x, y, z, radius); }
 			static void CLEAR_AREA_OF_OBJECTS(Vector3 pos, float radius) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_AREA_OF_OBJECTS, pos.X, pos.Y, pos.Z, radius); }
 			static void CLEAR_AREA_OF_OBJECTS(float x, float y, float z, float radius) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_AREA_OF_OBJECTS, x, y, z, radius); }
-			//static void CLEAR_BIT(int* val, int bit) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_BIT, val, bit); }
 			static void CLEAR_PED_NON_CREATION_AREA() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_PED_NON_CREATION_AREA); }
 			static void CLEAR_PED_NON_REMOVAL_AREA() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_PED_NON_REMOVAL_AREA); }
 			static void CLEAR_SCRIPTED_CONVERSION_CENTRE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_CLEAR_SCRIPTED_CONVERSION_CENTRE); }
@@ -2817,7 +2816,6 @@ namespace IVSDKDotNet
 			static void SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(unsigned int model, Vector3 pos, bool locked, float heading) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_STATE_OF_CLOSEST_DOOR_OF_TYPE, model, pos.X, pos.Y, pos.Z, locked, heading); }
 			static void SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(unsigned int model, float x, float y, float z, bool locked, float heading) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_STATE_OF_CLOSEST_DOOR_OF_TYPE, model, x, y, z, locked, heading); }
 			static void SET_STREAMING_REQUEST_LIST_TIME(int time) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_STREAMING_REQUEST_LIST_TIME, time); }
-			//static void SET_STREAM_PARAMS(float rolloff, int UnkTime) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_STREAM_PARAMS, rolloff, UnkTime); }
 			static void SIMULATE_UPDATE_LOAD_SCENE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SIMULATE_UPDATE_LOAD_SCENE); }
 			static void START_LOAD_SCENE(float x, float y, float z) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_START_LOAD_SCENE, x, y, z); }
 			static void START_STREAMING_REQUEST_LIST(String^ name)
@@ -3130,10 +3128,6 @@ namespace IVSDKDotNet
 			static Ped GET_BLIP_INFO_ID_PED_INDEX(Blip blip) { return NativeInvoke::Invoke<Ped>(eNativeHash::NATIVE_GET_BLIP_INFO_ID_PED_INDEX, blip); }
 			static Entity GET_BLIP_INFO_ID_OBJECT_INDEX(Blip blip) { return NativeInvoke::Invoke<Entity>(eNativeHash::NATIVE_GET_BLIP_INFO_ID_OBJECT_INDEX, blip); }
 			static Pickup GET_BLIP_INFO_ID_PICKUP_INDEX(Blip blip) { return NativeInvoke::Invoke<Pickup>(eNativeHash::NATIVE_GET_BLIP_INFO_ID_PICKUP_INDEX, blip); }
-			//static String^ GET_BLIP_NAME(Blip blip)
-			//{
-			//	return gcnew String(NativeInvoke::Invoke<char*>(eNativeHash::get_blip_name, blip)); // TODO
-			//}
 			static uint32_t GET_BLIP_SPRITE(Blip blip) { return NativeInvoke::Invoke<uint32_t>(eNativeHash::NATIVE_GET_BLIP_SPRITE, blip); }
 
 			static void HIDE_HELP_TEXT_THIS_FRAME() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_HIDE_HELP_TEXT_THIS_FRAME); }
@@ -3877,12 +3871,10 @@ namespace IVSDKDotNet
 			static void SET_DECISION_MAKER_ATTRIBUTE_WEAPON_ACCURACY(DecisionMaker dm, unsigned int value) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_DECISION_MAKER_ATTRIBUTE_WEAPON_ACCURACY, dm, value); }
 			static void SET_GROUP_CHAR_DECISION_MAKER(Group group, DecisionMaker dm) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_GROUP_CHAR_DECISION_MAKER, group, dm); }
 			static void SET_GROUP_COMBAT_DECISION_MAKER(Group group, DecisionMaker dm) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_GROUP_COMBAT_DECISION_MAKER, group, dm); }
-			//static void SET_GROUP_DECISION_MAKER(Group group, DecisionMaker dm) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_SET_GROUP_DECISION_MAKER, group, dm); }
 			static void _TASK_SET_CHAR_DECISION_MAKER(Ped ped, DecisionMaker dm) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_TASK_SET_CHAR_DECISION_MAKER, ped, dm); }
 			static void _TASK_SET_COMBAT_DECISION_MAKER(Ped ped, DecisionMaker dm) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_TASK_SET_COMBAT_DECISION_MAKER, ped, dm); }
 			static void ACTIVATE_SCRIPT_POPULATION_ZONE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_ACTIVATE_SCRIPT_POPULATION_ZONE); }
 			static void DEACTIVATE_SCRIPT_POPULATION_ZONE() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_DEACTIVATE_SCRIPT_POPULATION_ZONE); }
-			//static void FIND_PRIMARY_POPULATION_ZONE_GROUP(int* groupparam0, int* groupparam1) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FIND_PRIMARY_POPULATION_ZONE_GROUP, groupparam0, groupparam1); }
 			static void SET_ZONE_POPULATION_TYPE(String^ zone, int poptype)
 			{
 				msclr::interop::marshal_context ctx;
@@ -4126,7 +4118,6 @@ namespace IVSDKDotNet
 			static void TERMINATE_ALL_SCRIPTS_FOR_NETWORK_GAME() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_TERMINATE_ALL_SCRIPTS_FOR_NETWORK_GAME); }
 			static void THIS_SCRIPT_IS_SAFE_FOR_NETWORK_GAME() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_THIS_SCRIPT_IS_SAFE_FOR_NETWORK_GAME); }
 			static void TURN_OFF_RADIOHUD_IN_LOBBY() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_TURN_OFF_RADIOHUD_IN_LOBBY); }
-			//static void UNOBFUSCATE_INT(int count, int* val) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_UNOBFUSCATE_INT, count, val); }
 			static void UNOBFUSCATE_INT_ARRAY(ScriptAny Unk1000, ScriptAny Unk1001) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_UNOBFUSCATE_INT_ARRAY, Unk1000, Unk1001); }
 			static void UPDATE_NETWORK_RELATIVE_SCORE(ScriptAny Unk1002, ScriptAny Unk1003, ScriptAny Unk1004) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_UPDATE_NETWORK_RELATIVE_SCORE, Unk1002, Unk1003, Unk1004); }
 			static void UPDATE_NETWORK_STATISTICS(Player playerIndex, int ukn0, int ukn1, int ukn2) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_UPDATE_NETWORK_STATISTICS, playerIndex, ukn0, ukn1, ukn2); }
@@ -4698,7 +4689,6 @@ namespace IVSDKDotNet
 			static b8 ROTATE_OBJECT(Entity obj, float x, float y, b8 flag) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_ROTATE_OBJECT, obj, x, y, flag); }
 			static b8 SLIDE_OBJECT(Entity obj, float x, float y, float z, float xs, float ys, float zs, b8 flag) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_SLIDE_OBJECT, obj, x, y, z, xs, ys, zs, flag); }
 			static b8 SMASH_GLASS_ON_OBJECT(float x, float y, float z, float Unk75, unsigned int model, float Unk76) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_SMASH_GLASS_ON_OBJECT, x, y, z, Unk75, model, Unk76); }
-			//static b8 LOOK_AT_NEARBY_ENTITY_WITH_SPECIAL_ATTRIBUTE(int Unk98, Vector3* Unk99, float* Unk100, ScriptAny* Unk101, ScriptAny* Unk102, ScriptAny* Unk103) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_LOOK_AT_NEARBY_ENTITY_WITH_SPECIAL_ATTRIBUTE, Unk98, Unk99, Unk100, Unk101, Unk102, Unk103); }
 			static b8 DOES_SCENARIO_EXIST_IN_AREA(ScriptAny Unk104, ScriptAny Unk105, ScriptAny Unk106, ScriptAny Unk107, ScriptAny Unk108) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_DOES_SCENARIO_EXIST_IN_AREA, Unk104, Unk105, Unk106, Unk107, Unk108); }
 			static b8 IS_PAIN_PLAYING(Ped ped) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_PAIN_PLAYING, ped); }
 			static b8 _TASK_SHIMMY_CLIMB_UP(Ped ped) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_TASK_SHIMMY_CLIMB_UP, ped); }
@@ -4725,7 +4715,6 @@ namespace IVSDKDotNet
 			static b8 GET_MISSION_FLAG() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_MISSION_FLAG); }
 			static b8 HAS_DEATHARREST_EXECUTED() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_HAS_DEATHARREST_EXECUTED); }
 			static b8 IS_AREA_OCCUPIED(float x1, float y1, float z1, float x2, float y2, float z2, b8 unknownFalse1, b8 unknownTrue, b8 unknownFalse2, b8 unknownFalse3, b8 unknownFalse4) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_AREA_OCCUPIED, x1, y1, z1, x2, y2, z2, unknownFalse1, unknownTrue, unknownFalse2, unknownFalse3, unknownFalse4); }
-			//static b8 IS_AUSSIE_VERSION() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_AUSSIE_VERSION); }
 			static b8 IS_AUTO_AIMING_ON() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_AUTO_AIMING_ON); }
 			static b8 IS_AUTO_SAVE_IN_PROGRESS() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_AUTO_SAVE_IN_PROGRESS); }
 			static b8 IS_BIT_SET(int val, int bitnum) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_BIT_SET, val, bitnum); }
@@ -4743,7 +4732,6 @@ namespace IVSDKDotNet
 			static b8 IS_FONT_LOADED(unsigned int font) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_FONT_LOADED, font); }
 			static b8 IS_FRONTEND_FADING() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_FRONTEND_FADING); }
 			static b8 IS_GAME_IN_CONTROL_OF_MUSIC() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_GAME_IN_CONTROL_OF_MUSIC); }
-			//static b8 IS_GERMAN_VERSION() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_GERMAN_VERSION); }
 			static b8 IS_HELP_MESSAGE_BEING_DISPLAYED() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_HELP_MESSAGE_BEING_DISPLAYED); }
 			static b8 IS_HINT_RUNNING() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_HINT_RUNNING); }
 			static b8 IS_HUD_PREFERENCE_SWITCHED_ON() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_IS_HUD_PREFERENCE_SWITCHED_ON); }
@@ -5009,7 +4997,7 @@ namespace IVSDKDotNet
 			{
 				Vector3 v2;
 				float f{};
-				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_NETWORK_RESTART_NODE, v, &v2, &f);
+				b8 r = NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_GET_CLOSEST_NETWORK_RESTART_NODE, v.X, v.Y, v.Z, &v2, &f);
 				ret = v2;
 				heading = f;
 				return r;
@@ -5438,7 +5426,6 @@ namespace IVSDKDotNet
 			static b8 NETWORK_IS_RENDEZVOUS() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_RENDEZVOUS); }
 			static b8 NETWORK_IS_RENDEZVOUS_HOST() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_RENDEZVOUS_HOST); }
 			static b8 NETWORK_IS_ROCKSTART_SESSION_ID_VALID() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_ROCKSTART_SESSION_ID_VALID); }
-			//static b8 NETWORK_IS_SESSION_ADVERTISED() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_SESSION_ADVERTISED); }
 			static b8 NETWORK_IS_SESSION_ADVERTISE() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_SESSION_ADVERTISE); }
 			static b8 NETWORK_IS_SESSION_INVITABLE() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_SESSION_INVITABLE); }
 			static b8 NETWORK_IS_SESSION_STARTED() { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_NETWORK_IS_SESSION_STARTED); }

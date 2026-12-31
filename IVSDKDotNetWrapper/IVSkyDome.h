@@ -31,8 +31,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				rage::SkyDome::sTexturePath = (char*)ctx.marshal_as<const char*>(value);
+				rage::SkyDome::sTexturePath = ToPersistentNativeString(value);
 			}
 		}
 

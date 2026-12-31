@@ -36,7 +36,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CTheZones::MapZoneArray);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(TotalNumberOfMapZones)); i++)
 					CTheZones::MapZoneArray[i] = *value[i]->NativeZone;
 			}
 		}
@@ -71,7 +71,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CTheZones::ZonesVisited);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 100); i++)
 					CTheZones::ZonesVisited[i] = value[i];
 			}
 		}

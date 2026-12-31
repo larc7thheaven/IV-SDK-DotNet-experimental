@@ -84,7 +84,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(allStations);
 
 				// Set array
-				for (int32_t i = 0; i < value->Length; i++)
+				for (int32_t i = 0; i < Math::Min(value->Length, 30); i++)
 				{
 					IVRadioStation^ station = value[i];
 

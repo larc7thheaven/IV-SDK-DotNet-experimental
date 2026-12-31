@@ -159,7 +159,7 @@ namespace IVSDKDotNet
 
 		if (!DoesSectionExists(section))
 			return nullptr;
-		if (!m_dSections[section]->Values)
+		if (!m_dSections[section] || !m_dSections[section]->Values) // A section without keys has no values object
 			return nullptr;
 
 		List<String^>^ list = gcnew List<String^>();
@@ -282,10 +282,8 @@ namespace IVSDKDotNet
 		// Get number of total values
 		for each (KeyValuePair<String^, IniSectionValue^> entry in m_dSections)
 		{
-			for each (KeyValuePair<String^, String^> sectionEntry in entry.Value->Values)
-			{
-				totalValues++;
-			}
+			if (entry.Value)
+				totalValues += entry.Value->Values->Count;
 		}
 
 		return totalSections + totalValues + totalComments + totalLateInserts;
@@ -507,7 +505,13 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(str))
 			return defaultValue;
 
-		return (Keys)Enum::Parse(Keys::typeid, str);
+		// A misspelled key in an ini must not end the script that reads it
+		Keys result;
+		if (Enum::TryParse<Keys>(str, true, result))
+			return result;
+
+		Logger::LogWarning(String::Format("[SettingsFile] {0}: '{1}' is not a key name ({2} in [{3}]). Using {4}.", FilePath, str, key, section, defaultValue));
+		return defaultValue;
 	}
 	bool SettingsFile::SetKey(String^ section, String^ key, Keys value)
 	{
@@ -692,9 +696,6 @@ namespace IVSDKDotNet
 
 	String^ SettingsFile::BuildAndReturnSettingsFileContent()
 	{
-		//if (m_dSections->Count == 0)
-		//	return String::Empty;
-
 		List<String^>^ listBuilder = gcnew List<String^>();
 		StringBuilder^ strBuilder = gcnew StringBuilder();
 
@@ -720,15 +721,16 @@ namespace IVSDKDotNet
 		// Insert any comments or whitelines that where present before so we don't loose them
 		for (int i = 0; i < m_dComments->Count; i++)
 		{
+			// The original line can be beyond the end by now: merged duplicates and unreadable lines are not written back
 			IniInsertValue^ value = m_dComments[i];
-			listBuilder->Insert(value->AtLine, value->StringToInsert);
+			listBuilder->Insert(Math::Min(value->AtLine, listBuilder->Count), value->StringToInsert);
 		}
 
 		// Insert any late inserts
 		for (int i = 0; i < m_dLateInserts->Count; i++)
 		{
 			IniInsertValue^ value = m_dLateInserts[i];
-			listBuilder->Insert(value->AtLine, value->StringToInsert);
+			listBuilder->Insert(Math::Min(value->AtLine, listBuilder->Count), value->StringToInsert);
 		}
 
 		// Start building the final string

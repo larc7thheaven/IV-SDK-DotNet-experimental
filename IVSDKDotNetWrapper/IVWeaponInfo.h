@@ -385,7 +385,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(aWeaponInfo);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 60); i++)
 					aWeaponInfo[i] = *value[i]->NativeWeaponInfo;
 			}
 		}
@@ -408,9 +408,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(aWeaponInfo);
 				NULLPTR_CHECK(value);
 
-				msclr::interop::marshal_context ctx;
-				for(int i = 0; i < value->Length; i++)
-					CWeaponInfo::ms_aWeaponNames[i] = (char*)ctx.marshal_as<const char*>(value[i]);
+				for(int i = 0; i < Math::Min(value->Length, 60); i++)
+					CWeaponInfo::ms_aWeaponNames[i] = ToPersistentNativeString(value[i]);
 			}
 		}
 

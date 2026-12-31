@@ -129,8 +129,7 @@ namespace IVSDKDotNet
 			void set(String^ value)
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
-				msclr::interop::marshal_context ctx;
-				CGame::sGameFile = (char*)ctx.marshal_as<const char*>(value);
+				CGame::sGameFile = ToPersistentNativeString(value);
 			}
 		}
 

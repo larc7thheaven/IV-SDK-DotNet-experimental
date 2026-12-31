@@ -1286,8 +1286,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CTimeCycle::sTimecycleModifierPath = (char*)ctx.marshal_as<const char*>(value);
+				CTimeCycle::sTimecycleModifierPath = ToPersistentNativeString(value);
 			}
 		}
 

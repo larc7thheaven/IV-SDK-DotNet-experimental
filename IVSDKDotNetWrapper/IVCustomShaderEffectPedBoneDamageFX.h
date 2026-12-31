@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 				float* ptr = NativeCustomShaderEffectPedBoneDamageFX->m_fDamage;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 64); i++)
 					ptr[i] = value[i];
 			}
 		}

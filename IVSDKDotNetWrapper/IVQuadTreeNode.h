@@ -63,7 +63,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeQuadTreeNode->m_pChildren);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 4); i++)
 					NativeQuadTreeNode->m_pChildren[i] = value[i]->NativeQuadTreeNode;
 			}
 		}

@@ -24,9 +24,8 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(RadarBlipSpriteFilenames);
 
-				msclr::interop::marshal_context ctx;
-				for(int i = 0; i < value->Length; i++)
-					RadarBlipSpriteFilenames[i] = ctx.marshal_as<const char*>(value[i]);
+				for(int i = 0; i < Math::Min(value->Length, 130); i++)
+					RadarBlipSpriteFilenames[i] = ToPersistentNativeString(value[i]);
 			}
 		}
 
@@ -78,7 +77,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CRadar::RadarBlipSprites);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 128); i++)
 					CRadar::RadarBlipSprites[i] = (CSprite2d*)value[i].ToPointer();
 			}
 		}

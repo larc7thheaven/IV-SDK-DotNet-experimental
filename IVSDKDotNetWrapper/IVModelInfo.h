@@ -27,7 +27,7 @@ namespace IVSDKDotNet
 				CBaseModelInfo** ptr = CModelInfo::ms_modelInfoPtrs;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 31000); i++)
 					ptr[i] = value[i]->NativeModelInfo;
 			}
 		}

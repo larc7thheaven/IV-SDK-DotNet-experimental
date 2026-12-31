@@ -259,7 +259,7 @@ namespace IVSDKDotNet
 			{
 				NULLPTR_CHECK(value);
 				
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 66); i++)
 					CMenuManager::m_aRemapOptions[i] = *value[i].NativeControlRemapInfo;
 			}
 		}

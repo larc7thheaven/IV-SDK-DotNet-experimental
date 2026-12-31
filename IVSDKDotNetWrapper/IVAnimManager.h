@@ -101,7 +101,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(allDefinitions);
 
 				// Set array
-				for (int32_t i = 0; i < value->Length; i++)
+				for (int32_t i = 0; i < Math::Min(value->Length, (int)(CAnimManager::ms_numAnimAssocDefinitions)); i++)
 				{
 					IVAnimAssocDefinition^ def = value[i];
 

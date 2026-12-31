@@ -24,7 +24,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicleStructure);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 102); i++)
 					NativeVehicleStructure->m_nBones[i] = value[i];
 			}
 		}

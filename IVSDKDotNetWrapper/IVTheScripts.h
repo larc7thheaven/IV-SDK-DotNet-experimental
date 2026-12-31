@@ -79,7 +79,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CTheScripts::BuildingSwapArray);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 25); i++)
 					CTheScripts::BuildingSwapArray[i] = *value[i].NativeBuildingSwapStruct;
 			}
 		}

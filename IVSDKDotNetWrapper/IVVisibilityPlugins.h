@@ -121,8 +121,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 				
-				msclr::interop::marshal_context ctx;
-				CVisibilityPlugins::sStipplePath = (char*)ctx.marshal_as<const char*>(value);
+				CVisibilityPlugins::sStipplePath = ToPersistentNativeString(value);
 			}
 		}
 

@@ -32,7 +32,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePedTasks);
 				NULLPTR_CHECK(value);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 5); i++)
 				{
 					IVTask^ task = value[i];
 
@@ -70,7 +70,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePedTasks);
 				NULLPTR_CHECK(value);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 6); i++)
 				{
 					IVTask^ task = value[i];
 
@@ -108,7 +108,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePedTasks);
 				NULLPTR_CHECK(value);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 3); i++)
 				{
 					IVTask^ task = value[i];
 

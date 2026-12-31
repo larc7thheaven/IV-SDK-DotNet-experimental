@@ -2,6 +2,15 @@
 
 namespace IVSDKDotNet
 {
+	/// <summary>
+	/// Copies a string into native memory that is never freed. For pointers the game keeps: the memory of a marshal_context
+	/// is gone as soon as the setter returns.
+	/// </summary>
+	inline char* ToPersistentNativeString(String^ value)
+	{
+		return (char*)Marshal::StringToHGlobalAnsi(value).ToPointer();
+	}
+
 	public ref class Helper
 	{
 	public:

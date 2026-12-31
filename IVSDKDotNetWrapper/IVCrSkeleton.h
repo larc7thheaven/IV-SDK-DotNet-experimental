@@ -26,7 +26,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeCrSkeleton);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(BoneCount)); i++)
 					NativeCrSkeleton->m_aData[i] = *value[i].NativeCrSkeletonData;
 			}
 		}

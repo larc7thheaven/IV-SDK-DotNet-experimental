@@ -64,7 +64,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CRestart::HospitalRestartPoints);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(NumberOfHospitalRestarts)); i++)
 				{
 					Vector3 mVector = value[i];
 
@@ -96,7 +96,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CRestart::HospitalRestartHeadings);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(NumberOfHospitalRestarts)); i++)
 					CRestart::HospitalRestartHeadings[i] = value[i];
 			}
 		}
@@ -119,7 +119,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CRestart::HospitalRestartWhenToUse);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(NumberOfHospitalRestarts)); i++)
 					CRestart::HospitalRestartWhenToUse[i] = value[i];
 			}
 		}
@@ -186,7 +186,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CRestart::HospitalRestartWhenToUse);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(NumberOfSafehouses)); i++)
 					CRestart::Safehouses[i] = *value[i].NativeSafehouse;
 			}
 		}

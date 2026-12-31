@@ -16,8 +16,7 @@ namespace IVSDKDotNet
 			void set(String^ value)
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
-				msclr::interop::marshal_context ctx;
-				CGenericGameStorage::ms_ValidSaveName = (char*)ctx.marshal_as<const char*>(value);
+				CGenericGameStorage::ms_ValidSaveName = ToPersistentNativeString(value);
 			}
 		}
 

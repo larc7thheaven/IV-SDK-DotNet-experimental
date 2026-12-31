@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 				rage::rmcDrawable** ptr = NativePedComponentModels->m_pDrawables;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 11); i++)
 					ptr[i] = (rage::rmcDrawable*)value[i].ToPointer();
 			}
 		}

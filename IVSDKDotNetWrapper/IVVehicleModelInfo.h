@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 				CRGBA* ptr = CVehicleModelInfo::ms_vehicleColourTable;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 196); i++)
 				{
 					Color color = value[i];
 
@@ -131,7 +131,7 @@ namespace IVSDKDotNet
 					NULLPTR_CHECK(NativeVehicleModelInfo);
 					NULLPTR_CHECK(value);
 
-					for(int i = 0; i < value->Length; i++)
+					for(int i = 0; i < Math::Min(value->Length, 4); i++)
 						NativeVehicleModelInfo->m_nLiveryHashes[i] = value[i];
 				}
 		}

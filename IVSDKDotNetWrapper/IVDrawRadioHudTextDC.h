@@ -24,7 +24,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeDrawRadioHudTextDC);
 				NULLPTR_CHECK(value);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 4); i++)
 					NativeDrawRadioHudTextDC->m_vVerts[i] = Vector2ToCVector2D(value[i]);
 			}
 		}

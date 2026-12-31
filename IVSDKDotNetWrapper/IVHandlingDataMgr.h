@@ -27,7 +27,7 @@ namespace IVSDKDotNet
 				tHandlingData* ptr = cHandlingDataMgr::HandlingData;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 160); i++)
 					ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
@@ -53,7 +53,7 @@ namespace IVSDKDotNet
 				tHandlingData* ptr = cHandlingDataMgr::BikeHandlingData;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 40); i++)
 					ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
@@ -79,7 +79,7 @@ namespace IVSDKDotNet
 				tHandlingData* ptr = cHandlingDataMgr::FlyingHandlingData;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 40); i++)
 					ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}
@@ -105,7 +105,7 @@ namespace IVSDKDotNet
 				tHandlingData* ptr = cHandlingDataMgr::BoatHandlingData;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 40); i++)
 					ptr[i] = *value[i]->NativeHandlingData;
 			}
 		}

@@ -26,7 +26,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeValueHistory);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 64); i++)
 					NativeValueHistory->m_aItems[i] = *value[i].NativeValueHistoryItem;
 			}
 		}

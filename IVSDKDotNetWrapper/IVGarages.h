@@ -162,7 +162,7 @@ namespace IVSDKDotNet
 				CGarage* ptr = CGarages::aGarages;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 40); i++)
 					ptr[i] = *value[i]->NativeGarage;
 			}
 		}
@@ -188,7 +188,7 @@ namespace IVSDKDotNet
 				CStoredCar* ptr = CGarages::aCarsInSafeHouse;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 40); i++)
 					ptr[i] = *value[i]->NativeStoredCar;
 			}
 		}

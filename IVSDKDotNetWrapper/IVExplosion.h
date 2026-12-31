@@ -430,7 +430,7 @@ namespace IVSDKDotNet
 				tExplosionInfo* info = CExplosion::ms_ExplosionInfo;
 				NULLPTR_CHECK(info);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 25); i++)
 					info[i] = *value[i].NativeExplosionInfo;
 			}
 		}

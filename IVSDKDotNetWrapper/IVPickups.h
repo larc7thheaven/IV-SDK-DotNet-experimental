@@ -222,7 +222,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(value);
 				NULLPTR_CHECK(CPickups::Pickups);
 
-				for (int i = 0; i < value->Length; i++)
+				for (int i = 0; i < Math::Min(value->Length, 1500); i++)
 				{
 					CPickups::Pickups[i] = *value[i].NativePickup;
 				}

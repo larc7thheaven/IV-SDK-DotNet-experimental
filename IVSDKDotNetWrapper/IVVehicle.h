@@ -3405,7 +3405,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicle);
 				NULLPTR_CHECK(value);
 				
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 8); i++)
 					NativeVehicle->m_pPassengers[i] = (CPed*)value[i].ToPointer();
 			}
 		}
@@ -3430,7 +3430,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicle);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(WheelCount)); i++)
 					NativeVehicle->m_pWheels[i] = *value[i]->NativeVehicleWheel;
 			}
 		}
@@ -3468,7 +3468,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicle);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, (int)(DoorCount)); i++)
 					NativeVehicle->m_pDoors[i] = *value[i]->NativeVehicleDoor;
 			}
 		}
@@ -3866,7 +3866,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicle);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 13); i++)
 					NativeVehicle->m_nLights[i] = value[i];
 			}
 		}
@@ -3889,7 +3889,7 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicle);
 				NULLPTR_CHECK(value);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 8); i++)
 					NativeVehicle->m_nSirens[i] = value[i];
 			}
 		}

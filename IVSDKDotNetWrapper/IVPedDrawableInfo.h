@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 				uint8_t* ptr = NativePedDrawableInfo->m_nDrawables;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 11); i++)
 					ptr[i] = value[i];
 			}
 		}
@@ -59,7 +59,7 @@ namespace IVSDKDotNet
 				uint8_t* ptr = NativePedDrawableInfo->m_nTextures;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < value->Length; i++)
+				for(int i = 0; i < Math::Min(value->Length, 11); i++)
 					ptr[i] = value[i];
 			}
 		}

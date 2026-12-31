@@ -20,8 +20,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sAmbientDataPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sAmbientDataPath = ToPersistentNativeString(value);
 			}
 		}
 		/// <summary>
@@ -39,8 +38,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sGameRpfPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sGameRpfPath = ToPersistentNativeString(value);
 			}
 		}
 		/// <summary>
@@ -58,8 +56,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sScenariosDatPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sScenariosDatPath = ToPersistentNativeString(value);
 			}
 		}
 		/// <summary>
@@ -77,8 +74,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sButtonsTxdPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sButtonsTxdPath = ToPersistentNativeString(value);
 			}
 		}
 		/// <summary>
@@ -96,8 +92,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sProceduralDatPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sProceduralDatPath = ToPersistentNativeString(value);
 			}
 		}
 		/// <summary>
@@ -115,8 +110,7 @@ namespace IVSDKDotNet
 			{
 				CHECK_NULL_OR_WHITESPACE_STRING(value);
 
-				msclr::interop::marshal_context ctx;
-				CFileLoader::sStreamIniPath = (char*)ctx.marshal_as<const char*>(value);
+				CFileLoader::sStreamIniPath = ToPersistentNativeString(value);
 			}
 		}
 
