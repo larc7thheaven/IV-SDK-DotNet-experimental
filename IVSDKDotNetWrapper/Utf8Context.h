@@ -50,7 +50,7 @@ public:
 		if (!text || !text[0])
 			return String::Empty;
 
-		return gcnew String(reinterpret_cast<const signed char*>(text), 0, (int)strlen(text), System::Text::Encoding::UTF8);
+		return gcnew String(reinterpret_cast<signed char*>(const_cast<char*>(text)), 0, (int)strlen(text), System::Text::Encoding::UTF8);
 	}
 
 private:

@@ -102,8 +102,8 @@ namespace Manager.Classes
             AllowRemoteConnections =            settings.GetBoolean("API", "AllowConnections", false);
             AllowNonLocalRemoteConnections =    settings.GetBoolean("API", "AllowNonLocalConnections", false);
             ShowNotificationOnConnection =      settings.GetBoolean("API", "ShowNotificationOnConnection", true);
-            ServerPort =                        ReadUShort(settings, "API", "PortOverride", 57315);
-            MaxServerClients =                  ReadUShort(settings, "API", "MaxClientsOverride", 1);
+            ServerPort =                ReadUShort(settings, "API", "PortOverride", 57315);
+            MaxServerClients =          ReadUShort(settings, "API", "MaxClientsOverride", 1);
             AllowRemoteReloadScripts =          settings.GetBoolean("API", "AllowRemoteReloadScripts", true);
             AllowRemoteLoadScripts =            settings.GetBoolean("API", "AllowRemoteLoadScripts", true);
             AllowRemoteAbortScripts =           settings.GetBoolean("API", "AllowRemoteAbortScripts", true);
