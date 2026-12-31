@@ -350,8 +350,11 @@ namespace Manager.Managers
             if (context == null || string.IsNullOrEmpty(context.Name))
                 throw new ArgumentException("The native call request has no native name.");
 
-            // JSON numbers arrive as Int64, convert them to the type the native expects
-            if (context.ArgumentTypes != null && context.Arguments != null)
+            if (context.Arguments == null)
+                context.Arguments = new object[0];
+
+            // JSON numbers arrive as Int64 or Double, convert them to the type the native expects
+            if (context.ArgumentTypes != null)
             {
                 for (int i = 0; i < context.ArgumentTypes.Length && i < context.Arguments.Length; i++)
                 {
@@ -362,7 +365,12 @@ namespace Manager.Managers
                     Type currentType = context.Arguments[i].GetType();
                     Type targetType = context.ArgumentTypes[i];
 
-                    if (currentType != targetType && !ConvertValueTypeToTargetValueType(i, context, currentType, targetType))
+                    if (currentType == targetType)
+                        continue;
+
+                    if (ApiPayload.TryConvertNumber(context.Arguments[i], targetType, out object converted))
+                        context.Arguments[i] = converted;
+                    else
                         Logger.LogDebugEx("Could not convert {0} to {1}!", currentType, targetType);
                 }
             }
@@ -538,23 +546,6 @@ namespace Manager.Managers
             }
 
             return info;
-        }
-
-        private static bool ConvertValueTypeToTargetValueType(int index, NativeCallContext context, Type currentType, Type targetType)
-        {
-            if (currentType == typeof(Int64) && targetType == typeof(Int32))
-            {
-                context.Arguments[index] = Convert.ToInt32(context.Arguments[index]);
-                return true;
-            }
-
-            if (currentType == typeof(Int64) && targetType == typeof(UInt32))
-            {
-                context.Arguments[index] = Convert.ToUInt32(context.Arguments[index]);
-                return true;
-            }
-
-            return false;
         }
         #endregion
 

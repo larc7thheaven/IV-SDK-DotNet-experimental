@@ -115,6 +115,32 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - errors in `ManagedNativeCaller` returned default values silently.
 - **Loading screen** waited on scripts that were waiting for an answer from the user, and its counter was wrong.
 
+## Textures, fonts and direct game access
+
+- **Textures:** reloading scripts could release a texture twice (crash) when a script had already released it itself,
+  and released textures of plugins that were still running. Textures of an aborted script are now released a second
+  later, not in the middle of the frame that still draws them.
+- **`ImGuiIV.AddFontFromMemory`** let ImGui keep and free memory that belongs to .NET.
+- **Dangling pointers:** `IVPhysical.GetVelocity` read freed memory; `IVTxdStore.GetTexture`, `IVDrawRectDC.Create`
+  and `IVDrawCurvedWindowDC.Create` returned objects that pointed to memory that was already gone.
+- **`IVTheScripts.SetDummyThread`** left the game on the dummy thread for good when calls were nested, for example with
+  `GivePedScriptedTask` in between.
+- **`IVTheScripts.SetGlobal`** with a text could write past the last global variable. Globals can now be read before the
+  game has created them (the result is 0 or an empty text).
+- **`IVPool`:** a wrong slot or handle read outside the pool.
+- **`IVTimeCycle`:** `GetTimeCycleParamsByIndex` returned the wrong entry or read outside the table; wrong hours and
+  weathers are now rejected.
+- **`IVPhoneInfo`:** a text that was too long closed the game; it is now shortened.
+- **`FunctionV2.Call`:** out arguments are at least 4 bytes and start at 0, and too many arguments are an error instead
+  of being dropped.
+- **`Helper.DirectionToHeading`** returned NaN for a zero vector.
+- **Mouse clicks in other windows** raised `KeyDown` in scripts while the game was in the background.
+- **Hooks of plugins** stayed active after the plugin was unloaded.
+- **A script that failed while its config was read** stayed in the list and could not be loaded again.
+- **Remote API:** native calls with decimal arguments, or without an argument list, always failed.
+- **Console:** `loadscript` always failed; `teleport` misread decimals on Windows versions that use a decimal comma;
+  copying or pasting could close the game while another program was using the clipboard.
+
 ## Settings, network and threading
 
 - **`config.ini`:** duplicate keys or sections broke it, and values containing `=` were cut off.

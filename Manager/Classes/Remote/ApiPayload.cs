@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
@@ -8,8 +9,8 @@ using Newtonsoft.Json;
 namespace Manager.Classes.Remote
 {
     /// <summary>
-    /// Builds JSON that fits into one API message. The transport throws when a message gets too large, and the client that sent
-    /// the request then waited for an answer that never came.
+    /// Converts what API messages carry. Answers must fit into one message: the transport throws when a message gets too large,
+    /// and the client that sent the request then waited for an answer that never came.
     /// </summary>
     internal static class ApiPayload
     {
@@ -28,6 +29,43 @@ namespace Manager.Classes.Remote
             }
 
             return serialize(new List<T>());
+        }
+
+        /// <summary>
+        /// JSON only knows long and double. Converts such a number to the numeric type (or bool) a native expects.
+        /// </summary>
+        /// <returns>False when <paramref name="value"/> is no JSON number or does not fit into <paramref name="target"/>.</returns>
+        public static bool TryConvertNumber(object value, Type target, out object converted)
+        {
+            converted = value;
+
+            if (target == null || !target.IsPrimitive || !(value is long || value is double))
+                return false;
+
+            // Between int and uint the bits count: -1 and hashes above int.MaxValue are valid for both
+            if (value is long number && number >= int.MinValue && number <= uint.MaxValue)
+            {
+                if (target == typeof(int))
+                {
+                    converted = unchecked((int)number);
+                    return true;
+                }
+                if (target == typeof(uint))
+                {
+                    converted = unchecked((uint)number);
+                    return true;
+                }
+            }
+
+            try
+            {
+                converted = Convert.ChangeType(value, target, CultureInfo.InvariantCulture);
+                return true;
+            }
+            catch (Exception ex) when (ex is InvalidCastException || ex is OverflowException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

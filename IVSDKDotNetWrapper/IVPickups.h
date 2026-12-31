@@ -224,7 +224,8 @@ namespace IVSDKDotNet
 
 				for (int i = 0; i < Math::Min(value->Length, 1500); i++)
 				{
-					CPickups::Pickups[i] = *value[i].NativePickup;
+					if (value[i].NativePickup)
+						CPickups::Pickups[i] = *value[i].NativePickup;
 				}
 			}
 		}

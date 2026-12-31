@@ -1127,19 +1127,14 @@ namespace IVSDKDotNet
 			}
 			static bool GET_VEHICLE_COMPONENT_INFO(Vehicle veh, int component_id, [OutAttribute] Vector3% unkVec1, [OutAttribute] Vector3% unkVec2, bool unkFlag)
 			{
-				Native_Vector3* vec1 = new Native_Vector3();
-				Native_Vector3* vec2 = new Native_Vector3();
-
+				Native_Vector3 vec1{};
+				Native_Vector3 vec2{};
 				int i = -1;
-				int* p = &i;
 
-				bool result = NativeInvoke::Invoke<bool>(eNativeHash::NATIVE_GET_VEHICLE_COMPONENT_INFO, veh, component_id, vec1, vec2, p, unkFlag);
+				bool result = NativeInvoke::Invoke<bool>(eNativeHash::NATIVE_GET_VEHICLE_COMPONENT_INFO, veh, component_id, &vec1, &vec2, &i, unkFlag);
 
-				unkVec1 = Vector3(vec1->x, vec1->y, vec1->z);
-				unkVec2 = Vector3(vec2->x, vec2->y, vec2->z);
-
-				delete vec1;
-				delete vec2;
+				unkVec1 = Vector3(vec1.x, vec1.y, vec1.z);
+				unkVec2 = Vector3(vec2.x, vec2.y, vec2.z);
 				return result;
 			}
 			static void GET_VEHICLE_DIRT_LEVEL(Vehicle vehicle, [OutAttribute] float% pIntensity)
@@ -4484,16 +4479,12 @@ namespace IVSDKDotNet
 			static b8 PLAYER_IS_PISSED_OFF(int player) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_PLAYER_IS_PISSED_OFF, player); }
 			static b8 ARE_ENEMY_PEDS_IN_AREA(Ped ped, float x, float y, float z, float radius)
 			{
-				Native_Vector3* vec1 = new Native_Vector3();
-				vec1->x = x;
-				vec1->y = y;
-				vec1->z = z;
+				Native_Vector3 position{};
+				position.x = x;
+				position.y = y;
+				position.z = z;
 
-				bool result = NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_ARE_ENEMY_PEDS_IN_AREA, ped, vec1, radius);
-
-				delete vec1;
-
-				return result;
+				return NativeInvoke::Invoke<b8>(eNativeHash::NATIVE_ARE_ENEMY_PEDS_IN_AREA, ped, &position, radius);
 			}
 			static b8 CAN_PED_SHIMMY_IN_DIRECTION(Ped ped, int direction) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_CAN_PED_SHIMMY_IN_DIRECTION, ped, direction); }
 			static b8 CHECK_NM_FEEDBACK(Ped ped, int id, b8 Unk13) { return NativeInvoke::Invoke< b8>(eNativeHash::NATIVE_CHECK_NM_FEEDBACK, ped, id, Unk13); }

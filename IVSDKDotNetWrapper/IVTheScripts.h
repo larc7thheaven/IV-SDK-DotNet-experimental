@@ -80,7 +80,10 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(CTheScripts::BuildingSwapArray);
 
 				for(int i = 0; i < Math::Min(value->Length, 25); i++)
-					CTheScripts::BuildingSwapArray[i] = *value[i].NativeBuildingSwapStruct;
+				{
+					if (value[i].NativeBuildingSwapStruct)
+						CTheScripts::BuildingSwapArray[i] = *value[i].NativeBuildingSwapStruct;
+				}
 			}
 		}
 		static property array<uint32_t>^ GlobalVariables

@@ -331,6 +331,42 @@ namespace Manager.UI
             return input.Substring(0, argStart) + suggestion;
         }
 
+        /// <summary>
+        /// Runs <paramref name="access"/> on a thread the clipboard can be used from. It throws when another program keeps the clipboard open;
+        /// the exception is passed on to the caller, because an unhandled one on the new thread would close the game.
+        /// </summary>
+        private static string UseClipboard(Func<string> access)
+        {
+            string result = null;
+            Exception error = null;
+
+            Thread thread = new Thread(() =>
+            {
+                try
+                {
+                    result = access();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+
+            if (error != null)
+                throw new InvalidOperationException(error.Message, error);
+
+            return result;
+        }
+
+        /// <summary>Always with a decimal point, like the output of "saveplayerpos", and with an optional comma after the number.</summary>
+        private static bool TryParseCoordinate(string text, out float value)
+        {
+            return float.TryParse(text.TrimEnd(','), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
+
         public static bool ExecuteCommand(string input)
         {
             if (string.IsNullOrWhiteSpace(input))
@@ -551,10 +587,7 @@ namespace Manager.UI
                     playerPos.Z.ToString(CultureInfo.InvariantCulture),      // 2
                     playerHeading.ToString(CultureInfo.InvariantCulture));   // 3
 
-                Thread cpThread = new Thread(() => Clipboard.SetText(str));
-                cpThread.SetApartmentState(ApartmentState.STA);
-                cpThread.Start();
-                cpThread.Join();
+                UseClipboard(() => { Clipboard.SetText(str); return str; });
 
                 Logger.Log("Current player position and heading should've been saved to clipboard!");
             }
@@ -598,7 +631,8 @@ namespace Manager.UI
         [LocalCommandOptions(requiredArgumentsCount: 1)]
         private static void LoadScriptCommand(string[] args)
         {
-            ScriptManager.LoadScript(args[1]);
+            // File names can contain spaces, which split them into several arguments
+            ScriptManager.LoadScript(string.Join(" ", args));
         }
 
         [LocalCommandName("startapi")]
@@ -659,9 +693,9 @@ namespace Manager.UI
             // 0 = X
             // 1 = Y
             // 2 = Z
-            bool res1 = float.TryParse(args[0], out float x);
-            bool res2 = float.TryParse(args[1], out float y);
-            bool res3 = float.TryParse(args[2], out float z);
+            bool res1 = TryParseCoordinate(args[0], out float x);
+            bool res2 = TryParseCoordinate(args[1], out float y);
+            bool res3 = TryParseCoordinate(args[2], out float z);
 
             if (!res1 || !res2 || !res3)
             {
@@ -672,7 +706,11 @@ namespace Manager.UI
             // Teleport
             ThreadManager.AddToMainThreadQueue(() =>
             {
-                IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed()).Teleport(new Vector3(x, y, z), false, true);
+                IVPed player = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
+                if (player == null) // gone since the command was entered
+                    return;
+
+                player.Teleport(new Vector3(x, y, z), false, true);
                 Logger.LogEx("Teleported the player to location X: {0}, Y: {1}, Z: {2}", x, y, z);
             });
         }
@@ -796,7 +834,16 @@ namespace Manager.UI
             // Insert the text that is currently saved in clipboard into the text field
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Insert, false))
             {
-                string clipboardText = Clipboard.GetText();
+                string clipboardText = null;
+                try
+                {
+                    clipboardText = UseClipboard(Clipboard.GetText);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarningEx("Could not paste from the clipboard: {0}", ex.Message);
+                }
+
                 if (!string.IsNullOrWhiteSpace(clipboardText))
                 {
                     ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
