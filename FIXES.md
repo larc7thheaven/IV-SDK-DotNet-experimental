@@ -55,8 +55,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   the font texture was created on the first frame; the shaders and the vertex declaration were created only by a
   device reset. All DX9 objects are now created on the first frame, failed attempts are retried, and nothing is drawn
   without them.
-- **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text is now cut off
-  with a warning.
+- **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text, for example the
+  messages of LibertyTweaks, is now shown in full without touching the other labels.
 - **`{`, `}` and `%`** in script names, paths, console output and notifications broke formatting.
 - **Hotkeys** were case-sensitive.
 - **Conflicts with shadow and light mods.** `CShadows::AddSceneLight` and `RenderCorona` were hooked even when no script

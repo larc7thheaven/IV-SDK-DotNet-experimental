@@ -29,6 +29,8 @@ namespace IVSDKDotNet
 		CText* NativeText;
 
 	private:
-		static void WriteLabelText(wchar_t* label, String^ newText, String^ labelName);
+		static bool s_hookFailureLogged = false;
+
+		void WriteLabelText(const wchar_t* lookedUp, String^ newText, String^ labelName);
 	};
 }

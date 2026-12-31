@@ -1,0 +1,159 @@
+// Runs TextOverrides against a stand-in for the game's text table, with real MinHook hooks. Needs a 32-bit Windows build:
+//   cl /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper TextOverridesTests.cpp ..\IVSDKDotNetWrapper\TextOverrides.cpp ..\IVSDKDotNetWrapper\libMinHook.x86_REL.lib
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
+#include <string>
+
+#include "MinHook.h"
+#include "TextOverrides.h"
+
+#ifdef _MSC_VER
+#define NOINLINE __declspec(noinline)
+#else
+#define NOINLINE __attribute__((noinline))
+#endif
+
+static int s_failures = 0;
+#define CHECK(condition) do { if (!(condition)) { s_failures++; printf("FAILED line %d: %s\n", __LINE__, #condition); } } while (0)
+
+// Three labels packed back to back, like in the game
+static const wchar_t OriginalTable[] = L"first\0" L"second label\0" L"third";
+static const int TableLength = sizeof(OriginalTable) / sizeof(wchar_t);
+static wchar_t s_table[TableLength];
+static wchar_t s_missing[64];
+static wchar_t* const First = s_table;
+static wchar_t* const Second = s_table + 6;
+static wchar_t* const Third = s_table + 19;
+
+static int s_text; // stands in for TheText
+static void* volatile s_seenThis;
+
+// __fastcall with an unused edx argument has the same calling convention as the game's __thiscall functions
+NOINLINE static const wchar_t* __fastcall GetByHash(void* text, void*, unsigned int hash, const char* name)
+{
+    s_seenThis = text;
+    switch (hash)
+    {
+        case 1: return First;
+        case 2: return Second;
+        case 3: return Third;
+    }
+    swprintf(s_missing, 64, L"%hs missing", name ? name : "?");
+    return s_missing;
+}
+NOINLINE static const wchar_t* __fastcall GetByName(void* text, void* edx, const char* name)
+{
+    return GetByHash(text, edx, strcmp(name, "FIRST") == 0 ? 1 : strcmp(name, "SECOND") == 0 ? 2 : strcmp(name, "THIRD") == 0 ? 3 : 0, name);
+}
+
+// Through volatile pointers, so the compiler cannot skip the hooked entry point
+static const wchar_t* (__fastcall* volatile s_byName)(void*, void*, const char*) = &GetByName;
+static const wchar_t* (__fastcall* volatile s_byHash)(void*, void*, unsigned int, const char*) = &GetByHash;
+static const wchar_t* ByName(const char* name) { return s_byName(&s_text, nullptr, name); }
+static const wchar_t* ByHash(unsigned int hash) { return s_byHash(&s_text, nullptr, hash, nullptr); }
+
+static TextOverrides::WriteResult Write(const char* name, const std::wstring& text, int useOverride = 1)
+{
+    return TextOverrides::Write(TextOverrides::GetTableLabel(ByName(name)), text.c_str(), text.size(), useOverride);
+}
+static void LoadTable() { memcpy(s_table, OriginalTable, sizeof(OriginalTable)); }
+static bool Is(const wchar_t* actual, const std::wstring& expected) { return expected == actual; }
+
+static volatile LONG s_stop = 0;
+static volatile LONG s_badReads = 0;
+static DWORD WINAPI ReadLabel(LPVOID)
+{
+    while (!s_stop)
+    {
+        // Every text written meanwhile consists of x only and is at most 3000 characters long. Each character is read only once,
+        // the text can change in between.
+        const volatile wchar_t* text = ByName("SECOND");
+        for (int i = 0; ; i++)
+        {
+            wchar_t c = text[i];
+            if (c == L'\0')
+                break;
+            if (c != L'x' || i >= 3000)
+            {
+                InterlockedIncrement(&s_badReads);
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+int main()
+{
+    const std::wstring longText(114, L'a');
+    size_t room = 0;
+
+    // Without hooks: cut off, reported once, neighbours untouched
+    LoadTable();
+    CHECK(TextOverrides::IsTooLong(Second, longText.c_str(), longText.size(), &room) && room == 12);
+    CHECK(Write("SECOND", longText, 0) == TextOverrides::WRITE_TRUNCATED);
+    CHECK(Write("SECOND", longText, 0) == TextOverrides::WRITE_TRUNCATED_AGAIN);
+    CHECK(Is(ByName("SECOND"), std::wstring(12, L'a')));
+    CHECK(Is(First, L"first") && Is(Third, L"third"));
+
+    LoadTable();
+    CHECK(MH_Initialize() == MH_OK);
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK);
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK); // only installed once
+
+    // Lookups are unchanged, and get the right object
+    CHECK(ByName("FIRST") == First && ByHash(3) == Third && s_seenThis == &s_text);
+    CHECK(Is(ByName("NOPE"), L"NOPE missing"));
+
+    // Text that fits goes into the table. The room does not shrink with a shorter text.
+    CHECK(Write("SECOND", L"abc") == TextOverrides::WRITE_FITS);
+    CHECK(ByName("SECOND") == Second && Is(Second, L"abc"));
+    CHECK(Write("SECOND", L"123456789012") == TextOverrides::WRITE_FITS);
+
+    // Longer text is returned in full by both lookups, neighbours untouched
+    CHECK(Write("SECOND", longText) == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("SECOND"), longText) && Is(ByHash(2), longText));
+    CHECK(TextOverrides::GetTableLabel(ByName("SECOND")) == Second);
+    CHECK(Is(First, L"first") && Is(Second, std::wstring(12, L'a')) && Is(Third, L"third"));
+
+    // A pointer the game kept sees later texts
+    const wchar_t* kept = ByName("SECOND");
+    CHECK(Write("SECOND", L"short") == TextOverrides::WRITE_FITS);
+    CHECK(ByName("SECOND") == kept && Is(kept, L"short"));
+
+    // Larger than the buffer: the old one stays readable
+    const std::wstring hugeText(2000, L'b');
+    CHECK(Write("SECOND", hugeText) == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("SECOND"), hugeText) && Is(kept, L"short"));
+
+    // Ends at a 0 character
+    CHECK(Write("SECOND", std::wstring(L"ab\0cd", 5)) == TextOverrides::WRITE_FITS);
+    CHECK(Is(ByName("SECOND"), L"ab"));
+
+    // After the game reloaded its table the original texts are back, and can be replaced again
+    CHECK(Write("SECOND", longText) == TextOverrides::WRITE_OVERRIDE);
+    LoadTable();
+    CHECK(Is(ByName("SECOND"), L"second label"));
+    CHECK(Write("SECOND", longText + L"2") == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("SECOND"), longText + L"2"));
+    CHECK(Is(First, L"first") && Is(Third, L"third"));
+
+    // One thread writes texts of all lengths while others look the label up
+    Write("SECOND", std::wstring(3000, L'x'));
+    HANDLE threads[3];
+    for (HANDLE& thread : threads)
+        thread = CreateThread(nullptr, 0, &ReadLabel, nullptr, 0, nullptr);
+    for (int i = 0; i < 20000; i++)
+        Write("SECOND", std::wstring(1 + (i * 37) % 3000, L'x'));
+    InterlockedExchange(&s_stop, 1);
+    WaitForMultipleObjects(3, threads, TRUE, INFINITE);
+    CHECK(s_badReads == 0);
+
+    CHECK(MH_Uninitialize() == MH_OK);
+    CHECK(ByName("SECOND") == Second);
+
+    printf(s_failures ? "%d checks failed\n" : "All TextOverrides checks passed\n", s_failures);
+    return s_failures ? 1 : 0;
+}

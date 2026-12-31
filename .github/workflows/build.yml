@@ -98,6 +98,16 @@ jobs:
         if: matrix.target == 'CompleteEdition-1.2.0.59'
         run: dotnet test Manager.Tests/Manager.Tests.csproj -c Release --nologo
 
+      # Runs the text label code with real hooks, in a 32-bit program like the game
+      - name: Native tests
+        if: matrix.target == 'CompleteEdition-1.2.0.59'
+        shell: cmd
+        working-directory: NativeTests
+        run: |
+          for /f "delims=" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath') do call "%%i\VC\Auxiliary\Build\vcvars32.bat" || exit /b 1
+          cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper TextOverridesTests.cpp ..\IVSDKDotNetWrapper\TextOverrides.cpp ..\IVSDKDotNetWrapper\libMinHook.x86_REL.lib || exit /b 1
+          TextOverridesTests.exe
+
       - name: Check assembly identities
         shell: powershell   # Windows PowerShell 5.1 (.NET Framework) for ReflectionOnlyLoadFrom
         run: |

@@ -1,24 +1,10 @@
 #include "pch.h"
 #include "IVText.h"
 #include <vcclr.h>
-#include <unordered_map>
-#include <string>
+#include "TextOverrides.h"
 
 namespace
 {
-    // Label strings are packed back to back in the game's text table, so the room a label has is the length of
-    // its original text. That is recorded on the first write (a shorter replacement must not shrink it), together
-    // with the text we wrote: if the label no longer holds that text, the game has reloaded its text table
-    // (e.g. after an episode switch) and the capacity is measured again.
-    struct LabelInfo
-    {
-        size_t capacity;            // in wchar_t, including the terminator
-        std::wstring lastWritten;
-        bool truncationLogged;      // the truncation warning is logged once per label (callers may write every frame)
-    };
-    std::unordered_map<const wchar_t*, LabelInfo> s_labels;
-    SRWLOCK s_labelsLock = SRWLOCK_INIT;
-
     // Names the first method on the stack outside this wrapper, so a truncation warning says which mod wrote the text.
     System::String^ DescribeCaller()
     {
@@ -44,44 +30,39 @@ namespace
 
 namespace IVSDKDotNet
 {
-    // Copies newText into the label's existing buffer without ever writing past it. Writing more than the
-    // label's original length overwrites the following labels (garbled text, possible crashes), so longer
-    // text is truncated with a warning. Mods that need long text should ship a GXT with long placeholders.
-    void IVText::WriteLabelText(wchar_t* label, String^ newText, String^ labelName)
+    // Sets the text of a label. Text that is longer than the label's original text is shown in full through TextOverrides;
+    // writing it into the game's text table would overwrite the following labels (garbled text, possible crashes).
+    void IVText::WriteLabelText(const wchar_t* lookedUp, String^ newText, String^ labelName)
     {
-        if (!label)
+        if (!lookedUp)
             return;
 
-        pin_ptr<const wchar_t> src = PtrToStringChars(newText);
+        wchar_t* label = TextOverrides::GetTableLabel(lookedUp);
+
+        pin_ptr<const wchar_t> text = PtrToStringChars(newText);
         size_t length = (size_t)newText->Length;
-        size_t capacity;
-        bool truncated = false;
-        bool logTruncation = false;
+        size_t room = 0;
+        int useOverride = 0;
 
-        AcquireSRWLockExclusive(&s_labelsLock);
+        if (TextOverrides::IsTooLong(label, text, length, &room))
         {
-            auto it = s_labels.find(label);
-            if (it == s_labels.end() || it->second.lastWritten != label)
-                it = s_labels.insert_or_assign(label, LabelInfo{ wcslen(label) + 1, std::wstring(), false }).first;
-
-            capacity = it->second.capacity;
-            if (length + 1 > capacity)
+            // All labels that do not exist share one text, replacing it would show newText in their place, too
+            if (NativeText->Get("IVSDKDOTNET_NO_SUCH_LABEL") != lookedUp)
             {
-                length = capacity - 1;
-                truncated = true;
-                logTruncation = !it->second.truncationLogged;
-                it->second.truncationLogged = true;
+                int status = TextOverrides::InstallHooks((void*)AddressSetter::Get("CText", "Get"), (void*)AddressSetter::Get("CText", "Get_2"));
+                useOverride = status == MH_OK;
+
+                if (!useOverride && !s_hookFailureLogged)
+                {
+                    s_hookFailureLogged = true;
+                    Logger::LogError(String::Format("[IVText] Could not hook the text lookup of the game, texts that are longer than their label get cut off. Details: {0}", gcnew String(MH_StatusToString((MH_STATUS)status))));
+                }
             }
-
-            wmemcpy(label, src, length);
-            label[length] = L'\0';
-            it->second.lastWritten.assign(label, length);
         }
-        ReleaseSRWLockExclusive(&s_labelsLock);
 
-        if (truncated && logTruncation)
+        if (TextOverrides::Write(label, text, length, useOverride) == TextOverrides::WRITE_TRUNCATED)
             Logger::LogWarning(String::Format("[IVText] Text for label {0} is {1} characters long but the label only has room for {2}, so it was truncated (written by {3}). Later truncations of this label are not logged.",
-                labelName, newText->Length, capacity - 1, DescribeCaller()));
+                labelName, newText->Length, (int)room, DescribeCaller()));
     }
 
     // - - - Constructor - - -
@@ -116,14 +97,14 @@ namespace IVSDKDotNet
         NULLPTR_CHECK(newText);
 
         msclr::interop::marshal_context ctx;
-        WriteLabelText(const_cast<wchar_t*>(NativeText->Get(ctx.marshal_as<const char*>(ident))), newText, ident);
+        WriteLabelText(NativeText->Get(ctx.marshal_as<const char*>(ident)), newText, ident);
     }
     void IVText::ReplaceTextOfTextLabel(uint32_t hash, String^ newText)
     {
         NULLPTR_CHECK(NativeText);
         NULLPTR_CHECK(newText);
 
-        WriteLabelText(const_cast<wchar_t*>(NativeText->Get(hash, NULL)), newText, hash.ToString("X8"));
+        WriteLabelText(NativeText->Get(hash, NULL), newText, hash.ToString("X8"));
     }
 
 }

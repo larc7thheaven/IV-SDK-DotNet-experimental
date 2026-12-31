@@ -76,6 +76,9 @@
     <ClInclude Include="ImGui\imgui_knobs.h">
       <Filter>ImGuiIV\ImGui</Filter>
     </ClInclude>
+    <ClInclude Include="TextOverrides.h">
+      <Filter>Internal</Filter>
+    </ClInclude>
     <ClInclude Include="TlsHelper.h">
       <Filter>Internal</Filter>
     </ClInclude>
@@ -627,6 +630,9 @@
   <ItemGroup>
     <ClCompile Include="rage.cpp">
       <Filter>IVSDK\RAGE</Filter>
+    </ClCompile>
+    <ClCompile Include="TextOverrides.cpp">
+      <Filter>Internal</Filter>
     </ClCompile>
     <ClCompile Include="TlsHelper.cpp">
       <Filter>Internal</Filter>

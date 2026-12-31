@@ -320,6 +320,7 @@
     <ClInclude Include="Resource.h" />
     <ClInclude Include="Scripts.h" />
     <ClInclude Include="SettingsFile.h" />
+    <ClInclude Include="TextOverrides.h" />
     <ClInclude Include="TlsHelper.h" />
     <ClInclude Include="typedefs.h" />
     <ClInclude Include="XInputHook.h" />
@@ -550,6 +551,10 @@
     <ClCompile Include="rage.cpp" />
     <ClCompile Include="Scripts.cpp" />
     <ClCompile Include="SettingsFile.cpp" />
+    <ClCompile Include="TextOverrides.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <CompileAsManaged>false</CompileAsManaged>
+    </ClCompile>
     <ClCompile Include="TlsHelper.cpp" />
   </ItemGroup>
   <ItemGroup>
