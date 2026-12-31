@@ -14,6 +14,7 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - [Display and input](#display-and-input)
 - [Co-op and multiplayer mods](#co-op-and-multiplayer-mods)
 - [Scripts and plugins](#scripts-and-plugins)
+- [Textures, fonts and direct game access](#textures-fonts-and-direct-game-access)
 - [Settings, network and threading](#settings-network-and-threading)
 - [Native layer and logging](#native-layer-and-logging)
 
