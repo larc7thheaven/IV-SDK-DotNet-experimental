@@ -16,7 +16,7 @@ namespace TextOverrides
         WRITE_TRUNCATED_AGAIN       // same, for a label that was reported as truncated before
     };
 
-    // Hooks both lookup functions. Only the first call does something, later ones return the same result.
+    // Hooks both lookup functions. Later calls return the result of the first one (unless MinHook was not initialized yet).
     // Returns the MH_STATUS (0 = MH_OK). On failure neither function stays hooked.
     int InstallHooks(void* getByName, void* getByHash);
 

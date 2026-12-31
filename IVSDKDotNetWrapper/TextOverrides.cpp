@@ -110,6 +110,10 @@ int TextOverrides::InstallHooks(void* getByName, void* getByHash)
                 MH_RemoveHook(getByName);
         }
     }
+    // Too early (MinHook gets initialized once the game has its window): worth another try on the next write
+    if (status == MH_ERROR_NOT_INITIALIZED)
+        attempted = false;
+
     int result = status;
     ReleaseSRWLockExclusive(&installLock);
 

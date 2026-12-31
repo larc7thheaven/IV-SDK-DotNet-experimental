@@ -99,6 +99,7 @@ int main()
     CHECK(Is(First, L"first") && Is(Third, L"third"));
 
     LoadTable();
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_ERROR_NOT_INITIALIZED); // can be tried again
     CHECK(MH_Initialize() == MH_OK);
     CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK);
     CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK); // only installed once
