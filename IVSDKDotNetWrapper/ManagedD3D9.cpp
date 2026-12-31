@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ManagedD3D9.h"
 #include <msclr/lock.h>
+#include <vcclr.h>
 
 // - - - Helpers - - -
 bool ManagedD3D9::FinishTextureCreation(HRESULT hr, IDirect3DTexture9* texture, IntPtr% texturePtr, int% textureWidth, int% textureHeight, eResult% result)
@@ -54,11 +55,11 @@ bool ManagedD3D9::CreateTextureFromFile(String^ fileName, [OutAttribute] IntPtr%
 		return false;
 	}
 
-	msclr::interop::marshal_context ctx;
+	pin_ptr<const wchar_t> fileNameChars = PtrToStringChars(fileName);
 
 	// Try create texture
 	PDIRECT3DTEXTURE9 texture = nullptr;
-	HRESULT hr = D3DXCreateTextureFromFileExA(rage::g_pDirect3DDevice, ctx.marshal_as<const char*>(fileName), D3DX_DEFAULT_NONPOW2, D3DX_DEFAULT_NONPOW2, D3DX_DEFAULT, 0, D3DFMT_UNKNOWN, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, &texture);
+	HRESULT hr = D3DXCreateTextureFromFileExW(rage::g_pDirect3DDevice, fileNameChars, D3DX_DEFAULT_NONPOW2, D3DX_DEFAULT_NONPOW2, D3DX_DEFAULT, 0, D3DFMT_UNKNOWN, D3DPOOL_MANAGED, D3DX_DEFAULT, D3DX_DEFAULT, 0, NULL, NULL, &texture);
 
 	if (hr != S_OK)
 		WRITE_TO_DEBUG_OUTPUT(String::Format("Failed to create texture from file {0}! HRESULT: {1}", Path::GetFileName(fileName), hr));
@@ -88,8 +89,6 @@ bool ManagedD3D9::CreateTextureFromMemory(array<System::Byte>^ data, [OutAttribu
 	pin_ptr<System::Byte> pinnedData = &data[0];
 	unsigned char* pby = pinnedData;
 	void* dataPtr = reinterpret_cast<void*>(pby);
-
-	msclr::interop::marshal_context ctx;
 
 	// Try create texture
 	PDIRECT3DTEXTURE9 texture = nullptr;

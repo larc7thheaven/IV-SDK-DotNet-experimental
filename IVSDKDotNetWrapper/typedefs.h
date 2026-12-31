@@ -2,7 +2,6 @@
 #include "pch.h"
 
 // Direct3D9
-typedef HRESULT(__stdcall D3D9DeviceBeginSceneT)(IDirect3DDevice9*);
 typedef HRESULT(__stdcall D3D9DeviceEndSceneT)(IDirect3DDevice9*);
 typedef HRESULT(__stdcall D3D9DeviceResetT)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 

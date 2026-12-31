@@ -16,11 +16,17 @@ namespace IVSDKDotNet
 
 	uint32_t RAGE::AtStringHash(String^ sString)
 	{
+		if (sString == nullptr)
+			return 0;
+
 		msclr::interop::marshal_context ctx;
 		return rage::atStringHash(ctx.marshal_as<const char*>(sString));
 	}
 	uint32_t RAGE::AtStringHash(String^ sString, UIntPtr nExistingHash)
 	{
+		if (sString == nullptr)
+			return 0;
+
 		msclr::interop::marshal_context ctx;
 		return rage::atStringHash(ctx.marshal_as<const char*>(sString), (uint32_t*)nExistingHash.ToPointer());
 	}

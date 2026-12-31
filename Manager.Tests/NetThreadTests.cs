@@ -138,6 +138,81 @@ namespace Manager.Tests
         }
 
         [Fact]
+        public void ShutdownBeforeTheFirstTick_DoesNotTick()
+        {
+            CountingThread thread = LaunchAndWaitForLoop();
+
+            thread.TryShutdown();
+            thread.TickNow();
+
+            Assert.True(SpinWait.SpinUntil(() => !thread.IsInLoop, Timeout));
+            Assert.Equal(0, thread.Ticks);
+            Assert.Equal(1, thread.Ends);
+            thread.Dispose();
+        }
+
+        [Fact]
+        public void ShutdownOfAnUnstartedThread_CountsAsDeadAndCannotLaunch()
+        {
+            CountingThread thread = new CountingThread();
+
+            thread.TryShutdown();
+            thread.Launch();
+
+            Assert.False(thread.IsThreadAlive);
+            Assert.Equal(0, thread.Startups);
+            thread.Dispose();
+        }
+
+        private class SlowStartThread : NetThread
+        {
+            public readonly ManualResetEvent Finish = new ManualResetEvent(false);
+            public int Ticks;
+
+            public SlowStartThread() : base(ThreadType.GenericThread) { }
+
+            public override void OnStartup() => Finish.WaitOne();
+            public override void OnTick() => Interlocked.Increment(ref Ticks);
+        }
+
+        [Fact]
+        public void TickNow_WhileTheThreadStarts_DoesNotLetItRunOnLater()
+        {
+            SlowStartThread thread = new SlowStartThread();
+            thread.Launch();
+            Assert.True(SpinWait.SpinUntil(() => thread.IsInLoop, Timeout));
+
+            thread.TickNow(maximumStartupWait: 0);
+            thread.Finish.Set();
+            Thread.Sleep(100);
+            Assert.Equal(0, thread.Ticks);
+
+            thread.TickNow();
+            Assert.Equal(1, thread.Ticks);
+
+            thread.TryShutdown();
+            thread.TickNow();
+            thread.Dispose();
+        }
+
+#if NETFRAMEWORK // Thread.Abort only exists there
+        [Fact]
+        public void ForceShutdown_AfterTryShutdown_EndsAThreadThatDoesNotContinue()
+        {
+            SlowStartThread thread = new SlowStartThread(); // like a script constructor that never returns
+            thread.Launch();
+            Assert.True(SpinWait.SpinUntil(() => thread.IsInLoop, Timeout));
+
+            thread.TryShutdown();
+            thread.ForceShutdown();
+
+            Assert.True(SpinWait.SpinUntil(() => !thread.IsThreadAlive, Timeout));
+            Assert.False(thread.IsInLoop);
+            thread.Dispose();
+        }
+#endif
+
+        [Fact]
         public void DisposedThread_PropertiesAndShutdownAreSafe()
         {
             CountingThread thread = new CountingThread();

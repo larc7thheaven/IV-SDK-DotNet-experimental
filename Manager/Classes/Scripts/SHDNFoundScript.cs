@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.ExceptionServices;
 using System.Security;
+using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -70,12 +71,18 @@ namespace Manager.Classes.Scripts
             {
                 script.DoTick();
             }
+            catch (ThreadAbortException)
+            {
+                // The script was aborted while it waited: not a fault of the script. Continues to the end of the thread.
+            }
             catch (Exception ex)
             {
                 Host.HandleScriptFault(this, "Tick", ex, false);
             }
-
-            SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
+            finally
+            {
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
+            }
         }
         public override void RaiseOnConsoleCommand(string command, string[] args)
         {
@@ -155,6 +162,11 @@ namespace Manager.Classes.Scripts
                 // (which also removes the script, so the loading screen does not wait for it)
                 if (theScriptObject == null)
                     throw new InvalidOperationException(string.Format("Creating {0} did not hand the script instance to the manager (LateInitialize was not called).", EntryPoint.FullName));
+            }
+            catch (ThreadAbortException)
+            {
+                // The script was aborted while its constructor waited: not a fault of the script. Continues to the end of the thread.
+                return false;
             }
             catch (Exception ex)
             {

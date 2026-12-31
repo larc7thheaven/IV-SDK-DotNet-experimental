@@ -109,7 +109,12 @@ namespace Manager.Managers
             }
 
             // Get file name without extension from given path
-            string fileName = Path.GetFileNameWithoutExtension(path).Replace(".plug", "");
+            string fileName = Path.GetFileNameWithoutExtension(path);
+
+            // Only at the end: "my.plugin.plug" became "myin"
+            const string suffix = ".plug";
+            if (fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                fileName = fileName.Substring(0, fileName.Length - suffix.Length);
 
             // Check if plugin is already loaded
             FoundPlugin foundPlugin = GetFoundPlugin(fileName);

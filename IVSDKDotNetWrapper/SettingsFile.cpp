@@ -67,14 +67,18 @@ namespace IVSDKDotNet
 				m_dComments->Add(gcnew IniInsertValue(i, String::Empty));
 				continue;
 			}
-			if (line->StartsWith(";") || line->StartsWith("#") || line->StartsWith(">") || line->StartsWith("'") || line->StartsWith("/")) // Comment
+
+			// Spaces around a line do not matter: "[Section] " was no section before, so its keys ended up in the previous one
+			String^ trimmed = line->Trim();
+
+			if (s_sCommentCharacters->IndexOf(trimmed[0]) != -1) // Comment
 			{
 				m_dComments->Add(gcnew IniInsertValue(i, line));
 				continue;
 			}
 
 			// New section
-			if (line->StartsWith("[") && line->EndsWith("]"))
+			if (trimmed[0] == '[' && trimmed[trimmed->Length - 1] == ']')
 			{
 				line = line->Replace("[", "");
 				line = line->Replace("]", "");
@@ -127,6 +131,10 @@ namespace IVSDKDotNet
 						Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once outside a section (line {2}). The last value is used.", FilePath, key, i + 1));
 					m_dSections["$Default"]->Values[key] = value;
 				}
+			}
+			else // Cannot be read, but Save must not drop it
+			{
+				m_dComments->Add(gcnew IniInsertValue(i, line));
 			}
 
 		}
@@ -202,12 +210,14 @@ namespace IVSDKDotNet
 
 		IniSectionValue^ c = m_dSections[section];
 
+		if (c && c->Values->ContainsKey(key)) // Key already exists in list.
+			return false;
+
+		MoveCommentsAfterSection(section);
+
 		if (c)
 			// SectionValues exists. Add key and value to SectionValues.
 		{
-			if (c->Values->ContainsKey(key)) // Key already exists in list.
-				return false;
-
 			c->Values->Add(key, "");
 		}
 		else
@@ -217,6 +227,28 @@ namespace IVSDKDotNet
 		}
 
 		return true;
+	}
+
+	// Comments are stored with their line. The ones below a section have to move with the text they belong to when it gets a new key.
+	void SettingsFile::MoveCommentsAfterSection(String^ section)
+	{
+		// Lines up to the end of the section, without comments
+		int lines = 0;
+		for each (KeyValuePair<String^, IniSectionValue^> entry in m_dSections)
+		{
+			if (entry.Key != "$Default")
+				lines++;
+			if (entry.Value)
+				lines += entry.Value->Values->Count;
+			if (entry.Key == section)
+				break;
+		}
+
+		for (int i = 0; i < m_dComments->Count; i++)
+		{
+			if (m_dComments[i]->AtLine - i >= lines)
+				m_dComments[i]->AtLine++;
+		}
 	}
 
 	void SettingsFile::InsertAt(int line, String^ str)
@@ -295,12 +327,17 @@ namespace IVSDKDotNet
 	// - - - Get/Set values - - -
 	String^ SettingsFile::GetValue(String^ section, String^ key, String^ defaultValue)
 	{
+		if (String::IsNullOrWhiteSpace(key))
+			return defaultValue;
+
+		key = key->TrimStart()->TrimEnd();
+
 		// Get value from $Default section if it exists
 		if (String::IsNullOrWhiteSpace(section))
 		{
 			if (!m_dSections->ContainsKey("$Default"))
 				return defaultValue;
-			if (!m_dSections["$Default"]->Values)
+			if (!m_dSections["$Default"]) // ClearSection leaves the section without values
 				return defaultValue;
 			if (!m_dSections["$Default"]->Values->ContainsKey(key))
 				return defaultValue;
@@ -308,11 +345,7 @@ namespace IVSDKDotNet
 			return m_dSections["$Default"]->Values[key];
 		}
 
-		if (String::IsNullOrWhiteSpace(key))
-			return defaultValue;
-
 		section = section->TrimStart()->TrimEnd();
-		key = key->TrimStart()->TrimEnd();
 
 		if (!m_dSections->ContainsKey(section))
 			return defaultValue;
@@ -327,12 +360,17 @@ namespace IVSDKDotNet
 	}
 	bool SettingsFile::SetValue(String^ section, String^ key, String^ value)
 	{
+		if (String::IsNullOrWhiteSpace(key))
+			return false;
+
+		key = key->TrimStart()->TrimEnd();
+
 		// Set value in $Default section if it exists
 		if (String::IsNullOrWhiteSpace(section))
 		{
 			if (!m_dSections->ContainsKey("$Default"))
 				return false;
-			if (!m_dSections["$Default"]->Values)
+			if (!m_dSections["$Default"]) // ClearSection leaves the section without values
 				return false;
 			if (!m_dSections["$Default"]->Values->ContainsKey(key))
 				return false;
@@ -341,11 +379,7 @@ namespace IVSDKDotNet
 			return true;
 		}
 
-		if (String::IsNullOrWhiteSpace(key))
-			return false;
-
 		section = section->TrimStart()->TrimEnd();
-		key = key->TrimStart()->TrimEnd();
 
 		if (!m_dSections->ContainsKey(section))
 			return false;
@@ -363,14 +397,11 @@ namespace IVSDKDotNet
 #pragma region Boolean
 	bool SettingsFile::GetBoolean(String^ section, String^ key, bool defaultValue)
 	{
-		String^ str = GetValue(section, key, "")->ToLower();
+		String^ str = GetValue(section, key, "");
 		if (String::IsNullOrWhiteSpace(str))
 			return defaultValue;
 
-		if (str == "true" || str == "yes" || str == "1")
-			return true;
-
-		return false;
+		return str->Equals("true", StringComparison::OrdinalIgnoreCase) || str->Equals("yes", StringComparison::OrdinalIgnoreCase) || str == "1";
 	}
 	bool SettingsFile::SetBoolean(String^ section, String^ key, bool value)
 	{

@@ -17,12 +17,22 @@ namespace IVSDKDotNet
 
 	uint32_t MemoryAccess::GetAddressFromConfigFile(String^ section, String^ key)
 	{
+		if (section == nullptr)
+			throw gcnew ArgumentNullException("section");
+		if (key == nullptr)
+			throw gcnew ArgumentNullException("key");
+
 		msclr::interop::marshal_context ctx;
 		return AddressSetter::GetAddressFromConfig(ctx.marshal_as<const char*>(section), ctx.marshal_as<const char*>(key));
 	}
 
 	uint32_t MemoryAccess::GetAbsoluteAddress(String^ section, String^ key)
 	{
+		if (section == nullptr)
+			throw gcnew ArgumentNullException("section");
+		if (key == nullptr)
+			throw gcnew ArgumentNullException("key");
+
 		msclr::interop::marshal_context ctx;
 		return AddressSetter::Get(ctx.marshal_as<const char*>(section), ctx.marshal_as<const char*>(key));
 	}

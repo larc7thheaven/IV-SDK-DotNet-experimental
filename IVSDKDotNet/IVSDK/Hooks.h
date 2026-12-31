@@ -320,14 +320,6 @@ namespace plugin
 			funcPtrs.emplace_back(funcPtr);
 		}
 	}
-
-	namespace Overrides
-	{
-		void GetTexture(CSprite2d(__stdcall* funcPtr)(char*))
-		{
-			injector::MakeJMP(AddressSetter::Get("Hooks", "GetTexture"), funcPtr);
-		}
-	}
 };
 
 #pragma managed

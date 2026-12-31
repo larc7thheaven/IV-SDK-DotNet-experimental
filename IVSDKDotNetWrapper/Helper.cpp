@@ -17,7 +17,7 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(Input))
 			return DefaultValue;
 
-		Input = Input->ToLower();
+		Input = Input->ToLowerInvariant();
 		if (Input == "true")  return true;
 		if (Input == "false") return false;
 		if (Input == "yes")   return true;
@@ -111,7 +111,7 @@ namespace IVSDKDotNet
 	String^ Helper::CleanPhoneNumber(String^ number)
 	{
 		// Code from the ScriptHookDotNet source. Credits goes to Hazard!
-		return number->ToUpper()
+		return number->ToUpperInvariant()
 			->Replace(" ", String::Empty)->Replace("-", String::Empty)->Replace("+", "0")
 			->Replace("A", "2")->Replace("B", "2")->Replace("C", "2")
 			->Replace("D", "3")->Replace("E", "3")->Replace("F", "3")

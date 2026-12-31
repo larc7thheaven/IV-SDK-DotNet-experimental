@@ -442,7 +442,16 @@ namespace Manager.Managers
                 return;
             }
 
-            server.Start(Config.ServerPort, Config.MaxServerClients);
+            try
+            {
+                server.Start(Config.ServerPort, Config.MaxServerClients);
+            }
+            catch (Exception ex)
+            {
+                // For example when a second instance of the game already uses the port. The scripts have to load regardless.
+                Logger.LogErrorEx("[RemoteConnectionManager] Could not start on port {0} (API.PortOverride). Details: {1}", Config.ServerPort, ex);
+                return;
+            }
 
             if (server.IsRunning)
                 Logger.Log("[RemoteConnectionManager] Started.");

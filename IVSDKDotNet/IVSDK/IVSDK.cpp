@@ -116,7 +116,6 @@ namespace plugin
 
 		// Init stuff
 		InitHooks();
-		//gameStartupEvent();
 		InitWrapper();
 
 		// Keep the plugin alive. I guess.

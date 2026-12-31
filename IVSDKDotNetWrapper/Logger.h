@@ -174,7 +174,7 @@ internal:
 private:
 	static void Log(IVSDKDotNet::Enums::eConsoleLogStyle style, String^ str, bool alsoShowInConsole);
 
-	static void CreateStream(String^ fileName);
+	static bool TryCreateStream(String^ fileName);
 	static void CloseStream();
 	static bool AreStreamsCreated()
 	{
@@ -183,7 +183,9 @@ private:
 
 private:
 	static bool m_bWasInitialized;
+	literal int MaxLogItems = 5000;
 	static List<tLogItem>^ m_LogItems;
+	static List<tLogItem>^ m_LogItemsSnapshot; // what GetLogItems returns, null when m_LogItems changed since
 	// Scripts, tasks and the game threads log at the same time and the console reads m_LogItems: every change of
 	// m_LogItems and every write to m_StreamWriter happens under this lock.
 	static Object^ s_LogLock = gcnew Object();

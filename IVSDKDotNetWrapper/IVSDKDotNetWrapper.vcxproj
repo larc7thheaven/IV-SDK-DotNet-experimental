@@ -307,6 +307,7 @@
     <ClInclude Include="IVWorld.h" />
     <ClInclude Include="IVZone.h" />
     <ClInclude Include="KeyWatchDog.h" />
+    <ClInclude Include="Utf8Context.h" />
     <ClInclude Include="Logger.h" />
     <ClInclude Include="Native.h" />
     <ClInclude Include="NativeArg.h" />

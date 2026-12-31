@@ -18,6 +18,9 @@ namespace IVSDKDotNet
 
 			auto scan = hook::pattern(moduleAddress.ToPointer(), std::string_view(ctx.marshal_as<const char*>(pattern), pattern->Length));
 
+			if (index >= scan.size()) // Not found, or not found that often
+				return UIntPtr::Zero;
+
 			return UIntPtr(scan.get(index).get<uint32_t>(offset));
 		}
 		UIntPtr Patterns::GetAddress(String^ pattern, uint32_t index, uint32_t offset)
@@ -28,6 +31,9 @@ namespace IVSDKDotNet
 			msclr::interop::marshal_context ctx;
 
 			auto scan = hook::pattern(std::string_view(ctx.marshal_as<const char*>(pattern), pattern->Length));
+
+			if (index >= scan.size()) // Not found, or not found that often
+				return UIntPtr::Zero;
 
 			return UIntPtr(scan.get(index).get<uint32_t>(offset));
 		}

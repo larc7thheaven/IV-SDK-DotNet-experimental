@@ -558,10 +558,9 @@ namespace Manager.UI
             if (string.IsNullOrWhiteSpace(scriptNameFilter))
                 return true;
 
-            string searchStringLower = scriptNameFilter.ToLower();
             string entryPointName = fs.GetEntryPointName();
-            return (entryPointName != null && entryPointName.ToLower().Contains(searchStringLower))
-                || fs.TheFileInfo.DoesStringMatchWithAnyFileName(searchStringLower, true, true);
+            return (entryPointName != null && entryPointName.IndexOf(scriptNameFilter, StringComparison.OrdinalIgnoreCase) != -1)
+                || fs.TheFileInfo.DoesStringMatchWithAnyFileName(scriptNameFilter, true, true);
         }
 
         /// <summary>Draws the collapsing header of one script and, when open, its controls and details.</summary>
@@ -1184,7 +1183,7 @@ namespace Manager.UI
                     ImGuiIV.HelpMarker("Adjusts the scale of all fonts in ImGui-based windows (e.g., Manager and Console).");
                     ImGuiIV.SameLine();
                     ImGuiIV.SetNextItemWidth(200);
-                    ImGuiIV.DragFloat("GlobalFontScale", ref Config.GlobalFontScale, 0.01f);
+                    ImGuiIV.DragFloat("GlobalFontScale", ref Config.GlobalFontScale, 0.01f, Config.MinimumFontScale, Config.MaximumFontScale);
 
                     ImGuiIV.Dummy(new Vector2(0f, 4f));
                 }

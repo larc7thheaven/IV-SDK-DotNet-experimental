@@ -44,7 +44,7 @@ namespace Manager
         }
         public static string GetContentOfEmbeddedResource(Assembly assembly, string resourceName)
         {
-            string fullResourceName = assembly.GetManifestResourceNames().Where(str => str.EndsWith(resourceName)).FirstOrDefault();
+            string fullResourceName = assembly.GetManifestResourceNames().Where(str => str.EndsWith(resourceName, StringComparison.Ordinal)).FirstOrDefault();
 
             if (string.IsNullOrEmpty(fullResourceName))
                 return string.Empty;

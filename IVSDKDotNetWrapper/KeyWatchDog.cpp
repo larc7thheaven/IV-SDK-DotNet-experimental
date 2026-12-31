@@ -9,43 +9,31 @@ namespace IVSDKDotNet
 		// - - - Constructor / Destructor - - -
 		KeyWatchDog::KeyWatchDog()
 		{
-			keystate = gcnew array<bool>(256);
-			bShift = false;
-			bCtrl = false;
-			bAlt = false;
-			pModifier = Keys::None;
-			ckeystate = (BYTE*)malloc(256);
-			pTag = nullptr;
-
-			if (ckeystate == NULL)
-				throw gcnew System::OutOfMemoryException();
-
-			keystate[0] = false;
-			keystate[3] = false;
+			Initialize(nullptr);
 		}
 		KeyWatchDog::KeyWatchDog(String^ tag)
 		{
-			keystate = gcnew array<bool>(256);
-			bShift = false;
-			bCtrl = false;
-			bAlt = false;
-			pModifier = Keys::None;
-			ckeystate = (BYTE*)malloc(256);
-			pTag = tag;
-
-			if (ckeystate == NULL)
-				throw gcnew System::OutOfMemoryException();
-
-			keystate[0] = false;
-			keystate[3] = false;
+			Initialize(tag);
 		}
 		KeyWatchDog::~KeyWatchDog()
 		{
-			if (ckeystate != NULL)
-				free(ckeystate);
+			free(ckeystate);
+			ckeystate = NULL;
 		}
 
 		// - - - Methods / Functions - - -
+		void KeyWatchDog::Initialize(String^ tag)
+		{
+			keystate = gcnew array<bool>(256);
+			pModifier = Keys::None;
+			pTag = tag;
+
+			// Zeroed: IsKeyPressed reads it before the first GetKeyboardState
+			ckeystate = (BYTE*)calloc(256, 1);
+			if (ckeystate == NULL)
+				throw gcnew System::OutOfMemoryException();
+		}
+
 		void KeyWatchDog::CheckKeyAsync(Keys key)
 		{
 			// The async state is the one of the whole system: a click into another window is not one for the game
@@ -63,6 +51,9 @@ namespace IVSDKDotNet
 
 		void KeyWatchDog::Process()
 		{
+			if (ckeystate == NULL) // Disposed
+				return;
+
 			bool stat;
 			Keys key;
 

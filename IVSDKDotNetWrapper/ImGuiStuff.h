@@ -346,13 +346,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(textBegin))
 				return;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			const char* _textBegin = ctx.marshal_as<const char*>(textBegin);
+			const char* _textBegin = ctx.ToUtf8(textBegin);
 			const char* _textEnd = (const char*)0;
 
 			if (!String::IsNullOrWhiteSpace(textEnd))
-				_textEnd = ctx.marshal_as<const char*>(textEnd);
+				_textEnd = ctx.ToUtf8(textEnd);
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
 
@@ -384,9 +384,9 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(textBegin))
 				return;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			const char* _textBegin = ctx.marshal_as<const char*>(textBegin);
+			const char* _textBegin = ctx.ToUtf8(textBegin);
 			const char* _textEnd = (const char*)0;
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
@@ -414,9 +414,9 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(textBegin))
 				return;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			const char* _textBegin = ctx.marshal_as<const char*>(textBegin);
+			const char* _textBegin = ctx.ToUtf8(textBegin);
 			const char* _textEnd = (const char*)0;
 
 			canvasDrawList->AddText(
@@ -437,13 +437,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(textBegin))
 				return;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			const char* _textBegin = ctx.marshal_as<const char*>(textBegin);
+			const char* _textBegin = ctx.ToUtf8(textBegin);
 			const char* _textEnd = (const char*)0;
 
 			if (!String::IsNullOrWhiteSpace(textEnd))
-				_textEnd = ctx.marshal_as<const char*>(textEnd);
+				_textEnd = ctx.ToUtf8(textEnd);
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
 

@@ -67,10 +67,6 @@ static ImRect RectangleFToImRect(RectangleF rect)
 {
 	return ImRect(ImVec2(rect.X, rect.Y), ImVec2(rect.Right, rect.Bottom));
 }
-static ImRect Vector4ToImRect(Vector4 vec)
-{
-	return ImRect(ImVec2(vec.X, vec.Y), ImVec2(vec.Z, vec.W));
-}
 
 static RectangleF ImRectToRectangleF(ImRect rect)
 {
@@ -84,11 +80,6 @@ static Vector3 CVectorPadToVector3(CVector_pad v)
 static Vector3 CVectorToVector3(CVector v)
 {
 	return Vector3(v.x, v.y, v.z);
-}
-
-static Vector3 CVector4ToVector3(CVector4 v)
-{
-	return System::Numerics::Vector3(v.x, v.y, v.z);
 }
 
 static CVector_pad Vector3ToCVectorPad(Vector3 v)

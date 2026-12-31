@@ -15,31 +15,16 @@ namespace IVSDKDotNet
 
 			installedHooks = gcnew List<InstalledHook^>();
 		}
-		void Hooks::Cleanup()
-		{
-			// Uninstall all hooks
-			for (int i = 0; i < installedHooks->Count; i++)
-			{
-				InstalledHook^ hook = installedHooks[i];
-
-				// Uninstall hook
-				hook->Unhook();
-			}
-			installedHooks->Clear();
-		}
-
-		Hooks::InstalledHook^ Hooks::FindInstalledHook(eNativeHash byNativeHash)
+		void Hooks::CallOriginal(eNativeHash nativeHash, CNativeCallContext* pNativeContext)
 		{
 			for (int i = 0; i < installedHooks->Count; i++)
 			{
-				InstalledHook^ hook = installedHooks[i];
-
-				// Try find hook
-				if (hook->NativeHash == byNativeHash)
-					return hook;
+				if (installedHooks[i]->NativeHash == nativeHash)
+				{
+					installedHooks[i]->CallOriginal(pNativeContext);
+					return;
+				}
 			}
-
-			return nullptr;
 		}
 		void Hooks::AddHook(InstalledHook^ hook)
 		{
@@ -129,44 +114,19 @@ namespace IVSDKDotNet
 			if (shouldReturn)
 				return;
 
-			// Unhook
-			Hooks::InstalledHook^ hook = Hooks::FindInstalledHook(eNativeHash::NATIVE_SHOW_SIGNIN_UI);
-
-			if (!hook)
-				return;
-
-			hook->Unhook();
-
-			// Call orginal native
-			Natives::SHOW_SIGNIN_UI();
-
-			// Hook
-			hook->Hook();
+			Hooks::CallOriginal(eNativeHash::NATIVE_SHOW_SIGNIN_UI, pNativeContext);
 		}
 		void NativeHookFunctions::NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI(CNativeCallContext* pNativeContext)
 		{
 			char* result = pNativeContext->GetArgument<char*>(0);
-			String^ str = gcnew String(result);
 
 			// Raise event
-			bool shouldReturn = Hooks::RaiseNetworkShowFriendProfileUIHook(str);
+			bool shouldReturn = Hooks::RaiseNetworkShowFriendProfileUIHook(gcnew String(result));
 
 			if (shouldReturn)
 				return;
 
-			// Unhook
-			Hooks::InstalledHook^ hook = Hooks::FindInstalledHook(eNativeHash::NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI);
-
-			if (!hook)
-				return;
-
-			hook->Unhook();
-
-			// Call orginal native
-			Natives::NETWORK_SHOW_FRIEND_PROFILE_UI(str);
-
-			// Hook
-			hook->Hook();
+			Hooks::CallOriginal(eNativeHash::NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI, pNativeContext);
 		}
 
 		void NativeHookFunctions::NATIVE_AWARD_ACHIEVEMENT(CNativeCallContext* pNativeContext)
@@ -179,19 +139,7 @@ namespace IVSDKDotNet
 			if (shouldReturn)
 				return;
 
-			// Unhook
-			Hooks::InstalledHook^ hook = Hooks::FindInstalledHook(eNativeHash::NATIVE_AWARD_ACHIEVEMENT);
-
-			if (!hook)
-				return;
-
-			hook->Unhook();
-
-			// Call orginal native
-			Natives::AWARD_ACHIEVEMENT(result);
-
-			// Hook
-			hook->Hook();
+			Hooks::CallOriginal(eNativeHash::NATIVE_AWARD_ACHIEVEMENT, pNativeContext);
 		}
 		void NativeHookFunctions::NATIVE_ENABLE_CHASE_AUDIO(CNativeCallContext* pNativeContext)
 		{
@@ -202,20 +150,7 @@ namespace IVSDKDotNet
 
 			if (shouldReturn)
 				return;
-			
-			// Unhook
-			Hooks::InstalledHook^ hook = Hooks::FindInstalledHook(eNativeHash::NATIVE_ENABLE_CHASE_AUDIO);
-
-			if (!hook)
-				return;
-
-			hook->Unhook();
-
-			// Call orginal native
-			Natives::ENABLE_CHASE_AUDIO(result);
-
-			// Hook
-			hook->Hook();
+			Hooks::CallOriginal(eNativeHash::NATIVE_ENABLE_CHASE_AUDIO, pNativeContext);
 		}
 
 	}

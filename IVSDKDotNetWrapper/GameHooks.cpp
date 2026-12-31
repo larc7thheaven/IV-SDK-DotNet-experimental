@@ -79,7 +79,11 @@ bool UnmanagedGameHooks::TryCreateHook(const std::string& section, const std::st
 	{
 		auto scan = hook::pattern(AddressSetter::GetConfigString(section, key));
 
-		assert(!scan.empty());
+		if (scan.empty())
+		{
+			Logger::LogError(String::Format("[GameHooks] Could not hook {0} func! Its pattern was not found in the game.", gcnew String(key.c_str())));
+			return false;
+		}
 
 		target = (LPVOID)scan.get_first(0);
 	}

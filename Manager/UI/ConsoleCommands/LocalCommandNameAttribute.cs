@@ -15,7 +15,7 @@ namespace Manager.UI.ConsoleCommands
             // Convert names to lowercase
             for (int i = 0; i < names.Length; i++)
             {
-                names[i] = names[i].ToLower();
+                names[i] = names[i].ToLowerInvariant();
             }
 
             CommandNames = names;

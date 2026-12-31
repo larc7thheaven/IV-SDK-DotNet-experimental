@@ -127,18 +127,9 @@ enum D3D9VTable : int
 // Modified Direct3D9 Hook code from the InGameTimecycEditor Mod for GTA IV made by akifle47.
 // https://github.com/akifle47/InGameTimecycEditor
 
-static D3D9DeviceBeginSceneT* g_sD3D9DeviceBeginSceneOriginal = nullptr;
 static D3D9DeviceEndSceneT* g_sD3D9DeviceEndSceneOriginal = nullptr;
 static D3D9DeviceResetT* g_sD3D9DeviceResetOriginal = nullptr;
 
-static HRESULT __stdcall D3D9DeviceBeginSceneHook(LPDIRECT3DDEVICE9 device)
-{
-    HRESULT result = g_sD3D9DeviceBeginSceneOriginal(device);
-
-    ImGuiDraw::OnAfterD3D9DeviceBeginScene(device);
-
-	return result;
-}
 static HRESULT __stdcall D3D9DeviceEndSceneHook(LPDIRECT3DDEVICE9 device)
 {
     ImGuiDraw::OnBeforeD3D9DeviceEndScene(device);
@@ -166,19 +157,6 @@ public:
 		if (GetD3D9DeviceVTable(g_sD3D9Device_vtbl))
 		{
 			MH_STATUS mhStatus;
-
-            if (!g_sD3D9DeviceBeginSceneOriginal)
-            {
-                mhStatus = MH_CreateHook((LPVOID*)g_sD3D9Device_vtbl[D3D9VTable::VTABLE_BeginScene], &D3D9DeviceBeginSceneHook, (void**)&g_sD3D9DeviceBeginSceneOriginal);
-
-                if (mhStatus != MH_OK)
-                {
-                    Logger::LogErrorEx("[DXHook] Could not hook IDirect3DDevice9::BeginScene! Details: {0}", gcnew String(MH_StatusToString(mhStatus)));
-                    return false;
-                }
-
-                Logger::LogDebug("[DXHook] Hooked BeginScene.");
-            }
 
 			if (!g_sD3D9DeviceEndSceneOriginal)
 			{

@@ -44,6 +44,18 @@ namespace Manager.Tests
             }
         }
 
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(-500)]
+        public void TimerInterval_IsAtLeastOne(int interval)
+        {
+            using (AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.NewGuid(), TaskUseCase.Custom, interval, null))
+            {
+                Assert.Equal(1, task.TimerInterval);
+            }
+        }
+
         [Fact]
         public void Start_Twice_ReturnsFalse()
         {

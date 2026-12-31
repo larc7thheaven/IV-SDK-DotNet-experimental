@@ -3,7 +3,6 @@ namespace rage { class fiPackfile; }
 class CStreaming
 {
 public:
-	// static inline rage::fiPackfile* m_pPlayerPackfile = AddressSetter::GetRef<rage::fiPackfile*>(0xF503FC, 0xECEBCC); // player:/
 	static inline uint32_t& m_nPedModelBudget = AddressSetter::GetRef<uint32_t>("CStreaming", "m_nPedModelBudget");
 	static inline uint32_t& m_nVehicleModelBudget = AddressSetter::GetRef<uint32_t>("CStreaming", "m_nVehicleModelBudget");
 	static inline uint8_t& ms_disableStreaming = AddressSetter::GetRef<uint8_t>("CStreaming", "ms_disableStreaming");

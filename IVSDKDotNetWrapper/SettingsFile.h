@@ -379,9 +379,11 @@ namespace IVSDKDotNet
 
 	private:
 		String^ BuildAndReturnSettingsFileContent();
+		void MoveCommentsAfterSection(String^ section);
 
 	private:
 		static System::Globalization::CultureInfo^ s_cInvariantCulture = System::Globalization::CultureInfo::InvariantCulture;
+		literal String^ s_sCommentCharacters = ";#>'/";
 		static array<String^>^ s_aSeparator =		gcnew array<String^>(1)	{ "=" };
 		static array<String^>^ s_aVectorSeparator = gcnew array<String^>(1)	{ ":" };
 

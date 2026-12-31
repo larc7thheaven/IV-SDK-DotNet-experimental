@@ -127,38 +127,7 @@ namespace Manager.UI
         }
         public static bool ShowNotification(NotificationType type, DateTime showTime, string title, string description, string tag)
         {
-            if (!Config.ShowNotifications)
-                return false;
-
-            if (!string.IsNullOrEmpty(tag))
-            {
-                if (DoesNotificationExistsWithTag(tag))
-                    return false;
-            }
-
-            if (string.IsNullOrEmpty(title))
-                return false;
-
-            // Add notification to list
-            NotificationItem item = new NotificationItem(type, title, description, null, tag);
-            lock (itemsLock)
-            {
-                if (items == null) // Not initialized or already shut down
-                    return false;
-
-                items.Add(item);
-            }
-
-            // Start delayed action to remove the notification item
-            DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Removing notification", showTime, (DelayedAction dA, object obj) =>
-            {
-                if (CLR.CLRBridge.IsShuttingDown)
-                    return;
-
-                ((NotificationItem)obj).CanBeRemoved = true;
-            }, item);
-
-            return true;
+            return ShowNotificationEx(type, showTime, new NotificationContent(title, description, null), tag);
         }
 
         private static bool DoesNotificationExistsWithTag(string tag)
@@ -219,6 +188,7 @@ namespace Manager.UI
             }
 
             bool open = true;
+            float y = 30f;
 
             for (int i = 0; i < toDraw.Length; i++)
             {
@@ -271,7 +241,8 @@ namespace Manager.UI
 
                     ImGuiIV.Dummy();
 
-                    ImGuiIV.SetWindowPos(new Vector2(38f, 30f + i * (ImGuiIV.GetWindowSize().Y + 8f)));
+                    ImGuiIV.SetWindowPos(new Vector2(38f, y));
+                    y += ImGuiIV.GetWindowSize().Y + 8f; // they do not all have the same height
 
                     ImGuiIV.End();
                 }

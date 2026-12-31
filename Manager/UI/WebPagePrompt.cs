@@ -31,7 +31,20 @@ namespace Manager.UI
             if (uri == null)
                 return;
 
-            ImGuiIV.CreateSimplePopupDialog(name, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => Process.Start(uri.ToString()), null);
+            ImGuiIV.CreateSimplePopupDialog(name, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => OpenWebPage(uri), null);
+        }
+
+        private static void OpenWebPage(Uri uri)
+        {
+            try
+            {
+                Process.Start(uri.ToString());
+            }
+            catch (Exception ex)
+            {
+                // Without a default browser. This runs while the window is drawn: the rest of the frame would be missing.
+                Logger.LogWarningEx("Could not open {0}: {1}", uri, ex.Message);
+            }
         }
     }
 }

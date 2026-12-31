@@ -248,14 +248,18 @@ namespace AddressSetter
 	{
 		return GetConfigString(section.c_str(), key.c_str());
 	}
+	static inline void ExitWithMissingAddress(const char* section, const char* key, const char* problem)
+	{
+		MessageBoxA(NULL, std::string("Address for section ").append(section).append(" and key ").append(key).append(" ").append(problem).append(" (game version ").append(std::to_string(gCurrentExeVersion)).append(")!").c_str(), "IVSDK", MB_ICONERROR);
+		exit(1);
+	}
 	static inline uint32_t GetAddressFromConfig(const char* section, const char* key)
 	{
 		ConfigValue* v = FindConfigValue(section, key);
 
 		if (!v)
 		{
-			MessageBoxA(NULL, std::string("Address for section ").append(section).append(" and key ").append(key).append(" was not found in the config file for version ").append(std::to_string(gCurrentExeVersion)).append("!").c_str(), "IVSDK", MB_ICONERROR);
-			exit(1);
+			ExitWithMissingAddress(section, key, "was not found in the config file");
 			return 0;
 		}
 
@@ -268,7 +272,12 @@ namespace AddressSetter
 		{
 			auto scan = hook::pattern(v->text);
 
-			assert(!scan.empty());
+			if (scan.empty())
+			{
+				ReleaseSRWLockExclusive(&gPatternLock);
+				ExitWithMissingAddress(section, key, "is a pattern that was not found in the game");
+				return 0;
+			}
 
 			v->value = *(uint32_t*)scan.get_first(0);
 			v->resolved = true;
@@ -284,21 +293,6 @@ namespace AddressSetter
 	}
 
 	// Note that the base address is added here and 0x400000 is not subtracted, so rebase your .idb to 0x0 or subtract it yourself
-	template<typename T>
-	static inline T& GetRef(uint32_t addr1070, uint32_t addr1080)
-	{
-		if (!bAddressesRead)
-			Init();
-
-		switch(plugin::gameVer)
-		{
-			case plugin::VERSION_1080: return *reinterpret_cast<T*>(gBaseAddress + addr1080);
-			case plugin::VERSION_1070: return *reinterpret_cast<T*>(gBaseAddress + addr1070);
-		}
-
-		return *reinterpret_cast<T*>(nullptr);
-	}
-	// Same as above, with an additional address for GTA IV Complete Edition 1.2.0.59
 	template<typename T>
 	static inline T& GetRef(uint32_t addr1070, uint32_t addr1080, uint32_t addr12059)
 	{

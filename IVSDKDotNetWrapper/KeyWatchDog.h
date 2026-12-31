@@ -23,7 +23,7 @@ namespace IVSDKDotNet
 				if ((num < 0) || (num > 255))
 					return false;
 
-				return ((ckeystate[num] & 0x80) != 0);
+				return ckeystate != NULL && (ckeystate[num] & 0x80) != 0;
 			}
 
 			property bool Shift
@@ -71,6 +71,8 @@ namespace IVSDKDotNet
 			bool bAlt;
 			Keys pModifier;
 			String^ pTag;
+
+			void Initialize(String^ tag);
 
 			void CheckKeyAsync(Keys Key);
 

@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 
 				System::String^ mName = method->Name->ToUpperInvariant(); // was ->ToLower() before
 
-				if (mName->StartsWith("_"))
+				if (mName->StartsWith("_", System::StringComparison::Ordinal))
 					mName = mName->Remove(0, 1);
 
 				// Generate unique hash for this native for faster lookups

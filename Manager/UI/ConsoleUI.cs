@@ -160,7 +160,7 @@ namespace Manager.UI
 
             // Parse input
             string[] args = Regex.Split(input, @"\s+");
-            string command = args[0].ToLower();
+            string command = args[0].ToLowerInvariant();
 
             bool shouldClosePopup = true;
 
@@ -209,7 +209,7 @@ namespace Manager.UI
                     selectionIndex++;
                 }
             }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab) /*|| ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_RightArrow)*/)
+            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab))
             {
                 ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
                 wasOpened = true;
@@ -374,7 +374,7 @@ namespace Manager.UI
 
             // Parse input (trimmed: leading spaces made the command name empty)
             string[] args = Regex.Split(input.Trim(), @"\s+");
-            string command = args[0].ToLower();
+            string command = args[0].ToLowerInvariant();
 
             lastConsoleCommand = command;
 
@@ -457,7 +457,8 @@ namespace Manager.UI
 
         private static LocalConsoleCommand GetLocalConsoleCommand(string command)
         {
-            return localConsoleCommands.Where(x => x.ContainsGivenCommandName(command)).FirstOrDefault();
+            // Null after the shutdown, which a script can still outlive for a moment
+            return localConsoleCommands?.FirstOrDefault(x => x.ContainsGivenCommandName(command));
         }
         private static Color GetColorFromConsoleLogStyle(int alpha, eConsoleLogStyle style)
         {
@@ -465,7 +466,7 @@ namespace Manager.UI
             {
                 case eConsoleLogStyle.Default:
                     {
-                        if (Config.ImGuiStyle.ToLower() == "light" && !Config.UseCustomThemeForManagerAndConsole)
+                        if (string.Equals(Config.ImGuiStyle, "light", StringComparison.OrdinalIgnoreCase) && !Config.UseCustomThemeForManagerAndConsole)
                             return Color.FromArgb(alpha, 0, 0, 0);
                         else
                             return Color.FromArgb(alpha, 255, 255, 255);
@@ -486,7 +487,7 @@ namespace Manager.UI
         {
             if (args.Length != 0) // Show description of a single command
             {
-                string command = args[0];
+                string command = args[0].ToLowerInvariant();
                 
                 // Try to find the command
                 LocalConsoleCommand localConsoleCommand = GetLocalConsoleCommand(command);
@@ -508,7 +509,7 @@ namespace Manager.UI
 
                         // To avoid needing to populate the array with the same string as the short description,
                         // we can simply use this wildcard which will tell us to use the short description.
-                        if (desc[0] == '*')
+                        if (desc == "*")
                             desc = localConsoleCommand.Description;
 
                         Logger.Log(desc);
@@ -651,7 +652,7 @@ namespace Manager.UI
         [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ActiveScripts)]
         private static void AbortScriptCommand(string[] args)
         {
-            string scriptName = args[0];
+            string scriptName = string.Join(" ", args); // file names can contain spaces
             FoundScript fs = ScriptManager.GetFoundScript(scriptName);
 
             if (fs != null)
@@ -703,19 +704,13 @@ namespace Manager.UI
         [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ActiveScripts)]
         private static void TogglePublicFieldsWindow(string[] args)
         {
-            string scriptName = args[0];
-
-            if (scriptName == null)
-            {
-                Logger.LogWarning("publicfields usage: publicfields MyScript.Main (actual name) OR publicfields MyScript/MyScript.ivsdk.dll (file name)");
-                return;
-            }
+            string scriptName = string.Join(" ", args); // file names can contain spaces
 
             FoundScript foundScript = ScriptManager.GetFoundScript(scriptName);
 
             if (foundScript == null)
             {
-                Logger.LogWarning("Could not find script by that name.");
+                Logger.LogWarning("Could not find script by that name. Usage: publicfields MyScript.Main (actual name) OR publicfields MyScript/MyScript.ivsdk.dll (file name)");
                 return;
             }
 
@@ -807,6 +802,9 @@ namespace Manager.UI
                 for (int i = 0; i < items.Count; i++)
                 {
                     Logger.tLogItem item = items[i];
+
+                    if (!item.AddInConsole) // Only meant for the log file
+                        continue;
 
                     // Add item to ListBox with the right color
                     ImGuiIV.PushStyleColor(eImGuiCol.Text, GetColorFromConsoleLogStyle(255, item.Style));

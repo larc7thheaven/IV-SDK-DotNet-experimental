@@ -144,44 +144,6 @@ namespace TestScript
             [MarshalAs(UnmanagedType.U4)] uint a10,
             [MarshalAs(UnmanagedType.I4)] int a11);
 
-        [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
-        public unsafe delegate bool CWeaponData_fireSingleBullet(
-            void* pThis,
-            [MarshalAs(UnmanagedType.I4)] int pShooterPed,
-            [MarshalAs(UnmanagedType.I4)] int a3,
-            [MarshalAs(UnmanagedType.I4)] int a4,
-            [MarshalAs(UnmanagedType.I4)] int a5,
-            [MarshalAs(UnmanagedType.I1)] bool a6,
-            [MarshalAs(UnmanagedType.I4)] int a7,
-            [MarshalAs(UnmanagedType.I4)] int a8,
-            [MarshalAs(UnmanagedType.R4)] float a9,
-            [MarshalAs(UnmanagedType.R4)] float a10);
-
-        [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
-        public unsafe delegate int CreateGunshotEventDelegate(
-            void* pThis,
-            void* pEntity,
-            [MarshalAs(UnmanagedType.I4)] int a1,
-            [MarshalAs(UnmanagedType.I4)] int a2,
-            [MarshalAs(UnmanagedType.I4)] int a3);
-
-        public static CreateGunshotEventDelegate hookedGunshotEventFunc;
-        public static CreateGunshotEventDelegate originalGunshotEventFunc;
-        public static unsafe int CreateGunshotEventHook(
-            void* pThis,
-            void* pEntity,
-            int a1,
-            int a2,
-            int a3)
-        {
-            UIntPtr ent = new UIntPtr(pEntity);
-
-            if (ent == IVPlayerInfo.FindThePlayerPed()) // This successfully makes peds deaf! Now i just need to change the sound of the gun...
-                return 0;
-
-            return originalGunshotEventFunc(pThis, pEntity, a1, a2, a3);
-        }
-
         public static audSpeechAudioEntity_playSpeechDelegate hookedFunc;
         public static audSpeechAudioEntity_playSpeechDelegate originalFunc;
         public static unsafe bool playSpeechHook(
@@ -217,91 +179,6 @@ namespace TestScript
             }
 
             return originalFunc(pThis, speechGXT, a3, a4, a5, a6, pEntity, a8, a9, a10, a11);
-        }
-
-        public static CWeaponData_fireSingleBullet hookedFireFunc;
-        public static CWeaponData_fireSingleBullet originalFireFunc;
-        public static unsafe bool fireSingleBulletHook(
-            void* pThis,
-            int pShooterPed,
-            int a3,
-            int a4,
-            int a5,
-            bool a6,
-            int a7,
-            int a8,
-            float a9,
-            float a10)
-        {
-            return originalFireFunc(pThis, pShooterPed, a3, a4, a5, a6, a7, a8, a9, a10);
-        }
-
-        // Play sound probably
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        public unsafe delegate int MaybePlaySoundDelegate(
-            [MarshalAs(UnmanagedType.U4)] uint soundHash,
-            [MarshalAs(UnmanagedType.I1)] bool a2,
-            [MarshalAs(UnmanagedType.I1)] bool a3,
-            [MarshalAs(UnmanagedType.I1)] bool a4,
-            [MarshalAs(UnmanagedType.I4)] int a5,
-            [MarshalAs(UnmanagedType.I4)] int a6,
-            [MarshalAs(UnmanagedType.I4)] int a7,
-            [MarshalAs(UnmanagedType.I4)] int a8);
-        public static MaybePlaySoundDelegate hookedMaybePlaySoundFunc;
-        public static MaybePlaySoundDelegate originalMaybePlaySoundFunc;
-
-        public static unsafe int MaybePlaySoundFunc(uint soundHash, bool a2, bool a3, bool a4, int a5, int a6, int a7, int a8)
-        {
-            return originalMaybePlaySoundFunc(soundHash, a2, a3, a4, a5, a6, a7, a8);
-        }
-
-        [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
-        public unsafe delegate int CTaskSimpleRunNamedAnim_ctor_delegate(
-            void* pThis,
-            [MarshalAs(UnmanagedType.LPStr)] string a2,
-            [MarshalAs(UnmanagedType.LPStr)] string a3,
-            int a4,
-            int a5,
-            int a6,
-            int a7,
-            bool a8,
-            bool a9,
-            bool a10,
-            int a11,
-            bool a12,
-            bool a13,
-            int a14);
-        public static CTaskSimpleRunNamedAnim_ctor_delegate hookedRunNamedAnimFunc;
-        public static CTaskSimpleRunNamedAnim_ctor_delegate originalRunNamedAnimFunc;
-
-        public static unsafe int HookedRunNamedAnim(
-            void* pThis,
-            string a2,
-            string a3,
-            int a4,
-            int a5,
-            int a6,
-            int a7,
-            bool a8,
-            bool a9,
-            bool a10,
-            int a11,
-            bool a12,
-            bool a13,
-            int a14)
-        {
-            Logger.LogWarningEx("a2: {0}, a3: {1}", a2, a3);
-            return originalRunNamedAnimFunc(pThis, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
-        }
-
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        public unsafe delegate void AssignScriptCommandToPedDelegate(int handle, void* task, int id);
-        public static AssignScriptCommandToPedDelegate hookedAssignFunc;
-        public static AssignScriptCommandToPedDelegate originalAssignFunc;
-        public static unsafe void HookedAssignScriptCommandToPed(int handle, void* task, int id)
-        {
-            Logger.LogWarningEx("Task: {0}", (eTask)id);
-            originalAssignFunc(handle, task, id);
         }
 
         #region Constructor
@@ -2001,12 +1878,6 @@ namespace TestScript
 
         private List<int> missionTrains = new List<int>();
 
-        //    // Invoke the native with the given context
-        //    IVNativeInvoke.Invoke((uint)eNativeHash.NATIVE_GET_INTERIOR_FROM_CHAR, context);
-
-        //    // TODO: READ RESULT FROM NATIVE HERE
-        //    context.GetResult();
-
         IVPed dummyPed;
 
         // Runs every frame when in-game
@@ -2202,9 +2073,6 @@ namespace TestScript
                 CREATE_OBJECT((int)modelHash, new Vector3(-543.246f, 1430.262f, 13.5f), out ladderObject, false);
                 SET_OBJECT_HEADING(ladderObject, 0.08588995f);
                 SET_OBJECT_ROTATION(ladderObject, -10f, 0f, 0f);
-
-                //IVObject o = IVObject.FromUIntPtr(IVPools.GetObjectPool().GetAt((uint)obj));
-                //o.
             }
             if (e.KeyCode == Keys.N)
             {
@@ -2227,9 +2095,6 @@ namespace TestScript
                 IVTheScripts.RestorePreviousThread();
 
                 ShowSubtitleMessage("IV-SDK Task test");
-
-                // Mouse test
-                //CGame.Mouse.IsVisible = !CGame.Mouse.IsVisible;
             }
 
             if (e.KeyCode == Keys.NumPad4)

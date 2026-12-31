@@ -305,7 +305,7 @@ namespace Manager.Classes.Scripts
                 // Remove all the comments from the json string
                 rawConfig = string.Join(Environment.NewLine,
                     rawConfig.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None)
-                    .Where(line => !line.TrimStart().StartsWith("//")));
+                    .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
 
                 // Deserialize the string to a object
                 Config = JsonConvert.DeserializeObject<ScriptConfig>(rawConfig);

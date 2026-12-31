@@ -1299,8 +1299,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(type))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return m_payload->IsDataType(ctx.marshal_as<const char*>(type));
+			Utf8Context ctx;
+			return m_payload->IsDataType(ctx.ToUtf8(type));
 		}
 		bool IsPreview()
 		{
@@ -2813,7 +2813,7 @@ namespace IVSDKDotNet
 			}
 
 			// Get the file name with extension of the font file to be added
-			String^ fileNameWithExtension = System::IO::Path::GetFileName(fileName)->ToLower();
+			String^ fileNameWithExtension = System::IO::Path::GetFileName(fileName)->ToLowerInvariant();
 
 			// Get ImGui IO
 			ImGuiIO& io = ImGui::GetIO(); (void)io;
@@ -2826,13 +2826,13 @@ namespace IVSDKDotNet
 				if (!font->ConfigData)
 					continue;
 
-				String^ fontName = gcnew String(font->ConfigData->Name);
+				String^ fontName = Utf8Context::FromUtf8(font->ConfigData->Name);
 
 				if (String::IsNullOrWhiteSpace(fontName))
 					continue;
 
 				// Split the string at the comma character which divides the font name from the font size stored in the same char array
-				fontName = fontName->Split(FontNameSplitArray, StringSplitOptions::None)[0]->ToLower();
+				fontName = fontName->Split(FontNameSplitArray, StringSplitOptions::None)[0]->ToLowerInvariant();
 
 				// Compare the font name and the font size with the one the user is trying to add
 				if (fileNameWithExtension == fontName
@@ -2844,10 +2844,10 @@ namespace IVSDKDotNet
 				}
 			}
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			// Try add font from file
-			ImFont* font = io.Fonts->AddFontFromFileTTF(ctx.marshal_as<const char*>(fileName), sizeInPixel);
+			ImFont* font = io.Fonts->AddFontFromFileTTF(ctx.ToUtf8(fileName), sizeInPixel);
 
 			if (font)
 			{
@@ -2910,7 +2910,7 @@ namespace IVSDKDotNet
 			unsigned char* pby = pinnedData;
 			void* dataPtr = reinterpret_cast<void*>(pby);
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			// Try create texture
 			PDIRECT3DTEXTURE9 texture;
@@ -3029,8 +3029,8 @@ namespace IVSDKDotNet
 				ImGuiStorage* windowStorage = &window->StateStorage;
 
 				// Check if window has this additional flag
-				msclr::interop::marshal_context ctx;
-				if (windowStorage->GetBool(ImGui::GetIDWithSeed(ctx.marshal_as<const char*>("eImGuiWindowFlagsEx_" + flag), nullptr, 0)))
+				Utf8Context ctx;
+				if (windowStorage->GetBool(ImGui::GetIDWithSeed(ctx.ToUtf8("eImGuiWindowFlagsEx_" + flag), nullptr, 0)))
 					return true;
 			}
 
@@ -3072,8 +3072,8 @@ namespace IVSDKDotNet
 				ImGuiStorage* windowStorage = &window->StateStorage;
 
 				// Check if window has this additional flag
-				msclr::interop::marshal_context ctx;
-				if (windowStorage->GetBool(ImGui::GetIDWithSeed(ctx.marshal_as<const char*>("eImGuiWindowFlagsEx_" + flag), nullptr, 0)))
+				Utf8Context ctx;
+				if (windowStorage->GetBool(ImGui::GetIDWithSeed(ctx.ToUtf8("eImGuiWindowFlagsEx_" + flag), nullptr, 0)))
 				{
 					count++;
 				}
@@ -3140,8 +3140,8 @@ namespace IVSDKDotNet
 			if (!window)
 				return ImGuiIV_InputTextState(nullptr, false);
 
-			msclr::interop::marshal_context ctx;
-			ImGuiID id = window->GetID(ctx.marshal_as<const char*>(label));
+			Utf8Context ctx;
+			ImGuiID id = window->GetID(ctx.ToUtf8(label));
 
 			return ImGuiIV_InputTextState(ImGui::GetInputTextState(id), true);
 		}
@@ -3157,8 +3157,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::PushID(ctx.marshal_as<const char*>(id));
+			Utf8Context ctx;
+			ImGui::PushID(ctx.ToUtf8(id));
 		}
 		static void PushID(String^ id_begin, String^ id_end)
 		{
@@ -3167,8 +3167,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id_end))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::PushID(ctx.marshal_as<const char*>(id_begin), ctx.marshal_as<const char*>(id_end));
+			Utf8Context ctx;
+			ImGui::PushID(ctx.ToUtf8(id_begin), ctx.ToUtf8(id_end));
 		}
 		static void PushID(IntPtr ptr_id)
 		{
@@ -3238,10 +3238,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return Vector2(0.0F, ImGui::GetCurrentContext()->FontSize);
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImVec2ToVector2(ImGui::CalcTextSize(
-				ctx.marshal_as<const char*>(text),
-				String::IsNullOrWhiteSpace(textEnd) ? (const char*)0 : ctx.marshal_as<const char*>(textEnd),
+				ctx.ToUtf8(text),
+				String::IsNullOrWhiteSpace(textEnd) ? (const char*)0 : ctx.ToUtf8(textEnd),
 				hideTextAfterDoubleHash,
 				wrapWidth));
 		}
@@ -3330,7 +3330,7 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool pOpen = open;
 
@@ -3338,7 +3338,7 @@ namespace IVSDKDotNet
 			wClass.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoDockingOverMe | ImGuiDockNodeFlags_NoDockingSplit;
 			ImGui::SetNextWindowClass(&wClass);
 
-			bool result = ImGui::Begin(ctx.marshal_as<const char*>(name), &pOpen, (ImGuiWindowFlags)flags);
+			bool result = ImGui::Begin(ctx.ToUtf8(name), &pOpen, (ImGuiWindowFlags)flags);
 
 			open = pOpen;
 
@@ -3369,13 +3369,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			ImGuiWindowClass wClass;
 			wClass.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoDockingOverMe | ImGuiDockNodeFlags_NoDockingSplit;
 			ImGui::SetNextWindowClass(&wClass);
 
-			bool result = ImGui::Begin(ctx.marshal_as<const char*>(name), NULL, (ImGuiWindowFlags)flags);
+			bool result = ImGui::Begin(ctx.ToUtf8(name), NULL, (ImGuiWindowFlags)flags);
 
 			// Set custom flags if Begin function returned true
 			if (result)
@@ -3413,9 +3413,9 @@ namespace IVSDKDotNet
 			wClass.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoDockingOverMe | ImGuiDockNodeFlags_NoDockingSplit;
 			ImGui::SetNextWindowClass(&wClass);
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			return ImGui::BeginChild(ctx.marshal_as<const char*>(id), Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
+			return ImGui::BeginChild(ctx.ToUtf8(id), Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
 		}
 		static bool BeginChild(String^ id, Vector2 size, eImGuiChildFlags childFlags)
 		{
@@ -3448,8 +3448,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return IntPtr::Zero;
 
-			msclr::interop::marshal_context ctx;
-			return IntPtr(ImGui::FindWindowByName(ctx.marshal_as<const char*>(name)));
+			Utf8Context ctx;
+			return IntPtr(ImGui::FindWindowByName(ctx.ToUtf8(name)));
 		}
 		static ImGuiIV_DrawingContext GetWindowDrawList()
 		{
@@ -3523,8 +3523,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::SetWindowPos(ctx.marshal_as<const char*>(name), Vector2ToImVec2(pos), (ImGuiCond)cond);
+			Utf8Context ctx;
+			ImGui::SetWindowPos(ctx.ToUtf8(name), Vector2ToImVec2(pos), (ImGuiCond)cond);
 		}
 		static void SetWindowPos(String^ name, Vector2 pos)
 		{
@@ -3555,8 +3555,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return;
 			
-			msclr::interop::marshal_context ctx;
-			ImGui::SetWindowSize(ctx.marshal_as<const char*>(name), Vector2ToImVec2(size), (ImGuiCond)cond);
+			Utf8Context ctx;
+			ImGui::SetWindowSize(ctx.ToUtf8(name), Vector2ToImVec2(size), (ImGuiCond)cond);
 		}
 		static void SetWindowSize(String^ name, Vector2 size)
 		{
@@ -3636,8 +3636,8 @@ namespace IVSDKDotNet
 			}
 			else
 			{
-				msclr::interop::marshal_context ctx;
-				ImGui::SetWindowFocus(ctx.marshal_as<const char*>(name));
+				Utf8Context ctx;
+				ImGui::SetWindowFocus(ctx.ToUtf8(name));
 			}
 		}
 		static void SetWindowFocus()
@@ -4136,8 +4136,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::SetTooltip(ctx.marshal_as<const char*>(String::Format(text, args)));
+			Utf8Context ctx;
+			ImGui::SetTooltip(ctx.ToUtf8(String::Format(text, args)));
 		}
 
 		static void SetItemTooltip(String^ text, ...array<System::Object^>^ args)
@@ -4145,8 +4145,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::SetItemTooltip(ctx.marshal_as<const char*>(String::Format(text, args)));
+			Utf8Context ctx;
+			ImGui::SetItemTooltip(ctx.ToUtf8(String::Format(text, args)));
 		}
 
 		static bool ImagePreviewToolTip(IntPtr txtPtr, Vector2 imageSize, Vector2 cursorScreenPos, float regionSize, float zoom, Color tintColor, Color borderColor)
@@ -4198,8 +4198,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::IsPopupOpen(ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			return ImGui::IsPopupOpen(ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 		static bool IsPopupOpen(String^ id)
 		{
@@ -4215,8 +4215,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::OpenPopup(ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			ImGui::OpenPopup(ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 		static void OpenPopup(ImGuiID id)
 		{
@@ -4227,8 +4227,8 @@ namespace IVSDKDotNet
 			if(String::IsNullOrWhiteSpace(id))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::OpenPopup(ctx.marshal_as<const char*>(id));
+			Utf8Context ctx;
+			ImGui::OpenPopup(ctx.ToUtf8(id));
 		}
 
 		static void OpenPopupEx(ImGuiID id, eImGuiPopupFlags flags)
@@ -4258,19 +4258,19 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopup(ctx.marshal_as<const char*>(id), (ImGuiWindowFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginPopup(ctx.ToUtf8(id), (ImGuiWindowFlags)flags);
 		}
 		static bool BeginPopupModal(String^ id, bool% open, eImGuiWindowFlags flags)
 		{
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool pOpen = open;
 
-			bool result = ImGui::BeginPopupModal(ctx.marshal_as<const char*>(id), &pOpen, (ImGuiWindowFlags)flags);
+			bool result = ImGui::BeginPopupModal(ctx.ToUtf8(id), &pOpen, (ImGuiWindowFlags)flags);
 
 			open = pOpen;
 			return result;
@@ -4280,19 +4280,19 @@ namespace IVSDKDotNet
 			if(String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopupModal(ctx.marshal_as<const char*>(id), NULL, (ImGuiWindowFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginPopupModal(ctx.ToUtf8(id), NULL, (ImGuiWindowFlags)flags);
 		}
 		static bool BeginPopupModal(String^ id, bool% open)
 		{
 			if(String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool pOpen = open;
 
-			bool result = ImGui::BeginPopupModal(ctx.marshal_as<const char*>(id), &pOpen);
+			bool result = ImGui::BeginPopupModal(ctx.ToUtf8(id), &pOpen);
 
 			open = pOpen;
 			return result;
@@ -4302,8 +4302,8 @@ namespace IVSDKDotNet
 			if(String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopupModal(ctx.marshal_as<const char*>(id));
+			Utf8Context ctx;
+			return ImGui::BeginPopupModal(ctx.ToUtf8(id));
 		}
 		static void EndPopup()
 		{
@@ -4315,13 +4315,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::OpenPopupOnItemClick(ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			ImGui::OpenPopupOnItemClick(ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 		static bool BeginPopupContextItem(String^ id, eImGuiPopupFlags flags)
 		{
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopupContextItem(String::IsNullOrWhiteSpace(id) ? (const char*)0 : ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginPopupContextItem(String::IsNullOrWhiteSpace(id) ? (const char*)0 : ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 		static bool BeginPopupContextItem()
 		{
@@ -4332,16 +4332,16 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopupContextWindow(ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginPopupContextWindow(ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 		static bool BeginPopupContextVoid(String^ id, eImGuiPopupFlags flags)
 		{
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginPopupContextVoid(ctx.marshal_as<const char*>(id), (ImGuiPopupFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginPopupContextVoid(ctx.ToUtf8(id), (ImGuiPopupFlags)flags);
 		}
 
 		static bool CreateSimplePopupDialog(String^ id, String^ description, Vector2 size, eImGuiWindowFlags flags, bool centerInMiddleOfScreen, bool showButtonOne, bool showButtonTwo, String^ buttonOneName, String^ buttonTwoName, Action^ buttonOneAction, Action^ buttonTwoAction)
@@ -4441,8 +4441,8 @@ namespace IVSDKDotNet
 			if (data == IntPtr::Zero)
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::SetDragDropPayload(ctx.marshal_as<const char*>(type), data.ToPointer(), dataSize, (ImGuiCond)cond);
+			Utf8Context ctx;
+			return ImGui::SetDragDropPayload(ctx.ToUtf8(type), data.ToPointer(), dataSize, (ImGuiCond)cond);
 		}
 
 		static bool BeginDragDropTargetCustom(RectangleF bb, ImGuiID id)
@@ -4464,8 +4464,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(type))
 				return ImGuiIV_Payload(nullptr, false);
 
-			msclr::interop::marshal_context ctx;
-			const ImGuiPayload* ptr = ImGui::AcceptDragDropPayload(ctx.marshal_as<const char*>(type), (ImGuiDragDropFlags)flags);
+			Utf8Context ctx;
+			const ImGuiPayload* ptr = ImGui::AcceptDragDropPayload(ctx.ToUtf8(type), (ImGuiDragDropFlags)flags);
 
 			if (!ptr)
 				return ImGuiIV_Payload(nullptr, false);
@@ -4504,48 +4504,48 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::Text(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::Text(ctx.ToUtf8(String::Format(str, args)));
 		}
 		static void TextUnformatted(String^ str, ...array<System::Object^>^ args)
 		{
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::TextUnformatted(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::TextUnformatted(ctx.ToUtf8(String::Format(str, args)));
 		}
 		static void TextDisabled(String^ str, ...array<System::Object^>^ args)
 		{
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::TextDisabled(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::TextDisabled(ctx.ToUtf8(String::Format(str, args)));
 		}
 		static void TextWrapped(String^ str, ...array<System::Object^>^ args)
 		{
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 			
-			msclr::interop::marshal_context ctx;
-			ImGui::TextWrapped(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::TextWrapped(ctx.ToUtf8(String::Format(str, args)));
 		}
 		static void TextColored(Color color, String^ str, ...array<System::Object^>^ args)
 		{
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::TextColored(ColorToImVec4(color, true), ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::TextColored(ColorToImVec4(color, true), ctx.ToUtf8(String::Format(str, args)));
 		}
 		static void TextWithInlineColors(String^ str, ...array<System::Object^>^ args)
 		{
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 			
-			msclr::interop::marshal_context ctx;
-			ImGui::TextWithInlineColors(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::TextWithInlineColors(ctx.ToUtf8(String::Format(str, args)));
 		}
 
 		static void BulletText(String^ str, ...array<System::Object^>^ args)
@@ -4553,8 +4553,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(str))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::BulletText(ctx.marshal_as<const char*>(String::Format(str, args)));
+			Utf8Context ctx;
+			ImGui::BulletText(ctx.ToUtf8(String::Format(str, args)));
 		}
 
 		//-----------------------------------------------------------------------------
@@ -4568,9 +4568,9 @@ namespace IVSDKDotNet
 			ImGui::TextDisabled("(?)");
 			if (ImGui::BeginItemTooltip())
 			{
-				msclr::interop::marshal_context ctx;
+				Utf8Context ctx;
 				ImGui::PushTextWrapPos(ImGui::GetFontSize() * 35.0f);
-				ImGui::TextUnformatted(ctx.marshal_as<const char*>(text));
+				ImGui::TextUnformatted(ctx.ToUtf8(text));
 				ImGui::PopTextWrapPos();
 				ImGui::EndTooltip();
 			}
@@ -4584,9 +4584,9 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::ButtonEx(
-				ctx.marshal_as<const char*>(name),
+				ctx.ToUtf8(name),
 				Vector2ToImVec2(size),
 				(ImGuiButtonFlags)flags);
 		}
@@ -4610,8 +4610,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::SmallButton(ctx.marshal_as<const char*>(name));
+			Utf8Context ctx;
+			return ImGui::SmallButton(ctx.ToUtf8(name));
 		}
 
 		static bool InvisibleButton(String^ name, Vector2 size, eImGuiButtonFlags flags)
@@ -4619,9 +4619,9 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(name))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::InvisibleButton(
-				ctx.marshal_as<const char*>(name),
+				ctx.ToUtf8(name),
 				Vector2ToImVec2(size),
 				(ImGuiButtonFlags)flags);
 		}
@@ -4631,9 +4631,9 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::ArrowButtonEx(
-				ctx.marshal_as<const char*>(id),
+				ctx.ToUtf8(id),
 				(ImGuiDir)dir,
 				Vector2ToImVec2(size),
 				(ImGuiButtonFlags)flags);
@@ -4643,8 +4643,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::ArrowButton(ctx.marshal_as<const char*>(id), (ImGuiDir)dir);
+			Utf8Context ctx;
+			return ImGui::ArrowButton(ctx.ToUtf8(id), (ImGuiDir)dir);
 		}
 
 		static bool CloseButton(ImGuiID id, Vector2 pos)
@@ -4707,9 +4707,9 @@ namespace IVSDKDotNet
 			if (textureId == IntPtr::Zero)
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::ImageButton(
-				ctx.marshal_as<const char*>(id),
+				ctx.ToUtf8(id),
 				(ImTextureID)textureId.ToPointer(),
 				Vector2ToImVec2(size),
 				Vector2ToImVec2(uv0),
@@ -4723,11 +4723,11 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool v = value;
 
-			bool result = ImGui::Checkbox(ctx.marshal_as<const char*>(text), &v);
+			bool result = ImGui::Checkbox(ctx.ToUtf8(text), &v);
 
 			value = v;
 			return result;
@@ -4737,10 +4737,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int sb = selectedButton;
-			bool result = ImGui::RadioButton(ctx.marshal_as<const char*>(text), &sb, buttonIndex);
+			bool result = ImGui::RadioButton(ctx.ToUtf8(text), &sb, buttonIndex);
 			selectedButton = sb;
 
 			return result;
@@ -4750,8 +4750,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::RadioButton(ctx.marshal_as<const char*>(text), active);
+			Utf8Context ctx;
+			return ImGui::RadioButton(ctx.ToUtf8(text), active);
 		}
 
 		static void IndeterminateProgressBar(Vector2 size)
@@ -4785,8 +4785,8 @@ namespace IVSDKDotNet
 		}
 		static void ProgressBar(float fraction, Vector2 size, String^ overlay)
 		{
-			msclr::interop::marshal_context ctx;
-			ImGui::ProgressBar(fraction, Vector2ToImVec2(size), String::IsNullOrWhiteSpace(overlay) ? (const char*)0 : ctx.marshal_as<const char*>(overlay));
+			Utf8Context ctx;
+			ImGui::ProgressBar(fraction, Vector2ToImVec2(size), String::IsNullOrWhiteSpace(overlay) ? (const char*)0 : ctx.ToUtf8(overlay));
 		}
 		static void ProgressBar(float fraction)
 		{
@@ -4846,16 +4846,16 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(textEnd))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::SeparatorTextEx(id, ctx.marshal_as<const char*>(text), ctx.marshal_as<const char*>(textEnd), extraW);
+			Utf8Context ctx;
+			ImGui::SeparatorTextEx(id, ctx.ToUtf8(text), ctx.ToUtf8(textEnd), extraW);
 		}
 		static void SeparatorText(String^ text)
 		{
 			if (String::IsNullOrWhiteSpace(text))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::SeparatorText(ctx.marshal_as<const char*>(text));
+			Utf8Context ctx;
+			ImGui::SeparatorText(ctx.ToUtf8(text));
 		}
 
 		//-------------------------------------------------------------------------
@@ -4866,7 +4866,7 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label) || items == nullptr)
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int index = selectedIndex;
 
@@ -4875,9 +4875,9 @@ namespace IVSDKDotNet
 			arr.resize(items->Length);
 
 			for (int i = 0; i < items->Length; i++)
-				arr[i] = ctx.marshal_as<const char*>(items[i]);
+				arr[i] = ctx.ToUtf8(items[i]);
 			
-			bool result = ImGui::Combo(ctx.marshal_as<const char*>(label), &index, arr.data(), items->Length);
+			bool result = ImGui::Combo(ctx.ToUtf8(label), &index, arr.data(), items->Length);
 
 			selectedIndex = index;
 			return result;
@@ -4888,8 +4888,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(text))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginCombo(ctx.marshal_as<const char*>(text), String::IsNullOrWhiteSpace(previewValue) ? "" : ctx.marshal_as<const char*>(previewValue), (ImGuiComboFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginCombo(ctx.ToUtf8(text), String::IsNullOrWhiteSpace(previewValue) ? "" : ctx.ToUtf8(previewValue), (ImGuiComboFlags)flags);
 		}
 		static bool BeginCombo(String^ text, String^ previewValue)
 		{
@@ -4910,10 +4910,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value = v;
-			bool result = ImGui::DragFloat(ctx.marshal_as<const char*>(label), &value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragFloat(ctx.ToUtf8(label), &value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = value;
 			return result;
@@ -4942,10 +4942,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[2] = { v[0], v[1] };
-			bool result = ImGui::DragFloat2(ctx.marshal_as<const char*>(label), (float*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragFloat2(ctx.ToUtf8(label), (float*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(2) { value[0], value[1] };
 			return result;
@@ -4998,10 +4998,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[3] = { v[0], v[1], v[2] };
-			bool result = ImGui::DragFloat3(ctx.marshal_as<const char*>(label), (float*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragFloat3(ctx.ToUtf8(label), (float*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(3) { value[0], value[1], value[2] };
 			return result;
@@ -5054,10 +5054,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[4] = { v[0], v[1], v[2], v[3]};
-			bool result = ImGui::DragFloat4(ctx.marshal_as<const char*>(label), (float*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragFloat4(ctx.ToUtf8(label), (float*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(4) { value[0], value[1], value[2], value[3] };
 			return result;
@@ -5110,10 +5110,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value = v;
-			bool result = ImGui::DragInt(ctx.marshal_as<const char*>(label), &value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragInt(ctx.ToUtf8(label), &value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = value;
 			return result;
@@ -5142,10 +5142,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[2] = { v[0], v[1] };
-			bool result = ImGui::DragInt2(ctx.marshal_as<const char*>(label), (int*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragInt2(ctx.ToUtf8(label), (int*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(2) { value[0], value[1] };
 			return result;
@@ -5174,10 +5174,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[3] = { v[0], v[1], v[2]};
-			bool result = ImGui::DragInt3(ctx.marshal_as<const char*>(label), (int*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragInt3(ctx.ToUtf8(label), (int*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(3) { value[0], value[1], value[2] };
 			return result;
@@ -5206,10 +5206,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[4] = { v[0], v[1], v[2], v[3] };
-			bool result = ImGui::DragInt4(ctx.marshal_as<const char*>(label), (int*)&value, speed, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::DragInt4(ctx.ToUtf8(label), (int*)&value, speed, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(4) { value[0], value[1], value[2], value[3] };
 			return result;
@@ -5241,10 +5241,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value = v;
-			bool result = ImGui::SliderFloat(ctx.marshal_as<const char*>(label), &value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderFloat(ctx.ToUtf8(label), &value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = value;
 			return result;
@@ -5261,10 +5261,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[2] = { v[0], v[1] };
-			bool result = ImGui::SliderFloat2(ctx.marshal_as<const char*>(label), (float*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderFloat2(ctx.ToUtf8(label), (float*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(2) { value[0], value[1] };
 			return result;
@@ -5281,10 +5281,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[3] = { v[0], v[1], v[2] };
-			bool result = ImGui::SliderFloat3(ctx.marshal_as<const char*>(label), (float*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderFloat3(ctx.ToUtf8(label), (float*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(3) { value[0], value[1], value[2] };
 			return result;
@@ -5301,10 +5301,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float value[4] = { v[0], v[1], v[2], v[3] };
-			bool result = ImGui::SliderFloat4(ctx.marshal_as<const char*>(label), (float*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderFloat4(ctx.ToUtf8(label), (float*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<float>(4) { value[0], value[1], value[2], value[3] };
 			return result;
@@ -5322,10 +5322,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value = v;
-			bool result = ImGui::SliderInt(ctx.marshal_as<const char*>(label), &value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderInt(ctx.ToUtf8(label), &value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = value;
 			return result;
@@ -5342,10 +5342,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[2] = { v[0], v[1] };
-			bool result = ImGui::SliderInt2(ctx.marshal_as<const char*>(label), (int*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderInt2(ctx.ToUtf8(label), (int*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(2) { value[0], value[1] };
 			return result;
@@ -5362,10 +5362,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[3] = { v[0], v[1], v[2] };
-			bool result = ImGui::SliderInt3(ctx.marshal_as<const char*>(label), (int*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderInt3(ctx.ToUtf8(label), (int*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(3) { value[0], value[1], value[2] };
 			return result;
@@ -5382,10 +5382,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(format))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			int value[4] = { v[0], v[1], v[2], v[3] };
-			bool result = ImGui::SliderInt4(ctx.marshal_as<const char*>(label), (int*)&value, min, max, ctx.marshal_as<const char*>(format), (ImGuiSliderFlags)flags);
+			bool result = ImGui::SliderInt4(ctx.ToUtf8(label), (int*)&value, min, max, ctx.ToUtf8(format), (ImGuiSliderFlags)flags);
 
 			v = gcnew array<int>(4) { value[0], value[1], value[2], value[3] };
 			return result;
@@ -5408,26 +5408,24 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			if (String::IsNullOrEmpty(input))
 			{
-				std::string* str = new std::string("");
+				std::string str;
 
-				bool result = ImGui::InputText(ctx.marshal_as<const char*>(label), str, (ImGuiInputFlags)flags);
+				bool result = ImGui::InputText(ctx.ToUtf8(label), &str, (ImGuiInputFlags)flags);
 
-				input = gcnew String(str->c_str());
-				delete str;
+				input = Utf8Context::FromUtf8(str.c_str());
 
 				return result;
 			}
 			
-			std::string* str = new std::string(ctx.marshal_as<const char*>(input));
+			std::string str = ctx.ToUtf8String(input);
 
-			bool result = ImGui::InputText(ctx.marshal_as<const char*>(label), str, (ImGuiInputFlags)flags);
+			bool result = ImGui::InputText(ctx.ToUtf8(label), &str, (ImGuiInputFlags)flags);
 
-			input = gcnew String(str->c_str());
-			delete str;
+			input = Utf8Context::FromUtf8(str.c_str());
 
 			return result;
 		}
@@ -5441,14 +5439,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			std::string* str = new std::string(ctx.marshal_as<const char*>(input));
+			std::string str = ctx.ToUtf8String(input);
 
-			bool result = ImGui::InputTextMultiline(ctx.marshal_as<const char*>(label), str, Vector2ToImVec2(size), (ImGuiInputFlags)flags);
+			bool result = ImGui::InputTextMultiline(ctx.ToUtf8(label), &str, Vector2ToImVec2(size), (ImGuiInputFlags)flags);
 
-			input = gcnew String(str->c_str());
-			delete str;
+			input = Utf8Context::FromUtf8(str.c_str());
 
 			return result;
 		}
@@ -5464,14 +5461,13 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(hint))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
-			std::string* str = new std::string(ctx.marshal_as<const char*>(input));
+			std::string str = ctx.ToUtf8String(input);
 
-			bool result = ImGui::InputTextWithHint(ctx.marshal_as<const char*>(label), ctx.marshal_as<const char*>(hint), str, (ImGuiInputFlags)flags);
+			bool result = ImGui::InputTextWithHint(ctx.ToUtf8(label), ctx.ToUtf8(hint), &str, (ImGuiInputFlags)flags);
 
-			input = gcnew String(str->c_str());
-			delete str;
+			input = Utf8Context::FromUtf8(str.c_str());
 
 			return result;
 		}
@@ -5493,10 +5489,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 			
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			
 			ImVec4 vec = ImVec4(color.X, color.Y, color.Z, 0.0F);
-			bool result = ImGui::ColorEdit3(ctx.marshal_as<const char*>(label), (float*)&vec, (ImGuiColorEditFlags)flags);
+			bool result = ImGui::ColorEdit3(ctx.ToUtf8(label), (float*)&vec, (ImGuiColorEditFlags)flags);
 
 			color = Vector3(vec.x, vec.y, vec.z);
 			return result;
@@ -5506,10 +5502,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			ImVec4 vec = ImVec4(color.X, color.Y, color.Z, 0.0F);
-			bool result = ImGui::ColorPicker3(ctx.marshal_as<const char*>(label), (float*)&vec, (ImGuiColorEditFlags)flags);
+			bool result = ImGui::ColorPicker3(ctx.ToUtf8(label), (float*)&vec, (ImGuiColorEditFlags)flags);
 
 			color = Vector3(vec.x, vec.y, vec.z);
 			return result;
@@ -5520,10 +5516,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			ImVec4 vec = ImVec4(color.X, color.Y, color.Z, color.W);
-			bool result = ImGui::ColorEdit4(ctx.marshal_as<const char*>(label), (float*)&vec, (ImGuiColorEditFlags)flags);
+			bool result = ImGui::ColorEdit4(ctx.ToUtf8(label), (float*)&vec, (ImGuiColorEditFlags)flags);
 
 			color = Vector4(vec.x, vec.y, vec.z, vec.w);
 			return result;
@@ -5533,10 +5529,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			ImVec4 vec = ImVec4(color.X, color.Y, color.Z, color.W);
-			bool result = ImGui::ColorPicker4(ctx.marshal_as<const char*>(label), (float*)&vec, (ImGuiColorEditFlags)flags);
+			bool result = ImGui::ColorPicker4(ctx.ToUtf8(label), (float*)&vec, (ImGuiColorEditFlags)flags);
 
 			color = Vector4(vec.x, vec.y, vec.z, vec.w);
 			return result;
@@ -5547,10 +5543,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			ImVec4 vec = ImVec4(color.X, color.Y, color.Z, color.W);
-			ImGui::ColorTooltip(ctx.marshal_as<const char*>(label), (float*)&vec, (ImGuiColorEditFlags)flags);
+			ImGui::ColorTooltip(ctx.ToUtf8(label), (float*)&vec, (ImGuiColorEditFlags)flags);
 		}
 
 		static void SetColorEditOptions(eImGuiColorEditFlags flags)
@@ -5566,16 +5562,16 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::TreeNode(ctx.marshal_as<const char*>(label));
+			Utf8Context ctx;
+			return ImGui::TreeNode(ctx.ToUtf8(label));
 		}
 		static bool TreeNodeEx(String^ label, eImGuiTreeNodeFlags flags)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::TreeNodeEx(ctx.marshal_as<const char*>(label), (ImGuiTreeNodeFlags)flags);
+			Utf8Context ctx;
+			return ImGui::TreeNodeEx(ctx.ToUtf8(label), (ImGuiTreeNodeFlags)flags);
 		}
 		static bool TreeNodeEx(String^ label)
 		{
@@ -5591,8 +5587,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::TreePush(ctx.marshal_as<const char*>(id));
+			Utf8Context ctx;
+			ImGui::TreePush(ctx.ToUtf8(id));
 		}
 		static void TreePush(IntPtr ptrId)
 		{
@@ -5611,11 +5607,11 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool pVisible = visible;
 
-			bool result = ImGui::CollapsingHeader(ctx.marshal_as<const char*>(label), &pVisible, (ImGuiTreeNodeFlags)flags);
+			bool result = ImGui::CollapsingHeader(ctx.ToUtf8(label), &pVisible, (ImGuiTreeNodeFlags)flags);
 
 			visible = pVisible;
 
@@ -5631,8 +5627,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::CollapsingHeader(ctx.marshal_as<const char*>(label), (ImGuiTreeNodeFlags)flags);
+			Utf8Context ctx;
+			return ImGui::CollapsingHeader(ctx.ToUtf8(label), (ImGuiTreeNodeFlags)flags);
 		}
 		static bool CollapsingHeader(String^ label)
 		{
@@ -5656,8 +5652,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::Selectable(ctx.marshal_as<const char*>(label), selected, (ImGuiSelectableFlags)flags, Vector2ToImVec2(size));
+			Utf8Context ctx;
+			return ImGui::Selectable(ctx.ToUtf8(label), selected, (ImGuiSelectableFlags)flags, Vector2ToImVec2(size));
 		}
 		static bool Selectable(String^ label, bool selected)
 		{
@@ -5676,8 +5672,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginListBox(ctx.marshal_as<const char*>(label), Vector2ToImVec2(size));
+			Utf8Context ctx;
+			return ImGui::BeginListBox(ctx.ToUtf8(label), Vector2ToImVec2(size));
 		}
 		static bool BeginListBox(String^ label)
 		{
@@ -5700,8 +5696,8 @@ namespace IVSDKDotNet
 			float* pby = pinnedData;
 			const float* dataPtr = reinterpret_cast<const float*>(pby);
 
-			msclr::interop::marshal_context ctx;
-			ImGui::PlotLines(ctx.marshal_as<const char*>(label), dataPtr, data->Length);
+			Utf8Context ctx;
+			ImGui::PlotLines(ctx.ToUtf8(label), dataPtr, data->Length);
 		}
 		static void PlotHistogram(String^ label, array<float>^ data)
 		{
@@ -5712,8 +5708,8 @@ namespace IVSDKDotNet
 			float* pby = pinnedData;
 			const float* dataPtr = reinterpret_cast<const float*>(pby);
 
-			msclr::interop::marshal_context ctx;
-			ImGui::PlotHistogram(ctx.marshal_as<const char*>(label), dataPtr, data->Length);
+			Utf8Context ctx;
+			ImGui::PlotHistogram(ctx.ToUtf8(label), dataPtr, data->Length);
 		}
 
 		//-------------------------------------------------------------------------
@@ -5744,8 +5740,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(icon))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginMenuEx(ctx.marshal_as<const char*>(label), ctx.marshal_as<const char*>(icon), enabled);
+			Utf8Context ctx;
+			return ImGui::BeginMenuEx(ctx.ToUtf8(label), ctx.ToUtf8(icon), enabled);
 		}
 		static bool BeginMenuEx(String^ label, String^ icon)
 		{
@@ -5756,8 +5752,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginMenu(ctx.marshal_as<const char*>(label), enabled);
+			Utf8Context ctx;
+			return ImGui::BeginMenu(ctx.ToUtf8(label), enabled);
 		}
 		static bool BeginMenu(String^ label)
 		{
@@ -5775,11 +5771,11 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(icon))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::MenuItemEx(
-				ctx.marshal_as<const char*>(label),
-				ctx.marshal_as<const char*>(icon),
-				String::IsNullOrWhiteSpace(shortcut) ? (const char*)0 : ctx.marshal_as<const char*>(shortcut),
+				ctx.ToUtf8(label),
+				ctx.ToUtf8(icon),
+				String::IsNullOrWhiteSpace(shortcut) ? (const char*)0 : ctx.ToUtf8(shortcut),
 				selected,
 				enabled);
 		}
@@ -5792,10 +5788,10 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 			return ImGui::MenuItem(
-				ctx.marshal_as<const char*>(label),
-				String::IsNullOrWhiteSpace(shortcut) ? (const char*)0 : ctx.marshal_as<const char*>(shortcut),
+				ctx.ToUtf8(label),
+				String::IsNullOrWhiteSpace(shortcut) ? (const char*)0 : ctx.ToUtf8(shortcut),
 				selected,
 				enabled);
 		}
@@ -5812,8 +5808,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(id))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginTabBar(ctx.marshal_as<const char*>(id), (ImGuiTabBarFlags)flags);
+			Utf8Context ctx;
+			return ImGui::BeginTabBar(ctx.ToUtf8(id), (ImGuiTabBarFlags)flags);
 		}
 		static bool BeginTabBar(String^ id)
 		{
@@ -5832,11 +5828,11 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			bool pOpen = open;
 
-			bool result = ImGui::BeginTabItem(ctx.marshal_as<const char*>(label), &pOpen, (ImGuiTabItemFlags)flags);
+			bool result = ImGui::BeginTabItem(ctx.ToUtf8(label), &pOpen, (ImGuiTabItemFlags)flags);
 
 			open = pOpen;
 			return result;
@@ -5850,8 +5846,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginTabItem(ctx.marshal_as<const char*>(label));
+			Utf8Context ctx;
+			return ImGui::BeginTabItem(ctx.ToUtf8(label));
 		}
 		static void EndTabItem()
 		{
@@ -5863,8 +5859,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 			
-			msclr::interop::marshal_context ctx;
-			return ImGui::TabItemButton(ctx.marshal_as<const char*>(label), (ImGuiTabItemFlags)flags);
+			Utf8Context ctx;
+			return ImGui::TabItemButton(ctx.ToUtf8(label), (ImGuiTabItemFlags)flags);
 		}
 
 		//-----------------------------------------------------------------------------
@@ -5875,8 +5871,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginTable(ctx.marshal_as<const char*>(label), columns_count, (ImGuiTableFlags) flags, Vector2ToImVec2(outer_size), inner_width);
+			Utf8Context ctx;
+			return ImGui::BeginTable(ctx.ToUtf8(label), columns_count, (ImGuiTableFlags) flags, Vector2ToImVec2(outer_size), inner_width);
 		}
 		static bool BeginTable(String^ label, int columns_count, eImGuiTableFlags flags)
 		{
@@ -5941,8 +5937,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImGui::TableSetupColumn(ctx.marshal_as<const char*>(label), (ImGuiTableColumnFlags)flags, init_width_or_weight, userId);
+			Utf8Context ctx;
+			ImGui::TableSetupColumn(ctx.ToUtf8(label), (ImGuiTableColumnFlags)flags, init_width_or_weight, userId);
 		}
 		static void TableSetupColumn(String^ label, eImGuiTableColumnFlags flags, float init_width_or_weight)
 		{
@@ -5965,8 +5961,8 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginTimeline(ctx.marshal_as<const char*>(label), Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
+			Utf8Context ctx;
+			return ImGui::BeginTimeline(ctx.ToUtf8(label), Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
 		}
 		static bool BeginTimeline(String^ label, Vector2 size, eImGuiChildFlags childFlags)
 		{
@@ -5990,10 +5986,10 @@ namespace IVSDKDotNet
 			if (values->Length > 2)
 				return false;
 
-			msclr::interop::marshal_context ctx;
+			Utf8Context ctx;
 
 			float v[2] = { values[0], values[1] };
-			bool result = ImGui::Timeline(ctx.marshal_as<const char*>(label), (float*)&v, maxFrames);
+			bool result = ImGui::Timeline(ctx.ToUtf8(label), (float*)&v, maxFrames);
 
 			values[0] = v[0];
 			values[1] = v[1];
@@ -6031,8 +6027,8 @@ namespace IVSDKDotNet
 			if (!state)
 				return false;
 
-			msclr::interop::marshal_context ctx;
-			return ImGui::BeginHexEditor(ctx.marshal_as<const char*>(id), state->NativeHexEditorState, Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
+			Utf8Context ctx;
+			return ImGui::BeginHexEditor(ctx.ToUtf8(id), state->NativeHexEditorState, Vector2ToImVec2(size), (ImGuiChildFlags)childFlags, (ImGuiWindowFlags)windowFlags);
 		}
 		static bool BeginHexEditor(String^ id, ImGuiIV_HexEditorState^ state, Vector2 size, eImGuiChildFlags childFlags)
 		{
@@ -6061,8 +6057,8 @@ namespace IVSDKDotNet
 
 			float v = value;
 
-			msclr::interop::marshal_context ctx;
-			bool result = ImGuiKnobs::Knob(ctx.marshal_as<const char*>(label), &v, min, max, speed, ctx.marshal_as<const char*>(format), (ImGuiKnobVariant)variant, size, (ImGuiKnobFlags)flags, steps, angleMin, angleMax);
+			Utf8Context ctx;
+			bool result = ImGuiKnobs::Knob(ctx.ToUtf8(label), &v, min, max, speed, ctx.ToUtf8(format), (ImGuiKnobVariant)variant, size, (ImGuiKnobFlags)flags, steps, angleMin, angleMax);
 
 			value = v;
 			return result;
@@ -6103,8 +6099,8 @@ namespace IVSDKDotNet
 
 			int v = value;
 
-			msclr::interop::marshal_context ctx;
-			bool result = ImGuiKnobs::KnobInt(ctx.marshal_as<const char*>(label), &v, min, max, speed, ctx.marshal_as<const char*>(format), (ImGuiKnobVariant)variant, size, (ImGuiKnobFlags)flags, steps, angleMin, angleMax);
+			Utf8Context ctx;
+			bool result = ImGuiKnobs::KnobInt(ctx.ToUtf8(label), &v, min, max, speed, ctx.ToUtf8(format), (ImGuiKnobVariant)variant, size, (ImGuiKnobFlags)flags, steps, angleMin, angleMax);
 
 			value = v;
 			return result;
@@ -6146,88 +6142,88 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBounceDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBounceDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots, mode);
 		}
 		static void SpinnerFadeDots(String^ label, float radius, float thickness, Color color, float speed, int It, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFadeDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, It, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFadeDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, It, mode);
 		}
 		static void SpinnerScaleDots(String^ label, float radius, float thickness, Color color, float speed, int It)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerScaleDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, It);
+			Utf8Context ctx;
+			ImSpinner::SpinnerScaleDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, It);
 		}
 		static void SpinnerMovingDots(String^ label, float radius, float thickness, Color color, float speed, size_t dots)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerMovingDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots);
+			Utf8Context ctx;
+			ImSpinner::SpinnerMovingDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots);
 		}
 		static void SpinnerRotateDots(String^ label, float radius, float thickness, Color color, float speed, int dots, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRotateDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRotateDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots, mode);
 		}
 		static void SpinnerTwinAng(String^ label, float radius1, float radius2, float thickness, Color color1, Color color2, float speed, float angle, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTwinAng(ctx.marshal_as<const char*>(label), radius1, radius2, thickness, ColorToImU32(color1), ColorToImU32(color2), speed, angle, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTwinAng(ctx.ToUtf8(label), radius1, radius2, thickness, ColorToImU32(color1), ColorToImU32(color2), speed, angle, mode);
 		}
 		static void SpinnerClock(String^ label, float radius, float thickness, Color color, Color bg, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerClock(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerClock(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed);
 		}
 		static void SpinnerIngYang(String^ label, float radius, float thickness, bool reverse, float yang_delta_r, Color color1, Color color2, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerIngYang(ctx.marshal_as<const char*>(label), radius, thickness, reverse, yang_delta_r, ColorToImU32(color1), ColorToImU32(color2), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerIngYang(ctx.ToUtf8(label), radius, thickness, reverse, yang_delta_r, ColorToImU32(color1), ColorToImU32(color2), speed, angle);
 		}
 		static void SpinnerBarChartSine(String^ label, float radius, float thickness, Color color, float speed, int bars, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBarChartSine(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, bars, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBarChartSine(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, bars, mode);
 		}
 		static void SpinnerTwinAng180(String^ label, float radius1, float radius2, float thickness, Color color1, Color color2, float speed, float angle, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTwinAng180(ctx.marshal_as<const char*>(label), radius1, radius2, thickness, ColorToImU32(color1), ColorToImU32(color2), speed, angle, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTwinAng180(ctx.ToUtf8(label), radius1, radius2, thickness, ColorToImU32(color1), ColorToImU32(color2), speed, angle, mode);
 		}
 		static void SpinnerIncDots(String^ label, float radius, float thickness, Color color, float speed, size_t dots)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerIncDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots);
+			Utf8Context ctx;
+			ImSpinner::SpinnerIncDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots);
 		}
 		static void SpinnerDots(String^ label, float% nextDot, float radius, float thickness, Color color, float speed, size_t dots, float minth, int mode)
 		{
@@ -6236,8 +6232,8 @@ namespace IVSDKDotNet
 
 			float nd = nextDot;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerDots(ctx.marshal_as<const char*>(label), &nd, radius, thickness, ColorToImU32(color), speed, dots, minth, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerDots(ctx.ToUtf8(label), &nd, radius, thickness, ColorToImU32(color), speed, dots, minth, mode);
 
 			nextDot = nd;
 		}
@@ -6246,280 +6242,280 @@ namespace IVSDKDotNet
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerIncScaleDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots, angle, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerIncScaleDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots, angle, mode);
 		}
 		static void SpinnerAng(String^ label, float radius, float thickness, Color color, Color bg, float speed, float angle, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerAng(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerAng(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle, mode);
 		}
 		static void SpinnerFadeBars(String^ label, float w, Color color, float speed, size_t bars, bool scale)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFadeBars(ctx.marshal_as<const char*>(label), w, ColorToImU32(color), speed, bars, scale);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFadeBars(ctx.ToUtf8(label), w, ColorToImU32(color), speed, bars, scale);
 		}
 		static void SpinnerPulsar(String^ label, float radius, float thickness, Color bg, float speed, bool sequence, float angle, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerPulsar(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(bg), speed, sequence, angle, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerPulsar(ctx.ToUtf8(label), radius, thickness, ColorToImU32(bg), speed, sequence, angle, mode);
 		}
 		static void SpinnerBarChartRainbow(String^ label, float radius, float thickness, Color bg, float speed, int bars, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBarChartRainbow(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(bg), speed, bars, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBarChartRainbow(ctx.ToUtf8(label), radius, thickness, ColorToImU32(bg), speed, bars, mode);
 		}
 		static void SpinnerBarsRotateFade(String^ label, float rMin, float rMax, float thickness, Color color, float speed, size_t bars)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBarsRotateFade(ctx.marshal_as<const char*>(label), rMin, rMax, thickness, ColorToImU32(color), speed, bars);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBarsRotateFade(ctx.ToUtf8(label), rMin, rMax, thickness, ColorToImU32(color), speed, bars);
 		}
 		static void SpinnerBarsScaleMiddle(String^ label, float w, Color color, float speed, size_t bars)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBarsScaleMiddle(ctx.marshal_as<const char*>(label), w, ColorToImU32(color), speed, bars);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBarsScaleMiddle(ctx.ToUtf8(label), w, ColorToImU32(color), speed, bars);
 		}
 		static void SpinnerAngTwin(String^ label, float radius1, float radius2, float thickness, Color color, Color bg, float speed, float angle, size_t arcs, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerAngTwin(ctx.marshal_as<const char*>(label), radius1, radius2, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle, arcs, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerAngTwin(ctx.ToUtf8(label), radius1, radius2, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle, arcs, mode);
 		}
 		static void SpinnerTwinPulsar(String^ label, float radius, float thickness, Color color, float speed, int rings, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTwinPulsar(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, rings, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTwinPulsar(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, rings, mode);
 		}
 		static void SpinnerBlocks(String^ label, float radius, float thickness, Color color, Color bg, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerBlocks(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(bg), ColorToImU32(color), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerBlocks(ctx.ToUtf8(label), radius, thickness, ColorToImU32(bg), ColorToImU32(color), speed);
 		}
 		static void SpinnerTwinBall(String^ label, float radius1, float radius2, float thickness, float b_thickness, Color ball, Color bg, float speed, size_t balls)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTwinBall(ctx.marshal_as<const char*>(label), radius1, radius2, thickness, b_thickness, ColorToImU32(ball), ColorToImU32(bg), speed, balls);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTwinBall(ctx.ToUtf8(label), radius1, radius2, thickness, b_thickness, ColorToImU32(ball), ColorToImU32(bg), speed, balls);
 		}
 		static void SpinnerAngTriple(String^ label, float radius1, float radius2, float radius3, float thickness, Color c1, Color c2, Color c3, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerAngTriple(ctx.marshal_as<const char*>(label), radius1, radius2, radius3, thickness, ColorToImU32(c1), ColorToImU32(c2), ColorToImU32(c3), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerAngTriple(ctx.ToUtf8(label), radius1, radius2, radius3, thickness, ColorToImU32(c1), ColorToImU32(c2), ColorToImU32(c3), speed, angle);
 		}
 		static void SpinnerIncFullDots(String^ label, float radius, float thickness, Color color, float speed, size_t dots)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerIncFullDots(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, dots);
+			Utf8Context ctx;
+			ImSpinner::SpinnerIncFullDots(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, dots);
 		}
 		static void SpinnerGooeyBalls(String^ label, float radius, Color color, float speed, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerGooeyBalls(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), speed, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerGooeyBalls(ctx.ToUtf8(label), radius, ColorToImU32(color), speed, mode);
 		}
 		static void SpinnerRotateGooeyBalls(String^ label, float radius, float thickness, Color color, float speed, int balls, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRotateGooeyBalls(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, balls, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRotateGooeyBalls(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, balls, mode);
 		}
 		static void SpinnerMoonLine(String^ label, float radius, float thickness, Color color, Color bg, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerMoonLine(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerMoonLine(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle);
 		}
 		static void SpinnerArcRotation(String^ label, float radius, float thickness, Color color, float speed, size_t arcs, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerArcRotation(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, arcs, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerArcRotation(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, arcs, mode);
 		}
 		static void SpinnerFluid(String^ label, float radius, Color color, float speed, int bars)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFluid(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), speed, bars);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFluid(ctx.ToUtf8(label), radius, ColorToImU32(color), speed, bars);
 		}
 		static void SpinnerArcFade(String^ label, float radius, float thickness, Color color, float speed, size_t arcs, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerArcFade(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, arcs, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerArcFade(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, arcs, mode);
 		}
 		static void SpinnerFilling(String^ label, float radius, float thickness, Color color1, Color color2, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFilling(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color1), ColorToImU32(color2), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFilling(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color1), ColorToImU32(color2), speed);
 		}
 		static void SpinnerTopup(String^ label, float radius1, float radius2, Color color, Color fg, Color bg, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTopup(ctx.marshal_as<const char*>(label), radius1, radius2, ColorToImU32(color), ColorToImU32(fg), ColorToImU32(bg), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTopup(ctx.ToUtf8(label), radius1, radius2, ColorToImU32(color), ColorToImU32(fg), ColorToImU32(bg), speed);
 		}
 		static void SpinnerFadePulsar(String^ label, float radius, Color color, float speed, int rings, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFadePulsar(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), speed, rings, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFadePulsar(ctx.ToUtf8(label), radius, ColorToImU32(color), speed, rings, mode);
 		}
 		static void SpinnerDoubleFadePulsar(String^ label, float radius, Color color, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerDoubleFadePulsar(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerDoubleFadePulsar(ctx.ToUtf8(label), radius, ColorToImU32(color), speed);
 		}
 		static void SpinnerFilledArcFade(String^ label, float radius, Color color, float speed, size_t arcs, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFilledArcFade(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), speed, arcs, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFilledArcFade(ctx.ToUtf8(label), radius, ColorToImU32(color), speed, arcs, mode);
 		}
 		static void SpinnerFilledArcColor(String^ label, float radius, Color color, Color bg, float speed, size_t arcs)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFilledArcColor(ctx.marshal_as<const char*>(label), radius, ColorToImU32(color), ColorToImU32(bg), speed, arcs);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFilledArcColor(ctx.ToUtf8(label), radius, ColorToImU32(color), ColorToImU32(bg), speed, arcs);
 		}
 		static void SpinnerCircleDrop(String^ label, float radius, float thickness, float thickness_drop, Color color, Color bg, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerCircleDrop(ctx.marshal_as<const char*>(label), radius, thickness, thickness_drop, ColorToImU32(color), ColorToImU32(bg), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerCircleDrop(ctx.ToUtf8(label), radius, thickness, thickness_drop, ColorToImU32(color), ColorToImU32(bg), speed, angle);
 		}
 		static void SpinnerSurroundedIndicator(String^ label, float radius, float thickness, Color color, Color bg, float speed)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerSurroundedIndicator(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed);
+			Utf8Context ctx;
+			ImSpinner::SpinnerSurroundedIndicator(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed);
 		}
 		static void SpinnerTrianglesSelector(String^ label, float radius, float thickness, Color color, Color bg, float speed, size_t bars)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerTrianglesSelector(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, bars);
+			Utf8Context ctx;
+			ImSpinner::SpinnerTrianglesSelector(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, bars);
 		}
 		static void SpinnerFlowingGradient(String^ label, float radius, float thickness, Color color, Color bg, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerFlowingGradient(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerFlowingGradient(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), ColorToImU32(bg), speed, angle);
 		}
 		static void SpinnerRotateSegments(String^ label, float radius, float thickness, Color color, float speed, size_t arcs, size_t layers, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRotateSegments(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, arcs, layers, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRotateSegments(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, arcs, layers, mode);
 		}
 		static void SpinnerLemniscate(String^ label, float radius, float thickness, Color color, float speed, float angle)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerLemniscate(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, angle);
+			Utf8Context ctx;
+			ImSpinner::SpinnerLemniscate(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, angle);
 		}
 		static void SpinnerRotateGear(String^ label, float radius, float thickness, Color color, float speed, size_t pins)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRotateGear(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, pins);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRotateGear(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, pins);
 		}
 		static void SpinnerRotatedAtom(String^ label, float radius, float thickness, Color color, float speed, int elipses, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRotatedAtom(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, elipses, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRotatedAtom(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, elipses, mode);
 		}
 		static void SpinnerAtom(String^ label, float radius, float thickness, Color color, float speed, int elipses)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerAtom(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, elipses);
+			Utf8Context ctx;
+			ImSpinner::SpinnerAtom(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, elipses);
 		}
 		static void SpinnerRainbowBalls(String^ label, float radius, float thickness, Color color, float speed, int balls, int mode)
 		{
 			if (String::IsNullOrWhiteSpace(label))
 				return;
 
-			msclr::interop::marshal_context ctx;
-			ImSpinner::SpinnerRainbowBalls(ctx.marshal_as<const char*>(label), radius, thickness, ColorToImU32(color), speed, balls, mode);
+			Utf8Context ctx;
+			ImSpinner::SpinnerRainbowBalls(ctx.ToUtf8(label), radius, thickness, ColorToImU32(color), speed, balls, mode);
 		}
 
 	private:
@@ -6543,7 +6539,6 @@ public:
 
 	static void OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device);
 
-	static void OnAfterD3D9DeviceBeginScene(IDirect3DDevice9* d3d9Device);
 
 	static void OnBeforeD3D9DeviceReset(IDirect3DDevice9* d3d9Device);
 	static void OnAfterD3D9DeviceReset();

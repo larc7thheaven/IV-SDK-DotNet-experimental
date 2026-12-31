@@ -30,6 +30,7 @@ namespace IVSDKDotNet
 	void IVFileLoader::MountWavePack(String^ fileName, String^ mount)
 	{
 		CHECK_NULL_OR_WHITESPACE_STRING(fileName);
+		CHECK_NULL_OR_WHITESPACE_STRING(mount);
 		msclr::interop::marshal_context ctx;
 		CFileLoader::MountWavePack((char*)ctx.marshal_as<const char*>(fileName), (char*)ctx.marshal_as<const char*>(mount));
 	}

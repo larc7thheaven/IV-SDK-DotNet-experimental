@@ -73,7 +73,33 @@ namespace IVSDKDotNet
 				if (count == MaxFaultsPerHandler)
 				{
 					RemoveHandler(handler);
+
+					System::Threading::Monitor::Enter(m_faults);
+					try { m_faults->Remove(handler); }
+					finally { System::Threading::Monitor::Exit(m_faults); }
+
 					Logger::LogError(String::Format("[Hooks] Removed a script handler of {0} because it threw {1} exceptions. Last one: {2}", m_hookName, count, ex));
+				}
+			}
+
+		protected:
+			/// <summary>
+			/// Drops the fault counts of an aborted script. They would keep its handlers, and everything those reference, in memory.
+			/// </summary>
+			void ForgetFaultsOf(Assembly^ assembly)
+			{
+				System::Threading::Monitor::Enter(m_faults);
+				try
+				{
+					for each (Delegate^ handler in gcnew List<Delegate^>(m_faults->Keys))
+					{
+						if (assembly->Equals(handler->Method->Module->Assembly))
+							m_faults->Remove(handler);
+					}
+				}
+				finally
+				{
+					System::Threading::Monitor::Exit(m_faults);
 				}
 			}
 
@@ -156,6 +182,8 @@ namespace IVSDKDotNet
 		protected:
 			virtual int RemoveHandlersOf(Assembly^ assembly) override
 			{
+				ForgetFaultsOf(assembly);
+
 				System::Threading::Monitor::Enter(m_lock);
 				try
 				{

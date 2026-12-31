@@ -79,7 +79,6 @@ namespace IVSDKDotNet
 
 		internal:
 			static void Initialize();
-			static void Cleanup();
 
 		internal:
 			ref class InstalledHook
@@ -89,34 +88,56 @@ namespace IVSDKDotNet
 				{
 					NativeHash = nativeHash;
 					HookFunction = hookFunc;
+					NativeAddress = CTheScripts::FindNativeAddress((uint32_t)nativeHash);
+
+					if (!NativeAddress) // Patching address 0 would crash the game
+						Logger::LogWarning(String::Format("[NativeHook] The native {0} was not found, so it is not hooked.", nativeHash));
+
 					Hook();
 				}
 
 			public:
+				// Runs the function of the game this hook replaced, with the arguments it was called with
+				void CallOriginal(CNativeCallContext* pNativeContext)
+				{
+					Unhook();
+
+					try
+					{
+						((void(__cdecl*)(CNativeCallContext*))NativeAddress)(pNativeContext);
+					}
+					finally
+					{
+						Hook();
+					}
+				}
+
+			private:
 				void Unhook()
 				{
 					if (!TrampolinePtr)
 						return;
 
-					CPatcher::UninstallDetourPatch(TrampolinePtr, CTheScripts::FindNativeAddress((uint32_t)NativeHash));
+					CPatcher::UninstallDetourPatch(TrampolinePtr, NativeAddress);
 					TrampolinePtr = nullptr;
 				}
 				void Hook()
 				{
-					if (TrampolinePtr)
+					if (TrampolinePtr || !NativeAddress)
 						return;
 
-					TrampolinePtr = CPatcher::InstallJmpPatch(CTheScripts::FindNativeAddress((uint32_t)NativeHash), HookFunction, 5);
+					TrampolinePtr = CPatcher::InstallJmpPatch(NativeAddress, HookFunction, 5);
 				}
 
 			public:
 				eNativeHash NativeHash;
 				void* TrampolinePtr;
 				DWORD HookFunction;
+				DWORD NativeAddress;
 			};
 
 		internal:
-			static InstalledHook^ FindInstalledHook(eNativeHash byNativeHash);
+			static void CallOriginal(eNativeHash nativeHash, CNativeCallContext* pNativeContext);
 			static void AddHook(InstalledHook^ hook);
 			static bool VerifyHooks();
 

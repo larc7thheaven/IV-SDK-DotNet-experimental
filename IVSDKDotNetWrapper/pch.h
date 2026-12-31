@@ -85,6 +85,7 @@ using namespace IVSDKDotNet::Enums;
 
 // ImGuiIV
 #include "ManagedD3D9.h"
+#include "Utf8Context.h"
 #include "ImGuiStuff.h"
 
 

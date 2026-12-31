@@ -116,10 +116,8 @@ namespace CLR
 			LetUserKnowAboutFailedInitialization();
 			return;
 		}
-		else if (minHookStatus == MH_STATUS::MH_OK)
-		{
-			m_bHasMinHookInitialized = true;
-		}
+
+		m_bHasMinHookInitialized = true;
 
 		// Hook stuff
 		if (DXHook::Initialize())
@@ -488,7 +486,6 @@ namespace CLR
 			if (!ms)
 			{
 				Logger::LogError("Failed to create new instance of ManagerScript!");
-				LetUserKnowAboutFailedInitialization();
 				return false;
 			}
 
@@ -514,20 +511,10 @@ namespace CLR
 				Exception^ e = exs[i];
 				Logger::LogError(String::Format("A ReflectionTypeLoadException occured while trying to load the IV-SDK .NET Manager. Details: {0}", e), false);
 			}
-
-#if _DEBUG
-			if (Debugger::IsAttached)
-				throw;
-#endif // _DEBUG
 		}
 		catch (Exception^ ex)
 		{
 			Logger::LogError(String::Format("An exception occured while trying to load the IV-SDK .NET Manager. Details: {0}", ex));
-
-#if _DEBUG
-			if (Debugger::IsAttached)
-				throw;
-#endif // _DEBUG
 		}
 #endif // _DEBUG
 

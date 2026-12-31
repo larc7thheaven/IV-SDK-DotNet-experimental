@@ -108,7 +108,7 @@ namespace Manager
         {
             AssemblyName assemblyName = new AssemblyName(args.Name);
 
-            if (assemblyName.Name.EndsWith(".resources"))
+            if (assemblyName.Name.EndsWith(".resources", StringComparison.Ordinal))
             {
                 Helper.WriteToDebugOutput(Priority.Default, "Was searching for a resources file with the name {0}. Skipping.", assemblyName.Name);
                 return null;
@@ -354,6 +354,85 @@ namespace Manager
             return !IVNetwork.IsNetworkSession() && !IVNetwork.IsNetworkGameRunning();
         }
 
+        /// <summary>
+        /// Shows the loading screen until the constructors of all scripts are done. Whatever happens, the game continues after it.
+        /// </summary>
+        private void ConstructScriptsBehindLoadingScreen()
+        {
+            Natives.PAUSE_GAME();
+            Natives.TRIGGER_LOADING_MUSIC_ON_NEXT_FADE();
+            Natives.FORCE_LOADING_SCREEN(true);
+
+            // Store and replace text of text label
+            // The label has room only for its original text (about 10 characters), so use the longest message that fits.
+            string originalText = IVText.TheIVText.Get(0x5B52D1DE, string.Empty);
+            int labelRoom = originalText == null ? 0 : originalText.Length;
+            string shownLoadingText = null;
+            void ShowLoadingText(params string[] candidates)
+            {
+                string text = FirstThatFits(labelRoom, candidates);
+                if (text == null || text == shownLoadingText)
+                    return;
+
+                shownLoadingText = text;
+                IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, text);
+            }
+
+            try
+            {
+                ShowLoadingText("Waiting for scripts to finish constructing...", "Starting scripts...", "Scripts...", "Wait...");
+
+                // Unnecessary, but i do like the user to atleast see the text once so they know the scripts are currently constructing
+                // Also they get to hear the loading music which is nice (even tho it kicks in relatively late, but i deffo dont want to wait just for the music to begin)
+                ThreadManager.ForceWaitWhileProcessingWindowMessages(TimeSpan.FromSeconds(3d));
+
+                // Launching the script threads will start to construct all scripts that have not been constructed yet
+                ScriptManager.CreateAndLaunchAllScriptThreads();
+
+                // Wait for all scripts to finish constructing so that this method is not leaving the stack and
+                // potentionally corrupt certain things because the gtathread is switching from the dummy thread
+                // back to its original thread.
+                // Never wait forever: a constructor that deadlocks or never returns would otherwise keep the game on this
+                // loading screen. After the timeout the game continues; such scripts start once their constructor returns.
+                DateTime constructDeadline = DateTime.UtcNow.AddSeconds(ScriptConstructionTimeoutSeconds);
+                while (!ScriptManager.AreAllScriptsConstructed())
+                {
+                    if (DateTime.UtcNow > constructDeadline)
+                    {
+                        string[] stillConstructing = ScriptManager.GetActiveScriptsSnapshot()
+                            .Where(x => !x.RemovedFromManager && !x.WasConstructed())
+                            .Select(x => x.TheFileInfo.FileName)
+                            .ToArray();
+
+                        Logger.LogWarningEx("Stopped waiting for scripts to finish constructing after {0} seconds. Still constructing: {1}. The game continues; these scripts start when their constructor returns.",
+                            ScriptConstructionTimeoutSeconds, string.Join(", ", stillConstructing));
+                        break;
+                    }
+
+                    IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
+
+                    ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
+                    ShowLoadingText(
+                        string.Format("Constructing script {0} out of {1}...", constructedScripts, scriptsToConstruct),
+                        string.Format("Script {0}/{1}", constructedScripts, scriptsToConstruct),
+                        string.Format("{0}/{1}", constructedScripts, scriptsToConstruct));
+
+                    ThreadManager.ForceAllScriptThreadsToTick(); // Keep them threads tickin'
+                    System.Threading.Thread.Sleep(1);
+                }
+            }
+            finally
+            {
+                Natives.UNPAUSE_GAME();
+                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_LEFT");
+                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_RIGHT");
+                Natives.FORCE_LOADING_SCREEN(false);
+
+                // Restore text of text label back to original
+                if (shownLoadingText != null)
+                    IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, originalText);
+            }
+        }
         public override void RaiseTick()
         {
             if (isShuttingDown)
@@ -395,74 +474,7 @@ namespace Manager
             {
                 wasLoadingMessageShown = true;
 
-                Natives.PAUSE_GAME();
-                Natives.TRIGGER_LOADING_MUSIC_ON_NEXT_FADE();
-                Natives.FORCE_LOADING_SCREEN(true);
-
-                // Store and replace text of text label
-                // The label has room only for its original text (about 10 characters), so use the longest message that fits.
-                string originalText = IVText.TheIVText.Get(0x5B52D1DE, string.Empty);
-                int labelRoom = originalText == null ? 0 : originalText.Length;
-                string shownLoadingText = null;
-                void ShowLoadingText(params string[] candidates)
-                {
-                    string text = FirstThatFits(labelRoom, candidates);
-                    if (text == null || text == shownLoadingText)
-                        return;
-
-                    shownLoadingText = text;
-                    IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, text);
-                }
-
-                ShowLoadingText("Waiting for scripts to finish constructing...", "Starting scripts...", "Scripts...", "Wait...");
-
-                // Unnecessary, but i do like the user to atleast see the text once so they know the scripts are currently constructing
-                // Also they get to hear the loading music which is nice (even tho it kicks in relatively late, but i deffo dont want to wait just for the music to begin)
-                ThreadManager.ForceWaitWhileProcessingWindowMessages(TimeSpan.FromSeconds(3d));
-
-                // Launching the script threads will start to construct all scripts that have not been constructed yet
-                ScriptManager.CreateAndLaunchAllScriptThreads();
-
-                // Wait for all scripts to finish constructing so that this method is not leaving the stack and
-                // potentionally corrupt certain things because the gtathread is switching from the dummy thread
-                // back to its original thread.
-                // Never wait forever: a constructor that deadlocks or never returns would otherwise keep the game on this
-                // loading screen. After the timeout the game continues; such scripts start once their constructor returns.
-                DateTime constructDeadline = DateTime.UtcNow.AddSeconds(ScriptConstructionTimeoutSeconds);
-                while (!ScriptManager.AreAllScriptsConstructed())
-                {
-                    if (DateTime.UtcNow > constructDeadline)
-                    {
-                        string[] stillConstructing = ScriptManager.GetActiveScriptsSnapshot()
-                            .Where(x => !x.RemovedFromManager && !x.WasConstructed())
-                            .Select(x => x.TheFileInfo.FileName)
-                            .ToArray();
-
-                        Logger.LogWarningEx("Stopped waiting for scripts to finish constructing after {0} seconds. Still constructing: {1}. The game continues; these scripts start when their constructor returns.",
-                            ScriptConstructionTimeoutSeconds, string.Join(", ", stillConstructing));
-                        break;
-                    }
-
-                    IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
-
-                    ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
-                    ShowLoadingText(
-                        string.Format("Constructing script {0} out of {1}...", constructedScripts, scriptsToConstruct),
-                        string.Format("Script {0}/{1}", constructedScripts, scriptsToConstruct),
-                        string.Format("{0}/{1}", constructedScripts, scriptsToConstruct));
-
-                    ThreadManager.ForceAllScriptThreadsToTick(); // Keep them threads tickin'
-                    System.Threading.Thread.Sleep(1);
-                }
-
-                // Restore text of text label back to original
-                if (shownLoadingText != null)
-                    IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, originalText);
-
-                Natives.UNPAUSE_GAME();
-                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_LEFT");
-                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_RIGHT");
-                Natives.FORCE_LOADING_SCREEN(false);
+                ConstructScriptsBehindLoadingScreen();
             }
 
             PluginManager.RaiseTick();
@@ -692,7 +704,7 @@ namespace Manager
 
             // Adjust global font scale dynamically
             ImGuiIV_IO imguiIO = ImGuiIV.GetIO();
-            imguiIO.FontGlobalScale = Config.GlobalFontScale;
+            imguiIO.FontGlobalScale = Config.GetUsableFontScale();
 
             globalDrawCtx = ctx;
 
@@ -799,11 +811,10 @@ namespace Manager
                     previewDatFile.Clear();
                     previewDatFile.AddSection("Preview");
                     previewDatFile.AddKeyToSection("Preview", "Version");
-                    return;
                 }
 
                 // Check if dialog was already shown for current preview version
-                canShowDialog = previewDatFile.GetValue("Preview", "Version", "0") != CLR.CLRBridge.Version;
+                canShowDialog = previewDatFile.GetValue("Preview", "Version", "0") != CLR.CLRBridge.Version.ToString();
             }
             else // File does not exists
             {
@@ -835,7 +846,7 @@ namespace Manager
                     () =>
                     {
                         // Save that dialog was shown for current preview version
-                        previewDatFile.SetValue("Preview", "Version", CLR.CLRBridge.Version);
+                        previewDatFile.SetValue("Preview", "Version", CLR.CLRBridge.Version.ToString());
                         previewDatFile.Save();
 
                         previewDatFile.Clear();
@@ -942,51 +953,52 @@ namespace Manager
         }
         public override void Shutdown()
         {
-            try
+            // Tell all plugins that the manager is shutting down
+            RunShutdownStep(PluginManager.RaiseOnShutdown);
+
+            Logger.LogDebug("Manager is starting to shut down...");
+
+            isShuttingDown = true;
+
+            RunShutdownStep(ConnectionManager.Dispose);
+            RunShutdownStep(() => ScriptManager.AbortScripts(null, AbortReason.Manager));
+            RunShutdownStep(() => PluginManager.UnloadPlugins(AbortReason.Manager, false));
+            RunShutdownStep(ConsoleUI.Shutdown);
+            RunShutdownStep(NotificationUI.Shutdown);
+            RunShutdownStep(() =>
             {
-                // Tell all plugins that the manager is shutting down
-                PluginManager.RaiseOnShutdown();
-
-                Logger.LogDebug("Manager is starting to shut down...");
-
-                isShuttingDown = true;
-
-                ConnectionManager.Dispose();
-
-                ScriptManager.AbortScripts(null, AbortReason.Manager);
-
-                PluginManager.UnloadPlugins(AbortReason.Manager, false);
-
-                ConsoleUI.Shutdown();
-                NotificationUI.Shutdown();
-
-                if (keyWatchDog != null)
-                {
-                    keyWatchDog.Dispose();
-                    keyWatchDog = null;
-                }
-
-                TaskManager.StopAll(TimeSpan.FromSeconds(3.5d));
-
+                keyWatchDog?.Dispose();
+                keyWatchDog = null;
+            });
+            RunShutdownStep(() => TaskManager.StopAll(TimeSpan.FromSeconds(3.5d)));
+            RunShutdownStep(() =>
+            {
                 UserNotices.NotificationRequested -= ShowUserNotice;
                 UserNotices.PromptRequested -= ShowUserPrompt;
                 while (pendingPopups.TryDequeue(out ImPopup _)) { }
                 TierOneSupporters.Clear();
                 TierTwoSupporters.Clear();
                 TierThreeSupporters.Clear();
+            });
+            RunShutdownStep(DelayedActionManager.Shutdown);
+            // The resolver looks assemblies up in the file cache, which is gone after this
+            AppDomain.CurrentDomain.AssemblyResolve -= CurrentDomain_AssemblyResolve;
+            RunShutdownStep(FileCacheManager.Shutdown);
+            RunShutdownStep(MinHookManager.Shutdown);
+            RunShutdownStep(ScriptManager.Shutdown);
+            RunShutdownStep(PluginManager.Shutdown);
+            RunShutdownStep(SHDNContentCacheManager.Shutdown);
+            RunShutdownStep(SHDNManager.Shutdown);
+            RunShutdownStep(ThreadManager.Shutdown);
 
-                DelayedActionManager.Shutdown();
-                // The resolver looks assemblies up in the file cache, which is gone after this
-                AppDomain.CurrentDomain.AssemblyResolve -= CurrentDomain_AssemblyResolve;
-                FileCacheManager.Shutdown();
-                MinHookManager.Shutdown();
-                ScriptManager.Shutdown();
-                PluginManager.Shutdown();
-                SHDNContentCacheManager.Shutdown();
-                SHDNManager.Shutdown();
-                ThreadManager.Shutdown();
-
-                Logger.LogDebug("Manager finished its shutting down process!");
+            Logger.LogDebug("Manager finished its shutting down process!");
+        }
+        /// <summary>A step that fails must not skip the ones after it, such as saving the settings of the scripts.</summary>
+        private static void RunShutdownStep(Action step)
+        {
+            try
+            {
+                step();
             }
             catch (Exception ex)
             {

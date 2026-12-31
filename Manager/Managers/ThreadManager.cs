@@ -67,8 +67,10 @@ namespace Manager.Managers
             {
                 foreach (KeyValuePair<int, NetThread> entry in threads)
                 {
-                    // Manager needs to shutdown, forcefully abort all threads
-                    entry.Value.ForceShutdown();
+                    // Manager needs to shutdown, forcefully abort all threads that were not asked to end yet. The others
+                    // are background threads that wait: they end together with the game.
+                    if (entry.Value.IsRunning)
+                        entry.Value.ForceShutdown();
                 }
 
                 threads.Clear();
@@ -117,15 +119,20 @@ namespace Manager.Managers
                     continue;
                 }
 
+                // A thread that was asked to shut down only notices once it continues. Not while it waits inside of a script:
+                // the code of that script would run on.
+                if (entry.Value.WasShutdownRequested && !entry.Value.IsCurrentlyWaiting)
+                    entry.Value.TickNow(maximumStartupWait: 0);
+
                 // Forcefully shut the thread down if it is still alive even tho a shut down was requested
                 if (entry.Value.WasShutdownRequested && dtNow > entry.Value.ExpectShutdownAt)
                 {
                     // Force abort the thread
                     Helper.WriteToDebugOutput(Priority.Medium, "Forcing thread {0} to shut down because it failed to shut down safely.", entry.Key);
-                    entry.Value.ForceShutdown();
 
-                    if (threads.TryRemove(entry.Key, out NetThread t))
-                        Helper.WriteToDebugOutput(Priority.Medium, "Removed thread {0} from threads dictionary after it was forcefully shut down.", entry.Key);
+                    // If it ended, the next call removes it like every other dead thread. Otherwise there is nothing left to try.
+                    if (!entry.Value.ForceShutdown() && threads.TryRemove(entry.Key, out NetThread t))
+                        Logger.LogWarningEx("Thread {0} ({1}) could not be stopped. It stays in memory until the game is closed.", entry.Key, t.ThreadName);
                 }
             }
         }
@@ -163,8 +170,9 @@ namespace Manager.Managers
 
             foreach (KeyValuePair<int, NetThread> pairs in threads)
             {
+                // A short wait: the caller shows the progress and processes window messages in between
                 if (pairs.Value.Type == ThreadType.ScriptThread)
-                    pairs.Value.TickNow();
+                    pairs.Value.TickNow(maximumStartupWait: 50);
             }
         }
 

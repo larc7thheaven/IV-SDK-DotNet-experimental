@@ -64,6 +64,8 @@ void Logger::ClearLogItems()
     {
         if (m_LogItems)
             m_LogItems->Clear();
+
+        m_LogItemsSnapshot = nullptr;
     }
     finally
     {
@@ -72,7 +74,21 @@ void Logger::ClearLogItems()
 }
 List<Logger::tLogItem>^ Logger::GetLogItems()
 {
-    return m_LogItems;
+    // A copy: other threads log while the caller goes through the list. Only made again when something was logged.
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        if (m_LogItems == nullptr)
+            return gcnew List<tLogItem>();
+        if (m_LogItemsSnapshot == nullptr)
+            m_LogItemsSnapshot = gcnew List<tLogItem>(m_LogItems);
+
+        return m_LogItemsSnapshot;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }
 array<String^>^ Logger::GetLogItemsAsString()
 {
@@ -105,13 +121,12 @@ void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
 	m_LogItems = gcnew List<tLogItem>();
 
     // Get where to create the log file
-    String^ fileName = "IVSDKDotNet.log";
+    String^ logsFolderFileName = Path::Combine("IVSDKDotNet", "logs", DateTime::Now.ToString("yyyy-MM-dd HH-mm-ss") + ".log");
 
-    if (!settings->GetBoolean("Main", "CreateLogFilesInMainDirectory", true))
-        fileName = Path::Combine("IVSDKDotNet", "logs", DateTime::Now.ToString("yyyy-MM-dd HH-mm-ss") + ".log");
-
-    // Now create the file at the given path
-    CreateStream(fileName);
+    // Now create the file. The one in the main directory cannot be created while another instance of the game uses it, or
+    // when the directory is write protected. That must not stop IV-SDK .NET: use the logs folder then, or no file at all.
+    if (!settings->GetBoolean("Main", "CreateLogFilesInMainDirectory", true) || !TryCreateStream("IVSDKDotNet.log"))
+        TryCreateStream(logsFolderFileName);
 
     m_bWasInitialized = true;
 }
@@ -132,6 +147,8 @@ void Logger::Shutdown()
             m_LogItems->Clear();
             m_LogItems = nullptr;
         }
+
+        m_LogItemsSnapshot = nullptr;
     }
     finally
     {
@@ -139,17 +156,26 @@ void Logger::Shutdown()
     }
 }
 
-void Logger::CreateStream(String^ fileName)
+bool Logger::TryCreateStream(String^ fileName)
 {
-    if (AreStreamsCreated())
-        return;
+    try
+    {
+        String^ dirName = Path::GetDirectoryName(fileName);
 
-    String^ dirName = Path::GetDirectoryName(fileName);
+        if (!String::IsNullOrWhiteSpace(dirName) && !Directory::Exists(dirName))
+            Directory::CreateDirectory(dirName);
 
-    if (!String::IsNullOrWhiteSpace(dirName) && !Directory::Exists(dirName))
-        Directory::CreateDirectory(dirName);
-
-    m_StreamWriter = File::CreateText(fileName);
+        m_StreamWriter = File::CreateText(fileName);
+        return true;
+    }
+    catch (IOException^)
+    {
+        return false;
+    }
+    catch (UnauthorizedAccessException^)
+    {
+        return false;
+    }
 }
 void Logger::CloseStream()
 {
@@ -187,7 +213,12 @@ void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
         if (!m_bWasInitialized || m_LogItems == nullptr) // Shutdown ran meanwhile
             return;
 
+        // The console only needs the latest lines. A script that logs every frame would fill the game's memory otherwise.
+        if (m_LogItems->Count >= MaxLogItems)
+            m_LogItems->RemoveRange(0, MaxLogItems / 5);
+
         m_LogItems->Add(item);
+        m_LogItemsSnapshot = nullptr;
 
         if (AreStreamsCreated())
         {

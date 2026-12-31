@@ -173,7 +173,15 @@ namespace Manager.Classes.Scripts
         public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
             if (!WasConstructed())
+            {
+                // Its constructor can still run on its thread, or wait there. ConstructScript checks this when it is done.
+                Interlocked.Exchange(ref abortStarted, 1);
+
+                if (ThreadID != -1)
+                    ThreadManager.TryShutdownThread(ThreadID);
+
                 return true;
+            }
 
             string scriptName = GetEntryPointName() ?? TheFileInfo.FileName;
 
@@ -190,13 +198,13 @@ namespace Manager.Classes.Scripts
 
             PublicFieldsWindowOpen = false;
 
+            // Disable the functionality to raise any script events (Except for the Uninitialize event)
+            Stop();
+
             if (ThreadID != -1)
                 ThreadManager.TryShutdownThread(ThreadID);
 
             TaskManager.CancelTasksOf(ID);
-
-            // Disable the functionality to raise any script events (Except for the Uninitialize event)
-            Stop();
 
             // The script's own code runs below; if it throws, the abort still has to finish (and must not stop the
             // abort of other scripts or reach the game), so each step is guarded
@@ -359,6 +367,12 @@ namespace Manager.Classes.Scripts
             if (!Construct())
                 return false;
 
+            if (WasAbortStarted()) // while the constructor ran
+            {
+                RunAbortStep(TheFileInfo.FileName, "Dispose", DisposeScript);
+                return false;
+            }
+
             // If this gets here we can safely say the script got constructed
             wasConstructed = true;
 
@@ -419,7 +433,7 @@ namespace Manager.Classes.Scripts
             if (string.IsNullOrWhiteSpace(name) || action == null)
                 return false;
 
-            return ConsoleCommands.TryAdd(name.ToLower(), action);
+            return ConsoleCommands.TryAdd(name.ToLowerInvariant(), action);
         }
 
         // Textures

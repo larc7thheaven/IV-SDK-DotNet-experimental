@@ -40,19 +40,6 @@ namespace rage
 	class fiFile
 	{
 	public:
-		// TODO: Needs to be worked on
-
-		//// 1080: 17525B0 (0x13525B0)
-		//// 1070: (0x)
-		//static inline auto ms_Files = (fiFile*)AddressSetter::Get(0x0, 0x13525B0);
-
-		//static fiFile* GetFile(int index)
-		//{
-		//	//return &ms_Files[0x1C * index];
-		//	return (fiFile*)(AddressSetter::Get(0x0, 0x13525B0) + 0x1C * index);
-		//}
-
-	public:
 		uint32_t* m_pDevice;
 		int32_t m_hFile;
 		uint8_t pad[0x14];

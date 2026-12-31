@@ -1,4 +1,5 @@
-﻿using IVSDKDotNet;
+﻿using System.Globalization;
+using IVSDKDotNet;
 
 namespace Manager.Classes
 {
@@ -43,6 +44,8 @@ namespace Manager.Classes
         // Style
         public static string ImGuiStyle;
         public static bool UseCustomThemeForManagerAndConsole;
+        public const float MinimumFontScale = 0.1f;
+        public const float MaximumFontScale = 10.0f;
         public static float GlobalFontScale;
 
         // API
@@ -99,8 +102,8 @@ namespace Manager.Classes
             AllowRemoteConnections =            settings.GetBoolean("API", "AllowConnections", false);
             AllowNonLocalRemoteConnections =    settings.GetBoolean("API", "AllowNonLocalConnections", false);
             ShowNotificationOnConnection =      settings.GetBoolean("API", "ShowNotificationOnConnection", true);
-            ServerPort =                (ushort)settings.GetInteger("API", "PortOverride", 57315);
-            MaxServerClients =          (ushort)settings.GetInteger("API", "MaxClientsOverride", 1);
+            ServerPort =                        ReadUShort(settings, "API", "PortOverride", 57315);
+            MaxServerClients =                  ReadUShort(settings, "API", "MaxClientsOverride", 1);
             AllowRemoteReloadScripts =          settings.GetBoolean("API", "AllowRemoteReloadScripts", true);
             AllowRemoteLoadScripts =            settings.GetBoolean("API", "AllowRemoteLoadScripts", true);
             AllowRemoteAbortScripts =           settings.GetBoolean("API", "AllowRemoteAbortScripts", true);
@@ -110,48 +113,84 @@ namespace Manager.Classes
             AllowRemoteSessionInfo =            settings.GetBoolean("API", "AllowRemoteSessionInfo", true);
         }
 
+        /// <summary>Also adds the section and the key: a config.ini of an older version does not have all of them.</summary>
+        private static void Store(string section, string key, string value)
+        {
+            theSettingsFile.AddSection(section);
+            theSettingsFile.AddKeyToSection(section, key);
+            theSettingsFile.SetValue(section, key, value);
+        }
+        private static void Store(string section, string key, bool value)
+        {
+            Store(section, key, value.ToString());
+        }
+        private static void Store(string section, string key, int value)
+        {
+            Store(section, key, value.ToString(CultureInfo.InvariantCulture));
+        }
+        private static void Store(string section, string key, float value)
+        {
+            Store(section, key, value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>A plain cast turned a value that does not fit, such as 70000, into another valid looking one.</summary>
+        private static ushort ReadUShort(SettingsFile settings, string section, string key, ushort defaultValue)
+        {
+            int value = settings.GetInteger(section, key, defaultValue);
+            if (value >= 1 && value <= ushort.MaxValue)
+                return (ushort)value;
+
+            Logger.LogWarningEx("config.ini: {0}.{1} has to be between 1 and {2}. Using {3}.", section, key, ushort.MaxValue, defaultValue);
+            return defaultValue;
+        }
+        /// <summary>Text with a scale of 0 or less cannot be seen, which would also hide the setting to correct it.</summary>
+        public static float GetUsableFontScale()
+        {
+            return GlobalFontScale >= MinimumFontScale && GlobalFontScale <= MaximumFontScale ? GlobalFontScale : 1.0f;
+        }
+
         public static bool SaveSettings()
         {
             // Section: Main
-            theSettingsFile.SetBoolean("Main", "CreateLogFilesInMainDirectory", CreateLogFilesInMainDirectory);
-            theSettingsFile.SetBoolean("Main", "EnableAutomaticUpdateCheck", EnableAutomaticUpdateCheck);
+            Store("Main", "CreateLogFilesInMainDirectory", CreateLogFilesInMainDirectory);
+            Store("Main", "EnableAutomaticUpdateCheck", EnableAutomaticUpdateCheck);
 
             // Section: Keys
-            theSettingsFile.SetValue("Keys", "SwitchCursorKey", SwitchCursorKey);
-            theSettingsFile.SetValue("Keys", "OpenManagerWindowKey", OpenManagerWindowKey);
-            theSettingsFile.SetValue("Keys", "OpenConsoleKey", OpenConsoleKey);
-            theSettingsFile.SetValue("Keys", "ReloadScriptsKey", ReloadScriptsKey);
+            Store("Keys", "SwitchCursorKey", SwitchCursorKey);
+            Store("Keys", "OpenManagerWindowKey", OpenManagerWindowKey);
+            Store("Keys", "OpenConsoleKey", OpenConsoleKey);
+            Store("Keys", "ReloadScriptsKey", ReloadScriptsKey);
 
             // Section: Scripts
-            theSettingsFile.SetBoolean("Scripts", "AllowScriptsToForceNoAbort", AllowScriptsToForceNoAbort);
-            theSettingsFile.SetBoolean("Scripts", "PauseExecutionWhenNotInFocus", PauseScriptExecutionWhenNotInFocus);
-            theSettingsFile.SetBoolean("Scripts", "DoNotLoadLegacyScripts", DoNotLoadLegacyScripts);
-            theSettingsFile.SetBoolean("Scripts", "ReloadScriptsOnReload", ReloadScriptsOnReload);
-            theSettingsFile.SetBoolean("Scripts", "LoadScriptHookDotNetScripts", LoadScriptHookDotNetScripts);
+            Store("Scripts", "AllowScriptsToForceNoAbort", AllowScriptsToForceNoAbort);
+            Store("Scripts", "PauseExecutionWhenNotInFocus", PauseScriptExecutionWhenNotInFocus);
+            Store("Scripts", "DoNotLoadLegacyScripts", DoNotLoadLegacyScripts);
+            Store("Scripts", "ReloadScriptsOnReload", ReloadScriptsOnReload);
+            Store("Scripts", "LoadScriptHookDotNetScripts", LoadScriptHookDotNetScripts);
 
             // Section: Plugins
-            theSettingsFile.SetBoolean("Plugins", "AllowPluginLoading", AllowPluginLoading);
+            Store("Plugins", "AllowPluginLoading", AllowPluginLoading);
 
             // Section: Notification
-            theSettingsFile.SetBoolean("Notification", "ShowNotifications", ShowNotifications);
+            Store("Notification", "ShowNotifications", ShowNotifications);
 
             // Section: Style
-            theSettingsFile.SetValue("Style", "ImGuiStyle", ImGuiStyle);
-            theSettingsFile.SetBoolean("Style", "UseCustomThemeForManagerAndConsole", UseCustomThemeForManagerAndConsole);
-            theSettingsFile.SetFloat("Style", "GlobalFontScale", GlobalFontScale);
+            Store("Style", "ImGuiStyle", ImGuiStyle);
+            Store("Style", "UseCustomThemeForManagerAndConsole", UseCustomThemeForManagerAndConsole);
+            Store("Style", "GlobalFontScale", GlobalFontScale);
 
             // Section: API
-            theSettingsFile.SetBoolean("API", "AllowConnections", AllowRemoteConnections);
-            theSettingsFile.SetBoolean("API", "AllowNonLocalConnections", AllowNonLocalRemoteConnections);
-            theSettingsFile.SetBoolean("API", "ShowNotificationOnConnection", ShowNotificationOnConnection);
-            theSettingsFile.SetInteger("API", "PortOverride", ServerPort);
-            theSettingsFile.SetInteger("API", "MaxClientsOverride", MaxServerClients);
-            theSettingsFile.SetBoolean("API", "AllowRemoteReloadScripts", AllowRemoteReloadScripts);
-            theSettingsFile.SetBoolean("API", "AllowRemoteLoadScripts", AllowRemoteLoadScripts);
-            theSettingsFile.SetBoolean("API", "AllowRemoteAbortScripts", AllowRemoteAbortScripts);
-            theSettingsFile.SetBoolean("API", "AllowRemoteNativeFunctionCalls", AllowRemoteNativeFunctionCalls);
-            theSettingsFile.SetBoolean("API", "AllowRemoteScriptCommands", AllowRemoteScriptCommands);
-            theSettingsFile.SetBoolean("API", "AllowRemoteSessionInfo", AllowRemoteSessionInfo);
+            Store("API", "AllowConnections", AllowRemoteConnections);
+            Store("API", "AllowNonLocalConnections", AllowNonLocalRemoteConnections);
+            Store("API", "ShowNotificationOnConnection", ShowNotificationOnConnection);
+            Store("API", "PortOverride", ServerPort);
+            Store("API", "MaxClientsOverride", MaxServerClients);
+            Store("API", "AllowRemoteReloadScripts", AllowRemoteReloadScripts);
+            Store("API", "AllowRemoteLoadScripts", AllowRemoteLoadScripts);
+            Store("API", "AllowRemoteAbortScripts", AllowRemoteAbortScripts);
+            Store("API", "AllowRemoteNativeFunctionCalls", AllowRemoteNativeFunctionCalls);
+            Store("API", "AllowRemoteScriptCommands", AllowRemoteScriptCommands);
+            Store("API", "AllowRemoteSessionInfo", AllowRemoteSessionInfo);
 
             return theSettingsFile.Save();
         }
@@ -159,6 +198,7 @@ namespace Manager.Classes
         {
             // Section: Main
             CreateLogFilesInMainDirectory = true;
+            EnableAutomaticUpdateCheck = true;
 
             // Section: Keys
             SwitchCursorKey = "Control+F8";

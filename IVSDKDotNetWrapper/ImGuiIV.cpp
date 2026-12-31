@@ -24,7 +24,7 @@ void ImGuiDraw::InitializeImGui(IDirect3DDevice9* d3d9Device)
 		WRITE_TO_DEBUG_OUTPUT("[ImGuiIV] Could not initialize ImGui as the device passed into the init func was nullptr!");
 		return;
 	}
-	if (ImGuiIV::WasImGuiInitialized)
+	if (ImGuiIV::WasImGuiInitialized || CLR::CLRBridge::IsShuttingDown)
 		return;
 
 	Logger::LogDebug("[ImGuiIV] Beginning to initialize ImGui...");
@@ -38,7 +38,6 @@ void ImGuiDraw::InitializeImGui(IDirect3DDevice9* d3d9Device)
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
 	io.IniFilename = NULL;
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable Docking
-	//io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Controller Navigation
 
 	// Initialize the win32 backend
 	ImGui_ImplWin32_Init(creationParams.hFocusWindow);
@@ -48,8 +47,8 @@ void ImGuiDraw::InitializeImGui(IDirect3DDevice9* d3d9Device)
 
 	// Add font
 	String^ fontFile = CLR::CLRBridge::IVSDKDotNetDataPath + "\\public-sans.regular.ttf";
-	msclr::interop::marshal_context ctx;
-	io.Fonts->AddFontFromFileTTF(ctx.marshal_as<const char*>(fontFile), 16.0F);
+	Utf8Context ctx;
+	io.Fonts->AddFontFromFileTTF(ctx.ToUtf8(fontFile), 16.0F);
 
 	// Set flag
 	ImGuiIV::WasImGuiInitialized = true;
@@ -60,6 +59,8 @@ void ImGuiDraw::UninitializeImGui()
 {
 	if (!ImGuiIV::WasImGuiInitialized)
 		return;
+
+	ImGuiIV::WasImGuiInitialized = false;
 
 	// Shutdown ImGui stuff
 	ImGui_ImplWin32_Shutdown();
@@ -128,10 +129,6 @@ void ImGuiDraw::DisableControllerNavigation(ImGuiIO& io)
 	io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 }
 
-void ImGuiDraw::OnAfterD3D9DeviceBeginScene(IDirect3DDevice9* d3d9Device)
-{
-
-}
 void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 {
 	// Initialize ImGui if not initialized yet
@@ -358,7 +355,8 @@ void ImGuiDraw::OnBeforeD3D9DeviceReset(IDirect3DDevice9* d3d9Device)
 	InitializeImGui(d3d9Device);
 
 	// Invalidate device objects for ImGui
-	ImGui_ImplDX9_InvalidateDeviceObjects();
+	if (ImGuiIV::WasImGuiInitialized)
+		ImGui_ImplDX9_InvalidateDeviceObjects();
 }
 void ImGuiDraw::OnAfterD3D9DeviceReset()
 {

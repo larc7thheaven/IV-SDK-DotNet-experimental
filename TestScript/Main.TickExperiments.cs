@@ -341,7 +341,6 @@ namespace TestScript
                         byte[] buffer = new byte[size];
 
                         // Allocate and pin memory for the struct using GCHandle
-                        //syncedSettingsHandle = GCHandle.Alloc(syncedSettings, GCHandleType.Pinned);
                         syncedSettingsHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
 
                         Marshal.StructureToPtr(syncedSettings, syncedSettingsHandle.AddrOfPinnedObject(), false);
@@ -361,7 +360,6 @@ namespace TestScript
                         byte[] buffer = new byte[size];
 
                         // Allocate and pin memory for the struct using GCHandle
-                        //clientSettingsHandle = GCHandle.Alloc(clientSettings, GCHandleType.Pinned);
                         clientSettingsHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
 
                         Marshal.StructureToPtr(clientSettings, clientSettingsHandle.AddrOfPinnedObject(), false);

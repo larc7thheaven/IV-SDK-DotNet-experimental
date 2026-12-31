@@ -85,6 +85,9 @@
     <ClInclude Include="ImGuiStuff.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
+    <ClInclude Include="Utf8Context.h">
+      <Filter>ImGuiIV</Filter>
+    </ClInclude>
     <ClInclude Include="ImGui\ImGuiIncludes.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>

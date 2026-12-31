@@ -11,6 +11,7 @@ namespace IVSDKDotNet
 	void IVPopulation::RemovePed(IVPed^ pPed, bool unk)
 	{
 		NULLPTR_CHECK(pPed);
+		NULLPTR_CHECK(pPed->NativePed);
 		CPopulation::RemovePed(pPed->NativePed, unk);
 	}
 }

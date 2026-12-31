@@ -12,7 +12,7 @@ namespace Manager.UI
 
         public static void ResetImGuiStyle()
         {
-            string selectedImGuiStyle = Config.ImGuiStyle.ToLower();
+            string selectedImGuiStyle = Config.ImGuiStyle.ToLowerInvariant();
 
             if (selectedImGuiStyle == "dark")
                 ImGuiIV.StyleColorsDark();

@@ -14,6 +14,7 @@ namespace IVSDKDotNet
 	void IVGameLogic::RestorePlayerStuffDuringResurrection(IVPed^ pPlayerPed, Vector3 newCoors, float newHeading)
 	{
 		NULLPTR_CHECK(pPlayerPed);
+		NULLPTR_CHECK(pPlayerPed->NativePed);
 
 		CVector vec;
 		vec.x = newCoors.X;

@@ -2,6 +2,7 @@
 using System.Runtime.ExceptionServices;
 using System.Security;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Manager.Classes.Threading
 {
@@ -117,7 +118,7 @@ namespace Manager.Classes.Threading
                 if (WasDisposed || thread == null)
                     return false;
                 if (IsUnstarted(thread.ThreadState))
-                    return true;
+                    return !WasShutdownRequested; // there is nothing to wait for
 
                 return thread.IsAlive;
             }
@@ -164,6 +165,10 @@ namespace Manager.Classes.Threading
         }
         #endregion
 
+        // How long the game waits for a script constructor
+        private const double StartupTimeoutSeconds = 120d;
+        private DateTime constructionDeadline;
+
         #region Constructor
         public NetThread(ThreadType type)
         {
@@ -176,7 +181,7 @@ namespace Manager.Classes.Threading
             theThread.IsBackground = true;
 
             threadRunFlag = new AutoResetEvent(false);
-            threadStopFlag = new ManualResetEvent(true);
+            threadStopFlag = new ManualResetEvent(false); // set while the thread is parked, and once it ended
             dispatcher = new Dispatcher(this);
 
             cancellationTokenSource = new CancellationTokenSource();
@@ -190,9 +195,10 @@ namespace Manager.Classes.Threading
         /// </summary>
         public void Launch()
         {
-            if (WasDisposed || !IsUnstarted(ThreadState))
+            if (WasDisposed || WasShutdownRequested || !IsUnstarted(ThreadState))
                 return;
 
+            constructionDeadline = DateTime.UtcNow.AddSeconds(StartupTimeoutSeconds);
             theThread.Start();
         }
 
@@ -202,22 +208,37 @@ namespace Manager.Classes.Threading
         public void TryShutdown()
         {
             CancellationTokenSource cts = cancellationTokenSource;
-            if (!IsRunning || cts == null)
+            if (cts == null || WasShutdownRequested || !IsThreadAlive)
                 return;
 
-            cts.Cancel();
+            // First: once cancelled, the main thread forces a thread to end when this time is over
             ExpectShutdownAt = DateTime.UtcNow.AddSeconds(2.5d);
+            cts.Cancel();
         }
         /// <summary>
         /// Forces the thread to shut down.
         /// </summary>
-        public void ForceShutdown()
+        /// <returns><see langword="true"/> if the thread ended. <see langword="false"/> if it could not be stopped.</returns>
+        public bool ForceShutdown()
         {
             Thread thread = theThread;
-            if (!IsRunning || thread == null)
-                return;
+            if (thread == null || !thread.IsAlive)
+                return true;
 
-            thread.Abort();
+            // Abort blocks its caller for as long as the thread is inside of a catch or finally block (a script can wait in
+            // one), which would freeze the game. So another thread calls it, and this one only waits a moment for the end.
+            Task.Run(() =>
+            {
+                try
+                {
+                    thread.Abort();
+                }
+                catch (Exception ex)
+                {
+                    Helper.WriteToDebugOutput(Priority.High, "Could not abort a thread. Details: {0}", ex);
+                }
+            });
+            return thread.Join(250);
         }
 
         /// <summary>
@@ -299,15 +320,16 @@ namespace Manager.Classes.Threading
         /// Allows the thread to do a tick.
         /// <para>This should only be called from the main thread.</para>
         /// </summary>
-        /// <param name="waitForEnd"></param>
-        public void TickNow(bool waitForEnd = true)
+        /// <param name="waitForEnd">Sets if this should only return after the tick.</param>
+        /// <param name="maximumStartupWait">How many milliseconds to wait for a thread that is still starting (or constructing its script).</param>
+        public void TickNow(bool waitForEnd = true, int maximumStartupWait = int.MaxValue)
         {
             if (!IsInLoop)
                 return;
             if (IsThreadAbleToTick)
                 return;
 
-            ThreadContinue(waitForEnd);
+            ThreadContinue(waitForEnd, maximumStartupWait);
         }
 
         /// <summary>
@@ -330,7 +352,7 @@ namespace Manager.Classes.Threading
             IsInLoop = true;
             IsThreadAbleToTick = false;
         }
-        private void ThreadContinue(bool waitForEnd = true)
+        private void ThreadContinue(bool waitForEnd, int maximumStartupWait)
         {
             // Dispose nulls the fields, so work on local copies
             AutoResetEvent runFlag = threadRunFlag;
@@ -340,6 +362,14 @@ namespace Manager.Classes.Threading
 
             try
             {
+                // The thread can still be on its way to the point where it waits for the next tick, for example while it
+                // constructs a script. Telling it to continue already made it run on while the game does, too.
+                // A constructor that never returns must not block the game forever.
+                if (!stopFlag.WaitOne(Math.Min(maximumStartupWait, GetRemainingStartupTime())))
+                    return;
+                if (!IsInLoop) // It ended meanwhile
+                    return;
+
                 // Signal thread it can continue
                 stopFlag.Reset();
                 runFlag.Set();
@@ -351,6 +381,10 @@ namespace Manager.Classes.Threading
             {
                 // The flags were disposed because the thread ended meanwhile; there is nothing left to continue
             }
+        }
+        private int GetRemainingStartupTime()
+        {
+            return (int)Math.Max(0d, (constructionDeadline - DateTime.UtcNow).TotalMilliseconds);
         }
         private void ThreadWaitForContinue()
         {
@@ -429,14 +463,13 @@ namespace Manager.Classes.Threading
                 OnStartup();
 
                 ThreadWaitForContinue();
-                do
+                while (IsRunning) // Checked first: a shut down can be requested before the first tick
                 {
                     dispatcher?.ProcessQueue();
 
                     OnTick();
                     ThreadWaitForContinue();
                 }
-                while (IsRunning);
 
                 OnEnd();
             }
@@ -449,8 +482,11 @@ namespace Manager.Classes.Threading
                 Helper.WriteToDebugOutput(Priority.High, "Exception caught in NetThread entry point! Details: {0}", ex);
                 Logger.LogErrorEx("Thread {0} ({1}) stopped because of an unhandled exception. Details: {2}", ThreadId, ThreadName, ex);
             }
-
-            ThreadEnd();
+            finally
+            {
+                // In a finally block, because an aborted thread does not run anything after the catch blocks
+                ThreadEnd();
+            }
         }
 
     }

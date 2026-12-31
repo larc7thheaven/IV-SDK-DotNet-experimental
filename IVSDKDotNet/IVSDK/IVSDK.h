@@ -55,7 +55,6 @@ namespace plugin
 		VERSION_12059	= 12059,
 	};
 	static eGameVersion gameVer = VERSION_NONE;
-	void gameStartupEvent();
 }
 
 #include "..\INI.h"

@@ -41,8 +41,14 @@ namespace Manager.Classes.Tasks
         /// </summary>
         public Action<Exception> FaultHandler { get; }
 
-        /// <summary>Milliseconds between two timer ticks. Can be changed while the timer runs.</summary>
-        public int TimerInterval { get; set; }
+        private int _timerInterval;
+        /// <summary>Milliseconds between two timer ticks, at least 1. Can be changed while the timer runs.</summary>
+        public int TimerInterval
+        {
+            get => _timerInterval;
+            // 0 kept a processor core busy, -1 waited forever, everything below made the wait throw
+            set => _timerInterval = Math.Max(1, value);
+        }
         public bool PauseTimer { get; set; }
 
         /// <summary>The running task (including its continuation), or null when not started or disposed.</summary>
@@ -158,7 +164,7 @@ namespace Manager.Classes.Tasks
                     // Without this the exception would only fault the continuation task, which nobody observes
                     ReportFault(ex);
                 }
-            });
+            }, TaskScheduler.Default);
 
             return true;
         }
@@ -171,7 +177,7 @@ namespace Manager.Classes.Tasks
         {
             try
             {
-                while (!advancedTask.IsCancellationRequested())
+                while (!advancedTask.IsDisposed && !advancedTask.IsCancellationRequested())
                 {
                     // Check if timer is paused
                     if (advancedTask.PauseTimer)

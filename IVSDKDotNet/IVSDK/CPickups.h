@@ -6,12 +6,10 @@ public:
 	uint32_t field_8;
 	uint32_t m_nRoomKey;
 	int32_t m_nBlip;
-	//uint8_t pad[0x2];
 	int32_t m_nLastPickedUpTime;
 	CVector m_vPosition;
 	uint8_t pad2[0x1C]; // Was 0x20 before
 	int16_t m_nModelIndex;
-	//uint8_t pad3[0x2];
 	uint16_t field_42; // Some important index
 	uint8_t m_nType;
 	uint8_t pad4[0xA];
@@ -32,10 +30,6 @@ public:
 
 	static inline auto Pickups =		(CPickup*)AddressSetter::Get("CPickups", "Pickups");
 	static inline auto PickupTypes =	(uint8_t*)AddressSetter::Get("CPickups", "PickupTypes");
-
-	// 1080: 0xF43631
-	// 1070: 0xF2A064
-	//static inline auto& ms_bDeadPedsDropWeapons = AddressSetter::GetRef<bool>(0xF2A064, 0xF43631); // TODO: Check address for 1070 & 1080
 
 public:
 	// Destroys all pickups

@@ -36,15 +36,6 @@ public:
 #endif
 
 		return nativePtr;
-
-		//__try
-		//{
-
-		//}
-		//__except (EXCEPTION_EXECUTE_HANDLER)
-		//{
-		//	return 0;
-		//}
 	}
 
 	static int RegisterNativeNoChecks(uint32_t hash, LPVOID funcPtr)

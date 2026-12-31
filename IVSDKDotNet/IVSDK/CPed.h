@@ -66,10 +66,10 @@ struct PedWeapons
 	}
 
 };
-//VALIDATE_SIZE(PedWeapons, IVSDK_CE_SELECT(0xCC, 0xB4));
-//VALIDATE_OFFSET(PedWeapons, m_nActiveWeaponSlot, 0x18);
-//VALIDATE_OFFSET(PedWeapons, m_pWeaponObject, 0x2C);
-//VALIDATE_OFFSET(PedWeapons, m_aWeapons, 0x3C);
+VALIDATE_SIZE(PedWeapons, IVSDK_CE_SELECT(0xCC, 0xB4));
+VALIDATE_OFFSET(PedWeapons, m_nActiveWeaponSlot, IVSDK_CE_SELECT(0x18, 0x0));
+VALIDATE_OFFSET(PedWeapons, m_pWeaponObject, IVSDK_CE_SELECT(0x2C, 0x14));
+VALIDATE_OFFSET(PedWeapons, m_aWeapons, IVSDK_CE_SELECT(0x3C, 0x24));
 
 // incomplete - needs props
 struct tPedDrawableInfo
@@ -355,24 +355,24 @@ public:																	// 000-210
 
 
 
-//VALIDATE_SIZE(CPed, IVSDK_CE_SELECT(0xF00, 0xEF0));
-//VALIDATE_OFFSET(CPed, m_pCollider, IVSDK_PED_OFS(0x7BC));
-//VALIDATE_OFFSET(CPed, m_fClimbAnimRate, IVSDK_PED_OFS(0x278));
-//VALIDATE_OFFSET(CPed, m_nDeathState, IVSDK_PED_OFS(0xA84));
-//VALIDATE_OFFSET(CPed, m_nCreatedBy, IVSDK_PED_OFS(0xA70));
-//VALIDATE_OFFSET(CPed, m_nPlayerIndex, IVSDK_PED_OFS(0x218));
-//VALIDATE_OFFSET(CPed, m_nRagdollStatus, IVSDK_PED_OFS(0x7C8));
-//VALIDATE_OFFSET(CPed, m_nWeaponObjectVisible, IVSDK_PED_OFS(0x7F1));
-//VALIDATE_OFFSET(CPed, m_fMaxHealth, IVSDK_PED_OFS(0xA94));
-//VALIDATE_OFFSET(CPed, m_fCurrentHeading, IVSDK_PED_OFS(0xAB0));
-//VALIDATE_OFFSET(CPed, m_fDesiredHeading, IVSDK_PED_OFS(0xAB4));
-//VALIDATE_OFFSET(CPed, m_pVehicle, IVSDK_PED_OFS(0xB40));
-//VALIDATE_OFFSET(CPed, m_pDrawableInfo, IVSDK_PED_OFS(0x21C));
-//VALIDATE_OFFSET(CPed, m_nShootRate, IVSDK_PED_OFS(0x388));
-//VALIDATE_OFFSET(CPed, m_nAccuracy, IVSDK_PED_OFS(0x389));
-//VALIDATE_OFFSET(CPed, m_pPedMoveBlendOnFoot, IVSDK_PED_OFS(0xA90));
-//VALIDATE_OFFSET(CPed, m_pComponentModels, IVSDK_PED_OFS(0xEA8));
-//VALIDATE_OFFSET(CPed, m_nVoiceHash, IVSDK_PED_OFS(0x61C));
-//VALIDATE_OFFSET(CPed, m_pStandingOnEntity, IVSDK_PED_OFS(0x484));
-//VALIDATE_OFFSET(CPed, m_pWeaponData, IVSDK_PED_OFS(0x2B0));
-//VALIDATE_OFFSET(CPed, m_nUnkPlayerSettingsRelated, IVSDK_PED_OFS(0xE80));
+VALIDATE_SIZE(CPed, IVSDK_CE_SELECT(0xF00, 0xEF0));
+VALIDATE_OFFSET(CPed, m_pCollider, IVSDK_PED_OFS(0x7BC));
+VALIDATE_OFFSET(CPed, m_fClimbAnimRate, IVSDK_PED_OFS(0x278));
+VALIDATE_OFFSET(CPed, m_nDeathState, IVSDK_PED_OFS(0xA84));
+VALIDATE_OFFSET(CPed, m_nCreatedBy, IVSDK_PED_OFS(0xA70));
+VALIDATE_OFFSET(CPed, m_nPlayerIndex, IVSDK_PED_OFS(0x218));
+VALIDATE_OFFSET(CPed, m_nRagdollStatus, IVSDK_PED_OFS(0x7C8));
+VALIDATE_OFFSET(CPed, m_nWeaponObjectVisible, IVSDK_PED_OFS(0x7F1));
+VALIDATE_OFFSET(CPed, m_fMaxHealth, IVSDK_PED_OFS(0xA94));
+VALIDATE_OFFSET(CPed, m_fCurrentHeading, IVSDK_PED_OFS(0xAB0));
+VALIDATE_OFFSET(CPed, m_fDesiredHeading, IVSDK_PED_OFS(0xAB4));
+VALIDATE_OFFSET(CPed, m_pVehicle, IVSDK_PED_OFS(0xB40));
+VALIDATE_OFFSET(CPed, m_pDrawableInfo, IVSDK_PED_OFS(0x21C));
+VALIDATE_OFFSET(CPed, m_nShootRate, IVSDK_PED_OFS(0x388));
+VALIDATE_OFFSET(CPed, m_nAccuracy, IVSDK_PED_OFS(0x389));
+VALIDATE_OFFSET(CPed, m_pPedMoveBlendOnFoot, IVSDK_PED_OFS(0xA90));
+VALIDATE_OFFSET(CPed, m_pComponentModels, IVSDK_PED_OFS(0xEA8));
+VALIDATE_OFFSET(CPed, m_nVoiceHash, IVSDK_PED_OFS(0x61C));
+VALIDATE_OFFSET(CPed, m_pStandingOnEntity, IVSDK_PED_OFS(0x484));
+VALIDATE_OFFSET(CPed, m_pWeaponData, IVSDK_PED_OFS(0x2B0));
+VALIDATE_OFFSET(CPed, m_nUnkPlayerSettingsRelated, IVSDK_PED_OFS(0xE80));
