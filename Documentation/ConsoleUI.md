@@ -32,6 +32,7 @@ The **ConsoleUI** is an in-game console for IV-SDK .NET that allows you to execu
 | `manager`, `mgr`       | Toggles the manager window of IV-SDK .NET.                                                | `manager`                        |
 | `publicfields`, `pf`   | Toggles the public fields window of a script.                                             | `publicfields MyScript.ivsdk.dll`|
 | `teleport`, `tp`       | Teleports the player to the given coordinates.                                            | `teleport X, Y, Z`               |
+| `testlongtext`         | Shows a text that is longer than its game label, to check that it is not cut off.         | `testlongtext`                   |
 | `docs`                 | Opens the official IV-SDK .NET GitHub Documentation in your default webbrowser.           | `docs`                           |
 | `quit`, `exit`, `close`| Closes the game.                                                                          | `quit`                           |
 

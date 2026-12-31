@@ -597,6 +597,47 @@ namespace Manager.UI
             }
         }
 
+        [LocalCommandName("testlongtext")]
+        [LocalCommandDesc("Shows a text that is longer than its game label, to check that long mod messages are not cut off.")]
+        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
+        private static void TestLongTextCommand(string[] args)
+        {
+            ThreadManager.AddToMainThreadQueue(() =>
+            {
+                // The label mods such as LibertyTweaks write their messages to
+                const string label = "PLACEHOLDER_1";
+                const string text = "This is a test of a long mod message. The game only has room for a short text here. " +
+                    "You can read all of it when the last two words are: THE END";
+
+                if (!Natives.DOES_TEXT_LABEL_EXIST(label))
+                {
+                    Logger.LogWarningEx("Long text test: the game texts have no label {0}, so it cannot be tested.", label);
+                    return;
+                }
+
+                string original = IVText.TheIVText.Get(label);
+                IVText.TheIVText.ReplaceTextOfTextLabel(label, text);
+
+                string lookedUp = IVText.TheIVText.Get(label);
+                if (lookedUp == text)
+                    Logger.LogEx("Long text test: OK. The label had {0} characters, the game now gets all {1}. The help box should end with THE END.", original.Length, text.Length);
+                else
+                    Logger.LogErrorEx("Long text test: FAILED. The game gets {0} of {1} characters: {2}", lookedUp.Length, text.Length, lookedUp);
+
+                Natives.PRINT_HELP(label);
+
+                // Put the original text back, unless a mod has written another one meanwhile
+                DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Ending long text test", DateTime.UtcNow.AddSeconds(15d), (action, parameter) =>
+                {
+                    ThreadManager.AddToMainThreadQueue(() =>
+                    {
+                        if (IVText.TheIVText.Get(label) == lookedUp)
+                            IVText.TheIVText.ReplaceTextOfTextLabel(label, original);
+                    });
+                }, null);
+            });
+        }
+
         [LocalCommandName("abortscripts")]
         [LocalCommandDesc("Aborts all currently running scripts.")]
         private static void AbortScriptsCommand(string[] args)
