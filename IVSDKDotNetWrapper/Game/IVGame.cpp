@@ -7,18 +7,18 @@ namespace IVSDKDotNet
 	// - - - Methods / Functions - - -
 	void IVGame::Console::Open()
 	{
-		if(Manager::ManagerScript::s_Instance)
-			Manager::ManagerScript::s_Instance->OpenConsole();
+		MANAGER_CHECK();
+		GetManagerScript()->OpenConsole();
 	}
 	void IVGame::Console::Close()
 	{
-		if(Manager::ManagerScript::s_Instance)
-			Manager::ManagerScript::s_Instance->CloseConsole();
+		MANAGER_CHECK();
+		GetManagerScript()->CloseConsole();
 	}
 	void IVGame::Console::Clear()
 	{
-		if(Manager::ManagerScript::s_Instance)
-			Manager::ManagerScript::s_Instance->ClearConsole();
+		MANAGER_CHECK();
+		GetManagerScript()->ClearConsole();
 	}
 	void IVGame::Console::Print(String^ str)
 	{
@@ -26,9 +26,7 @@ namespace IVSDKDotNet
 	}
 	void IVGame::Console::PrintDebug(String^ str)
 	{
-#if _DEBUG
 		Logger::LogDebug(str);
-#endif
 	}
 	void IVGame::Console::PrintWarning(String^ str)
 	{
@@ -40,19 +38,14 @@ namespace IVSDKDotNet
 	}
 	bool IVGame::Console::RegisterCommand(Script^ addFor, String^ name, Action<array<String^>^>^ actionToExecute)
 	{
-		if(!addFor)
-			return false;
-		if(!Manager::ManagerScript::s_Instance)
-			return false;
-
-		return Manager::ManagerScript::s_Instance->RegisterConsoleCommand(addFor->ID, name, actionToExecute);
+		NULLPTR_CHECK_WITH_RETURN(addFor, false);
+		MANAGER_CHECK_WITH_RETURN(false);
+		return GetManagerScript()->RegisterConsoleCommand(addFor->ID, name, actionToExecute);
 	}
 	bool IVGame::Console::ExecuteCommand(String^ name)
 	{
-		if(Manager::ManagerScript::s_Instance)
-			return Manager::ManagerScript::s_Instance->ExecuteConsoleCommand(name);
-
-		return false;
+		MANAGER_CHECK_WITH_RETURN(false);
+		return GetManagerScript()->ExecuteConsoleCommand(name);
 	}
 
 	bool IVGame::Initialise(String^ sGameDat)
@@ -63,10 +56,8 @@ namespace IVSDKDotNet
 	}
 	bool IVGame::IsInFocus()
 	{
-		if(Manager::ManagerScript::s_Instance)
-			return Manager::ManagerScript::s_Instance->IsGameInFocus();
-
-		return false;
+		MANAGER_CHECK_WITH_RETURN(false);
+		return GetManagerScript()->IsGameInFocus();
 	}
 	bool IVGame::IsKeyPressed(Keys key)
 	{

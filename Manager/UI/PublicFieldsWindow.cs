@@ -33,23 +33,20 @@ namespace Manager.UI
         {
             foreach (FoundScript script in openFor.Keys)
             {
-                // Aborts run on other threads and null EntryPoint, so read it once
-                Type entryPoint = script.EntryPoint;
-
-                if (entryPoint == null || script.WasAbortStarted() || !Draw(script, entryPoint))
+                if (script.WasAbortStarted() || !Draw(script))
                     SetOpen(script, false);
             }
         }
         /// <returns>False if the user closed the window.</returns>
-        private static bool Draw(FoundScript script, Type entryPoint)
+        private static bool Draw(FoundScript script)
         {
             bool open = true;
 
-            if (ImGuiIV.Begin(string.Format("Public fields of script {0}", entryPoint.FullName), ref open))
+            if (ImGuiIV.Begin(string.Format("Public fields of script {0}", script.GetEntryPointName()), ref open))
             {
                 ImGuiIV.SetWindowSize(new Vector2(550f, 600f), eImGuiCond.FirstUseEver);
 
-                DrawFields(script, entryPoint, script.EntryPointPublicFields);
+                DrawFields(script, script.EntryPoint, script.EntryPointPublicFields);
 
                 if (script.OtherPublicFields != null)
                 {

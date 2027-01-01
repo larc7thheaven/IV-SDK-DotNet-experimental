@@ -39,7 +39,9 @@ namespace IVSDKDotNet
 	IVTimeInfo^ IVBaseModelInfo::GetTimeInfo()
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativeModelInfo, nullptr);
-		return gcnew IVTimeInfo(NativeModelInfo->GetTimeInfo());
+		auto* timeInfo = NativeModelInfo->GetTimeInfo();
+		NULLPTR_CHECK_WITH_RETURN(timeInfo, nullptr);
+		return gcnew IVTimeInfo(timeInfo);
 	}
 	void IVBaseModelInfo::SetAnimGroup(String^ group)
 	{

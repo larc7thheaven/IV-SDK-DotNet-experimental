@@ -5,7 +5,22 @@ namespace IVSDKDotNet
 {
 
 	// - - - Methods / Functions - - -
-	void MemoryAccess::Initialise(uint32_t version, uint32_t baseAddress)
+	uint32_t MemoryAccess::ReadMemory(UIntPtr addr, bool vp)
+	{
+		uint32_t* ptr = (uint32_t*)addr.ToPointer();
+
+		DWORD oldProtection = 0;
+		bool wasUnprotected = vp && VirtualProtect(ptr, sizeof(uint32_t), PAGE_EXECUTE_READWRITE, &oldProtection);
+
+		uint32_t value = *ptr;
+
+		if (wasUnprotected)
+			VirtualProtect(ptr, sizeof(uint32_t), oldProtection, &oldProtection);
+
+		return value;
+	}
+
+	void MemoryAccess::Initialize(uint32_t version, uint32_t baseAddress)
 	{
 		if (!m_bGotInitialised)
 		{

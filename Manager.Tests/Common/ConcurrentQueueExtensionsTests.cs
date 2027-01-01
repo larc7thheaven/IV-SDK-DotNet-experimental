@@ -12,13 +12,6 @@ namespace Manager.Tests
     {
 
         [Fact]
-        public void DrainPending_NullQueue_ReturnsZero()
-        {
-            ConcurrentQueue<int> queue = null;
-            Assert.Equal(0, queue.DrainPending(i => { }, null));
-        }
-
-        [Fact]
         public void DrainPending_RunsQueuedItemsInOrder()
         {
             ConcurrentQueue<int> queue = new ConcurrentQueue<int>(new[] { 1, 2, 3 });

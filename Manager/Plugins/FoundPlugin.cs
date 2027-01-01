@@ -95,25 +95,27 @@ namespace Manager.Plugins
             }
 
             if (showMessage)
-            {
-                switch (reason)
-                {
-                    case AbortReason.Manual:
-                    case AbortReason.Console:
-                    case AbortReason.API:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by user.", pluginName);
-                        break;
-                    case AbortReason.Script:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by itself.", pluginName);
-                        break;
-                    case AbortReason.Manager:
-                        Logger.LogEx("Manager successfully unloaded plugin '{0}'.", pluginName);
-                        break;
-                }
-            }
+                LogUnloaded(reason, pluginName);
 
             ThePluginInstance = null;
             return true;
+        }
+        private static void LogUnloaded(AbortReason reason, string pluginName)
+        {
+            switch (reason)
+            {
+                case AbortReason.Manual:
+                case AbortReason.Console:
+                case AbortReason.API:
+                    Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by user.", pluginName);
+                    break;
+                case AbortReason.Script:
+                    Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by itself.", pluginName);
+                    break;
+                case AbortReason.Manager:
+                    Logger.LogEx("Manager successfully unloaded plugin '{0}'.", pluginName);
+                    break;
+            }
         }
         public void Stop()
         {

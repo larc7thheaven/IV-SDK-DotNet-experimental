@@ -11,7 +11,6 @@ using Manager.Configuration;
 using Manager.Files;
 using Manager.ScriptHookDotNet;
 using Manager.Threading;
-using Manager.UI;
 
 namespace Manager.Scripts
 {
@@ -26,7 +25,7 @@ namespace Manager.Scripts
 
         #region Loading
         /// <summary>Replaces all active scripts with the ones in the script folders.</summary>
-        /// <returns>False if a script file could not be loaded.</returns>
+        /// <returns>False if a script file could not be loaded. One that is kept (ForceNoAbort) or skipped on purpose is no failure.</returns>
         public static bool ReloadAllScripts()
         {
             ScriptManager.ThrowIfNotInitialized(nameof(ReloadAllScripts));
@@ -52,7 +51,7 @@ namespace Manager.Scripts
             return LoadScriptsFrom(Folder.Scripts, ScriptType.ScriptHookDotNet, "ScriptHookDotNet");
         }
         /// <summary>Replaces the active scripts of <paramref name="type"/> with the ones in <paramref name="folder"/>.</summary>
-        /// <returns>False if one of the files could not be loaded.</returns>
+        /// <inheritdoc cref="ReloadAllScripts" path="/returns"/>
         private static bool LoadScriptsFrom(Folder folder, ScriptType type, string typeName)
         {
             ScriptManager.ThrowIfNotInitialized(nameof(LoadScriptsFrom));
@@ -63,12 +62,13 @@ namespace Manager.Scripts
             ScriptManager.AbortScripts(type, AbortReason.Manager);
 
             string[] files = FileCacheManager.GetCachedFiles(folder).OrderBy(x => Path.GetFileName(x)).ToArray();
-            int count = files.Count(LoadAssembly);
+            LoadScriptResult[] results = files.Select(LoadAssembly).ToArray();
+            int count = results.Count(x => x == LoadScriptResult.Loaded);
 
             Logger.LogEx("Finished loading {0} {1} script(s).", count, typeName);
 
             LastLoadTime = DateTime.Now;
-            return count == files.Length;
+            return !results.Contains(LoadScriptResult.Failed);
         }
 
         /// <summary>
@@ -117,33 +117,33 @@ namespace Manager.Scripts
                 return LoadScriptResult.NotFound;
             }
 
-            if (!LoadAssembly(scriptPath))
-                return LoadScriptResult.Failed;
+            LoadScriptResult result = LoadAssembly(scriptPath);
+            if (result == LoadScriptResult.Loaded)
+                Logger.LogEx("Script {0} got loaded!", name);
 
-            Logger.LogEx("Script {0} got loaded!", name);
-            return LoadScriptResult.Loaded;
+            return result;
         }
-        public static bool LoadAssembly(string path)
+        public static LoadScriptResult LoadAssembly(string path)
         {
             ScriptManager.ThrowIfNotInitialized(nameof(LoadAssembly));
 
             if (string.IsNullOrWhiteSpace(path))
-                return false;
+                return LoadScriptResult.Failed;
 
             ScriptFileInfo scriptFileInfo = new ScriptFileInfo(path);
 
             if (!scriptFileInfo.Parse())
-                return false;
+                return LoadScriptResult.Failed;
 
             if (ScriptManager.GetFoundScript(scriptFileInfo.FileNameWithoutExtension) != null)
             {
                 Logger.LogWarningEx("Not loading script '{0}' because it is already loaded.", scriptFileInfo.FileName);
-                return false;
+                return LoadScriptResult.AlreadyLoaded;
             }
             if (scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet)
             {
                 if (!AreSHDNScriptsAllowed())
-                    return false;
+                    return LoadScriptResult.Skipped;
 
                 InitSHDNManagers();
             }
@@ -158,28 +158,27 @@ namespace Manager.Scripts
             }
             catch (Exception ex) when (AssemblyLoadErrors.Handle("script", scriptFileInfo.FileName, ex))
             {
-                return false;
+                return LoadScriptResult.Failed;
             }
         }
         #endregion
 
         #region Registering
         /// <summary>Adds the scripts of <paramref name="assembly"/> to the active ones. The caller handles an exception of a constructor.</summary>
-        /// <returns>False if it has none that can be loaded.</returns>
-        internal static bool RegisterScripts(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        internal static LoadScriptResult RegisterScripts(ScriptFileInfo scriptFileInfo, Assembly assembly)
         {
             return scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet
                 ? RegisterScriptsFromSHDNAssembly(scriptFileInfo, assembly)
                 : RegisterScriptFromIVSDKDotNetAssembly(scriptFileInfo, assembly);
         }
-        private static bool RegisterScriptsFromSHDNAssembly(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        private static LoadScriptResult RegisterScriptsFromSHDNAssembly(ScriptFileInfo scriptFileInfo, Assembly assembly)
         {
             Type[] entryPointTypes = assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(GTA.Script))).ToArray();
 
             if (entryPointTypes.Length == 0)
             {
                 Logger.LogWarningEx("Could not load ScriptHookDotNet script '{0}' because no entry-point could be found.", scriptFileInfo.FileName);
-                return false;
+                return LoadScriptResult.Failed;
             }
 
             for (int i = 0; i < entryPointTypes.Length; i++)
@@ -193,9 +192,9 @@ namespace Manager.Scripts
                 ScriptManager.AddFoundScript(new SHDNFoundScript(scriptFileInfo, assembly, entryPointType));
             }
 
-            return true;
+            return LoadScriptResult.Loaded;
         }
-        private static bool RegisterScriptFromIVSDKDotNetAssembly(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        private static LoadScriptResult RegisterScriptFromIVSDKDotNetAssembly(ScriptFileInfo scriptFileInfo, Assembly assembly)
         {
             // Get the first class that inherites from the IVSDKDotNet.Script class
             // TODO: Add the ability for the dev to mark more then 1 class as a IV-SDK .NET Script within an assembly?
@@ -204,13 +203,13 @@ namespace Manager.Scripts
             if (entryPointType == null)
             {
                 Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because the entry-point could not be found.", scriptFileInfo.FileName);
-                return false;
+                return LoadScriptResult.Failed;
             }
 
             Logger.LogEx("Found IV-SDK .NET script '{0}' within file '{1}'.", entryPointType.FullName, scriptFileInfo.FileName);
 
             if (Config.DoNotLoadLegacyScripts && IsMadeForOlderWrapper(scriptFileInfo, assembly))
-                return false;
+                return LoadScriptResult.Skipped;
 
             IVSDKDotNetFoundScript newScript = new IVSDKDotNetFoundScript(scriptFileInfo, assembly, entryPointType);
 
@@ -225,13 +224,13 @@ namespace Manager.Scripts
                     {
                         ScriptManager.RemoveFoundScript(newScript);
                         ReportMissingDependencies(newScript);
-                        return false;
+                        return LoadScriptResult.Failed;
                     }
 
                     if (newScript.AreScriptConfigIncompatibleModsPresent())
                     {
                         PromptAboutIncompatibleMods(newScript);
-                        return false;
+                        return LoadScriptResult.Skipped;
                     }
                 }
 
@@ -312,14 +311,13 @@ namespace Manager.Scripts
             });
         }
         /// <summary>Constructs the script, and removes it from the active scripts when that fails.</summary>
-        /// <returns>False if the construction failed.</returns>
-        private static bool ConstructOrRemove(IVSDKDotNetFoundScript script)
+        private static LoadScriptResult ConstructOrRemove(IVSDKDotNetFoundScript script)
         {
             if (script.ConstructScript())
-                return true;
+                return LoadScriptResult.Loaded;
 
             ScriptManager.RemoveFoundScript(script);
-            return false;
+            return LoadScriptResult.Failed;
         }
         #endregion
 

@@ -85,7 +85,7 @@ namespace Manager.Tests
             Directory.Delete(directory, true);
         }
 
-        protected bool Register(string fileName = "Mod.ivsdk.dll")
+        protected LoadScriptResult Register(string fileName = "Mod.ivsdk.dll")
         {
             ScriptFileInfo file = new ScriptFileInfo(Path.Combine(ScriptsPath, fileName));
             Assert.True(file.Parse());

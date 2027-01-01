@@ -60,7 +60,7 @@ namespace IVSDKDotNet
             if (!s_hookSuccessLogged)
             {
                 s_hookSuccessLogged = true;
-                Logger::Log(String::Format("[IVText] Texts of mods are shown in full from now on, also when they are longer than their label. First one: {0}. {1}", labelName, functions));
+                Logger::LogEx("[IVText] Texts of mods are shown in full from now on, also when they are longer than their label. First one: {0}. {1}", labelName, functions);
             }
             return true;
         }
@@ -68,7 +68,7 @@ namespace IVSDKDotNet
         if (!s_hookFailureLogged)
         {
             s_hookFailureLogged = true;
-            Logger::LogError(String::Format("[IVText] Could not hook the text lookup of the game, texts that are longer than their label get cut off. Details: {0}. {1}", gcnew String(MH_StatusToString((MH_STATUS)status)), functions));
+            Logger::LogErrorEx("[IVText] Could not hook the text lookup of the game, texts that are longer than their label get cut off. Details: {0}. {1}", gcnew String(MH_StatusToString((MH_STATUS)status)), functions);
         }
         return false;
     }
@@ -91,7 +91,7 @@ namespace IVSDKDotNet
             else if (!s_missingLabelLogged)
             {
                 s_missingLabelLogged = true;
-                Logger::LogWarning(String::Format("[IVText] The game has no label {0}, so its text cannot be set (written by {1}). Later ones are not logged.", labelName, DescribeCaller()));
+                Logger::LogWarningEx("[IVText] The game has no label {0}, so its text cannot be set (written by {1}). Later ones are not logged.", labelName, DescribeCaller());
             }
             return;
         }
@@ -100,8 +100,8 @@ namespace IVSDKDotNet
         int useOverride = TextOverrides::IsTooLong(label, text, length, &room) && InstallHooks(labelName);
 
         if (TextOverrides::Write(label, text, length, useOverride) == TextOverrides::WRITE_TRUNCATED)
-            Logger::LogWarning(String::Format("[IVText] Text for label {0} is {1} characters long but the label only has room for {2}, so it was truncated (written by {3}). The reason is the failed hook logged above. Later truncations of this label are not logged.",
-                labelName, newText->Length, (int)room, DescribeCaller()));
+            Logger::LogWarningEx("[IVText] Text for label {0} is {1} characters long but the label only has room for {2}, so it was truncated (written by {3}). The reason is the failed hook logged above. Later truncations of this label are not logged.",
+                labelName, newText->Length, (int)room, DescribeCaller());
     }
 
     // - - - Constructor - - -

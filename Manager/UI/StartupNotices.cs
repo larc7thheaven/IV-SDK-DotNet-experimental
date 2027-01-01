@@ -5,6 +5,8 @@ using System.IO;
 using IVSDKDotNet;
 #endif
 
+using Manager.Common;
+
 namespace Manager.UI
 {
     /// <summary>The messages that are shown once: after the installation, and for each preview version.</summary>

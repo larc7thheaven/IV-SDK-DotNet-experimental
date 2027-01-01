@@ -45,18 +45,7 @@ namespace IVSDKDotNet
     }
     bool IVWorld::ProcessLineOfSight(Vector3 source, Vector3 target, [OutAttribute] IVLineOfSightResults% pResults, uint32_t nSeeThroughShootThrough)
     {
-        CVector nSource = Vector3ToCVector(source);
-        CVector nTarget = Vector3ToCVector(target);
-
-        tLineOfSightResults lineOfSightResult;
-        bool result = CWorld::ProcessLineOfSight(&nSource, &nTarget, (uint32_t)0, &lineOfSightResult, 142, 1, 0, nSeeThroughShootThrough, 4);
-
-        if (result)
-            pResults = IVLineOfSightResults(&lineOfSightResult);
-        else
-            pResults = IVLineOfSightResults::Empty();
-
-        return result;
+        return ProcessLineOfSight(source, target, UIntPtr::Zero, pResults, 142, 1, 0, nSeeThroughShootThrough, 4);
     }
 
 }

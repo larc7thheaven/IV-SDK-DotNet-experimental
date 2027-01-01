@@ -7,6 +7,7 @@ using IVSDKDotNet.Enums;
 
 using Manager.Configuration;
 using Manager.UI.ImGuiHelpers;
+using Manager.Common;
 
 namespace Manager.UI
 {

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ManagedMinHook.h"
+#include <msclr/lock.h>
 
 namespace IVSDKDotNet
 {
@@ -25,9 +26,10 @@ namespace IVSDKDotNet
 			if (result == eMinHookStatus::MH_ERROR_ALREADY_CREATED)
 			{
 				bool wasReleased;
-				System::Threading::Monitor::Enter(s_releasedHooks);
-				try { wasReleased = s_releasedHooks->Remove(address); }
-				finally { System::Threading::Monitor::Exit(s_releasedHooks); }
+				{
+					msclr::lock l(s_releasedHooks);
+					wasReleased = s_releasedHooks->Remove(address);
+				}
 
 				if (wasReleased && MH_RemoveHook((LPVOID*)address) == MH_OK)
 					result = (eMinHookStatus)MH_CreateHook((LPVOID*)address, detourPtr.ToPointer(), (void**)&pOrig);
@@ -38,9 +40,10 @@ namespace IVSDKDotNet
 
 			pOriginal = IntPtr(pOrig);
 
-			System::Threading::Monitor::Enter(s_detours);
-			try { s_detours->Add(detour); }
-			finally { System::Threading::Monitor::Exit(s_detours); }
+			{
+				msclr::lock l(s_detours);
+				s_detours->Add(detour);
+			}
 
 			// Register the hook to the script that created it
 			GetManagerScript()->MinHook_RegisterHook(Internal::OwnerName::Of(owner), address);
@@ -87,13 +90,11 @@ namespace IVSDKDotNet
 		{
 			eMinHookStatus status = DisableHook(address);
 
-			System::Threading::Monitor::Enter(s_releasedHooks);
-			try
 			{
+				msclr::lock l(s_releasedHooks);
 				if (!s_releasedHooks->Contains(address))
 					s_releasedHooks->Add(address);
 			}
-			finally { System::Threading::Monitor::Exit(s_releasedHooks); }
 
 			return status;
 		}

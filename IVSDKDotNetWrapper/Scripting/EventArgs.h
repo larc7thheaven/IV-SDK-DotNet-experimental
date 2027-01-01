@@ -5,6 +5,7 @@ using namespace System::Windows::Forms;
 
 namespace IVSDKDotNet {
 
+	[Obsolete("Is not used by any event. Key events have a KeyEventArgs.")]
 	public ref class IVKeyEventArgs : EventArgs
 	{
 	public:
@@ -58,6 +59,7 @@ namespace IVSDKDotNet {
 		bool m_bShift;
 
 	};
+	[Obsolete("Is not used by any event.")]
 	public delegate void IVKeyEventHandler(System::Object^ sender, IVKeyEventArgs^ args);
 
 }

@@ -178,10 +178,9 @@ namespace Manager.Tests
                 Assert.True(Volatile.Read(ref ticks) >= 3);
 
                 task.PauseTimer = true;
-                await Task.Delay(50); // let a tick in progress finish
-                int paused = Volatile.Read(ref ticks);
+                int atPause = Volatile.Read(ref ticks);
                 await Task.Delay(100);
-                Assert.Equal(paused, Volatile.Read(ref ticks));
+                Assert.InRange(Volatile.Read(ref ticks), atPause, atPause + 1); // one tick can have been in progress
 
                 task.RequestCancellation();
                 await Within(task.Task);

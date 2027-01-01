@@ -26,12 +26,12 @@ namespace IVSDKDotNet
 	IVCam^ IVCam::GetCamOfType(int type, int unk)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativeCam, nullptr);
-		return gcnew IVCam(NativeCam->GetCamOfType(type, unk));
+		return FromUIntPtr(UIntPtr(NativeCam->GetCamOfType(type, unk)));
 	}
 	IVCam^ IVCam::Activate()
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativeCam, nullptr);
-		return gcnew IVCam(NativeCam->Activate());
+		return FromUIntPtr(UIntPtr(NativeCam->Activate()));
 	}
 	bool IVCam::Process()
 	{

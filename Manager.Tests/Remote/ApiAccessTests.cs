@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using Manager.Remote;
 using Xunit;
@@ -15,6 +16,18 @@ namespace Manager.Tests
         public void IsLocal(string address, bool expected)
         {
             Assert.Equal(expected, ApiAccess.IsLocal(IPAddress.Parse(address)));
+        }
+
+        [Fact]
+        public void OtherMachinesOnlyGetTheMessageOfAnError()
+        {
+            InvalidOperationException error = new InvalidOperationException("message", new Exception("inner"));
+
+            Assert.Same(error, ApiAccess.GetErrorFor(IPAddress.Loopback, error));
+
+            Exception sent = ApiAccess.GetErrorFor(IPAddress.Parse("192.168.0.5"), error);
+            Assert.Equal("message", sent.Message);
+            Assert.Null(sent.InnerException);
         }
 
         [Fact]

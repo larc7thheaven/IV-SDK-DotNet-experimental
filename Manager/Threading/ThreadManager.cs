@@ -154,9 +154,31 @@ namespace Manager.Threading
                 return false;
             }
 
-            UIntPtr ctx = TlsHelper.GetTlsContext();
+            RunWithTlsContext(mainThreadData.TlsContext, a);
+            return true;
+        }
+        /// <summary>
+        /// Runs <paramref name="a"/> with the TLS context of the render thread, or with the one of the calling thread while the render
+        /// thread is not known yet.
+        /// </summary>
+        public static void RunWithRenderThreadContext(Action a)
+        {
+            ThreadData renderThreadData = GetGameThreadData(GameThread.RenderThread);
 
-            TlsHelper.SetTlsContext(mainThreadData.TlsContext);
+            if (renderThreadData == null)
+            {
+                Helper.BreakInDebugger();
+                a();
+                return;
+            }
+
+            RunWithTlsContext(renderThreadData.TlsContext, a);
+        }
+        private static void RunWithTlsContext(UIntPtr context, Action a)
+        {
+            UIntPtr ownContext = TlsHelper.GetTlsContext();
+
+            TlsHelper.SetTlsContext(context);
 
             try
             {
@@ -164,10 +186,8 @@ namespace Manager.Threading
             }
             finally
             {
-                TlsHelper.SetTlsContext(ctx);
+                TlsHelper.SetTlsContext(ownContext);
             }
-
-            return true;
         }
 
         /// <summary>

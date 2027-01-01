@@ -19,7 +19,7 @@ namespace Manager.Tests
             File.WriteAllText(Path.Combine(ScriptsPath, "Mod.ini"), string.Empty);
             Directory.CreateDirectory(Path.Combine(ScriptsPath, "Mod"));
 
-            Assert.True(Register());
+            Assert.Equal(LoadScriptResult.Loaded, Register());
 
             Assert.Equal(new[] { "Initialized" }, Script.Events);
             Assert.NotNull(Script.Settings);
@@ -29,7 +29,7 @@ namespace Manager.Tests
         [Fact]
         public void Script_GetsTheEventsAndEndsInOrder()
         {
-            Assert.True(Register());
+            Assert.Equal(LoadScriptResult.Loaded, Register());
             LoadedScript script = Script;
 
             ScriptManager.RaiseTick();
@@ -47,7 +47,7 @@ namespace Manager.Tests
         public void ForceNoAbortInTheConfig_Counts()
         {
             Helper.ScriptConfig = "// comment\r\n{ \"ForceNoAbort\": true }";
-            Assert.True(Register());
+            Assert.Equal(LoadScriptResult.Loaded, Register());
 
             ScriptManager.AbortScripts(null, AbortReason.Console);
             Assert.Equal(1, ScriptManager.GetActiveScriptsCount());
@@ -61,7 +61,7 @@ namespace Manager.Tests
         {
             Helper.ScriptConfig = "{ broken";
 
-            Assert.True(Register());
+            Assert.Equal(LoadScriptResult.Loaded, Register());
             Assert.True(Logger.Contains("Failed to read script config of script Mod.ivsdk.dll!"));
         }
 

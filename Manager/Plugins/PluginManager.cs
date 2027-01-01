@@ -11,7 +11,6 @@ using IVSDKDotNet.Manager;
 
 using Manager.Common;
 using Manager.Configuration;
-using Manager.UI;
 
 namespace Manager.Plugins
 {

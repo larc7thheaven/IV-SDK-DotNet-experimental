@@ -16,12 +16,13 @@ namespace Manager.ScriptHookDotNet
         // We could theoratically also use this caching system for IV-SDK .NET for less GC pressure
         // Tho it would be suited better for ClonksCodingLib.GTAIV because this extension is aimed towards being more like ScriptHookDotNet anyway
 
+        /// <summary>Nothing is added before <see cref="Init"/> and after <see cref="Shutdown"/>.</summary>
         private static bool wasInitialized;
 
         // Keyed by MakeKey(type, handle): handles of different entity types share one number range
-        private static ConcurrentDictionary<long, CachedEntity> cachedEntities;
-        private static ConcurrentDictionary<int, Player> cachedPlayers;
-        private static ConcurrentQueue<Action> deleteQueue;
+        private static readonly ConcurrentDictionary<long, CachedEntity> cachedEntities = new ConcurrentDictionary<long, CachedEntity>(2, 10_000);
+        private static readonly ConcurrentDictionary<int, Player> cachedPlayers = new ConcurrentDictionary<int, Player>(2, 32);
+        private static readonly ConcurrentQueue<Action> deleteQueue = new ConcurrentQueue<Action>();
 
         // Set by Process before the delete queue runs (on the main thread), read by the queued deletes
         private static int currentPlayerPedHandle;
@@ -29,25 +30,15 @@ namespace Manager.ScriptHookDotNet
 
         public static void Init()
         {
-            if (wasInitialized)
-                return;
-
-            cachedEntities = new ConcurrentDictionary<long, CachedEntity>(2, 10_000);
-            cachedPlayers = new ConcurrentDictionary<int, Player>(2, 32);
-            deleteQueue = new ConcurrentQueue<Action>();
-
             wasInitialized = true;
         }
         public static void Shutdown()
         {
-            if (!wasInitialized)
-                return;
-
             wasInitialized = false;
 
             cachedEntities.Clear();
             cachedPlayers.Clear();
-            deleteQueue = new ConcurrentQueue<Action>();
+            while (deleteQueue.TryDequeue(out _)) { }
         }
 
         /// <param name="playerPedHandle">The player's ped this frame; queued deletes skip it.</param>
@@ -55,9 +46,6 @@ namespace Manager.ScriptHookDotNet
         /// <param name="isScriptLoaded">The entities of a script that is not loaded anymore are removed.</param>
         public static void Process(int playerPedHandle, int playerVehicleHandle, Predicate<Guid> isScriptLoaded)
         {
-            if (!wasInitialized)
-                return;
-
             currentPlayerPedHandle = playerPedHandle;
             currentPlayerVehicleHandle = playerVehicleHandle;
 
@@ -111,9 +99,6 @@ namespace Manager.ScriptHookDotNet
 
         public static void ForceRemoveAll()
         {
-            if (!wasInitialized)
-                return;
-
             foreach (long key in cachedEntities.Keys)
                 QueueEntityRemoval(key);
             foreach (int id in cachedPlayers.Keys)
@@ -152,8 +137,6 @@ namespace Manager.ScriptHookDotNet
         /// </summary>
         public static void RemoveEntity(int handle)
         {
-            if (!wasInitialized)
-                return;
             if (handle == 0)
                 return;
 
@@ -168,8 +151,6 @@ namespace Manager.ScriptHookDotNet
         }
         public static void RemoveEntity(object obj)
         {
-            if (!wasInitialized)
-                return;
             if (!(obj is bObject ent))
                 return;
 
@@ -200,8 +181,6 @@ namespace Manager.ScriptHookDotNet
         }
         public static void RemovePlayer(int id)
         {
-            if (!wasInitialized)
-                return;
             if (id < 0)
                 return;
 
@@ -210,8 +189,6 @@ namespace Manager.ScriptHookDotNet
         }
         public static void RemovePlayer(object obj)
         {
-            if (!wasInitialized)
-                return;
             if (!(obj is Player player))
                 return;
 
@@ -220,31 +197,19 @@ namespace Manager.ScriptHookDotNet
 
         public static CachedEntity[] GetCachedEntities()
         {
-            if (!wasInitialized)
-                return Array.Empty<CachedEntity>();
-
             return cachedEntities.Values.ToArray();
         }
         public static int GetCachedEntityCount()
         {
-            if (!wasInitialized)
-                return 0;
-
             return cachedEntities.Count;
         }
 
         public static Player[] GetCachedPlayers()
         {
-            if (!wasInitialized)
-                return Array.Empty<Player>();
-
             return cachedPlayers.Values.ToArray();
         }
         public static int GetCachedPlayersCount()
         {
-            if (!wasInitialized)
-                return 0;
-
             return cachedPlayers.Count;
         }
 

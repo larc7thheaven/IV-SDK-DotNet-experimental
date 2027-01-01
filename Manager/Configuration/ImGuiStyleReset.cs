@@ -1,8 +1,7 @@
 ﻿using IVSDKDotNet;
 
-using Manager.Configuration;
 
-namespace Manager.UI
+namespace Manager.Configuration
 {
     /// <summary>Sets the ImGui style back to the one chosen in the settings, because scripts and plugins can change it while they draw.</summary>
     internal static class ImGuiStyleReset

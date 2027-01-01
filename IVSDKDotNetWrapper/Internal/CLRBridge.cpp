@@ -66,7 +66,6 @@ namespace CLR
 		Settings = gcnew SettingsFile(IVSDKDotNetPath + "\\config.ini");
 		bool settingsLoadResult = Settings->Load();
 		
-		// Initialize logger
 		Logger::Initialize(Settings);
 
 		// Force english culture of current thread
@@ -79,9 +78,9 @@ namespace CLR
 		Logger::LogEx("IV-SDK .NET DEBUG version {0} by ItsClonkAndre", Version);
 
 #elif PREVIEW
-		Logger::Log(String::Format("IV-SDK .NET PREVIEW version {0} by ItsClonkAndre", Version));
+		Logger::LogEx("IV-SDK .NET PREVIEW version {0} by ItsClonkAndre", Version);
 #else
-		Logger::Log(String::Format("IV-SDK .NET Release version {0} by ItsClonkAndre", Version));
+		Logger::LogEx("IV-SDK .NET Release version {0} by ItsClonkAndre", Version);
 #endif
 		// Says in every log which build of this fork it is from
 		Logger::Log("Build: " __DATE__ " " __TIME__ ", commit " IVSDK_STRINGIZE(IVSDK_BUILD_COMMIT));
@@ -104,9 +103,8 @@ namespace CLR
 		}
 
 		// Initialize Memory Access stuff
-		MemoryAccess::Initialise(version, baseAddress);
+		MemoryAccess::Initialize(version, baseAddress);
 
-		// Get the GTA IV Process
 		TheGTAProcess = Process::GetCurrentProcess();
 
 		// Wait till process has a MainWindowHandle and for g_pDirect3DDevice to return a valid pointer
@@ -116,7 +114,7 @@ namespace CLR
 			Sleep(100);
 
 		// Initialize stuff
-		Native::Function::Init();
+		Native::Function::Initialize();
 		MH_STATUS minHookStatus = MH_Initialize();
 
 		if (minHookStatus != MH_STATUS::MH_OK)
@@ -253,13 +251,13 @@ namespace CLR
 		if (Settings->GetBoolean("Scripts", "LoadScriptHookDotNetScripts", true))
 		{
 			// Look in the game folder: a relative path is resolved against the current directory, which is not the
-			// game folder when the game is started through a launcher, so the old ScriptHookDotNet went undetected.
+			// game folder when the game is started through a launcher.
 			String^ oldDll = System::IO::Path::Combine(Application::StartupPath, "ScriptHookDotNet.dll");
 			String^ oldAsi = System::IO::Path::Combine(Application::StartupPath, "ScriptHookDotNet.asi");
 			if (File::Exists(oldDll) || File::Exists(oldAsi))
 			{
-				Logger::LogWarning(String::Format("[CLRBridge] The old ScriptHookDotNet is installed (ScriptHookDotNet.dll: {0}, ScriptHookDotNet.asi: {1}, in {2}). It conflicts with the ScriptHookDotNet mod loader of IV-SDK .NET (LoadScriptHookDotNetScripts).",
-					File::Exists(oldDll), File::Exists(oldAsi), Application::StartupPath));
+				Logger::LogWarningEx("[CLRBridge] The old ScriptHookDotNet is installed (ScriptHookDotNet.dll: {0}, ScriptHookDotNet.asi: {1}, in {2}). It conflicts with the ScriptHookDotNet mod loader of IV-SDK .NET (LoadScriptHookDotNetScripts).",
+					File::Exists(oldDll), File::Exists(oldAsi), Application::StartupPath);
 
 				String^ msg = String::Format("Incompability detected!{0}{0}"
 					+ "Please remove the old ScriptHookDotNet if you want to use the ScriptHookDotNet mod loader from IV-SDK .NET!{0}{0}"
@@ -299,7 +297,7 @@ namespace CLR
 		}
 		catch (Exception^ ex)
 		{
-			Logger::LogError(String::Format("An exception occured while trying to early load some additional assemblies. Details: {0}", ex->ToString()));
+			Logger::LogErrorEx("An exception occured while trying to early load some additional assemblies. Details: {0}", ex->ToString());
 
 #if _DEBUG
 			if (Debugger::IsAttached)
@@ -316,16 +314,12 @@ namespace CLR
 		{
 #endif // _DEBUG
 
-			// Load the manager assembly
 			Assembly^ assembly = Assembly::UnsafeLoadFrom(m_sIVSDKDotNetManagerPath);
 
-			// Get types from assembly
 			Type^ t = assembly->GetType("Manager.Main", true);
 
-			// Create new instance of type for assembly
 			ManagerScript^ ms = (ManagerScript^)assembly->CreateInstance(t->FullName);
 
-			// Set static instance
 			ManagerScript::SetInstance(ms);
 
 			// Create and set dummy script for manager
@@ -350,7 +344,7 @@ namespace CLR
 		}
 		catch (Exception^ ex)
 		{
-			Logger::LogError(String::Format("An exception occured while trying to load the IV-SDK .NET Manager. Details: {0}", ex));
+			Logger::LogErrorEx("An exception occured while trying to load the IV-SDK .NET Manager. Details: {0}", ex);
 		}
 #endif // _DEBUG
 
@@ -403,7 +397,6 @@ namespace CLR
 
 		IsShuttingDown = true;
 
-		// Log
 		Logger::Log("Application is closing, starting cleanup process...");
 
 		try
@@ -444,8 +437,8 @@ namespace CLR
 
 		try
 		{
-			Logger::LogError(String::Format("[CLRBridge] Caught an exception in '{0}' (occurrence {1}) so it does not crash the game: {2}",
-				gcnew String(where), count, ex));
+			Logger::LogErrorEx("[CLRBridge] Caught an exception in '{0}' (occurrence {1}) so it does not crash the game: {2}",
+				gcnew String(where), count, ex);
 		}
 		catch (...)
 		{

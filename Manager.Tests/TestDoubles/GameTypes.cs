@@ -79,7 +79,7 @@ namespace IVSDKDotNet
 
     public static class Helper
     {
-        // The same rules as in PhoneNumberText.h, which NativeTests/Managed tests
+        // The same rules as in PhoneNumberText.h: see SharedCasesTests
         public static string CleanPhoneNumber(string number)
         {
             const string digitsOfLetters = "22233344455566677778889999";

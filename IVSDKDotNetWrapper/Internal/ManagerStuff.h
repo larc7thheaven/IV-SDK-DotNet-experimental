@@ -195,6 +195,7 @@ namespace IVSDKDotNet
 			delegate void OnScriptAbortDelegate(Guid id);
 			delegate void OnScriptLoadDelegate(Guid id);
 
+			[Obsolete("Is not used by any event.")]
 			delegate void OnScriptsAbortDelegate(array<Guid>^ ids);
 			delegate void OnBeforeScriptsReloadDelegate(array<Guid>^ ids);
 			delegate void OnAfterScriptsAbortDelegate();

@@ -6,11 +6,13 @@ namespace IVSDKDotNet
 	{
 
 		/// <summary>
-		/// Some native function hooks which you can use to do stuff before a target native is called.
+		/// Tells you when a mission script of the game calls one of these natives. Return true if the game should not run the native itself.
+		/// Every handler is called, and one that returns true is enough.
 		/// </summary>
 		public ref class Hooks
 		{
 		public: // Delegates
+			[Obsolete("Is not used by any hook.")]
 			delegate void VoidDelegate();
 			delegate bool DefaultHookDelegate();
 
@@ -20,11 +22,11 @@ namespace IVSDKDotNet
 			delegate bool SingleBoolDelegate(bool b);
 
 		public: // Events
-			/// <summary>The PRINTSTRING native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
+			/// <summary>PRINTSTRING does nothing in the game, so the result does not matter. Missions log debug texts with it.</summary>
 			IVSDK_HOOK_EVENT(SingleStringDelegate, PrintStringHook, s_printStringHook)
-			/// <summary>The PRINTINT native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
+			/// <summary>Like <see cref="PrintStringHook"/>, for PRINTINT.</summary>
 			IVSDK_HOOK_EVENT(SingleIntDelegate, PrintIntHook, s_printIntHook)
-			/// <summary>The PRINTFLOAT native is normally not functional and is supposed to log some debug stuff for e.g. missions.</summary>
+			/// <summary>Like <see cref="PrintStringHook"/>, for PRINTFLOAT.</summary>
 			IVSDK_HOOK_EVENT(SingleFloatDelegate, PrintFloatHook, s_printFloatHook)
 
 			IVSDK_HOOK_EVENT(DefaultHookDelegate, ShowSignInUIHook, s_showSignInUIHook)
@@ -33,8 +35,9 @@ namespace IVSDKDotNet
 			IVSDK_HOOK_EVENT(SingleIntDelegate, AwardAchievementHook, s_awardAchievementHook)
 			IVSDK_HOOK_EVENT(SingleBoolDelegate, EnableChaseAudioHook, s_enableChaseAudioHook)
 
-			// Never raised: their natives are not hooked. They only stay so that scripts using them still load.
+			[Obsolete("Is never raised: the native is not hooked.")]
 			static event DefaultHookDelegate^ IsWorldPointWithinBrainActivationRangeHook;
+			[Obsolete("Is never raised: the native is not hooked.")]
 			static event SingleIntDelegate^ IsObjectWithinBrainActivationRangeHook;
 
 		internal: // Event Raisers
@@ -90,7 +93,7 @@ namespace IVSDKDotNet
 					NativeAddress = CTheScripts::FindNativeAddress((uint32_t)nativeHash);
 
 					if (!NativeAddress) // Patching address 0 would crash the game
-						Logger::LogWarning(String::Format("[NativeHook] The native {0} was not found, so it is not hooked.", nativeHash));
+						Logger::LogWarningEx("[NativeHook] The native {0} was not found, so it is not hooked.", nativeHash);
 
 					else
 						Install((LPVOID)hookFunc);

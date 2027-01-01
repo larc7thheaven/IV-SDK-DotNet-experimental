@@ -35,17 +35,13 @@ namespace IVSDKDotNet
 		}
 		bool Hooks::VerifyHooks()
 		{
-			int verifiedHooks = 0;
-
-			for (int i = 0; i < installedHooks->Count; i++)
+			for each (InstalledHook^ hook in installedHooks)
 			{
-				InstalledHook^ hook = installedHooks[i];
-
-				if (hook->IsInstalled)
-					verifiedHooks++;
+				if (!hook->IsInstalled)
+					return false;
 			}
 
-			return verifiedHooks >= installedHooks->Count;
+			return true;
 		}
 
 		// - - - - - NativeHookFunctions - - - - -

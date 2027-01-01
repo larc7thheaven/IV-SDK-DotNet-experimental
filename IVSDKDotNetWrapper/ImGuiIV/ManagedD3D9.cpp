@@ -6,10 +6,6 @@
 // - - - Helpers - - -
 bool ManagedD3D9::FinishTextureCreation(HRESULT hr, IDirect3DTexture9* texture, IntPtr% texturePtr, int% textureWidth, int% textureHeight, eResult% result)
 {
-	texturePtr = IntPtr::Zero;
-	textureWidth = 0;
-	textureHeight = 0;
-
 	if (hr != S_OK)
 	{
 		result = (eResult)hr;
@@ -38,20 +34,18 @@ bool ManagedD3D9::FinishTextureCreation(HRESULT hr, IDirect3DTexture9* texture, 
 // - - - Methods / Functions - - -
 bool ManagedD3D9::CreateTextureFromFile(String^ fileName, [OutAttribute] IntPtr% texturePtr, [OutAttribute] int% textureWidth, [OutAttribute] int% textureHeight, [OutAttribute] eResult% result)
 {
+	texturePtr = IntPtr::Zero;
+	textureWidth = 0;
+	textureHeight = 0;
+
 	if (ImGui::GetCurrentContext() == nullptr)
 	{
 		result = eResult::ImGuiNotInitialized;
-		texturePtr = IntPtr::Zero;
-		textureWidth = 0;
-		textureHeight = 0;
 		return false;
 	}
 	if (String::IsNullOrWhiteSpace(fileName))
 	{
 		result = eResult::InvalidName;
-		texturePtr = IntPtr::Zero;
-		textureWidth = 0;
-		textureHeight = 0;
 		return false;
 	}
 
@@ -68,20 +62,18 @@ bool ManagedD3D9::CreateTextureFromFile(String^ fileName, [OutAttribute] IntPtr%
 }
 bool ManagedD3D9::CreateTextureFromMemory(array<System::Byte>^ data, [OutAttribute] IntPtr% texturePtr, [OutAttribute] int% textureWidth, [OutAttribute] int% textureHeight, [OutAttribute] eResult% result)
 {
+	texturePtr = IntPtr::Zero;
+	textureWidth = 0;
+	textureHeight = 0;
+
 	if (ImGui::GetCurrentContext() == nullptr)
 	{
 		result = eResult::ImGuiNotInitialized;
-		texturePtr = IntPtr::Zero;
-		textureWidth = 0;
-		textureHeight = 0;
 		return false;
 	}
 	if (data == nullptr || data->Length == 0)
 	{
 		result = eResult::InvalidData;
-		texturePtr = IntPtr::Zero;
-		textureWidth = 0;
-		textureHeight = 0;
 		return false;
 	}
 

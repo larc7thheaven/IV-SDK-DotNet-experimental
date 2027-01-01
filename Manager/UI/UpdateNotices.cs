@@ -1,6 +1,7 @@
 ﻿using System;
 
 using Manager.Downloads;
+using Manager.Common;
 
 namespace Manager.UI
 {

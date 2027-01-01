@@ -26,6 +26,10 @@
 
 #define GetManagerScript() IVSDKDotNet::Manager::ManagerScript::GetInstance()
 
+// The manager is missing when it could not be loaded, and while it is created
+#define MANAGER_CHECK()							if (!IVSDKDotNet::Manager::ManagerScript::HasInstance()) return;
+#define MANAGER_CHECK_WITH_RETURN(ret)			if (!IVSDKDotNet::Manager::ManagerScript::HasInstance()) return ret;
+
 
 // Vector stuff
 static ImVec2 Vector2ToImVec2(Vector2 vec)

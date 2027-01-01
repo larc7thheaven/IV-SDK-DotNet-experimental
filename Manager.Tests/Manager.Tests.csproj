@@ -24,7 +24,7 @@
     <Compile Include="..\Manager\Scripts\ScriptManager.cs" Link="Linked\ScriptManager.cs" />
     <Compile Include="..\Manager\Threading\ThreadManager.cs" Link="Linked\ThreadManager.cs" />
     <Compile Include="..\Manager\NativeCalls\ManagedNativeCaller.cs" Link="Linked\ManagedNativeCaller.cs" />
-    <Compile Include="..\Manager\UI\ImGuiStyleReset.cs" Link="Linked\ImGuiStyleReset.cs" />
+    <Compile Include="..\Manager\Configuration\ImGuiStyleReset.cs" Link="Linked\ImGuiStyleReset.cs" />
     <Compile Include="..\Manager\Configuration\ImGuiTheme.cs" Link="Linked\ImGuiTheme.cs" />
     <Compile Include="..\Manager\ConsoleCommands\ConsoleCommandManager.cs" Link="Linked\ConsoleCommandManager.cs" />
     <Compile Include="..\Manager\Common\PerFrameErrorLog.cs" Link="Linked\PerFrameErrorLog.cs" />
@@ -72,14 +72,17 @@
     <Compile Include="..\Manager\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
     <Compile Include="..\Manager\Downloads\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <Compile Include="..\Manager\Common\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\CoordinateParser.cs" Link="Linked\CoordinateParser.cs" />
+    <Compile Include="..\Manager\UI\NumericFieldValue.cs" Link="Linked\NumericFieldValue.cs" />
+    <Compile Include="..\Manager\Common\GuardedSteps.cs" Link="Linked\GuardedSteps.cs" />
     <Compile Include="..\Manager\Common\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
     <Compile Include="..\Manager\Tasks\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />
     <Compile Include="..\Manager\Files\FileCacheManager.cs" Link="Linked\FileCacheManager.cs" />
     <Compile Include="..\Manager\Files\Folder.cs" Link="Linked\Folder.cs" />
     <Compile Include="..\Manager\Tasks\TaskManager.cs" Link="Linked\TaskManager.cs" />
-    <Compile Include="..\Manager\UI\UserNotices.cs" Link="Linked\UserNotices.cs" />
+    <Compile Include="..\Manager\Common\UserNotices.cs" Link="Linked\UserNotices.cs" />
     <Compile Include="..\Manager\NativeCalls\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
-    <Compile Include="..\Manager\UI\NotificationType.cs" Link="Linked\NotificationType.cs" />
+    <Compile Include="..\Manager\Common\NotificationType.cs" Link="Linked\NotificationType.cs" />
     <Compile Include="..\Manager\Priority.cs" Link="Linked\Priority.cs" />
     <Compile Include="..\Manager\ConsoleCommands\DynamicConsoleCommandSuggestions.cs" Link="Linked\DynamicConsoleCommandSuggestions.cs" />
     <Compile Include="..\Manager\ConsoleCommands\LocalCommandDescAttribute.cs" Link="Linked\LocalCommandDescAttribute.cs" />

@@ -58,9 +58,9 @@ void UnmanagedGameHooks::EnableLazyHook(const char* key, LPVOID detour, LPVOID* 
 			MH_STATUS mhStatus = MH_EnableHook(target);
 
 			if (mhStatus == MH_OK)
-				Logger::LogDebug(String::Format("[GameHooks] Enabled {0} hook on first subscription.", gcnew String(key)));
+				Logger::LogDebugEx("[GameHooks] Enabled {0} hook on first subscription.", gcnew String(key));
 			else
-				Logger::LogError(String::Format("[GameHooks] Could not enable {0} hook! Details: {1}", gcnew String(key), gcnew String(MH_StatusToString(mhStatus))));
+				Logger::LogErrorEx("[GameHooks] Could not enable {0} hook! Details: {1}", gcnew String(key), gcnew String(MH_StatusToString(mhStatus)));
 		}
 	}
 
@@ -77,7 +77,7 @@ bool UnmanagedGameHooks::TryCreateHook(const std::string& section, const std::st
 
 		if (scan.empty())
 		{
-			Logger::LogError(String::Format("[GameHooks] Could not hook {0} func! Its pattern was not found in the game.", gcnew String(key.c_str())));
+			Logger::LogErrorEx("[GameHooks] Could not hook {0} func! Its pattern was not found in the game.", gcnew String(key.c_str()));
 			return false;
 		}
 

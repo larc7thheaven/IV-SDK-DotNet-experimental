@@ -23,7 +23,7 @@ namespace Manager.ScriptHookDotNet
 
         // Lists
         // Filled from script threads, emptied on the render thread
-        private static ConcurrentQueue<Font> fontsToBeCreated;
+        private static readonly ConcurrentQueue<Font> fontsToBeCreated = new ConcurrentQueue<Font>();
 
         // States
         public static bool EnableVerboseLogging;
@@ -34,7 +34,6 @@ namespace Manager.ScriptHookDotNet
         private static string theStringToShow;
         private static DateTime messageShowUntil;
 
-        // Other
         // The ScriptHookDotNet script whose event is running right now on this thread, indexed by ScriptEvent.
         // Per thread because every SHDN script constructs and ticks on its own ScriptThread, and ScriptHookDotNet reads the slot
         // back on the thread that set it; one shared array let a script constructing in parallel overwrite another's ctor slot.
@@ -49,9 +48,6 @@ namespace Manager.ScriptHookDotNet
             if (wasInitialized)
                 return;
 
-            fontsToBeCreated = new ConcurrentQueue<Font>();
-
-            // Get current ScriptHookDotNet Version
             CurrentSHDNVersion = typeof(GTA.Blip).Assembly.GetName().Version;
 
             wasInitialized = true;
@@ -63,7 +59,8 @@ namespace Manager.ScriptHookDotNet
 
             wasInitialized = false;
             IsScriptHookDotNetUsable = false;
-            fontsToBeCreated = null;
+
+            while (fontsToBeCreated.TryDequeue(out _)) { }
         }
 
         // Processes all the things for ScriptHookDotNet
@@ -75,7 +72,6 @@ namespace Manager.ScriptHookDotNet
             if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
                 return;
 
-            // Draw current message
             DrawMessage();
 
             // Process the content cache (not even called with a wrong ScriptHookDotNet.dll: compiling it would throw)
@@ -87,13 +83,7 @@ namespace Manager.ScriptHookDotNet
             if (!wasInitialized)
                 return;
 
-            // Shutdown (main thread) nulls the queue while this runs on the render thread
-            ConcurrentQueue<Font> queue = fontsToBeCreated;
-            if (queue == null)
-                return;
-
-            // Create fonts that wait to be created and added
-            queue.DrainPending(font => font.Reload(),
+            fontsToBeCreated.DrainPending(font => font.Reload(),
                 ex => Logger.LogErrorEx("[SHDNManager] Could not create a ScriptHookDotNet font. Details: {0}", ex));
         }
 
@@ -109,7 +99,7 @@ namespace Manager.ScriptHookDotNet
                 return;
             }
 
-            fontsToBeCreated?.Enqueue(font);
+            fontsToBeCreated.Enqueue(font);
         }
 
         public static void SetCurrentScript(ScriptEvent forEvent, Script script)

@@ -104,6 +104,9 @@
     <Compile Include="Threading\GenericThread.cs" />
     <Compile Include="Threading\ThreadData.cs" />
     <Compile Include="Common\ConcurrentQueueExtensions.cs" />
+    <Compile Include="UI\ConsoleCommands\CoordinateParser.cs" />
+    <Compile Include="UI\NumericFieldValue.cs" />
+    <Compile Include="Common\GuardedSteps.cs" />
     <Compile Include="Common\IntPtrExtensions.cs" />
     <Compile Include="Tasks\DelayedActionManager.cs" />
     <Compile Include="Files\FileCacheManager.cs" />
@@ -112,7 +115,7 @@
     <Compile Include="Scripts\ScriptManager.cs" />
     <Compile Include="Tasks\TaskManager.cs" />
     <Compile Include="Threading\ThreadManager.cs" />
-    <Compile Include="UI\UserNotices.cs" />
+    <Compile Include="Common\UserNotices.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -130,7 +133,7 @@
     <Compile Include="Game\FrameEventHold.cs" />
     <Compile Include="Game\ScriptEventGate.cs" />
     <Compile Include="Scripts\IgnorePropertiesResolver.cs" />
-    <Compile Include="UI\ImGuiStyleReset.cs" />
+    <Compile Include="Configuration\ImGuiStyleReset.cs" />
     <Compile Include="Game\PlayerPedHandle.cs" />
     <Compile Include="Remote\ApiAccess.cs" />
     <Compile Include="Remote\RemoteMessageID.cs" />
@@ -144,7 +147,7 @@
     <Compile Include="Scripts\ScriptLoader.cs" />
     <Compile Include="NativeCalls\ManagedNativeCaller.cs" />
     <Compile Include="NativeCalls\NativeListParser.cs" />
-    <Compile Include="UI\NotificationType.cs" />
+    <Compile Include="Common\NotificationType.cs" />
     <Compile Include="Priority.cs" />
     <Compile Include="ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="ScriptHookDotNet\SHDNContentCacheManager.cs" />
@@ -164,6 +167,9 @@
     <Compile Include="Common\VersionHelper.cs" />
     <Compile Include="UI\WebPagePrompt.cs" />
     <Compile Include="Main.cs" />
+    <Compile Include="Main.ScriptApi.cs">
+      <DependentUpon>Main.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\NotificationUI.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Remote\RemoteConnectionManager.cs" />

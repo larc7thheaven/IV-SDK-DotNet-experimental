@@ -159,10 +159,8 @@ namespace IVSDKDotNet
 
 	String^ Helper::ConvertObjectToJsonString(Object^ obj, bool useFormatting)
 	{
-		if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-			return IVSDKDotNet::Manager::ManagerScript::s_Instance->Helper_ConvertObjectToJsonString(obj, useFormatting);
-
-		return String::Empty;
+		MANAGER_CHECK_WITH_RETURN(String::Empty);
+		return GetManagerScript()->Helper_ConvertObjectToJsonString(obj, useFormatting);
 	}
 
 	generic<typename T>

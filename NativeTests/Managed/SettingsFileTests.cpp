@@ -120,6 +120,15 @@ static void TestTypes(String^ path)
 	ARE_EQUAL(Vector2(7.0f, 8.0f), settings->GetVector2("A", "Short", Vector2(7.0f, 8.0f)));
 	ARE_EQUAL(Color::FromArgb(1, 2, 3, 4), settings->GetColor("A", "Short", Color::FromArgb(1, 2, 3, 4)));
 
+	// Manager.Tests uses the same cases for its stand-in
+	for each (String^ line in File::ReadAllLines("..\\Cases\\Booleans.txt"))
+	{
+		String^ expected = line->Split('=')[1];
+		SettingsFile^ booleans = LoadText(path, "[A]\r\nKey=" + line->Split('=')[0] + "\r\n");
+		ARE_EQUAL(expected != "false", booleans->GetBoolean("A", "Key", true));
+		ARE_EQUAL(expected == "true", booleans->GetBoolean("A", "Key", false));
+	}
+
 	IS_TRUE(settings->SetBoolean("A", "Value", true));
 	IS_TRUE(settings->GetBoolean("A", "Value", false));
 	IS_TRUE(settings->SetInteger("A", "Value", -12));

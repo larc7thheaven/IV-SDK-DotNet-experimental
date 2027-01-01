@@ -145,8 +145,7 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 		IVSDK_GUARD_MANAGED("OnBeforeNewImGuiFrame", IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnBeforeNewImGuiFrame(d3d9DevicePointer));
 
 	// Rebuild the font atlas if a script added a font. Only when the other device objects exist: otherwise
-	// ImGui_ImplDX9_NewFrame creates all of them (font texture included). Making only the font texture here on the
-	// first frame was why nothing ImGui drew showed up until the game reset its device (what IVOverlayFix.asi forced).
+	// ImGui_ImplDX9_NewFrame creates all of them (font texture included), and it only does that while none exists.
 	if (ImGui_ImplDX9_DeviceObjectsReady() && !io.Fonts->IsBuilt())
 		ImGui_ImplDX9_CreateFontsTexture();
 
@@ -155,7 +154,7 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 	ReportDeviceObjectsState("EndScene");
 
 	// ImGui::NewFrame needs a built font atlas even while the DX9 objects could not be made (the CPU side only;
-	// the texture is uploaded once they exist). Before, the font-only upload above did this on every first frame.
+	// the texture is uploaded once they exist).
 	if (!io.Fonts->IsBuilt())
 	{
 		unsigned char* pixels;
@@ -298,12 +297,12 @@ void ImGuiDraw::ReportInputBlockState()
 	char windows[512];
 	DescribeActiveWindows(windows, sizeof(windows));
 
-	Logger::Log(String::Format("[ImGuiIV] Input to the game: keyboard {0}, mouse {1}. Open windows: {2}. Forced cursor (SwitchCursorKey): {3}. ImGui text input: {4}.",
+	Logger::LogEx("[ImGuiIV] Input to the game: keyboard {0}, mouse {1}. Open windows: {2}. Forced cursor (SwitchCursorKey): {3}. ImGui text input: {4}.",
 		keyboard ? "BLOCKED" : "passes",
 		mouse ? "BLOCKED" : "passes",
 		gcnew String(windows),
 		forceCursor ? "on" : "off",
-		ImGui::GetIO().WantTextInput ? "yes" : "no"));
+		ImGui::GetIO().WantTextInput ? "yes" : "no");
 }
 
 // Logs (also in release builds) when ImGui's DX9 objects become usable or fail, so IVSDKDotNet.log shows whether the
@@ -324,11 +323,11 @@ void ImGuiDraw::ReportDeviceObjectsState(const char* when)
 
 	if (ready)
 	{
-		Logger::Log(String::Format("[ImGuiIV] DX9 device objects (font texture, shaders, vertex declaration) are ready ({0}). ImGui drawing is active.", gcnew String(when)));
+		Logger::LogEx("[ImGuiIV] DX9 device objects (font texture, shaders, vertex declaration) are ready ({0}). ImGui drawing is active.", gcnew String(when));
 	}
 	else if (error[0])
 	{
-		Logger::LogWarning(String::Format("[ImGuiIV] Could not create the DX9 device objects ({0}): {1}. ImGui drawing stays off; retrying every 120 frames.", gcnew String(when), gcnew String(error)));
+		Logger::LogWarningEx("[ImGuiIV] Could not create the DX9 device objects ({0}): {1}. ImGui drawing stays off; retrying every 120 frames.", gcnew String(when), gcnew String(error));
 	}
 
 	s_LastState = ready ? 1 : 0;
@@ -429,8 +428,8 @@ static void ReportSwallowedPauseKey(CPad* pad)
 		return;
 
 	s_lastPauseLog = GetTickCount64();
-	Logger::Log(String::Format("[ImGuiIV] The pause key was pressed but IV-SDK .NET keeps the keyboard from the game: {0} window(s) open (see the last 'Input to the game' line), forced cursor {1}. Close them (Manager window: OpenManagerWindowKey, console: OpenConsoleKey, cursor: SwitchCursorKey) to get the pause menu back.",
-		ImGuiIV::ActiveScriptWindows, ImGuiIV::ForceCursor ? "on" : "off"));
+	Logger::LogEx("[ImGuiIV] The pause key was pressed but IV-SDK .NET keeps the keyboard from the game: {0} window(s) open (see the last 'Input to the game' line), forced cursor {1}. Close them (Manager window: OpenManagerWindowKey, console: OpenConsoleKey, cursor: SwitchCursorKey) to get the pause menu back.",
+		ImGuiIV::ActiveScriptWindows, ImGuiIV::ForceCursor ? "on" : "off");
 }
 
 void ImGuiDraw::KeepInputFromGame(CPad* pad)

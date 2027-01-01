@@ -69,7 +69,7 @@ namespace Manager.Scripts
             }
             catch (Exception ex)
             {
-                Host.HandleScriptFault(this, "Tick", ex, false);
+                Host.HandleScriptFault(this, "Tick", ex);
             }
             finally
             {
@@ -163,7 +163,7 @@ namespace Manager.Scripts
             }
             catch (Exception ex)
             {
-                HandleConstructionException("ScriptHookDotNet", ex);
+                Host.HandleConstructionFault(this, ex);
                 return false;
             }
             finally

@@ -2,6 +2,7 @@
 
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
+using Manager.Common;
 
 namespace Manager.UI.ImGuiHelpers
 {

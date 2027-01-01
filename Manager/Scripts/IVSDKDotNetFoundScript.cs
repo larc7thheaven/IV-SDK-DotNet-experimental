@@ -71,47 +71,6 @@ namespace Manager.Scripts
             nextTick = utcNow.AddMilliseconds(script.WaitTickInterval);
             script.RaiseWaitTick();
         }
-        public void RaiseGameLoad()
-        {
-            if (IsReady())
-                TheScript.RaiseGameLoad();
-        }
-        public void RaiseGameLoadPriority()
-        {
-            if (IsReady())
-                TheScript.RaiseGameLoadPriority();
-        }
-        public void RaiseMountDevice()
-        {
-            if (IsReady())
-                TheScript.RaiseMountDevice();
-        }
-        public void RaiseDrawing()
-        {
-            if (IsReady())
-                TheScript.RaiseDrawing();
-        }
-        public void RaiseProcessCamera()
-        {
-            if (IsReady())
-                TheScript.RaiseProcessCamera();
-        }
-        public void RaiseProcessAutomobile(UIntPtr vehPtr)
-        {
-            if (IsReady())
-                TheScript.RaiseProcessAutomobile(vehPtr);
-        }
-        public void RaiseProcessPad(UIntPtr padPtr)
-        {
-            if (IsReady())
-                TheScript.RaiseProcessPad(padPtr);
-        }
-        public void RaiseIngameStartup()
-        {
-            if (IsReady())
-                TheScript.RaiseIngameStartup();
-        }
-
         protected override void OnKeyDown(object sender, KeyEventArgs e)
         {
             Script script = TheScript;
@@ -174,10 +133,10 @@ namespace Manager.Scripts
                 if (possibleConflictingScript != null && possibleConflictingScript.TheFileInfo.FileName != TheFileInfo.FileName)
                 {
                     Helper.WriteToDebugOutput(Priority.High, "ID of script '{0}' conflicts with script '{1}'!", TheFileInfo.FileName, possibleConflictingScript.TheFileInfo.FileName);
-                    Host.HandleScriptIdConflict(script, EntryPoint.FullName);
+                    Host.ReportScriptIdConflict(EntryPoint.FullName);
 
-                    // Disposed by HandleScriptIdConflict; without it, ID would report the other script's ID
-                    theScriptObject = null;
+                    theScriptObject = null; // otherwise ID would report the other script's ID
+                    script.Dispose();
                     return false;
                 }
 
@@ -199,7 +158,7 @@ namespace Manager.Scripts
             }
             catch (Exception ex)
             {
-                HandleConstructionException("IV-SDK .NET", ex);
+                Host.HandleConstructionFault(this, ex);
                 return false;
             }
 
@@ -221,7 +180,7 @@ namespace Manager.Scripts
             }
             catch (Exception ex)
             {
-                Host.HandleScriptFault(this, "Initialized", ex, false);
+                Host.HandleScriptFault(this, "Initialized", ex);
             }
         }
 

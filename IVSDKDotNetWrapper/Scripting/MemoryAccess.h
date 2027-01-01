@@ -75,13 +75,13 @@ namespace IVSDKDotNet
 		/// </summary>
 		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080);
 
-		static uint32_t ReadMemory(UIntPtr addr, bool vp)
-		{
-			return injector::ReadMemory<uint32_t>(addr.ToPointer(), vp);
-		}
+		/// <summary>Reads the value at an address.</summary>
+		/// <param name="addr">The absolute address.</param>
+		/// <param name="vp">Makes the memory readable first. Only needed for protected memory.</param>
+		static uint32_t ReadMemory(UIntPtr addr, bool vp);
 
 	internal:
-		static void Initialise(uint32_t version, uint32_t baseAddress);
+		static void Initialize(uint32_t version, uint32_t baseAddress);
 
 	private:
 		static void ReportMissingAddress();

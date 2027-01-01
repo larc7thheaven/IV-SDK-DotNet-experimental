@@ -108,8 +108,8 @@ namespace Manager.Tests
             Assert.Equal(new[] { id }, host.Aborted);
             Assert.True(thread.WasShutdownRequested);
             Assert.False(script.IsReady());
-            Assert.Empty(script.ConsoleCommands);
-            Assert.Empty(script.BoundPhoneNumbers);
+            Assert.Empty(script.GetConsoleCommandNames());
+            Assert.Empty(script.GetPhoneNumbers());
         }
 
         [Fact]
@@ -206,7 +206,8 @@ namespace Manager.Tests
             Assert.False(script.AddConsoleCommand(" ", args => { }));
             Assert.False(script.AddConsoleCommand("other", null));
 
-            Assert.Equal(new[] { "spawncar" }, script.ConsoleCommands.Keys);
+            Assert.Equal(new[] { "spawncar" }, script.GetConsoleCommandNames());
+            Assert.True(script.TryGetConsoleCommand("spawncar", out _));
         }
 
         [Fact]
@@ -227,9 +228,10 @@ namespace Manager.Tests
         {
             public readonly List<Guid> Aborted = new List<Guid>();
 
-            public void HandleScriptFault(FoundScript script, string eventName, Exception ex, bool inConstructor) { }
+            public void HandleScriptFault(FoundScript script, string eventName, Exception ex) { }
+            public void HandleConstructionFault(FoundScript script, Exception ex) { }
             public FoundScript FindScript(Guid id) => null;
-            public void HandleScriptIdConflict(Script script, string fullName) { }
+            public void ReportScriptIdConflict(string fullName) { }
             public void OnScriptLoaded(Guid id) { }
             public void OnScriptAborted(Guid id)
             {

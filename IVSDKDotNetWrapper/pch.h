@@ -33,7 +33,6 @@
 #include <vector>
 
 #include "..\IVSDK\IVSDK.h"
-#include "..\IVSDK\injector\injector.hpp"
 
 // typedefs
 #include "typedefs.h"
@@ -252,8 +251,6 @@ using namespace IVSDKDotNet::Enums;
 #include "IVGlobalScene.h"
 #include "IVDrawRectDC.h"
 #include "IVDrawCurvedWindowDC.h"
-//#include "IVDrawSpriteDC.h"  // TODO
-//#include "IVDrawSpriteUVDC.h"  // TODO
 #include "IVDrawRadioHudTextDC.h"
 #include "IVControlRemapInfo.h"
 #include "IVMenuManager.h"

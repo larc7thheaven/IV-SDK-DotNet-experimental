@@ -1,5 +1,7 @@
 #pragma once
 
+#include <msclr/lock.h>
+
 namespace IVSDKDotNet
 {
 	namespace Hooking
@@ -22,9 +24,10 @@ namespace IVSDKDotNet
 					return 0;
 
 				array<HookHandlerListBase^>^ lists;
-				System::Threading::Monitor::Enter(s_lists);
-				try { lists = s_lists->ToArray(); }
-				finally { System::Threading::Monitor::Exit(s_lists); }
+				{
+					msclr::lock l(s_lists);
+					lists = s_lists->ToArray();
+				}
 
 				int removed = 0;
 				for (int i = 0; i < lists->Length; i++)
@@ -39,9 +42,10 @@ namespace IVSDKDotNet
 				m_hookName = hookName;
 				m_faults = gcnew Dictionary<Delegate^, int>();
 
-				System::Threading::Monitor::Enter(s_lists);
-				try { s_lists->Add(this); }
-				finally { System::Threading::Monitor::Exit(s_lists); }
+				{
+					msclr::lock l(s_lists);
+					s_lists->Add(this);
+				}
 			}
 
 			virtual int RemoveHandlersOf(Assembly^ assembly) abstract;
@@ -56,29 +60,25 @@ namespace IVSDKDotNet
 			{
 				int count = 0;
 
-				System::Threading::Monitor::Enter(m_faults);
-				try
 				{
+					msclr::lock l(m_faults);
 					m_faults->TryGetValue(handler, count);
 					m_faults[handler] = ++count;
 				}
-				finally
-				{
-					System::Threading::Monitor::Exit(m_faults);
-				}
 
 				if (count <= 3)
-					Logger::LogError(String::Format("[Hooks] A script handler of {0} threw an exception (occurrence {1}). The game continues as if it was not there. Details: {2}", m_hookName, count, ex));
+					Logger::LogErrorEx("[Hooks] A script handler of {0} threw an exception (occurrence {1}). The game continues as if it was not there. Details: {2}", m_hookName, count, ex);
 
 				if (count == MaxFaultsPerHandler)
 				{
 					RemoveHandler(handler);
 
-					System::Threading::Monitor::Enter(m_faults);
-					try { m_faults->Remove(handler); }
-					finally { System::Threading::Monitor::Exit(m_faults); }
+					{
+						msclr::lock l(m_faults);
+						m_faults->Remove(handler);
+					}
 
-					Logger::LogError(String::Format("[Hooks] Removed a script handler of {0} because it threw {1} exceptions. Last one: {2}", m_hookName, count, ex));
+					Logger::LogErrorEx("[Hooks] Removed a script handler of {0} because it threw {1} exceptions. Last one: {2}", m_hookName, count, ex);
 				}
 			}
 
@@ -88,18 +88,12 @@ namespace IVSDKDotNet
 			/// </summary>
 			void ForgetFaultsOf(Assembly^ assembly)
 			{
-				System::Threading::Monitor::Enter(m_faults);
-				try
+				msclr::lock l(m_faults);
+
+				for each (Delegate^ handler in gcnew List<Delegate^>(m_faults->Keys))
 				{
-					for each (Delegate^ handler in gcnew List<Delegate^>(m_faults->Keys))
-					{
-						if (assembly->Equals(handler->Method->Module->Assembly))
-							m_faults->Remove(handler);
-					}
-				}
-				finally
-				{
-					System::Threading::Monitor::Exit(m_faults);
+					if (assembly->Equals(handler->Method->Module->Assembly))
+						m_faults->Remove(handler);
 				}
 			}
 
@@ -136,47 +130,35 @@ namespace IVSDKDotNet
 				if (handler == nullptr)
 					return;
 
-				System::Threading::Monitor::Enter(m_lock);
-				try
-				{
-					List<TDelegate^>^ list = gcnew List<TDelegate^>(m_handlers);
+				msclr::lock l(m_lock);
 
-					array<Delegate^>^ parts = handler->GetInvocationList();
-					for (int i = 0; i < parts->Length; i++)
-						list->Add(safe_cast<TDelegate^>(parts[i]));
+				List<TDelegate^>^ list = gcnew List<TDelegate^>(m_handlers);
 
-					m_handlers = list->ToArray();
-				}
-				finally
-				{
-					System::Threading::Monitor::Exit(m_lock);
-				}
+				array<Delegate^>^ parts = handler->GetInvocationList();
+				for (int i = 0; i < parts->Length; i++)
+					list->Add(safe_cast<TDelegate^>(parts[i]));
+
+				m_handlers = list->ToArray();
 			}
 			void Remove(TDelegate^ handler)
 			{
 				if (handler == nullptr)
 					return;
 
-				System::Threading::Monitor::Enter(m_lock);
-				try
-				{
-					List<TDelegate^>^ list = gcnew List<TDelegate^>(m_handlers);
+				msclr::lock l(m_lock);
 
-					// Like a normal event: only the last subscription of a handler is removed
-					array<Delegate^>^ parts = handler->GetInvocationList();
-					for (int i = 0; i < parts->Length; i++)
-					{
-						int index = list->LastIndexOf(safe_cast<TDelegate^>(parts[i]));
-						if (index >= 0)
-							list->RemoveAt(index);
-					}
+				List<TDelegate^>^ list = gcnew List<TDelegate^>(m_handlers);
 
-					m_handlers = list->ToArray();
-				}
-				finally
+				// Like a normal event: only the last subscription of a handler is removed
+				array<Delegate^>^ parts = handler->GetInvocationList();
+				for (int i = 0; i < parts->Length; i++)
 				{
-					System::Threading::Monitor::Exit(m_lock);
+					int index = list->LastIndexOf(safe_cast<TDelegate^>(parts[i]));
+					if (index >= 0)
+						list->RemoveAt(index);
 				}
+
+				m_handlers = list->ToArray();
 			}
 
 		protected:
@@ -184,26 +166,20 @@ namespace IVSDKDotNet
 			{
 				ForgetFaultsOf(assembly);
 
-				System::Threading::Monitor::Enter(m_lock);
-				try
-				{
-					List<TDelegate^>^ list = gcnew List<TDelegate^>();
-					for (int i = 0; i < m_handlers->Length; i++)
-					{
-						if (!assembly->Equals(m_handlers[i]->Method->Module->Assembly))
-							list->Add(m_handlers[i]);
-					}
+				msclr::lock l(m_lock);
 
-					int removed = m_handlers->Length - list->Count;
-					if (removed > 0)
-						m_handlers = list->ToArray();
-
-					return removed;
-				}
-				finally
+				List<TDelegate^>^ list = gcnew List<TDelegate^>();
+				for (int i = 0; i < m_handlers->Length; i++)
 				{
-					System::Threading::Monitor::Exit(m_lock);
+					if (!assembly->Equals(m_handlers[i]->Method->Module->Assembly))
+						list->Add(m_handlers[i]);
 				}
+
+				int removed = m_handlers->Length - list->Count;
+				if (removed > 0)
+					m_handlers = list->ToArray();
+
+				return removed;
 			}
 			virtual void RemoveHandler(Delegate^ handler) override
 			{

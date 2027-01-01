@@ -42,7 +42,7 @@ namespace IVSDKDotNet
 	{
 		if (!File::Exists(FilePath))
 		{
-			Logger::LogWarning(String::Format("[SettingsFile] Could not save {0}: the file does not exist.", FilePath));
+			Logger::LogWarningEx("[SettingsFile] Could not save {0}: the file does not exist.", FilePath);
 			return false;
 		}
 
@@ -98,7 +98,7 @@ namespace IVSDKDotNet
 				continue;
 			}
 
-			// Spaces around a line do not matter: "[Section] " was no section before, so its keys ended up in the previous one
+			// Spaces around a line do not matter
 			String^ trimmed = line->Trim();
 
 			if (s_sCommentCharacters->IndexOf(trimmed[0]) != -1) // Comment
@@ -114,9 +114,9 @@ namespace IVSDKDotNet
 				line = line->Replace("]", "");
 				line = line->Trim();
 
-				// A section that appears twice is merged into the first one (Add threw, and the script's ini failed to load)
+				// A section that appears twice is merged into the first one
 				if (m_dSections->ContainsKey(line))
-					Logger::LogWarning(String::Format("[SettingsFile] {0}: section [{1}] appears more than once (line {2}). Its keys are merged.", FilePath, line, i + 1));
+					Logger::LogWarningEx("[SettingsFile] {0}: section [{1}] appears more than once (line {2}). Its keys are merged.", FilePath, line, i + 1);
 				else
 					m_dSections->Add(line, nullptr);
 				currentSection = line;
@@ -145,9 +145,9 @@ namespace IVSDKDotNet
 					continue;
 				}
 
-				// A key that appears twice keeps the last value (Add threw, and the script's ini failed to load)
+				// A key that appears twice keeps the last value
 				if (existing->Values->ContainsKey(key))
-					Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once {2} (line {3}). The last value is used.", FilePath, key, isInSection ? String::Concat("in [", currentSection, "]") : gcnew String("outside a section"), i + 1));
+					Logger::LogWarningEx("[SettingsFile] {0}: key '{1}' appears more than once {2} (line {3}). The last value is used.", FilePath, key, isInSection ? String::Concat("in [", currentSection, "]") : gcnew String("outside a section"), i + 1);
 				existing->Values[key] = value;
 			}
 			else // Cannot be read, but Save must not drop it
@@ -363,7 +363,7 @@ namespace IVSDKDotNet
 		if (!m_dReportedValues->TryAdd(String::Concat(section, "\n", key), true))
 			return;
 
-		Logger::LogWarning(String::Format("[SettingsFile] {0}: '{1}' is not {2} ({3} in [{4}]). The default is used.", FilePath, GetValue(section, key, ""), expected, key, section));
+		Logger::LogWarningEx("[SettingsFile] {0}: '{1}' is not {2} ({3} in [{4}]). The default is used.", FilePath, GetValue(section, key, ""), expected, key, section);
 	}
 
 	// Reads the numbers of a value such as "X:1.5:Y:2". False when one is missing or not a number.
@@ -506,9 +506,9 @@ namespace IVSDKDotNet
 
 		if (values->Length > 7)
 		{
-			int a, r, g, b;
+			Byte a, r, g, b;
 
-			if (Int32::TryParse(values[1], a) && Int32::TryParse(values[3], r) && Int32::TryParse(values[5], g) && Int32::TryParse(values[7], b))
+			if (Byte::TryParse(values[1], a) && Byte::TryParse(values[3], r) && Byte::TryParse(values[5], g) && Byte::TryParse(values[7], b))
 				return Color::FromArgb(a, r, g, b);
 		}
 

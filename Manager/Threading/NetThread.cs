@@ -11,7 +11,6 @@ namespace Manager.Threading
 
     public abstract class NetThread : IDisposable
     {
-        // Variables
         // Written by the thread itself and read by the main thread (TickNow, the dispatcher)
         private volatile bool wasDisposed;
         private volatile bool isInLoop;
@@ -30,7 +29,6 @@ namespace Manager.Threading
         private CancellationTokenSource cancellationTokenSource;
         private CancellationToken cancellationToken;
 
-        // Properties
         public bool WasDisposed
         {
             get => wasDisposed;
@@ -170,9 +168,6 @@ namespace Manager.Threading
             cancellationToken = cancellationTokenSource.Token;
         }
 
-        /// <summary>
-        /// Starts this thread.
-        /// </summary>
         public void Launch()
         {
             if (WasDisposed || WasShutdownRequested || !IsUnstarted(ThreadState))

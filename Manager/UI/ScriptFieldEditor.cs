@@ -152,42 +152,15 @@ namespace Manager.UI
             return attribute != null;
         }
 
-        /// <summary>
-        /// Clamps <paramref name="value"/> into the range of the numeric <paramref name="type"/> and converts it, so a drag past
-        /// the type's range (for example 300 on a byte) stores the limit instead of throwing <see cref="OverflowException"/>.
-        /// </summary>
-        private static object ConvertClamped(decimal value, Type type)
-        {
-            if (type == typeof(float) || type == typeof(double))
-                return Convert.ChangeType(value, type, CultureInfo.InvariantCulture); // every decimal fits
-            if (type == typeof(decimal))
-                return value;
-
-            decimal lowest = Convert.ToDecimal(type.GetField("MinValue").GetValue(null), CultureInfo.InvariantCulture);
-            decimal highest = Convert.ToDecimal(type.GetField("MaxValue").GetValue(null), CultureInfo.InvariantCulture);
-
-            return Convert.ChangeType(Math.Max(lowest, Math.Min(highest, Math.Round(value))), type, CultureInfo.InvariantCulture);
-        }
-        private static decimal ToDecimalClamped(float value)
-        {
-            if (float.IsNaN(value))
-                return 0m;
-            if (value >= (float)decimal.MaxValue)
-                return decimal.MaxValue;
-            if (value <= (float)decimal.MinValue)
-                return decimal.MinValue;
-            return (decimal)value;
-        }
-
         #region Editors
         /// <summary>All integer types share an int slider; values outside the int range are shown at the int limit.</summary>
         private static void DrawInteger(object script, FieldInfo info, string id, float speed, float min, float max)
         {
             decimal current = Convert.ToDecimal(info.GetValue(script), CultureInfo.InvariantCulture);
-            int value = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, current));
+            int value = NumericFieldValue.ToIntClamped(current);
 
             if (ImGuiIV.DragInt(id, ref value, speed, (int)min, (int)max))
-                info.SetValue(script, ConvertClamped(value, info.FieldType));
+                info.SetValue(script, NumericFieldValue.ConvertClamped(value, info.FieldType));
         }
         /// <summary>float, double and decimal share a float slider.</summary>
         private static void DrawReal(object script, FieldInfo info, string id, float speed, float min, float max)
@@ -200,7 +173,7 @@ namespace Manager.UI
             if (info.FieldType == typeof(float))
                 info.SetValue(script, value);
             else
-                info.SetValue(script, ConvertClamped(ToDecimalClamped(value), info.FieldType));
+                info.SetValue(script, NumericFieldValue.ConvertClamped(NumericFieldValue.ToDecimalClamped(value), info.FieldType));
         }
         private static void DrawItems(FieldInfo info, string id, ICollection items, string kind)
         {

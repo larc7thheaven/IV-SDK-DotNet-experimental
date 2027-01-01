@@ -52,7 +52,7 @@ namespace IVSDKDotNet
         {
             static int s_logged = 0;
             if (s_logged++ < 5)
-                Logger::LogWarning(String::Format("[IVPhInstGta] The game could not detach fragment group {0}, this object probably has no such part.", groupId));
+                Logger::LogWarningEx("[IVPhInstGta] The game could not detach fragment group {0}, this object probably has no such part.", groupId);
         }
 
         NULLPTR_CHECK_WITH_RETURN(ptr, nullptr);

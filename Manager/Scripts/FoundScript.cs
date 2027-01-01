@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Security;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
@@ -36,21 +37,18 @@ namespace Manager.Scripts
         private bool wasConstructed;
 
         // Public Fields
-        public FieldInfo[] EntryPointPublicFields;
-        public List<FieldInfo[]> OtherPublicFields;
+        public FieldInfo[] EntryPointPublicFields { get; private set; }
+        public List<FieldInfo[]> OtherPublicFields { get; protected set; }
 
-        // Lists. Scripts register from their own thread, the console and UI read them on the render thread and an abort
-        // clears them from whichever thread aborts, so they are concurrent (Textures: lock it, or use the helpers below).
-        public ConcurrentDictionary<string, Action<string[]>> ConsoleCommands;
-        public ConcurrentDictionary<string, Action> BoundPhoneNumbers;
+        // Scripts register from their own thread, the console and UI read on the render thread and an abort clears them from
+        // whichever thread aborts, so they are concurrent (textures: lock it).
+        private readonly ConcurrentDictionary<string, Action<string[]>> consoleCommands = new ConcurrentDictionary<string, Action<string[]>>();
+        private readonly ConcurrentDictionary<string, Action> boundPhoneNumbers = new ConcurrentDictionary<string, Action>();
+        private readonly List<IntPtr> textures = new List<IntPtr>(8);
 
-        // Direct3D9
-        public List<IntPtr> Textures;
+        /// <summary>The script's own thread, or -1 if it has none (yet).</summary>
+        public int ThreadID { get; internal set; } = -1;
 
-        // Thread
-        public int ThreadID = -1;
-
-        // Other
         private volatile bool running;
         /// <summary>False once a fault or an abort stopped the script, which is for good.</summary>
         public bool Running => running;
@@ -78,11 +76,6 @@ namespace Manager.Scripts
             TheFileInfo = fileInfo;
             theAssembly = assembly;
             EntryPoint = entryPoint;
-
-            // Lists
-            ConsoleCommands = new ConcurrentDictionary<string, Action<string[]>>();
-            BoundPhoneNumbers = new ConcurrentDictionary<string, Action>();
-            Textures = new List<IntPtr>(8);
         }
 
         #region Per-kind behaviour
@@ -119,7 +112,7 @@ namespace Manager.Scripts
                 return;
 
             // Numbers are stored cleaned (see AddPhoneNumber), so look the dialed one up the same way
-            if (BoundPhoneNumbers.TryGetValue(IVSDKDotNet.Helper.CleanPhoneNumber(number), out Action dialedAction))
+            if (boundPhoneNumbers.TryGetValue(IVSDKDotNet.Helper.CleanPhoneNumber(number), out Action dialedAction))
                 dialedAction();
         }
         public void RaiseKeyDown(object sender, KeyEventArgs e)
@@ -153,23 +146,8 @@ namespace Manager.Scripts
         /// <returns>False when the script refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; true otherwise, also for a script that was never constructed.</returns>
         public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
-            bool isStillConstructing;
-            lock (constructionLock)
-            {
-                isStillConstructing = !wasConstructed;
-
-                // Its constructor can still run on its thread, or wait there. ConstructScript checks this when it is done.
-                if (isStillConstructing)
-                    abortStarted = 1;
-            }
-
-            if (isStillConstructing)
-            {
-                if (ThreadID != -1)
-                    ThreadManager.RequestShutdownOfThread(ThreadID);
-
+            if (TryAbortWhileConstructing())
                 return true;
-            }
 
             string scriptName = GetEntryPointName();
 
@@ -187,8 +165,7 @@ namespace Manager.Scripts
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
 
-            if (ThreadID != -1)
-                ThreadManager.RequestShutdownOfThread(ThreadID);
+            RequestThreadShutdown();
 
             TaskManager.CancelTasksOf(ID);
 
@@ -197,37 +174,57 @@ namespace Manager.Scripts
             RunAbortStep(scriptName, "Uninitialize", Uninitialize);
             RunAbortStep(scriptName, "saving its settings", SaveSettingsFile);
 
-            ConsoleCommands.Clear();
-
-            BoundPhoneNumbers.Clear();
-
+            consoleCommands.Clear();
+            boundPhoneNumbers.Clear();
             DestroyScriptTextures();
 
             if (showMessage)
-            {
-                switch (reason)
-                {
-                    case AbortReason.API:
-                        Logger.LogEx("An API Client has successfully aborted the script {0}.", scriptName);
-                        break;
-                    case AbortReason.Manual:
-                    case AbortReason.Console:
-                        Logger.LogEx("Script {0} was successfully aborted by user.", scriptName);
-                        break;
-                    case AbortReason.Script:
-                        Logger.LogEx("Script {0} was successfully aborted by another script (Or by {0} itself).", scriptName);
-                        break;
-                    case AbortReason.Manager:
-                        Logger.LogEx("Manager successfully aborted script {0}.", scriptName);
-                        break;
-                }
-            }
+                LogAborted(reason, scriptName);
 
             Guid id = ID;
             RunAbortStep(scriptName, "notifying plugins", () => Host.OnScriptAborted(id));
             RunAbortStep(scriptName, "Dispose", DisposeScript);
 
             return true;
+        }
+        /// <summary>Its constructor can still run on its thread, or wait there. <see cref="ConstructScript"/> cleans up when it is done.</summary>
+        /// <returns>False when the script was constructed already, so it needs a normal abort.</returns>
+        private bool TryAbortWhileConstructing()
+        {
+            lock (constructionLock)
+            {
+                if (wasConstructed)
+                    return false;
+
+                abortStarted = 1;
+            }
+
+            RequestThreadShutdown();
+            return true;
+        }
+        private void RequestThreadShutdown()
+        {
+            if (ThreadID != -1)
+                ThreadManager.RequestShutdownOfThread(ThreadID);
+        }
+        private static void LogAborted(AbortReason reason, string scriptName)
+        {
+            switch (reason)
+            {
+                case AbortReason.API:
+                    Logger.LogEx("An API Client has successfully aborted the script {0}.", scriptName);
+                    break;
+                case AbortReason.Manual:
+                case AbortReason.Console:
+                    Logger.LogEx("Script {0} was successfully aborted by user.", scriptName);
+                    break;
+                case AbortReason.Script:
+                    Logger.LogEx("Script {0} was successfully aborted by another script (Or by {0} itself).", scriptName);
+                    break;
+                case AbortReason.Manager:
+                    Logger.LogEx("Manager successfully aborted script {0}.", scriptName);
+                    break;
+            }
         }
         /// <summary>Gets if an abort of this script started (it may still be running on another thread).</summary>
         public bool WasAbortStarted()
@@ -266,13 +263,13 @@ namespace Manager.Scripts
         /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
         public Guid StartTask(Func<object> funcToExecute, Action<object> continueWithAction)
         {
-            return TaskManager.StartTask(ID, funcToExecute, continueWithAction, ex => Host.HandleScriptFault(this, "Task", ex, false));
+            return TaskManager.StartTask(ID, funcToExecute, continueWithAction, ex => Host.HandleScriptFault(this, "Task", ex));
         }
         /// <summary>Like <see cref="StartTask"/>, but runs <paramref name="actionToExecute"/> again and again.</summary>
         /// <param name="interval">In milliseconds.</param>
         public Guid StartTimer(int interval, Action actionToExecute)
         {
-            return TaskManager.StartTimer(ID, interval, actionToExecute, ex => Host.HandleScriptFault(this, "Timer", ex, false));
+            return TaskManager.StartTimer(ID, interval, actionToExecute, ex => Host.HandleScriptFault(this, "Timer", ex));
         }
 
         public void Wait(int milliseconds)
@@ -312,14 +309,14 @@ namespace Manager.Scripts
 
         private void DestroyScriptTextures()
         {
-            IntPtr[] textures;
-            lock (Textures)
+            IntPtr[] toRelease;
+            lock (textures)
             {
-                textures = Textures.ToArray();
-                Textures.Clear();
+                toRelease = textures.ToArray();
+                textures.Clear();
             }
 
-            ScriptTextures.ReleaseLater(textures, "script " + GetEntryPointName());
+            ScriptTextures.ReleaseLater(toRelease, "script " + GetEntryPointName());
         }
 
         // Script stuff
@@ -386,19 +383,6 @@ namespace Manager.Scripts
             return !WasAbortStarted();
         }
 
-        /// <summary>
-        /// Logs a construction failure and lets the <see cref="Host"/> handle it.
-        /// </summary>
-        protected void HandleConstructionException(string kindName, Exception ex)
-        {
-            Logger.LogError("=======================================================================================");
-            Logger.LogErrorEx("An exception occured while trying to construct {0} script '{1}'!", kindName, TheFileInfo.FileName);
-            Logger.LogErrorEx("Details: {0}", ex);
-            Logger.LogError("=======================================================================================");
-
-            Host.HandleScriptFault(this, string.Empty, ex, true);
-        }
-
         /// <summary>Gets if the script gets events: it is constructed, not paused, and no fault or abort stopped it.</summary>
         public virtual bool IsReady()
         {
@@ -416,14 +400,15 @@ namespace Manager.Scripts
         {
             string cleanedNumber = IVSDKDotNet.Helper.CleanPhoneNumber(number);
 
-            return BoundPhoneNumbers.TryAdd(cleanedNumber, a);
+            return boundPhoneNumbers.TryAdd(cleanedNumber, a);
         }
         public bool RemovePhoneNumber(string number)
         {
             string cleanedNumber = IVSDKDotNet.Helper.CleanPhoneNumber(number);
 
-            return BoundPhoneNumbers.TryRemove(cleanedNumber, out _);
+            return boundPhoneNumbers.TryRemove(cleanedNumber, out _);
         }
+        public string[] GetPhoneNumbers() => boundPhoneNumbers.Keys.ToArray();
 
         // Console commands (names are matched lower case, see ConsoleUI)
         public bool AddConsoleCommand(string name, Action<string[]> action)
@@ -431,31 +416,34 @@ namespace Manager.Scripts
             if (string.IsNullOrWhiteSpace(name) || action == null)
                 return false;
 
-            return ConsoleCommands.TryAdd(name.ToLowerInvariant(), action);
+            return consoleCommands.TryAdd(name.ToLowerInvariant(), action);
         }
+        /// <param name="name">In lower case.</param>
+        public bool TryGetConsoleCommand(string name, out Action<string[]> action) => consoleCommands.TryGetValue(name, out action);
+        public string[] GetConsoleCommandNames() => consoleCommands.Keys.ToArray();
 
         // Textures
         /// <returns>False when <paramref name="ptr"/> was already registered.</returns>
         public bool AddTexture(IntPtr ptr)
         {
-            lock (Textures)
+            lock (textures)
             {
-                if (Textures.Contains(ptr))
+                if (textures.Contains(ptr))
                     return false;
 
-                Textures.Add(ptr);
+                textures.Add(ptr);
                 return true;
             }
         }
         public void RemoveTexture(IntPtr ptr)
         {
-            lock (Textures)
-                Textures.Remove(ptr);
+            lock (textures)
+                textures.Remove(ptr);
         }
         public IntPtr[] GetTexturesSnapshot()
         {
-            lock (Textures)
-                return Textures.ToArray();
+            lock (textures)
+                return textures.ToArray();
         }
     }
 }

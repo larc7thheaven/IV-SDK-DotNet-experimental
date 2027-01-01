@@ -1,5 +1,6 @@
-#include "Logger.h"
 #include "pch.h"
+#include "Logger.h"
+#include <msclr/lock.h>
 
 void Logger::Log(String^ str)
 {
@@ -43,7 +44,8 @@ void Logger::LogError(String^ str, bool alsoShowInConsole)
 
 void Logger::ForceFlush()
 {
-    System::Threading::Monitor::Enter(s_LogLock);
+    msclr::lock l(s_LogLock);
+
     try
     {
         if (!AreStreamsCreated())
@@ -55,66 +57,42 @@ void Logger::ForceFlush()
     {
         StopWritingToFile(ex);
     }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
 }
 
 void Logger::ClearLogItems()
 {
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
-    {
-        if (m_LogItems)
-            m_LogItems->Clear();
+    msclr::lock l(s_LogLock);
 
-        m_LogItemsSnapshot = nullptr;
-    }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+    if (m_LogItems)
+        m_LogItems->Clear();
+
+    m_LogItemsSnapshot = nullptr;
 }
 List<Logger::tLogItem>^ Logger::GetLogItems()
 {
     // A copy: other threads log while the caller goes through the list. Only made again when something was logged.
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
-    {
-        if (m_LogItems == nullptr)
-            return gcnew List<tLogItem>();
-        if (m_LogItemsSnapshot == nullptr)
-            m_LogItemsSnapshot = gcnew List<tLogItem>(m_LogItems);
+    msclr::lock l(s_LogLock);
 
-        return m_LogItemsSnapshot;
-    }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+    if (m_LogItems == nullptr)
+        return gcnew List<tLogItem>();
+    if (m_LogItemsSnapshot == nullptr)
+        m_LogItemsSnapshot = gcnew List<tLogItem>(m_LogItems);
+
+    return m_LogItemsSnapshot;
 }
 array<String^>^ Logger::GetLogItemsAsString()
 {
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
-    {
-        if (m_LogItems == nullptr)
-            return Array::Empty<String^>();
-        if (m_LogItems->Count == 0)
-            return Array::Empty<String^>();
+    msclr::lock l(s_LogLock);
 
-        array<String^>^ items = gcnew array<String^>(m_LogItems->Count);
+    if (m_LogItems == nullptr)
+        return Array::Empty<String^>();
 
-        for (int i = 0; i < items->Length; i++)
-            items[i] = m_LogItems[i].ToString();
+    array<String^>^ items = gcnew array<String^>(m_LogItems->Count);
 
-        return items;
-    }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+    for (int i = 0; i < items->Length; i++)
+        items[i] = m_LogItems[i].ToString();
+
+    return items;
 }
 
 void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
@@ -132,48 +110,36 @@ void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
     if (!settings->GetBoolean("Main", "CreateLogFilesInMainDirectory", true) || !TryCreateStream("IVSDKDotNet.log"))
         TryCreateStream(logsFolderFileName);
 
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
-    {
-        m_bWasInitialized = true;
+    msclr::lock l(s_LogLock);
 
-        for each (tLogItem item in m_EarlyItems)
-            Write(item);
+    m_bWasInitialized = true;
 
-        m_EarlyItems = nullptr;
+    for each (tLogItem item in m_EarlyItems)
+        Write(item);
 
-        if (!AreStreamsCreated())
-            AddLogItem(tLogItem(DateTime::UtcNow, eConsoleLogStyle::Warning, "The log file could not be created. Messages are only shown here.", true));
-    }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+    m_EarlyItems = nullptr;
+
+    if (!AreStreamsCreated())
+        AddLogItem(tLogItem(DateTime::UtcNow, eConsoleLogStyle::Warning, "The log file could not be created. Messages are only shown here.", true));
 }
 void Logger::Shutdown()
 {
     if (!m_bWasInitialized)
         return;
 
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
+    msclr::lock l(s_LogLock);
+
+    m_bWasInitialized = false;
+
+    CloseStream();
+
+    if (m_LogItems)
     {
-        m_bWasInitialized = false;
-
-        CloseStream();
-
-        if (m_LogItems)
-        {
-            m_LogItems->Clear();
-            m_LogItems = nullptr;
-        }
-
-        m_LogItemsSnapshot = nullptr;
+        m_LogItems->Clear();
+        m_LogItems = nullptr;
     }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+
+    m_LogItemsSnapshot = nullptr;
 }
 
 bool Logger::TryCreateStream(String^ fileName)
@@ -226,31 +192,15 @@ void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
     if (str == nullptr)
         return;
 
-    String^ fixedStr = str;
+    // ImGuiIV formats every text, so braces would throw where a plugin draws a log item
+    tLogItem item = tLogItem(DateTime::UtcNow, style, str->Replace("{", "")->Replace("}", ""), alsoShowInConsole);
 
-    if (!String::IsNullOrWhiteSpace(str))
-    {
-        // Check for unsupported characters
-        if (fixedStr->Contains("{"))
-            fixedStr = fixedStr->Replace("{", "");
-        if (fixedStr->Contains("}"))
-            fixedStr = fixedStr->Replace("}", "");
-    }
+    msclr::lock l(s_LogLock);
 
-    tLogItem item = tLogItem(DateTime::UtcNow, style, fixedStr, alsoShowInConsole);
-
-    System::Threading::Monitor::Enter(s_LogLock);
-    try
-    {
-        if (m_bWasInitialized)
-            Write(item);
-        else if (m_EarlyItems != nullptr && m_EarlyItems->Count < MaxEarlyItems) // null after Shutdown
-            m_EarlyItems->Add(item);
-    }
-    finally
-    {
-        System::Threading::Monitor::Exit(s_LogLock);
-    }
+    if (m_bWasInitialized)
+        Write(item);
+    else if (m_EarlyItems != nullptr && m_EarlyItems->Count < MaxEarlyItems) // null after Shutdown
+        m_EarlyItems->Add(item);
 }
 
 // Only call these while holding s_LogLock

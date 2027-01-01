@@ -270,7 +270,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandOptions(requiresInGame: true, requiredArgumentsCount: 3)]
         private static void TeleportCommand(string[] args)
         {
-            if (!TryParseCoordinate(args[0], out float x) || !TryParseCoordinate(args[1], out float y) || !TryParseCoordinate(args[2], out float z))
+            if (!CoordinateParser.TryParse(args[0], out float x) || !CoordinateParser.TryParse(args[1], out float y) || !CoordinateParser.TryParse(args[2], out float z))
             {
                 Logger.LogWarning("Teleport usage: teleport X Y Z");
                 return;
@@ -303,11 +303,6 @@ namespace Manager.UI.ConsoleCommands
             Process.GetCurrentProcess().Kill();
         }
 
-        /// <summary>Always with a decimal point, like the output of "saveplayerpos", and with an optional comma after the number.</summary>
-        private static bool TryParseCoordinate(string text, out float value)
-        {
-            return float.TryParse(text.TrimEnd(','), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-        }
 
     }
 }

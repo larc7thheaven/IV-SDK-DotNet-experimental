@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Drawing;
-using System.Linq;
 using System.Numerics;
 
 using IVSDKDotNet;
@@ -89,17 +88,9 @@ namespace Manager.UI.ManagerTabs
                 ImGuiIV.Spacing(4);
                 ImGuiIV.SeparatorText("Registered Stuff");
 
-                DrawRegisteredList("console command(s)", fs.ConsoleCommands.Count, fs.ID, () =>
-                {
-                    foreach (string key in fs.ConsoleCommands.Keys.ToArray())
-                        ImGuiIV.BulletText(ImText.ForFormatted(key));
-                });
-                DrawRegisteredList("phone number(s)", fs.BoundPhoneNumbers.Count, fs.ID, () =>
-                {
-                    foreach (string key in fs.BoundPhoneNumbers.Keys.ToArray())
-                        ImGuiIV.BulletText(ImText.ForFormatted(key));
-                });
-                DrawRegisteredList("texture(s)", fs.GetTexturesSnapshot().Length, fs.ID, () => DrawTextureGrid(fs.GetTexturesSnapshot()));
+                DrawRegisteredList("console command(s)", fs.ID, fs.GetConsoleCommandNames(), DrawNames);
+                DrawRegisteredList("phone number(s)", fs.ID, fs.GetPhoneNumbers(), DrawNames);
+                DrawRegisteredList("texture(s)", fs.ID, fs.GetTexturesSnapshot(), DrawTextureGrid);
             }
 
             ImGuiIV.Spacing(3);
@@ -131,7 +122,7 @@ namespace Manager.UI.ManagerTabs
 
                     if (!ScriptManager.AbortScript(fs, AbortReason.Manual, true, forceAbort: true))
                         Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
-                    else if (!ScriptLoader.LoadAssembly(fullPath))
+                    else if (ScriptLoader.LoadAssembly(fullPath) != LoadScriptResult.Loaded)
                         Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
                 });
             }
@@ -183,19 +174,24 @@ namespace Manager.UI.ManagerTabs
         /// Draws a "N registered X" collapsing header that is disabled when empty. <paramref name="count"/> is read once, so a script
         /// thread registering something meanwhile cannot unbalance BeginDisabled/EndDisabled.
         /// </summary>
-        private static void DrawRegisteredList(string itemsLabel, int count, Guid scriptId, Action drawItems)
+        private static void DrawRegisteredList<T>(string itemsLabel, Guid scriptId, T[] items, Action<T[]> drawItems)
         {
-            bool empty = count == 0;
+            bool empty = items.Length == 0;
             if (empty)
                 ImGuiIV.BeginDisabled();
 
-            if (ImGuiIV.CollapsingHeader(string.Format("{0} registered {1}##{2}", count, itemsLabel, scriptId)) && !empty)
-                drawItems();
+            if (ImGuiIV.CollapsingHeader(string.Format("{0} registered {1}##{2}", items.Length, itemsLabel, scriptId)) && !empty)
+                drawItems(items);
 
             if (empty)
                 ImGuiIV.EndDisabled();
         }
 
+        private static void DrawNames(string[] names)
+        {
+            foreach (string name in names)
+                ImGuiIV.BulletText(ImText.ForFormatted(name));
+        }
         /// <summary>Draws the textures as 64px thumbnails that wrap to the next line at the window edge.</summary>
         private static void DrawTextureGrid(IntPtr[] textures)
         {
@@ -221,6 +217,27 @@ namespace Manager.UI.ManagerTabs
             }
         }
 
+        private static void DrawButtonsForAllScripts(string verb, Action forAll, Action forIVSDKDotNet, Action forSHDN)
+        {
+            float wideSpacing = 3 * ImGuiIV.GetStyle().ItemSpacing.X;
+
+            DrawControlButton(verb + " all Scripts", 150f, forAll);
+
+            ImGuiIV.SameLine(0, wideSpacing);
+            ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Vertical);
+
+            ImGuiIV.SameLine(0, wideSpacing);
+            DrawControlButton(verb + " all IV-SDK .NET Scripts", 250f, forIVSDKDotNet);
+
+            ImGuiIV.SameLine();
+            DrawControlButton(verb + " all ScriptHookDotNet Scripts", 290f, forSHDN);
+        }
+        private static void DrawControlButton(string label, float width, Action onMainThread)
+        {
+            if (ImGuiIV.Button(label, new Vector2(width, 0f)))
+                MainThreadQueues.QueueScriptControl(onMainThread);
+        }
+
         public static void Draw()
         {
             if (!ImGuiIV.BeginTabItem("Scripts"))
@@ -237,47 +254,17 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.Spacing(3);
             ImGuiIV.SeparatorText("Control");
 
-            if (ImGuiIV.Button("Abort all Scripts", new Vector2(150f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manual));
-            }
-
-            ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
-            ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Vertical);
-
-            ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
-            if (ImGuiIV.Button("Abort all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual));
-            }
-
-            ImGuiIV.SameLine();
-            if (ImGuiIV.Button("Abort all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manual));
-            }
+            DrawButtonsForAllScripts("Abort",
+                () => ScriptManager.AbortScripts(null, AbortReason.Manual),
+                () => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual),
+                () => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manual));
 
             ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Horizontal);
 
-            if (ImGuiIV.Button("Reload all Scripts", new Vector2(150f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadAllScripts());
-            }
-
-            ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
-            ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Vertical);
-
-            ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
-            if (ImGuiIV.Button("Reload all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadIVSDKDotNetScripts());
-            }
-
-            ImGuiIV.SameLine();
-            if (ImGuiIV.Button("Reload all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
-            {
-                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadSHDNScripts());
-            }
+            DrawButtonsForAllScripts("Reload",
+                () => ScriptLoader.ReloadAllScripts(),
+                () => ScriptLoader.ReloadIVSDKDotNetScripts(),
+                () => ScriptLoader.ReloadSHDNScripts());
 
             ImGuiIV.Spacing(3);
             ImGuiIV.SeparatorText("Active Scripts");

@@ -46,9 +46,12 @@ namespace Manager.NativeCalls
 
         public static T Call<T>(uint hash, params NativeArg[] args)
         {
+            if (args == null)
+                args = Array.Empty<NativeArg>();
+
             T result = default;
 
-            Dictionary<int, IntPtr> outArguments = new Dictionary<int, IntPtr>(args != null ? args.Length : 0); // args is checked for null below
+            Dictionary<int, IntPtr> outArguments = new Dictionary<int, IntPtr>(args.Length);
 
             List<IntPtr> allocatedMemoryList = new List<IntPtr>();
 
@@ -56,34 +59,7 @@ namespace Manager.NativeCalls
             {
                 using (IVNativeContext context = IVNativeContext.AllocateNew())
                 {
-                    if (args != null)
-                    {
-                        for (int i = 0; i < args.Length; i++)
-                        {
-                            NativeArg arg = args[i];
-
-                            // If argument is an object then that means it should be an out parameter
-                            // A skipped argument would shift every later one, so anything that cannot be pushed fails the call
-                            if (arg.IsOutArgument)
-                            {
-                                if (!context.PushOut(Marshal.SizeOf(arg.Type), out IntPtr outArg))
-                                {
-                                    // PushOut allocates before it pushes, so the memory exists even when the push failed
-                                    if (outArg != IntPtr.Zero)
-                                        Marshal.FreeHGlobal(outArg);
-
-                                    throw new InvalidOperationException(string.Format("Could not push out argument {0} ({1}) for native 0x{2:X}.", i, arg.Type, hash));
-                                }
-
-                                outArguments.Add(i, outArg);
-                                continue;
-                            }
-
-                            // Push fails once the native context is full (16 values, a vector counts as one per component)
-                            if (!PushArgument(context, arg, allocatedMemoryList))
-                                throw new InvalidOperationException(string.Format("Could not push argument {0} ({1}) for native 0x{2:X}: too many arguments.", i, arg.Type, hash));
-                        }
-                    }
+                    PushArguments(context, hash, args, outArguments, allocatedMemoryList);
 
                     // Without the main thread (not known before the first frame) the result stays the default one, like with the Natives class
                     int callerThreadId = ThreadManager.GetCurrentThreadID();
@@ -107,6 +83,35 @@ namespace Manager.NativeCalls
             }
 
             return result;
+        }
+        private static void PushArguments(IVNativeContext context, uint hash, NativeArg[] args, Dictionary<int, IntPtr> outArguments, List<IntPtr> allocatedMemoryList)
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                NativeArg arg = args[i];
+                bool wasPushed = arg.IsOutArgument
+                    ? PushOutArgument(context, arg, i, outArguments)
+                    : PushArgument(context, arg, allocatedMemoryList);
+
+                // A skipped argument would shift every later one, so the call fails. The native context has room for 16 values
+                // (a vector counts as one per component).
+                if (!wasPushed)
+                    throw new InvalidOperationException(string.Format("Could not push argument {0} ({1}) for native 0x{2:X}: too many arguments.", i, arg.Type, hash));
+            }
+        }
+        private static bool PushOutArgument(IVNativeContext context, NativeArg arg, int index, Dictionary<int, IntPtr> outArguments)
+        {
+            if (context.PushOut(Marshal.SizeOf(arg.Type), out IntPtr memory))
+            {
+                outArguments.Add(index, memory);
+                return true;
+            }
+
+            // PushOut allocates before it pushes, so the memory exists even when the push failed
+            if (memory != IntPtr.Zero)
+                Marshal.FreeHGlobal(memory);
+
+            return false;
         }
         /// <summary>Pushes one input argument. The memory of a string is added to <paramref name="allocatedMemory"/>.</summary>
         private static bool PushArgument(IVNativeContext context, NativeArg arg, List<IntPtr> allocatedMemory)

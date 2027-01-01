@@ -54,7 +54,7 @@ namespace IVSDKDotNet
 	}
 	IVBaseModelInfo^ IVModelInfo::GetModelInfoFromIndex(int index)
 	{
-		if (index >= 0 && index < 30999)
+		if (index >= 0 && index < MaxModelInfos)
 		{
 			CBaseModelInfo* ptr = CModelInfo::ms_modelInfoPtrs[index];
 			NULLPTR_CHECK_WITH_RETURN(ptr, nullptr);

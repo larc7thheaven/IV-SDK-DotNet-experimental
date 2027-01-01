@@ -55,11 +55,10 @@ namespace Manager.Tests
             Assert.Equal(1, TaskManager.GetActiveTasksCountOf(owner));
 
             TaskManager.CancelTasksOf(owner);
-            Thread.Sleep(50);
             int ticksAfterCancel = ticks, otherTicksAfterCancel = otherTicks;
 
             Assert.True(SpinWait.SpinUntil(() => otherTicks > otherTicksAfterCancel + 2, Timeout));
-            Assert.Equal(ticksAfterCancel, ticks);
+            Assert.InRange(ticks, ticksAfterCancel, ticksAfterCancel + 1); // one tick can have been in progress
         }
 
         [Fact]

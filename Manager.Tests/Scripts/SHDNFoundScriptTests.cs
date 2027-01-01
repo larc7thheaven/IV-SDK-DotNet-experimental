@@ -30,7 +30,7 @@ namespace Manager.Tests
         /// <summary>Loads the script and lets its thread construct it.</summary>
         private FoundScript Launch()
         {
-            Assert.True(Register("Old.net.dll"));
+            Assert.Equal(LoadScriptResult.Loaded, Register("Old.net.dll"));
             FoundScript script = ScriptManager.GetFoundScript("Old");
             script.CreateAndLaunchThread();
             script.CreateAndLaunchThread(); // has one already
@@ -49,7 +49,7 @@ namespace Manager.Tests
         {
             File.WriteAllText(Path.Combine(ScriptsPath, "Old.net.dll"), string.Empty);
 
-            Assert.True(Register("Old.net.dll"));
+            Assert.Equal(LoadScriptResult.Loaded, Register("Old.net.dll"));
 
             FoundScript script = ScriptManager.GetFoundScript("Old");
             Assert.Equal(typeof(LoadedOldScript).FullName, script.GetEntryPointName());

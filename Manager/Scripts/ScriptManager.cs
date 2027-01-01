@@ -10,9 +10,9 @@ using System.Windows.Forms;
 using IVSDKDotNet;
 
 using Manager.Common;
+using Manager.Configuration;
 using Manager.Plugins;
 using Manager.ScriptHookDotNet;
-using Manager.UI;
 
 namespace Manager.Scripts
 {
@@ -37,9 +37,10 @@ namespace Manager.Scripts
         /// <summary>Gives the script types what they need from the manager without them referencing it.</summary>
         private sealed class ScriptHost : IScriptHost
         {
-            public void HandleScriptFault(FoundScript script, string eventName, Exception ex, bool inConstructor) => HandleScriptException(script, eventName, ex, inConstructor);
+            public void HandleScriptFault(FoundScript script, string eventName, Exception ex) => HandleScriptException(script, eventName, ex);
+            public void HandleConstructionFault(FoundScript script, Exception ex) => HandleConstructionException(script, ex);
             public FoundScript FindScript(Guid id) => GetFoundScript(id);
-            public void HandleScriptIdConflict(Script script, string fullName) => ScriptManager.HandleScriptIdConflict(script, fullName);
+            public void ReportScriptIdConflict(string fullName) => ScriptManager.ReportScriptIdConflict(fullName);
             public void OnScriptLoaded(Guid id) => PluginManager.RaiseOnScriptLoad(id);
             public void OnScriptAborted(Guid id) => PluginManager.RaiseOnScriptAbort(id);
         }
@@ -146,35 +147,39 @@ namespace Manager.Scripts
 
             Helper.CollectAbortedObjects();
         }
-        public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex, bool exceptionWithinCtor = false)
+        public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex)
         {
             if (!wasInitialized)
                 return;
 
-            // Stop script so it doesn't raise any events anymore
+            Logger.LogErrorEx("Exception caught in '{0}' event of {1} script '{2}'. Error details available below. The script will now abort.", eventErrorOccuredIn, target.ScriptType, target.GetEntryPointName());
+
+            AbortFaultyScript(target, string.Format("[{0}] An error occured in {1} {2}. More details in console.", target.ScriptType, target.GetEntryPointName(), eventErrorOccuredIn), ex);
+        }
+        private static void HandleConstructionException(FoundScript target, Exception ex)
+        {
+            if (!wasInitialized)
+                return;
+
+            Logger.LogErrorEx("An exception occured while trying to construct {0} script '{1}' ({2})!", target.ScriptType, target.GetEntryPointName(), target.TheFileInfo.FileName);
+
+            AbortFaultyScript(target, string.Format("[{0}] An error occured while constructing script {1}! More details in console.", target.ScriptType, target.GetEntryPointName()), ex);
+        }
+        private static void AbortFaultyScript(FoundScript target, string notification, Exception ex)
+        {
+            // No other event reaches the script from here on
             target.Stop();
 
-            string scriptName = target.GetEntryPointName();
+            // What a constructor throws arrives wrapped, and the wrapper says nothing about the problem
+            Exception cause = (ex as TargetInvocationException)?.InnerException ?? ex;
+            string possibleSolution = GetPossibleSolution(cause);
 
-            string possibleSolution = GetPossibleSolution(ex);
+            if (possibleSolution != null)
+                Logger.LogError(possibleSolution);
 
-            ScriptType scriptType = target.ScriptType;
+            Logger.LogErrorEx("Details: {0}", ex);
 
-            string notificationMsg = exceptionWithinCtor
-                ? string.Format("[{0}] An error occured while constructing script {1}! More details in console.", scriptType, scriptName)
-                : string.Format("[{0}] An error occured in {1} {2}. More details in console.", scriptType, scriptName, eventErrorOccuredIn);
-
-            UserNotices.Notify(NotificationType.Error, 8d, notificationMsg, ex.Message, string.Concat("ERROR_IN_SCRIPT_", scriptName), possibleSolution);
-
-            if (!exceptionWithinCtor) // those were logged by FoundScript.HandleConstructionException
-            {
-                Logger.LogErrorEx("Exception caught in '{0}' event of {1} script '{2}'. Error details available below. The script will now abort.", eventErrorOccuredIn, scriptType, scriptName);
-
-                if (possibleSolution != null)
-                    Logger.LogError(possibleSolution);
-
-                Logger.LogErrorEx("Details: {0}", ex);
-            }
+            UserNotices.Notify(NotificationType.Error, 8d, notification, cause.Message, string.Concat("ERROR_IN_SCRIPT_", target.GetEntryPointName()), possibleSolution);
 
             AbortScript(target, AbortReason.Manager, showMessage: true, forceAbort: true);
         }
@@ -201,11 +206,9 @@ namespace Manager.Scripts
                     return null;
             }
         }
-        public static void HandleScriptIdConflict(Script script, string fullName)
+        private static void ReportScriptIdConflict(string fullName)
         {
             const string possibleSolution = "Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.";
-
-            script.Dispose();
 
             Logger.LogErrorEx("Could not load IV-SDK .NET script '{0}' because its ID conflicts with the ID of another loaded script.", fullName);
             Logger.LogError(possibleSolution);
@@ -317,10 +320,7 @@ namespace Manager.Scripts
             return activeScripts.Snapshot.FirstOrDefault(x => MatchesName(x, name));
         }
 
-        /// <summary>
-        /// Matches a file name or the entry point's full name. A script that is being aborted is still in the snapshot
-        /// while its EntryPoint is already null, so that is checked too.
-        /// </summary>
+        /// <summary>Matches a file name or the entry point's full name.</summary>
         private static bool MatchesName(FoundScript fs, string name)
         {
             return fs.TheFileInfo.DoesStringMatchWithAnyFileName(name, ignoreCase: true)
@@ -413,7 +413,7 @@ namespace Manager.Scripts
 
             ForEachActive(fs =>
             {
-                if (!fs.ConsoleCommands.TryGetValue(command, out Action<string[]> action))
+                if (!fs.TryGetConsoleCommand(command, out Action<string[]> action))
                     return;
 
                 wasFound = true;
@@ -465,41 +465,51 @@ namespace Manager.Scripts
             });
         }
 
+        /// <summary>For the events only IV-SDK .NET scripts have.</summary>
+        private static void RaiseOnIVSDKDotNetScripts(string eventName, Action<Script> raise)
+        {
+            RaiseOnAll<IVSDKDotNetFoundScript>(eventName, fs =>
+            {
+                if (fs.IsReady())
+                    raise(fs.GetScriptAs<Script>());
+            });
+        }
+
         public static void RaiseTick()
         {
             RaiseOnAll<FoundScript>("Tick", fs => fs.RaiseTick());
         }
         public static void RaiseGameLoad()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("GameLoad", fs => fs.RaiseGameLoad());
+            RaiseOnIVSDKDotNetScripts("GameLoad", script => script.RaiseGameLoad());
         }
         public static void RaiseGameLoadPriority()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("GameLoadPriority", fs => fs.RaiseGameLoadPriority());
+            RaiseOnIVSDKDotNetScripts("GameLoadPriority", script => script.RaiseGameLoadPriority());
         }
         public static void RaiseMountDevice()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("MountDevice", fs => fs.RaiseMountDevice());
+            RaiseOnIVSDKDotNetScripts("MountDevice", script => script.RaiseMountDevice());
         }
         public static void RaiseDrawing()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("Drawing", fs => fs.RaiseDrawing());
+            RaiseOnIVSDKDotNetScripts("Drawing", script => script.RaiseDrawing());
         }
         public static void RaiseProcessCamera()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessCamera", fs => fs.RaiseProcessCamera());
+            RaiseOnIVSDKDotNetScripts("ProcessCamera", script => script.RaiseProcessCamera());
         }
         public static void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessAutomobile", fs => fs.RaiseProcessAutomobile(vehPtr));
+            RaiseOnIVSDKDotNetScripts("ProcessAutomobile", script => script.RaiseProcessAutomobile(vehPtr));
         }
         public static void RaiseProcessPad(UIntPtr padPtr)
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessPad", fs => fs.RaiseProcessPad(padPtr));
+            RaiseOnIVSDKDotNetScripts("ProcessPad", script => script.RaiseProcessPad(padPtr));
         }
         public static void RaiseIngameStartup()
         {
-            RaiseOnAll<IVSDKDotNetFoundScript>("IngameStartup", fs => fs.RaiseIngameStartup());
+            RaiseOnIVSDKDotNetScripts("IngameStartup", script => script.RaiseIngameStartup());
         }
 
         public static void RaiseOnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)

@@ -85,14 +85,14 @@ private:
 				ULONG_PTR kind = ep->ExceptionRecord->NumberParameters >= 2 ? ep->ExceptionRecord->ExceptionInformation[0] : 0;
 				ULONG_PTR target = ep->ExceptionRecord->NumberParameters >= 2 ? ep->ExceptionRecord->ExceptionInformation[1] : 0;
 
-				Logger::LogWarning(String::Format("[NativeInvoke] Access violation in native 0x{0:X8} ({1} args: 0x{2:X8} 0x{3:X8} 0x{4:X8}) at {5}+0x{6:X}, {7} 0x{8:X8}. Thread {9}. First argument as a ped: {10}. Current player ped handle: 0x{11:X8}.{12}",
+				Logger::LogWarningEx("[NativeInvoke] Access violation in native 0x{0:X8} ({1} args: 0x{2:X8} 0x{3:X8} 0x{4:X8}) at {5}+0x{6:X}, {7} 0x{8:X8}. Thread {9}. First argument as a ped: {10}. Current player ped handle: 0x{11:X8}.{12}",
 					nativeHash, info.argCount, info.args[0], info.args[1], info.args[2],
 					gcnew String(info.faultModule), info.faultOffset,
 					kind == 0 ? "reading" : (kind == 1 ? "writing" : "executing"), (uint32_t)target,
 					callingThread,
 					info.arg0AsPed ? String::Format("0x{0:X8}", info.arg0AsPed) : gcnew String("no such ped (stale or not a ped handle)"),
 					info.playerPedHandle,
-					info.gathered ? "" : " (gathering the details faulted too)"));
+					info.gathered ? "" : " (gathering the details faulted too)");
 			}
 
 			return EXCEPTION_EXECUTE_HANDLER;
@@ -278,87 +278,46 @@ namespace IVSDKDotNet
 				}
 			}
 
+		private:
+			template <typename T>
+			T ReadArgument(uint32_t idx)
+			{
+				return NativeCallContext ? NativeCallContext->GetArgument<T>(idx) : T();
+			}
+
 		public:
 			void GetArgument(uint32_t idx, [OutAttribute] IntPtr% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = IntPtr::Zero;
-					return;
-				}
-
-				arg = IntPtr(NativeCallContext->GetArgument<void*>(idx));
+				arg = IntPtr(ReadArgument<void*>(idx));
 			}
 
 			void GetArgument(uint32_t idx, [OutAttribute] int32_t% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = 0;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<int32_t>(idx);
+				arg = ReadArgument<int32_t>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] uint32_t% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = 0;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<uint32_t>(idx);
+				arg = ReadArgument<uint32_t>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] int8_t% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = 0;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<int8_t>(idx);
+				arg = ReadArgument<int8_t>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] uint8_t% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = 0;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<uint8_t>(idx);
+				arg = ReadArgument<uint8_t>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] float% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = 0.0F;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<float>(idx);
+				arg = ReadArgument<float>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] bool% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = false;
-					return;
-				}
-
-				arg = NativeCallContext->GetArgument<bool>(idx);
+				arg = ReadArgument<bool>(idx);
 			}
 			void GetArgument(uint32_t idx, [OutAttribute] String^% arg)
 			{
-				if (!NativeCallContext)
-				{
-					arg = String::Empty;
-					return;
-				}
-
-				arg = gcnew String(NativeCallContext->GetArgument<char*>(idx));
+				arg = gcnew String(ReadArgument<char*>(idx));
 			}
 
 		public:
@@ -625,6 +584,13 @@ namespace IVSDKDotNet
 				return result;
 			}
 
+		private:
+			template <typename T>
+			T ReadResult()
+			{
+				return NativeContext ? NativeContext->GetResult<T>() : T();
+			}
+
 		public:
 			/// <summary>
 			/// Gets the result from this native context.
@@ -632,84 +598,36 @@ namespace IVSDKDotNet
 			/// <returns>An IntPtr which stores the result of this native context.</returns>
 			void GetResult([OutAttribute] IntPtr% result)
 			{
-				if (!NativeContext)
-				{
-					result = IntPtr::Zero;
-					return;
-				}
-
-				result = IntPtr(NativeContext->GetResult<void*>());
+				result = IntPtr(ReadResult<void*>());
 			}
 
 			void GetResult([OutAttribute] int32_t% result)
 			{
-				if (!NativeContext)
-				{
-					result = 0;
-					return;
-				}
-
-				result = NativeContext->GetResult<int32_t>();
+				result = ReadResult<int32_t>();
 			}
 			void GetResult([OutAttribute] uint32_t% result)
 			{
-				if (!NativeContext)
-				{
-					result = 0;
-					return;
-				}
-
-				result = NativeContext->GetResult<uint32_t>();
+				result = ReadResult<uint32_t>();
 			}
 			void GetResult([OutAttribute] int8_t% result)
 			{
-				if (!NativeContext)
-				{
-					result = 0;
-					return;
-				}
-
-				result = NativeContext->GetResult<int8_t>();
+				result = ReadResult<int8_t>();
 			}
 			void GetResult([OutAttribute] uint8_t% result)
 			{
-				if (!NativeContext)
-				{
-					result = 0;
-					return;
-				}
-
-				result = NativeContext->GetResult<uint8_t>();
+				result = ReadResult<uint8_t>();
 			}
 			void GetResult([OutAttribute] float% result)
 			{
-				if (!NativeContext)
-				{
-					result = 0.0F;
-					return;
-				}
-
-				result = NativeContext->GetResult<float>();
+				result = ReadResult<float>();
 			}
 			void GetResult([OutAttribute] bool% result)
 			{
-				if (!NativeContext)
-				{
-					result = false;
-					return;
-				}
-
-				result = NativeContext->GetResult<bool>();
+				result = ReadResult<bool>();
 			}
 			void GetResult([OutAttribute] String^% result)
 			{
-				if (!NativeContext)
-				{
-					result = String::Empty;
-					return;
-				}
-
-				result = gcnew String(NativeContext->GetResult<const char*>());
+				result = gcnew String(ReadResult<const char*>());
 			}
 
 		public:
@@ -789,12 +707,12 @@ namespace IVSDKDotNet
 		{
 		public:
 			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
+			/// Calls a native with the arguments in the given context, which receives its result.
 			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The native context used for the invocation.</param>
-			/// <param name="callingThreadId">The ID of the thread making the call.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <param name="uiHash">The hash of the native.</param>
+			/// <param name="pNativeContext">The arguments of the native.</param>
+			/// <param name="callingThreadId">The ID of the managed thread that wants to call it. Only for the log entry of a native that crashes.</param>
+			/// <returns>False if the native does not exist or crashed.</returns>
 			static bool Invoke(uint32_t uiHash, IVNativeContext^ pNativeContext, int32_t callingThreadId)
 			{
 				if (uiHash == 0x0)
@@ -803,40 +721,18 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK_WITH_RETURN(pNativeContext, false);
 				return NativeInvoke::Invoke(uiHash, pNativeContext->NativeContext, callingThreadId);
 			}
-			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
-			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The native context used for the invocation.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <summary>Like the overload above, for the calling thread.</summary>
 			static bool Invoke(uint32_t uiHash, IVNativeContext^ pNativeContext)
 			{
-				int callingThreadId = -1;
-				System::Threading::Thread^ thread = System::Threading::Thread::CurrentThread;
-				if (thread)
-					callingThreadId = thread->ManagedThreadId;
-
-				return Invoke(uiHash, pNativeContext, callingThreadId);
+				return Invoke(uiHash, pNativeContext, System::Threading::Thread::CurrentThread->ManagedThreadId);
 			}
-			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
-			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The native context used for the invocation.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <summary>Like the overload above, for the calling thread and a known native.</summary>
 			static bool Invoke(eNativeHash uiHash, IVNativeContext^ pNativeContext)
 			{
 				return Invoke((uint32_t)uiHash, pNativeContext);
 			}
 
-
-			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
-			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The pointer to the native context used for the invocation.</param>
-			/// <param name="callingThreadId">The ID of the thread making the call.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <summary>Like the overloads above, for a context of the game.</summary>
 			static bool Invoke(uint32_t uiHash, UIntPtr pNativeContext, int32_t callingThreadId)
 			{
 				if (uiHash == 0x0)
@@ -845,27 +741,12 @@ namespace IVSDKDotNet
 				UINTPTR_ZERO_CHECK_WITH_RETURN(pNativeContext, false);
 				return NativeInvoke::Invoke(uiHash, (CNativeCallContext*)pNativeContext.ToPointer(), callingThreadId);
 			}
-			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
-			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The pointer to the native context used for the invocation.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <summary>For a context of the game and the calling thread.</summary>
 			static bool Invoke(uint32_t uiHash, UIntPtr pNativeContext)
 			{
-				int callingThreadId = -1;
-				System::Threading::Thread^ thread = System::Threading::Thread::CurrentThread;
-				if (thread)
-					callingThreadId = thread->ManagedThreadId;
-
-				return Invoke(uiHash, pNativeContext, callingThreadId);
+				return Invoke(uiHash, pNativeContext, System::Threading::Thread::CurrentThread->ManagedThreadId);
 			}
-			/// <summary>
-			/// Invokes a native function identified by a hash value using the provided native context.
-			/// </summary>
-			/// <param name="uiHash">The hash value identifying the native function to invoke.</param>
-			/// <param name="pNativeContext">The pointer to the native context used for the invocation.</param>
-			/// <returns>True if the native function was successfully invoked; otherwise, false.</returns>
+			/// <summary>For a context of the game, the calling thread and a known native.</summary>
 			static bool Invoke(eNativeHash uiHash, UIntPtr pNativeContext)
 			{
 				return Invoke((uint32_t)uiHash, pNativeContext);

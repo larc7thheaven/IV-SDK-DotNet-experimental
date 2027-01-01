@@ -9,9 +9,9 @@ using Riptide;
 using Riptide.Transports.Udp;
 using Riptide.Utils;
 
+using Manager.Common;
 using Manager.Configuration;
 using Manager.Scripts;
-using Manager.UI;
 
 namespace Manager.Remote
 {
@@ -197,27 +197,29 @@ namespace Manager.Remote
             public static bool Always() => true;
         }
 
+        /// <summary>A request that a setting has to allow and whose response tells if it worked (see <see cref="SendFailure"/>).</summary>
+        /// <param name="sendException">If the response has room for an exception after <paramref name="failedId"/>.</param>
+        private RequestHandler NewControlRequest(RemoteMessageID response, byte failedId, bool sendException, Func<bool> isAllowed, Action<Connection, Message> handle)
+        {
+            return new RequestHandler(isAllowed, handle,
+                client => SendFailure(client, response, ErrorNotAllowed),
+                (client, ex) => SendFailure(client, response, failedId, sendException ? ex : null));
+        }
         private Dictionary<RemoteMessageID, RequestHandler> CreateRequestHandlers()
         {
             return new Dictionary<RemoteMessageID, RequestHandler>
             {
-                [RemoteMessageID.Manager_ReloadScriptsRequest] = new RequestHandler(
+                [RemoteMessageID.Manager_ReloadScriptsRequest] = NewControlRequest(RemoteMessageID.Manager_ReloadScriptsResponse, ReloadScriptsErrorFailed, true,
                     () => Config.AllowRemoteReloadScripts,
-                    (client, request) => HandleReloadScripts(client),
-                    client => SendFailure(client, RemoteMessageID.Manager_ReloadScriptsResponse, ErrorNotAllowed),
-                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_ReloadScriptsResponse, ReloadScriptsErrorFailed, ex)),
+                    (client, request) => HandleReloadScripts(client)),
 
-                [RemoteMessageID.Manager_LoadScriptRequest] = new RequestHandler(
+                [RemoteMessageID.Manager_LoadScriptRequest] = NewControlRequest(RemoteMessageID.Manager_LoadScriptResponse, LoadScriptErrorFailed, true,
                     () => Config.AllowRemoteLoadScripts,
-                    (client, request) => HandleLoadScript(client, request.GetString()),
-                    client => SendFailure(client, RemoteMessageID.Manager_LoadScriptResponse, ErrorNotAllowed),
-                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_LoadScriptResponse, LoadScriptErrorFailed, ex)),
+                    (client, request) => HandleLoadScript(client, request.GetString())),
 
-                [RemoteMessageID.Manager_AbortScriptRequest] = new RequestHandler(
+                [RemoteMessageID.Manager_AbortScriptRequest] = NewControlRequest(RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed, true,
                     () => Config.AllowRemoteAbortScripts,
-                    (client, request) => HandleAbortScript(client, request.GetString()),
-                    client => SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, ErrorNotAllowed),
-                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed, ex)),
+                    (client, request) => HandleAbortScript(client, request.GetString())),
 
                 [RemoteMessageID.Manager_GetActiveScriptsInfoRequest] = new RequestHandler(
                     RequestHandler.Always,
@@ -237,16 +239,14 @@ namespace Manager.Remote
                     null,
                     (client, ex) => SendBool(client, RemoteMessageID.Manager_IsScriptRunningResponse, false)),
 
-                [RemoteMessageID.Manager_SendScriptCommandRequest] = new RequestHandler(
+                [RemoteMessageID.Manager_SendScriptCommandRequest] = NewControlRequest(RemoteMessageID.Manager_SendScriptCommandResponse, ScriptCommandErrorFailed, false,
                     () => Config.AllowRemoteScriptCommands,
                     (client, request) =>
                     {
                         string script = request.GetString();
                         string command = request.GetString();
                         HandleSendScriptCommand(client, script, command);
-                    },
-                    client => SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ErrorNotAllowed),
-                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ScriptCommandErrorFailed)),
+                    }),
 
                 [RemoteMessageID.Manager_GetPreferencesRequest] = new RequestHandler(
                     RequestHandler.Always,
@@ -260,11 +260,9 @@ namespace Manager.Remote
                     SendEmptySessionInfo,
                     (client, ex) => SendEmptySessionInfo(client)),
 
-                [RemoteMessageID.Game_CallNativeRequest] = new RequestHandler(
+                [RemoteMessageID.Game_CallNativeRequest] = NewControlRequest(RemoteMessageID.Game_CallNativeResponse, CallNativeErrorFailed, true,
                     () => Config.AllowRemoteNativeFunctionCalls,
-                    (client, request) => HandleCallNative(client, request.GetString()),
-                    client => SendFailure(client, RemoteMessageID.Game_CallNativeResponse, ErrorNotAllowed),
-                    (client, ex) => SendFailure(client, RemoteMessageID.Game_CallNativeResponse, CallNativeErrorFailed, ex))
+                    (client, request) => HandleCallNative(client, request.GetString()))
             };
         }
 
@@ -324,7 +322,7 @@ namespace Manager.Remote
         private void HandleGetActiveScriptsInfo(Connection client)
         {
             // Full paths contain the name of the Windows user, which is no business of other machines
-            bool withFullPath = ApiAccess.IsLocal(GetEndPoint(client)?.Address);
+            bool withFullPath = IsLocal(client);
 
             List<RunningScriptInfo> infos = host.GetRunningScripts(withFullPath);
 
@@ -450,8 +448,7 @@ namespace Manager.Remote
                 return;
             }
 
-            if (server.IsRunning)
-                Logger.Log("[RemoteConnectionManager] Started.");
+            Logger.Log("[RemoteConnectionManager] Started.");
         }
         public void Stop()
         {
@@ -468,8 +465,7 @@ namespace Manager.Remote
             connectionNames.Clear();
             loggedRequests.Clear();
 
-            if (!server.IsRunning)
-                Logger.Log("[RemoteConnectionManager] Stopped.");
+            Logger.Log("[RemoteConnectionManager] Stopped.");
         }
         public void Update()
         {
@@ -504,7 +500,7 @@ namespace Manager.Remote
             if (connectionNames.Count == 0)
                 return;
 
-            Connection[] clients = connectionNames.Keys.Where(x => !ApiAccess.IsLocal(GetEndPoint(x)?.Address)).ToArray();
+            Connection[] clients = connectionNames.Keys.Where(x => !IsLocal(x)).ToArray();
 
             foreach (Connection client in clients)
             {
@@ -554,11 +550,15 @@ namespace Manager.Remote
             msg.AddByte(errorId);
 
             if (error != null)
-                msg.AddString(ApiPayload.FitException(error, MaxJsonBytes));
+                msg.AddString(ApiPayload.FitException(ApiAccess.GetErrorFor(GetEndPoint(client)?.Address, error), MaxJsonBytes));
 
             server.Send(msg, client);
         }
 
+        private static bool IsLocal(Connection client)
+        {
+            return ApiAccess.IsLocal(GetEndPoint(client)?.Address);
+        }
         private static IPEndPoint GetEndPoint(Connection client)
         {
             return (client as UdpConnection)?.RemoteEndPoint;

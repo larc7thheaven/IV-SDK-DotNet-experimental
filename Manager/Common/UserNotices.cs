@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Numerics;
 
-namespace Manager.UI
+namespace Manager.Common
 {
     /// <summary>A message for the notification corner.</summary>
     internal sealed class UserNotice

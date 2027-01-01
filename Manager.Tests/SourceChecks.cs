@@ -73,6 +73,13 @@ namespace Manager.Tests
             AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), @"^(?!\s*//).*(marshal_context|marshal_as<)");
         }
 
+        /// <summary>The UI shows what the other parts do, so they must not depend on it. They tell the user something with UserNotices.</summary>
+        [Fact]
+        public void OnlyTheUIAndMainUseTheUI()
+        {
+            AssertNoLineMatches(SourceFiles("Manager", ".cs").Where(x => !x.StartsWith("/Manager/UI/", StringComparison.Ordinal) && !x.StartsWith("/Manager/Main.", StringComparison.Ordinal)), @"\bManager\.UI\b");
+        }
+
         #region Addresses
         private const string AddressFolder = "IVSDKDotNet/Memory Offset Config Files/IVSDK/";
 

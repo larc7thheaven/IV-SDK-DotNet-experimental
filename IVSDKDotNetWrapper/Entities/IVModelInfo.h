@@ -4,7 +4,14 @@ namespace IVSDKDotNet
 {
 	public ref class IVModelInfo
 	{
+	internal:
+		literal int MaxModelInfos = 31000;
+
 	public:
+		/// <summary>
+		/// A new array with every slot of the game. A slot without a model has an instance, too, whose GetUIntPtr is zero.
+		/// Use <see cref="GetModelInfoFromIndex"/> for a single one.
+		/// </summary>
 		static property array<IVBaseModelInfo^>^ ModelInfos
 		{
 		public:
@@ -13,7 +20,7 @@ namespace IVSDKDotNet
 				CBaseModelInfo** ptr = CModelInfo::ms_modelInfoPtrs;
 				NULLPTR_CHECK_WITH_RETURN(ptr, nullptr);
 
-				array<IVBaseModelInfo^>^ arr = gcnew array<IVBaseModelInfo^>(31000);
+				array<IVBaseModelInfo^>^ arr = gcnew array<IVBaseModelInfo^>(MaxModelInfos);
 
 				for(int i = 0; i < arr->Length; i++)
 					arr[i] = gcnew IVBaseModelInfo(ptr[i]);
@@ -27,8 +34,8 @@ namespace IVSDKDotNet
 				CBaseModelInfo** ptr = CModelInfo::ms_modelInfoPtrs;
 				NULLPTR_CHECK(ptr);
 
-				for(int i = 0; i < Math::Min(value->Length, 31000); i++)
-					ptr[i] = value[i]->NativeModelInfo;
+				for(int i = 0; i < Math::Min(value->Length, MaxModelInfos); i++)
+					ptr[i] = value[i] ? value[i]->NativeModelInfo : nullptr;
 			}
 		}
 
@@ -47,10 +54,10 @@ namespace IVSDKDotNet
 		static int GetIndexFromHashKey(uint32_t hashKey);
 
 		/// <summary>
-		/// If you have the index from the model info that you want to get, you can use this function here to get the "IVBaseModelInfo" instance instead of using the "ModelInfos" array (Which would be slower as its creating garbage collections).
+		/// Gets one model info. Faster than <see cref="ModelInfos"/>, which creates an instance for each.
 		/// </summary>
-		/// <param name="index">The index between 0 and 31000.</param>
-		/// <returns>If found, the "IVBaseModelInfo" instance is returned.</returns>
+		/// <param name="index">The index, from 0 to 30999.</param>
+		/// <returns>The model info, or null if there is none with this index.</returns>
 		static IVBaseModelInfo^ GetModelInfoFromIndex(int index);
 
 	};

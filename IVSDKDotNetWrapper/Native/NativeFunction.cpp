@@ -35,7 +35,7 @@ namespace IVSDKDotNet
 		// ======================================================================
 		// ============================= Function ===============================
 		// ======================================================================
-		void Function::Init()
+		void Function::Initialize()
 		{
 			if (natives)
 				return;
@@ -46,12 +46,11 @@ namespace IVSDKDotNet
 			Type^ type = Natives::typeid;
 			array<MethodInfo^>^ methodsArray = type->GetMethods(BindingFlags::Public | BindingFlags::Static);
 
-			// Populate dict
 			for (int i = 0; i < methodsArray->Length; i++)
 			{
 				MethodInfo^ method = methodsArray[i];
 
-				System::String^ mName = method->Name->ToUpperInvariant(); // was ->ToLower() before
+				System::String^ mName = method->Name->ToUpperInvariant();
 
 				if (mName->StartsWith("_", System::StringComparison::Ordinal))
 					mName = mName->Remove(0, 1);

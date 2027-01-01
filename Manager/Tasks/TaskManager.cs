@@ -147,7 +147,7 @@ namespace Manager.Tasks
                         tasks[i].Dispose();
 
                     TimeSpan took = DateTime.UtcNow - startTime;
-                    Logger.LogDebugEx("{0} active tasks stopped. This process took {1}.{2} seconds.", tasks.Length, took.Seconds, took.Milliseconds);
+                    Logger.LogDebugEx("{0} active tasks stopped. This process took {1:0.000} seconds.", tasks.Length, took.TotalSeconds);
                 }
                 else
                 {

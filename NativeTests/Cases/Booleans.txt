@@ -1,0 +1,13 @@
+true=true
+TRUE=true
+Yes=true
+on=true
+1=true
+false=false
+False=false
+no=false
+OFF=false
+0=false
+=default
+2=default
+enabled=default

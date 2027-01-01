@@ -56,9 +56,7 @@ namespace IVSDKDotNet
 			static void CLEAR_ROOM_FOR_CHAR(Ped ped) { NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CLEAR_ROOM_FOR_CHAR, ped); }
 			static void CREATE_CHAR(int type, int model, Vector3 pos, [OutAttribute] Ped% pPed, b8 unknownTrue)
 			{
-				Ped p;
-				NativeInvoke::Invoke<ScriptVoid>(eNativeHash::NATIVE_CREATE_CHAR, type, model, pos.X, pos.Y, pos.Z, &p, unknownTrue);
-				pPed = p;
+				CREATE_CHAR(type, model, pos.X, pos.Y, pos.Z, pPed, unknownTrue);
 			}
 			static void CREATE_CHAR(int type, int model, float x, float y, float z, [OutAttribute] Ped% pPed, b8 unknownTrue)
 			{

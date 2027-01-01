@@ -38,7 +38,19 @@ namespace IVSDKDotNet
         public bool Save() => CanSave;
 
         public string GetValue(string section, string key, string defaultValue) => Values.TryGetValue(section + "." + key, out string value) ? value : defaultValue;
-        public bool GetBoolean(string section, string key, bool defaultValue) => bool.TryParse(GetValue(section, key, null), out bool value) ? value : defaultValue;
+        // The same words as the original: see SharedCasesTests
+        public bool GetBoolean(string section, string key, bool defaultValue)
+        {
+            switch (GetValue(section, key, string.Empty).ToLowerInvariant())
+            {
+                case "true": case "yes": case "on": case "1":
+                    return true;
+                case "false": case "no": case "off": case "0":
+                    return false;
+                default:
+                    return defaultValue;
+            }
+        }
         public int GetInteger(string section, string key, int defaultValue) => int.TryParse(GetValue(section, key, null), out int value) ? value : defaultValue;
         public float GetFloat(string section, string key, float defaultValue) => float.TryParse(GetValue(section, key, null), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : defaultValue;
     }

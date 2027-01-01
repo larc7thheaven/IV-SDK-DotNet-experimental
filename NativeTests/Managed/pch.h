@@ -22,5 +22,6 @@ public:
 
 	static void LogWarning(String^ text) { Messages->Add(text); }
 	static void LogError(String^ text) { Messages->Add(text); }
+	static void LogWarningEx(String^ format, ... array<Object^>^ args) { Messages->Add(String::Format(format, args)); }
 	static void LogErrorEx(String^ format, ... array<Object^>^ args) { Messages->Add(String::Format(format, args)); }
 };

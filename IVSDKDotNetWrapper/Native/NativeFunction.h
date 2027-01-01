@@ -14,7 +14,7 @@ namespace IVSDKDotNet
 		public ref class Function
 		{
 		internal:
-			static void Init();
+			static void Initialize();
 
 		public:
 			/// <summary>

@@ -17,6 +17,15 @@ namespace Manager.Remote
             return IPAddress.IsLoopback(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
         }
 
+        /// <summary>
+        /// The error a client at <paramref name="address"/> gets: other machines only the message, because a stack trace and inner
+        /// exceptions tell about this one.
+        /// </summary>
+        public static Exception GetErrorFor(IPAddress address, Exception error)
+        {
+            return IsLocal(address) ? error : new Exception(error.Message);
+        }
+
         /// <param name="sentKey">The access key from the connect message, or null.</param>
         /// <param name="allowNonLocal">The setting API.AllowNonLocalConnections.</param>
         /// <param name="accessKey">The setting API.AccessKey.</param>
