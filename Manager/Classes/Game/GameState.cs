@@ -1,8 +1,8 @@
 ﻿using System;
 
+using IVSDKDotNet.Internal;
 using IVSDKDotNet.Native;
 
-using IVSDKDotNet.Internal;
 using Manager.Extensions;
 using Manager.Managers;
 

@@ -5,10 +5,10 @@ using System.Reflection;
 
 using GTA;
 
+using static IVSDKDotNet.Native.Natives;
+
 using Manager.Extensions;
 using Manager.Managers;
-
-using static IVSDKDotNet.Native.Natives;
 
 namespace Manager.ScriptHookDotNet
 {

@@ -4,8 +4,8 @@ using System.Numerics;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
-
 using IVSDKDotNet.Internal;
+
 using Manager.Classes.Downloads;
 using Manager.ScriptHookDotNet;
 

@@ -2,11 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using Manager.Classes.Scripts;
-using Manager.Managers;
-
 using IVSDKDotNet.Native;
 using static IVSDKDotNet.Native.Natives;
+
+using Manager.Classes.Scripts;
+using Manager.Managers;
 
 namespace Manager.Classes.Remote
 {
