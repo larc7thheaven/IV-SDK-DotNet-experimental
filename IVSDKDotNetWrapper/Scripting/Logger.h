@@ -164,6 +164,7 @@ public:
 	static void ForceFlush();
 
 	static void ClearLogItems();
+	/// <summary>The messages of the log. Everyone gets the same list until the next message, so do not change it: make a copy for that.</summary>
 	static List<tLogItem>^ GetLogItems();
 	static array<String^>^ GetLogItemsAsString();
 

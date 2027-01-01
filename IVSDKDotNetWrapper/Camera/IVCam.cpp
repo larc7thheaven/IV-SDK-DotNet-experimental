@@ -28,7 +28,7 @@ namespace IVSDKDotNet
 		NULLPTR_CHECK_WITH_RETURN(NativeCam, nullptr);
 		return FromUIntPtr(UIntPtr(NativeCam->GetCamOfType(type, unk)));
 	}
-	IVCam^ IVCam::GetCamOfType(eCamType type, int unk)
+	IVCam^ IVCam::GetCamOfType(Enums::eCamType type, int unk)
 	{
 		return GetCamOfType((int)type, unk);
 	}

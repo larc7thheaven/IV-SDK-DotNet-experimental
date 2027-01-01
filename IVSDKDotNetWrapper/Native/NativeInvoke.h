@@ -1,5 +1,7 @@
 #pragma once
 
+#include <msclr/lock.h>
+
 using namespace IVSDKDotNet::Native;
 
 #pragma managed(push, off)
@@ -362,25 +364,18 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK_WITH_RETURN(NativeCallContext, false);
 
 				// The game reads the string after this call returned, so it has to stay allocated: one copy per different string
-				System::Threading::Monitor::Enter(s_resultStrings);
-				try
-				{
-					if (value == nullptr)
-						value = String::Empty;
+				msclr::lock l(s_resultStrings);
+				if (value == nullptr)
+					value = String::Empty;
 
-					IntPtr text;
-					if (!s_resultStrings->TryGetValue(value, text))
-					{
-						text = Marshal::StringToHGlobalAnsi(value);
-						s_resultStrings->Add(value, text);
-					}
-
-					return NativeCallContext->SetResult(idx, (char*)text.ToPointer());
-				}
-				finally
+				IntPtr text;
+				if (!s_resultStrings->TryGetValue(value, text))
 				{
-					System::Threading::Monitor::Exit(s_resultStrings);
+					text = Marshal::StringToHGlobalAnsi(value);
+					s_resultStrings->Add(value, text);
 				}
+
+				return NativeCallContext->SetResult(idx, (char*)text.ToPointer());
 			}
 
 			bool SetResult(uint32_t idx, wchar_t* value)

@@ -29,6 +29,15 @@ Until then the old form stays, and new code should not copy it.
 | `ManagerScript.IsThisThreadTheScriptRenderThread(threadId)` | `IsScriptRenderThread(threadId)` |
 | `ManagerScript.TryGetNativeHashByName` | `GetNativeHashByName`, or return `bool` with an `out` hash |
 | `ManagerScript.GetActiveScriptsCount` | `GetActiveScriptCount`, like in `Script` |
+| `ManagerScript.LoadScripts`, `LoadPlugins` | `ReloadScripts`, `ReloadPlugins`: they abort what runs first |
+| `ManagerScript.ChangeTimerState(id, pause)` | `SetTimerPaused(id, pause)` |
+| `FunctionV2` | A name for what is different: it calls natives by hash, `Function` by name |
+
+## Structure
+
+- `ManagerScript` has about 80 members for scripts, plugins, natives, hooks and ScriptHookDotNet, and every plugin gets all of them. Give
+  each of these its own interface, and keep what only the wrapper calls (`Raise...`) away from plugins.
+- The handlers of `NativeHooks` return a `bool`, the ones of `GameHooks` a `HookCallback`. Use `HookCallback` for both.
 
 ## Parameters
 

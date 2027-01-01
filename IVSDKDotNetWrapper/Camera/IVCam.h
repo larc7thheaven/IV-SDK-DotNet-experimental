@@ -96,7 +96,7 @@ namespace IVSDKDotNet
 
 	public:
 		IVCam^ GetCamOfType(int type, int unk);
-		IVCam^ GetCamOfType(eCamType type, int unk);
+		IVCam^ GetCamOfType(Enums::eCamType type, int unk);
 		IVCam^ Activate();
 		bool Process();
 

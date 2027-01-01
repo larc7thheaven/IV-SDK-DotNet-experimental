@@ -117,7 +117,7 @@ namespace IVSDKDotNet
 
 	public:
 		IVCam^ CreateCam(int type, IVCam^ unk, IVCam^ unk2);
-		IVCam^ CreateCam(eCamType type, IVCam^ unk, IVCam^ unk2);
+		IVCam^ CreateCam(Enums::eCamType type, IVCam^ unk, IVCam^ unk2);
 
 	internal:
 		IVCamera(CCamera* nativePtr);
