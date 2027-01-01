@@ -99,7 +99,7 @@ namespace IVSDKDotNet
 			IVSDK_HOOK_EVENT(OnDoPickupGlowDelegate, OnDoPickupGlow, s_onDoPickupGlow)
 
 		internal:
-			// Called by the manager (via reflection) when a script got aborted
+			// Called by the manager (via ManagerAccess) when a script got aborted
 			static int RemoveAllHandlersOf(Assembly^ assembly)
 			{
 				return HookHandlerListBase::RemoveAllHandlersOf(assembly);

@@ -152,9 +152,6 @@ namespace Manager
             keyWatchDog.KeyDown += KeyWatchDog_KeyDown;
             keyWatchDog.KeyUp += KeyWatchDog_KeyUp;
 
-            // Methods of the wrapper the manager only finds via reflection. Before any script or plugin gets loaded
-            Reflection.Init();
-
             // Threading
             drawThread = new GenericThread(() =>
             {

@@ -1,5 +1,5 @@
 // Runs TextOverrides against a stand-in for the game's text table, with real MinHook hooks. Needs a 32-bit Windows build:
-//   cl /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper TextOverridesTests.cpp ..\IVSDKDotNetWrapper\TextOverrides.cpp ..\IVSDKDotNetWrapper\libMinHook.x86_REL.lib
+//   cl /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper\Hooks /I ..\IVSDKDotNetWrapper\Internal TextOverridesTests.cpp ..\IVSDKDotNetWrapper\Internal\TextOverrides.cpp ..\IVSDKDotNetWrapper\Hooks\libMinHook.x86_REL.lib
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>

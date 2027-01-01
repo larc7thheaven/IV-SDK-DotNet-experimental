@@ -33,8 +33,8 @@
 
 #include <vector>
 
-#include "..\IVSDKDotNet\IVSDK\IVSDK.h"
-#include "..\IVSDKDotNet\IVSDK\injector\injector.hpp"
+#include "..\IVSDK\IVSDK.h"
+#include "..\IVSDK\injector\injector.hpp"
 #include "AdvancedPatcher.h"
 
 // typedefs
@@ -304,5 +304,7 @@ using namespace IVSDKDotNet::Enums;
 
 #include "IVFrontEnd.h"
 #include "IVEpisodes.h"
+
+#include "ManagerAccess.h"
 
 #endif //PCH_H

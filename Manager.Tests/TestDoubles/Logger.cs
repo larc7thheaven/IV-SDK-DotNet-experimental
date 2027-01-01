@@ -1,6 +1,6 @@
 ﻿using System.Collections.Concurrent;
 
-// Stands in for the wrapper's global Logger (IVSDKDotNetWrapper/Logger.h) so the linked Manager
+// Stands in for the wrapper's global Logger (IVSDKDotNetWrapper/Scripting/Logger.h) so the linked Manager
 // sources compile and run without the game. Messages are recorded so tests can assert on them.
 public static class Logger
 {

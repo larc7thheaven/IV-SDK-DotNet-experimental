@@ -99,7 +99,6 @@
     <Compile Include="Classes\Scripts\ScriptDependencyInfo.cs" />
     <Compile Include="Classes\Scripts\ScriptConfig.cs" />
     <Compile Include="UI\ConsoleCommands\LocalConsoleCommand.cs" />
-    <Compile Include="Classes\Reflection.cs" />
     <Compile Include="Classes\Scripts\ScriptFileInfo.cs" />
     <Compile Include="Classes\Threading\GenericThread.cs" />
     <Compile Include="Classes\Threading\ThreadData.cs" />

@@ -50,10 +50,10 @@ namespace Manager.Tests
         {
             CountingThread thread = LaunchAndWaitForLoop();
 
-            Assert.Equal(1, thread.Startups);
             Assert.Equal(0, thread.Ticks);
 
-            thread.TickNow();
+            thread.TickNow(); // waits for the startup, which can still be running
+            Assert.Equal(1, thread.Startups);
             Assert.Equal(1, thread.Ticks);
 
             thread.TickNow();

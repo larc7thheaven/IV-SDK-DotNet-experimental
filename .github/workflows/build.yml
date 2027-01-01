@@ -105,8 +105,11 @@ jobs:
         working-directory: NativeTests
         run: |
           for /f "delims=" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath') do call "%%i\VC\Auxiliary\Build\vcvars32.bat" || exit /b 1
-          cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper TextOverridesTests.cpp ..\IVSDKDotNetWrapper\TextOverrides.cpp ..\IVSDKDotNetWrapper\libMinHook.x86_REL.lib || exit /b 1
-          TextOverridesTests.exe
+          cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper\Hooks /I ..\IVSDKDotNetWrapper\Internal TextOverridesTests.cpp ..\IVSDKDotNetWrapper\Internal\TextOverrides.cpp ..\IVSDKDotNetWrapper\Hooks\libMinHook.x86_REL.lib || exit /b 1
+          TextOverridesTests.exe || exit /b 1
+          cd SettingsFile
+          cl /nologo /clr /std:c++17 /I . SettingsFileTests.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp || exit /b 1
+          SettingsFileTests.exe
 
       - name: Check assembly identities
         shell: powershell   # Windows PowerShell 5.1 (.NET Framework) for ReflectionOnlyLoadFrom

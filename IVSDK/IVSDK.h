@@ -57,8 +57,8 @@ namespace plugin
 	inline eGameVersion gameVer = VERSION_NONE;
 }
 
-#include "..\INI.h"
-#include "..\Hooking.Patterns.h"
+#include "INI.h"
+#include "Hooking.Patterns.h"
 
 #include "NewAddressSet.h"
 

@@ -76,25 +76,25 @@
     <ClInclude Include="ImGui\imgui_knobs.h">
       <Filter>ImGuiIV\ImGui</Filter>
     </ClInclude>
-    <ClInclude Include="TextOverrides.h">
+    <ClInclude Include="Internal\TextOverrides.h">
       <Filter>Internal</Filter>
     </ClInclude>
-    <ClInclude Include="TlsHelper.h">
+    <ClInclude Include="Internal\TlsHelper.h">
       <Filter>Internal</Filter>
     </ClInclude>
-    <ClInclude Include="ImGuiStuff.h">
+    <ClInclude Include="ImGuiIV\ImGuiStuff.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
-    <ClInclude Include="Utf8Context.h">
+    <ClInclude Include="ImGuiIV\Utf8Context.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
     <ClInclude Include="ImGui\ImGuiIncludes.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
-    <ClInclude Include="ImGuiIV.h">
+    <ClInclude Include="ImGuiIV\ImGuiIV.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
-    <ClInclude Include="ManagedD3D9.h">
+    <ClInclude Include="ImGuiIV\ManagedD3D9.h">
       <Filter>Direct3D9</Filter>
     </ClInclude>
     <ClInclude Include="rage.h">
@@ -546,84 +546,87 @@
     </ClInclude>
     <ClInclude Include="enums.h" />
     <ClInclude Include="pch.h" />
-    <ClInclude Include="AdvancedPatcher.h">
+    <ClInclude Include="Hooks\AdvancedPatcher.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="DirectInputHook.h">
+    <ClInclude Include="Hooks\DirectInputHook.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="DXHook.h">
+    <ClInclude Include="Hooks\DXHook.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="GameHooks.h">
+    <ClInclude Include="Hooks\GameHooks.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="HookHandlers.h">
+    <ClInclude Include="Hooks\HookHandlers.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="Patterns.h">
+    <ClInclude Include="Hooks\Patterns.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="XInputHook.h">
+    <ClInclude Include="Hooks\XInputHook.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="ManagerStuff.h">
+    <ClInclude Include="Internal\ManagerStuff.h">
       <Filter>Internal</Filter>
     </ClInclude>
     <ClInclude Include="defines.h" />
-    <ClInclude Include="CLRBridge.h">
+    <ClInclude Include="Internal\CLRBridge.h">
       <Filter>Internal</Filter>
     </ClInclude>
-    <ClInclude Include="MemoryAccess.h">
+    <ClInclude Include="Scripting\MemoryAccess.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="EventArgs.h">
+    <ClInclude Include="Scripting\EventArgs.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="Attributes.h">
+    <ClInclude Include="Scripting\Attributes.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="Scripts.h">
+    <ClInclude Include="Scripting\Scripts.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="SettingsFile.h">
+    <ClInclude Include="Scripting\SettingsFile.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="Logger.h">
+    <ClInclude Include="Scripting\Logger.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="Helper.h">
+    <ClInclude Include="Scripting\Helper.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="NativeHooks.h">
+    <ClInclude Include="Hooks\NativeHooks.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="KeyWatchDog.h">
+    <ClInclude Include="Internal\KeyWatchDog.h">
       <Filter>Internal</Filter>
     </ClInclude>
-    <ClInclude Include="Native.h">
+    <ClInclude Include="Native\Native.h">
       <Filter>IVSDK\Native</Filter>
     </ClInclude>
-    <ClInclude Include="NativeFunction.h">
+    <ClInclude Include="Native\NativeFunction.h">
       <Filter>IVSDK\Native</Filter>
     </ClInclude>
-    <ClInclude Include="NativeHashes.h">
+    <ClInclude Include="Native\NativeHashes.h">
       <Filter>IVSDK\Native</Filter>
     </ClInclude>
-    <ClInclude Include="NativeInvoke.h">
+    <ClInclude Include="Native\NativeInvoke.h">
       <Filter>IVSDK\Native</Filter>
     </ClInclude>
     <ClInclude Include="typedefs.h" />
-    <ClInclude Include="NativeArg.h">
+    <ClInclude Include="Native\NativeArg.h">
       <Filter>IVSDK\Native</Filter>
     </ClInclude>
-    <ClInclude Include="ManagedMinHook.h">
+    <ClInclude Include="Hooks\ManagedMinHook.h">
       <Filter>Hooks</Filter>
     </ClInclude>
-    <ClInclude Include="Exceptions.h">
+    <ClInclude Include="Scripting\Exceptions.h">
       <Filter>Scripting</Filter>
     </ClInclude>
-    <ClInclude Include="UnsafeMemory.h">
+    <ClInclude Include="Internal\ManagerAccess.h">
+      <Filter>Internal</Filter>
+    </ClInclude>
+    <ClInclude Include="Internal\UnsafeMemory.h">
       <Filter>Internal</Filter>
     </ClInclude>
     <ClInclude Include="IVGrcWindow.h">
@@ -637,13 +640,13 @@
     <ClCompile Include="rage.cpp">
       <Filter>IVSDK\RAGE</Filter>
     </ClCompile>
-    <ClCompile Include="TextOverrides.cpp">
+    <ClCompile Include="Internal\TextOverrides.cpp">
       <Filter>Internal</Filter>
     </ClCompile>
-    <ClCompile Include="TlsHelper.cpp">
+    <ClCompile Include="Internal\TlsHelper.cpp">
       <Filter>Internal</Filter>
     </ClCompile>
-    <ClCompile Include="ImGuiIV.cpp">
+    <ClCompile Include="ImGuiIV\ImGuiIV.cpp">
       <Filter>ImGuiIV</Filter>
     </ClCompile>
     <ClCompile Include="ImGui\imgui.cpp">
@@ -679,7 +682,7 @@
     <ClCompile Include="ImGui\imgui_widgets.cpp">
       <Filter>ImGuiIV\ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="ManagedD3D9.cpp">
+    <ClCompile Include="ImGuiIV\ManagedD3D9.cpp">
       <Filter>Direct3D9</Filter>
     </ClCompile>
     <ClCompile Include="IVAchievements.cpp">
@@ -1123,48 +1126,48 @@
     <ClCompile Include="IVZone.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="Patterns.cpp">
+    <ClCompile Include="Hooks\Patterns.cpp">
       <Filter>Hooks</Filter>
     </ClCompile>
-    <ClCompile Include="GameHooks.cpp">
+    <ClCompile Include="Hooks\GameHooks.cpp">
       <Filter>Hooks</Filter>
     </ClCompile>
-    <ClCompile Include="CLRBridge.cpp">
+    <ClCompile Include="Internal\CLRBridge.cpp">
       <Filter>Internal</Filter>
     </ClCompile>
     <ClCompile Include="pch.cpp" />
-    <ClCompile Include="Helper.cpp">
+    <ClCompile Include="Scripting\Helper.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="SettingsFile.cpp">
+    <ClCompile Include="Scripting\SettingsFile.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="Scripts.cpp">
+    <ClCompile Include="Scripting\Scripts.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="Logger.cpp">
+    <ClCompile Include="Scripting\Logger.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="EventArgs.cpp">
+    <ClCompile Include="Scripting\EventArgs.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="MemoryAccess.cpp">
+    <ClCompile Include="Scripting\MemoryAccess.cpp">
       <Filter>Scripting</Filter>
     </ClCompile>
-    <ClCompile Include="NativeHooks.cpp">
+    <ClCompile Include="Hooks\NativeHooks.cpp">
       <Filter>Hooks</Filter>
     </ClCompile>
     <ClCompile Include="AssemblyInfo.cpp" />
-    <ClCompile Include="KeyWatchDog.cpp">
+    <ClCompile Include="Internal\KeyWatchDog.cpp">
       <Filter>Internal</Filter>
     </ClCompile>
-    <ClCompile Include="ManagedMinHook.cpp">
+    <ClCompile Include="Hooks\ManagedMinHook.cpp">
       <Filter>Hooks</Filter>
     </ClCompile>
     <ClCompile Include="IVGrcWindow.cpp">
       <Filter>IVSDK\RAGE</Filter>
     </ClCompile>
-    <ClCompile Include="NativeFunction.cpp">
+    <ClCompile Include="Native\NativeFunction.cpp">
       <Filter>IVSDK\Native</Filter>
     </ClCompile>
   </ItemGroup>

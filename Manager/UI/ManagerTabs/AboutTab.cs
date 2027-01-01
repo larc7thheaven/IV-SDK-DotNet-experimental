@@ -5,6 +5,7 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
+using IVSDKDotNet.Internal;
 using Manager.Classes;
 using Manager.Classes.Downloads;
 using Manager.ScriptHookDotNet;
@@ -48,7 +49,7 @@ namespace Manager.UI.ManagerTabs
                 return;
 
             if (logo == IntPtr.Zero)
-                logo = Reflection.CreateTextureFromMemory(Properties.Resources.ivsdkdotnet_logo_small);
+                logo = ManagerAccess.CreateTextureFromMemory(Properties.Resources.ivsdkdotnet_logo_small);
             ImGuiIV.Image(logo, new Vector2(140f, 140f));
 
             ImGuiIV.SameLine();

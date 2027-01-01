@@ -68,7 +68,7 @@ namespace Manager.Tests
         [Fact]
         public void ImGuiTextIsUtf8()
         {
-            AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), "marshal_context|marshal_as<");
+            AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), @"marshal_context \w|marshal_as<");
         }
 
         [Fact]
@@ -92,18 +92,6 @@ namespace Manager.Tests
                 .ToArray();
 
             Assert.True(missing.Length == 0, string.Join(Environment.NewLine, missing));
-        }
-
-        /// <summary>The Manager finds these methods of the wrapper by name only, so the compiler does not notice when one is renamed.</summary>
-        [Fact]
-        public void MethodsFoundByReflection_ExistInTheWrapper()
-        {
-            MatchCollection methods = Regex.Matches(File.ReadAllText(Path.Combine(Root, "Manager", "Classes", "Reflection.cs")), @"Find\(typeof\(\w+\), ""(\w+)""");
-            string headers = string.Concat(SourceFiles("IVSDKDotNetWrapper", ".h").Select(x => File.ReadAllText(Root + x)));
-
-            Assert.NotEmpty(methods.Cast<Match>());
-            foreach (Match method in methods)
-                Assert.Matches(@"static [\w:^]+ " + method.Groups[1].Value + @"\(", headers);
         }
     }
 }

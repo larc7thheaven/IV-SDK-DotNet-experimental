@@ -43,7 +43,7 @@ namespace IVSDKDotNet
 
 		internal:
 			/// <summary>
-			/// Called by the manager (via reflection) for the hooks of a script that got aborted: disables the hook and lets the
+			/// Called by the manager (via ManagerAccess) for the hooks of a script that got aborted: disables the hook and lets the
 			/// next CreateHook for this address replace it. It is not removed right away, because a game thread can still be
 			/// inside of the detour and about to call the original function, whose code would be freed with the hook.
 			/// </summary>

@@ -78,7 +78,7 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>WIN32;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Hooks;$(ProjectDir)ImGuiIV;$(ProjectDir)Internal;$(ProjectDir)Native;$(ProjectDir)Scripting;ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <GenerateXMLDocumentationFiles>true</GenerateXMLDocumentationFiles>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/Zc:twoPhase- %(AdditionalOptions)</AdditionalOptions>
@@ -86,7 +86,7 @@
       <Optimization>MinSpace</Optimization>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>dinput8.lib;dxguid.lib;libMinHook.x86_DBG.lib;..\IVSDKDotNet\Hooking.Patterns_DBG.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dinput8.lib;dxguid.lib;Hooks\libMinHook.x86_DBG.lib;..\IVSDK\Hooking.Patterns_DBG.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -96,14 +96,14 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>WIN32;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Hooks;$(ProjectDir)ImGuiIV;$(ProjectDir)Internal;$(ProjectDir)Native;$(ProjectDir)Scripting;ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <GenerateXMLDocumentationFiles>true</GenerateXMLDocumentationFiles>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/Zc:twoPhase- %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>dinput8.lib;dxguid.lib;libMinHook.x86_REL.lib;..\IVSDKDotNet\Hooking.Patterns_REL.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dinput8.lib;dxguid.lib;Hooks\libMinHook.x86_REL.lib;..\IVSDK\Hooking.Patterns_REL.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -113,20 +113,20 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>WIN32;NDEBUG;PREVIEW;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Hooks;$(ProjectDir)ImGuiIV;$(ProjectDir)Internal;$(ProjectDir)Native;$(ProjectDir)Scripting;ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <GenerateXMLDocumentationFiles>true</GenerateXMLDocumentationFiles>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/Zc:twoPhase- %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>dinput8.lib;dxguid.lib;libMinHook.x86_REL.lib;..\IVSDKDotNet\Hooking.Patterns_REL.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dinput8.lib;dxguid.lib;Hooks\libMinHook.x86_REL.lib;..\IVSDK\Hooking.Patterns_REL.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="GameHooks.h" />
-    <ClInclude Include="HookHandlers.h" />
+    <ClInclude Include="Hooks\GameHooks.h" />
+    <ClInclude Include="Hooks\HookHandlers.h" />
     <ClInclude Include="ImGui\ImGuiIncludes.h" />
     <ClInclude Include="ImGui\imgui_extensions.h" />
     <ClInclude Include="ImGui\imgui_hex.h" />
@@ -140,25 +140,26 @@
     <ClInclude Include="IVPedIntelligenceNY.h" />
     <ClInclude Include="IVPedTasks.h" />
     <ClInclude Include="IVPhoneInfo.h" />
-    <ClInclude Include="Exceptions.h" />
+    <ClInclude Include="Scripting\Exceptions.h" />
     <ClInclude Include="IVStore.h" />
-    <ClInclude Include="ManagedD3D9.h" />
-    <ClInclude Include="AdvancedPatcher.h" />
-    <ClInclude Include="ManagedMinHook.h" />
-    <ClInclude Include="ManagerStuff.h" />
+    <ClInclude Include="ImGuiIV\ManagedD3D9.h" />
+    <ClInclude Include="Hooks\AdvancedPatcher.h" />
+    <ClInclude Include="Hooks\ManagedMinHook.h" />
+    <ClInclude Include="Internal\ManagerStuff.h" />
     <ClInclude Include="IVMatrix.h" />
-    <ClInclude Include="UnsafeMemory.h" />
-    <ClInclude Include="MemoryAccess.h" />
-    <ClInclude Include="Attributes.h" />
-    <ClInclude Include="DirectInputHook.h" />
-    <ClInclude Include="CLRBridge.h" />
+    <ClInclude Include="Internal\ManagerAccess.h" />
+    <ClInclude Include="Internal\UnsafeMemory.h" />
+    <ClInclude Include="Scripting\MemoryAccess.h" />
+    <ClInclude Include="Scripting\Attributes.h" />
+    <ClInclude Include="Hooks\DirectInputHook.h" />
+    <ClInclude Include="Internal\CLRBridge.h" />
     <ClInclude Include="defines.h" />
-    <ClInclude Include="DXHook.h" />
+    <ClInclude Include="Hooks\DXHook.h" />
     <ClInclude Include="enums.h" />
-    <ClInclude Include="EventArgs.h" />
-    <ClInclude Include="Helper.h" />
-    <ClInclude Include="ImGuiIV.h" />
-    <ClInclude Include="ImGuiStuff.h" />
+    <ClInclude Include="Scripting\EventArgs.h" />
+    <ClInclude Include="Scripting\Helper.h" />
+    <ClInclude Include="ImGuiIV\ImGuiIV.h" />
+    <ClInclude Include="ImGuiIV\ImGuiStuff.h" />
     <ClInclude Include="ImGui\imconfig.h" />
     <ClInclude Include="ImGui\imgui.h" />
     <ClInclude Include="ImGui\imgui_impl_dx9_shader.h" />
@@ -307,29 +308,29 @@
     <ClInclude Include="IVWeather.h" />
     <ClInclude Include="IVWorld.h" />
     <ClInclude Include="IVZone.h" />
-    <ClInclude Include="KeyWatchDog.h" />
-    <ClInclude Include="Utf8Context.h" />
-    <ClInclude Include="Logger.h" />
-    <ClInclude Include="Native.h" />
-    <ClInclude Include="NativeArg.h" />
-    <ClInclude Include="NativeFunction.h" />
-    <ClInclude Include="NativeHashes.h" />
-    <ClInclude Include="NativeHooks.h" />
-    <ClInclude Include="NativeInvoke.h" />
-    <ClInclude Include="Patterns.h" />
+    <ClInclude Include="Internal\KeyWatchDog.h" />
+    <ClInclude Include="ImGuiIV\Utf8Context.h" />
+    <ClInclude Include="Scripting\Logger.h" />
+    <ClInclude Include="Native\Native.h" />
+    <ClInclude Include="Native\NativeArg.h" />
+    <ClInclude Include="Native\NativeFunction.h" />
+    <ClInclude Include="Native\NativeHashes.h" />
+    <ClInclude Include="Hooks\NativeHooks.h" />
+    <ClInclude Include="Native\NativeInvoke.h" />
+    <ClInclude Include="Hooks\Patterns.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="rage.h" />
     <ClInclude Include="Resource.h" />
-    <ClInclude Include="Scripts.h" />
-    <ClInclude Include="SettingsFile.h" />
-    <ClInclude Include="TextOverrides.h" />
-    <ClInclude Include="TlsHelper.h" />
+    <ClInclude Include="Scripting\Scripts.h" />
+    <ClInclude Include="Scripting\SettingsFile.h" />
+    <ClInclude Include="Internal\TextOverrides.h" />
+    <ClInclude Include="Internal\TlsHelper.h" />
     <ClInclude Include="typedefs.h" />
-    <ClInclude Include="XInputHook.h" />
+    <ClInclude Include="Hooks\XInputHook.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="GameHooks.cpp" />
-    <ClCompile Include="ImGuiIV.cpp" />
+    <ClCompile Include="Hooks\GameHooks.cpp" />
+    <ClCompile Include="ImGuiIV\ImGuiIV.cpp" />
     <ClCompile Include="ImGui\imgui_extensions.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
@@ -354,13 +355,13 @@
     <ClCompile Include="IVPedTasks.cpp" />
     <ClCompile Include="IVPhoneInfo.cpp" />
     <ClCompile Include="IVStore.cpp" />
-    <ClCompile Include="ManagedD3D9.cpp" />
-    <ClCompile Include="ManagedMinHook.cpp" />
-    <ClCompile Include="MemoryAccess.cpp" />
+    <ClCompile Include="ImGuiIV\ManagedD3D9.cpp" />
+    <ClCompile Include="Hooks\ManagedMinHook.cpp" />
+    <ClCompile Include="Scripting\MemoryAccess.cpp" />
     <ClCompile Include="AssemblyInfo.cpp" />
-    <ClCompile Include="CLRBridge.cpp" />
-    <ClCompile Include="EventArgs.cpp" />
-    <ClCompile Include="Helper.cpp" />
+    <ClCompile Include="Internal\CLRBridge.cpp" />
+    <ClCompile Include="Scripting\EventArgs.cpp" />
+    <ClCompile Include="Scripting\Helper.cpp" />
     <ClCompile Include="ImGui\imgui.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
@@ -540,24 +541,24 @@
     <ClCompile Include="IVWeather.cpp" />
     <ClCompile Include="IVWorld.cpp" />
     <ClCompile Include="IVZone.cpp" />
-    <ClCompile Include="KeyWatchDog.cpp" />
-    <ClCompile Include="Logger.cpp" />
-    <ClCompile Include="NativeFunction.cpp" />
-    <ClCompile Include="NativeHooks.cpp" />
-    <ClCompile Include="Patterns.cpp" />
+    <ClCompile Include="Internal\KeyWatchDog.cpp" />
+    <ClCompile Include="Scripting\Logger.cpp" />
+    <ClCompile Include="Native\NativeFunction.cpp" />
+    <ClCompile Include="Hooks\NativeHooks.cpp" />
+    <ClCompile Include="Hooks\Patterns.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Preview|Win32'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="rage.cpp" />
-    <ClCompile Include="Scripts.cpp" />
-    <ClCompile Include="SettingsFile.cpp" />
-    <ClCompile Include="TextOverrides.cpp">
+    <ClCompile Include="Scripting\Scripts.cpp" />
+    <ClCompile Include="Scripting\SettingsFile.cpp" />
+    <ClCompile Include="Internal\TextOverrides.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <CompileAsManaged>false</CompileAsManaged>
     </ClCompile>
-    <ClCompile Include="TlsHelper.cpp" />
+    <ClCompile Include="Internal\TlsHelper.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="app.rc" />

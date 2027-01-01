@@ -2,7 +2,7 @@
 
 ### Definition
 Namespace: `IVSDKDotNet`  
-Path: `IVSDKDotNetWrapper/SettingsFile.h`  
+Path: `IVSDKDotNetWrapper/Scripting/SettingsFile.h`  
 Source: [SettingsFile.h](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/IVSDKDotNetWrapper/SettingsFile.h)
 
 ### Properties

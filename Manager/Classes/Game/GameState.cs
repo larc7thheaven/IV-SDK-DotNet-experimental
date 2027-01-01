@@ -2,6 +2,7 @@
 
 using IVSDKDotNet.Native;
 
+using IVSDKDotNet.Internal;
 using Manager.Extensions;
 using Manager.Managers;
 
@@ -34,7 +35,7 @@ namespace Manager.Classes.Game
 
                 if (IsWindowInFocus != LastReportedFocus)
                 {
-                    Reflection.RaiseOnWindowFocusChanged(IsWindowInFocus);
+                    ManagerAccess.RaiseOnWindowFocusChanged(IsWindowInFocus);
                     LastReportedFocus = IsWindowInFocus;
                 }
             });
