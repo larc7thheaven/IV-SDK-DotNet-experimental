@@ -103,6 +103,15 @@ jobs:
           "Manager references: $($ref.FullName)"
           if ($ref.FullName -ne $w.FullName) { throw "Manager does not reference the wrapper that was built" }
 
+      - name: Check that mods for the official release still work
+        shell: powershell
+        run: |
+          $old = powershell -NoProfile -File .github/workflows/list-api.ps1 _base/IVSDKDotNetWrapper.dll
+          $new = powershell -NoProfile -File .github/workflows/list-api.ps1 Release/IVSDKDotNetWrapper.dll
+          "Official release: $($old.Count) public members, this build: $($new.Count)"
+          $missing = Compare-Object $old $new -CaseSensitive | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject
+          $missing | ForEach-Object { "MISSING $_" }
+
       - name: Assemble package
         shell: pwsh
         run: |
