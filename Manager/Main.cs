@@ -1,12 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
-using IVSDKDotNet.Enums;
 using IVSDKDotNet.Internal;
 using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
@@ -17,7 +15,6 @@ using Manager.Classes.Game;
 using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
-using Manager.Extensions;
 using Manager.Managers;
 using Manager.NativeCalls;
 using Manager.ScriptHookDotNet;

@@ -5,6 +5,9 @@ namespace IVSDKDotNet
 	public ref class IVCamera
 	{
 	public:
+		/// <summary>
+		/// The camera of the game. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVCamera^ TheIVCamera
 		{
 		public:

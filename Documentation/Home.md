@@ -27,6 +27,7 @@ Built with ease of use in mind, IV-SDK .NET provides both a streamlined ConsoleU
 - - [The Script Configuration File](Developer/ScriptConfig.md)
 - [Getting started with creating Plugins for the Manager](Developer/Getting-Started-with-Plugins.md)
 - [Learn more about GTA IV and IV-SDK .NET-specific classes and Structs](Developer/ClassesIndex.md)
+- [Changes for the next breaking release](Developer/NextBreakingRelease.md)
 
 ---
 

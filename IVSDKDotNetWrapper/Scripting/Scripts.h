@@ -24,6 +24,9 @@ namespace IVSDKDotNet
 		delegate void ProcessDelegate(UIntPtr ptr);
 		delegate void ProcessAutomobileDelegate(UIntPtr vehPtr);
 		delegate void ProcessPadDelegate(UIntPtr padPtr);
+		/// <summary>
+		/// The arguments come before the command here, the other way around than in SendScriptCommand.
+		/// </summary>
 		delegate Object^ ScriptCommandReceivedDelegate(Script^ fromScript, array<Object^>^ args, String^ command);
 		delegate String^ ScriptAssemblyResolveDelegate(String^ assemblyFileName);
 

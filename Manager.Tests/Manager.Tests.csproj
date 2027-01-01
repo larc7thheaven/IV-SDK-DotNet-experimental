@@ -42,6 +42,8 @@
     <Compile Include="..\Manager\Classes\TextureCleanup.cs" Link="Linked\TextureCleanup.cs" />
     <Compile Include="..\Manager\Classes\Remote\RemoteConnectionManager.cs" Link="Linked\RemoteConnectionManager.cs" />
     <Compile Include="..\Manager\Riptide\**\*.cs" LinkBase="Linked\Riptide" />
+    <Compile Include="..\Manager\Classes\ScriptJson.cs" Link="Linked\ScriptJson.cs" />
+    <Compile Include="..\TestScript\DelayedCalling.cs" Link="Linked\DelayedCalling.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptType.cs" Link="Linked\ScriptType.cs" />
     <Compile Include="..\Manager\Classes\SnapshotList.cs" Link="Linked\SnapshotList.cs" />

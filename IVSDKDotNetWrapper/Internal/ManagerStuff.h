@@ -199,6 +199,9 @@ namespace IVSDKDotNet
 			delegate void OnBeforeScriptsReloadDelegate(array<Guid>^ ids);
 			delegate void OnAfterScriptsAbortDelegate();
 
+			/// <summary>
+			/// The arguments come before the command here, the other way around than in SendPluginCommand.
+			/// </summary>
 			delegate Object^ PluginCommandReceivedDelegate(ManagerPlugin^ fromPlugin, array<Object^>^ args, String^ command);
 
 		public:

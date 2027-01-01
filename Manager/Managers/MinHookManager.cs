@@ -6,7 +6,6 @@ using System.Reflection;
 using IVSDKDotNet.Enums;
 
 using IVSDKDotNet.Internal;
-using Manager.Classes;
 
 namespace Manager.Managers
 {
