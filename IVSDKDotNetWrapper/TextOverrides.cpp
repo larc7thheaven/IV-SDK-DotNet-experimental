@@ -30,7 +30,8 @@ namespace
     std::unordered_map<const wchar_t*, wchar_t*> s_labelOfBuffer;       // nullptr for the buffer of a missing label
     std::unordered_map<unsigned int, TextBuffer> s_missingLabels;       // by hash
     volatile LONG s_hasOverrides = 0;
-    const wchar_t* volatile s_missingText = nullptr;                    // set once there are missing labels with a text
+    const wchar_t* volatile s_missingText = nullptr;                    // what the game returns for labels that do not exist (may be nullptr)
+    volatile LONG s_hasMissingTexts = 0;
 
     // The game's functions are __thiscall. __fastcall with an unused second argument (edx) is the same on x86.
     typedef const wchar_t* (__fastcall* GetByNameT)(void* text, void* edx, const char* name);
@@ -39,6 +40,10 @@ namespace
     GetByHashT s_originalGetByHash = nullptr;
     TextOverrides::HashNameT s_hashName = nullptr;
 
+    bool IsMissing(const wchar_t* found)
+    {
+        return s_hasMissingTexts && found == s_missingText;
+    }
     // Our text for a label that does not exist, or the one of the game
     const wchar_t* ResolveMissing(unsigned int hash)
     {
@@ -54,14 +59,14 @@ namespace
     const wchar_t* __fastcall GetByNameHook(void* text, void* edx, const char* name)
     {
         const wchar_t* found = s_originalGetByName(text, edx, name);
-        if (found && found == s_missingText && name)
+        if (name && IsMissing(found))
             return ResolveMissing(s_hashName(name, nullptr));
         return TextOverrides::Resolve(found);
     }
     const wchar_t* __fastcall GetByHashHook(void* text, void* edx, unsigned int hash, const char* name)
     {
         const wchar_t* found = s_originalGetByHash(text, edx, hash, name);
-        if (found && found == s_missingText)
+        if (IsMissing(found))
             return ResolveMissing(hash);
         return TextOverrides::Resolve(found);
     }
@@ -238,6 +243,7 @@ void TextOverrides::WriteMissing(unsigned int hash, const wchar_t* missingText, 
     AcquireSRWLockExclusive(&s_lock);
     WriteBuffer(s_missingLabels[hash], nullptr, value);
     s_missingText = missingText;
+    InterlockedExchange(&s_hasMissingTexts, 1);
     ReleaseSRWLockExclusive(&s_lock);
 }
 

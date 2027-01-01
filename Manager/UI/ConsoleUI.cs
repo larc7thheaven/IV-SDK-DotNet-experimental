@@ -561,7 +561,7 @@ namespace Manager.UI
         [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
         private static void Autosave(string[] args)
         {
-            Natives.DO_AUTO_SAVE();
+            ThreadManager.AddToMainThreadQueue(() => Natives.DO_AUTO_SAVE());
         }
 
         [LocalCommandName("save")]
@@ -569,7 +569,7 @@ namespace Manager.UI
         [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
         private static void Save(string[] args)
         {
-            Natives.ACTIVATE_SAVE_MENU();
+            ThreadManager.AddToMainThreadQueue(() => Natives.ACTIVATE_SAVE_MENU());
         }
 
         [LocalCommandName("saveplayerpos")]
@@ -640,7 +640,7 @@ namespace Manager.UI
         [LocalCommandDesc("Aborts all currently running scripts.")]
         private static void AbortScriptsCommand(string[] args)
         {
-            ScriptManager.AbortScripts(null, AbortReason.Console, true);
+            ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Console, true));
         }
 
         [LocalCommandName("abortscript")]
@@ -650,19 +650,22 @@ namespace Manager.UI
         private static void AbortScriptCommand(string[] args)
         {
             string scriptName = string.Join(" ", args); // file names can contain spaces
-            FoundScript fs = ScriptManager.GetFoundScript(scriptName);
+            ThreadManager.QueueScriptControl(() =>
+            {
+                FoundScript fs = ScriptManager.GetFoundScript(scriptName);
 
-            if (fs != null)
-                ScriptManager.AbortScript(AbortReason.Console, fs, true);
-            else
-                Logger.LogWarningEx("Could not find script {0}. Script might already be aborted.", scriptName);
+                if (fs != null)
+                    ScriptManager.AbortScript(AbortReason.Console, fs, true);
+                else
+                    Logger.LogWarningEx("Could not find script {0}. Script might already be aborted.", scriptName);
+            });
         }
 
         [LocalCommandName("reloadscripts")]
         [LocalCommandDesc("Reloads all scripts.")]
         private static void ReloadScriptsCommand(string[] args)
         {
-            ScriptManager.LoadAllScripts();
+            ThreadManager.QueueScriptControl(ScriptManager.LoadAllScripts);
         }
 
         [LocalCommandName("loadscript")]
@@ -671,7 +674,8 @@ namespace Manager.UI
         private static void LoadScriptCommand(string[] args)
         {
             // File names can contain spaces, which split them into several arguments
-            ScriptManager.LoadScript(string.Join(" ", args));
+            string scriptName = string.Join(" ", args);
+            ThreadManager.QueueScriptControl(() => ScriptManager.LoadScript(scriptName));
         }
 
         [LocalCommandName("startapi")]
@@ -752,7 +756,7 @@ namespace Manager.UI
         [LocalCommandDesc("Opens the official IV-SDK .NET GitHub Documentation in your default webbrowser.")]
         private static void DocsCommand(string[] args)
         {
-            Process.Start("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md");
+            WebPagePrompt.OpenWebPage(new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md"));
         }
 
         [LocalCommandName("quit", "exit", "close")]

@@ -29,6 +29,7 @@ static wchar_t* const Third = s_table + 19;
 
 static wchar_t s_extra[] = L"extra"; // a label the game only gets later on, hash 50
 static bool s_hasExtra = false;
+static bool s_missingIsNull = false;
 
 static int s_text; // stands in for TheText
 static void* volatile s_seenThis;
@@ -55,6 +56,8 @@ NOINLINE static const wchar_t* __fastcall GetByHash(void* text, void*, unsigned 
         case 3: return Third;
         case 50: if (s_hasExtra) return s_extra; break;
     }
+    if (s_missingIsNull)
+        return nullptr;
     swprintf(s_missing, 64, L"%hs missing", name ? name : "?");
     return s_missing;
 }
@@ -194,6 +197,14 @@ int main()
     CHECK(ByName("EXTRA") == s_extra && ByHash(50) == s_extra);
     CHECK(Write("EXTRA", longText) == TextOverrides::WRITE_OVERRIDE);
     CHECK(Is(ByName("EXTRA"), longText));
+
+    // Also if the game returns nothing at all for labels that do not exist
+    s_missingIsNull = true;
+    CHECK(TextOverrides::GetTableLabel(ByName("NOPE")) == nullptr);
+    TextOverrides::WriteMissing(60, nullptr, longText.c_str(), longText.size());
+    CHECK(Is(ByName("NEW_LABEL"), longText) && Is(ByHash(60), longText));
+    CHECK(ByName("NOPE") == nullptr && ByHash(61) == nullptr);
+    s_missingIsNull = false;
 
     // One thread writes texts of all lengths while others look the label up
     Write("SECOND", std::wstring(3000, L'x'));

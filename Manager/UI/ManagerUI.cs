@@ -564,8 +564,7 @@ namespace Manager.UI
         }
 
         /// <summary>Draws the collapsing header of one script and, when open, its controls and details.</summary>
-        /// <returns>True when the script was aborted, so the caller stops drawing the rest of the list this frame.</returns>
-        private static bool DrawScriptEntry(FoundScript fs)
+        private static void DrawScriptEntry(FoundScript fs)
         {
             bool constructed = fs.WasConstructed();
 
@@ -583,7 +582,7 @@ namespace Manager.UI
                 ImGuiIV.PopStyleColor(3);
 
             if (!open)
-                return false;
+                return;
 
             if (!constructed)
             {
@@ -592,8 +591,7 @@ namespace Manager.UI
                 ImGuiIV.Spacing();
             }
 
-            if (DrawScriptControls(fs, constructed))
-                return true;
+            DrawScriptControls(fs, constructed);
 
             ImGuiIV.Spacing(4);
             ImGuiIV.SeparatorText("Details");
@@ -621,32 +619,37 @@ namespace Manager.UI
             }
 
             ImGuiIV.Spacing(3);
-            return false;
         }
 
-        /// <returns>True when the script was aborted (also when reloading), so the caller stops drawing the list this frame.</returns>
-        private static bool DrawScriptControls(FoundScript fs, bool constructed)
+        private static void DrawScriptControls(FoundScript fs, bool constructed)
         {
             ImGuiIV.SeparatorText("Control");
 
             if (ImGuiIV.Button("Abort this script", new Vector2(150f, 0f)))
             {
-                ScriptManager.AbortScript(AbortReason.Manual, fs, false, true);
-                return true;
+                ThreadManager.QueueScriptControl(() =>
+                {
+                    if (!fs.RemovedFromManager) // clicked twice, or it stopped meanwhile
+                        ScriptManager.AbortScript(AbortReason.Manual, fs, false, true);
+                });
             }
 
             ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
             if (ImGuiIV.Button("Reload this script", new Vector2(170f, 0f)))
             {
-                string fullPath = fs.TheFileInfo.FullPath;
-                string actualName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
+                ThreadManager.QueueScriptControl(() =>
+                {
+                    if (fs.RemovedFromManager) // clicked twice, or it stopped meanwhile
+                        return;
 
-                if (!ScriptManager.AbortScript(AbortReason.Manual, fs, true))
-                    Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
-                else if (!ScriptManager.LoadAssembly(fullPath))
-                    Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
+                    string fullPath = fs.TheFileInfo.FullPath;
+                    string actualName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
 
-                return true;
+                    if (!ScriptManager.AbortScript(AbortReason.Manual, fs, true))
+                        Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
+                    else if (!ScriptManager.LoadAssembly(fullPath))
+                        Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
+                });
             }
 
             if (constructed)
@@ -655,8 +658,6 @@ namespace Manager.UI
                 if (ImGuiIV.Button(fs.Running ? "Pause this script" : "Resume this script", new Vector2(170f, 0f)))
                     fs.Running = !fs.Running;
             }
-
-            return false;
         }
 
         private static void DrawScriptDetailsTable(FoundScript fs)
@@ -786,7 +787,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Abort all Scripts", new Vector2(150f, 0f)))
                 {
-                    ScriptManager.AbortScripts(null, AbortReason.Manager);
+                    ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manager));
                 }
                 /// @end Button
 
@@ -799,7 +800,7 @@ namespace Manager.UI
                 ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
                 if (ImGuiIV.Button("Abort all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
                 {
-                    ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager);
+                    ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager));
                 }
                 /// @end Button
 
@@ -807,7 +808,7 @@ namespace Manager.UI
                 ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
                 if (ImGuiIV.Button("Abort all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
                 {
-                    ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager);
+                    ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager));
                 }
                 /// @end Button
 
@@ -818,7 +819,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Reload all Scripts", new Vector2(150f, 0f)))
                 {
-                    ScriptManager.LoadAllScripts();
+                    ThreadManager.QueueScriptControl(ScriptManager.LoadAllScripts);
                 }
                 /// @end Button
 
@@ -831,7 +832,7 @@ namespace Manager.UI
                 ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
                 if (ImGuiIV.Button("Reload all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
                 {
-                    ScriptManager.LoadIVSDKDotNetScripts();
+                    ThreadManager.QueueScriptControl(ScriptManager.LoadIVSDKDotNetScripts);
                 }
                 /// @end Button
 
@@ -839,7 +840,7 @@ namespace Manager.UI
                 ImGuiIV.SameLine(0, 1 * ImGuiIV.GetStyle().ItemSpacing.X);
                 if (ImGuiIV.Button("Reload all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
                 {
-                    ScriptManager.LoadSHDNScripts();
+                    ThreadManager.QueueScriptControl(ScriptManager.LoadSHDNScripts);
                 }
                 /// @end Button
 
@@ -892,9 +893,7 @@ namespace Manager.UI
                         if (!PassesScriptFilter(fs))
                             continue;
 
-                        // Aborting changes the active scripts, so stop drawing this frame's (now stale) list
-                        if (DrawScriptEntry(fs))
-                            break;
+                        DrawScriptEntry(fs);
                     }
                 }
 
@@ -929,7 +928,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Reload all plugins", new Vector2(150f, 0f)))
                 {
-                    PluginManager.LoadPlugins();
+                    ThreadManager.QueueScriptControl(PluginManager.LoadPlugins);
                 }
                 /// @end Button
 
@@ -938,7 +937,7 @@ namespace Manager.UI
                 /// @begin Button
                 if (ImGuiIV.Button("Unload all plugins", new Vector2(150f, 0f)))
                 {
-                    PluginManager.UnloadPlugins(AbortReason.Manual, true);
+                    ThreadManager.QueueScriptControl(() => PluginManager.UnloadPlugins(AbortReason.Manual, true));
                 }
                 /// @end Button
 

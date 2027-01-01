@@ -556,6 +556,7 @@ namespace Manager
             ThreadManager.StoreGameThreadData(GameThread.MainThread);
 
             ConnectionManager.Update();
+            ThreadManager.ProcessScriptControlQueue();
 
             if (ArePausedBecauseUnfocused())
                 return;
@@ -860,7 +861,7 @@ namespace Manager
                     null,
                     () =>
                     {
-                        Process.Start("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md");
+                        WebPagePrompt.OpenWebPage(new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md"));
                     }));
             }
         }

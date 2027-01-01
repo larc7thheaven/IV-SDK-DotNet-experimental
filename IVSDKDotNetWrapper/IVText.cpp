@@ -78,13 +78,10 @@ namespace IVSDKDotNet
     // possible crashes).
     void IVText::WriteLabelText(const wchar_t* lookedUp, uint32_t hash, String^ newText, String^ labelName)
     {
-        if (!lookedUp)
-            return;
-
         pin_ptr<const wchar_t> text = PtrToStringChars(newText);
         size_t length = (size_t)newText->Length;
 
-        // All labels that do not exist share one text
+        // All labels that do not exist share one text (or none)
         wchar_t* label = TextOverrides::GetTableLabel(lookedUp);
         const wchar_t* missingText = NativeText->Get("IVSDKDOTNET_NO_SUCH_LABEL");
         if (!label || label == missingText)
@@ -126,10 +123,10 @@ namespace IVSDKDotNet
     String^ IVText::Get(uint32_t hash, String^ ident)
     {
         NULLPTR_CHECK_WITH_RETURN(NativeText, String::Empty);
-        CHECK_NULL_OR_WHITESPACE_STRING_WITH_RETURN(ident, String::Empty);
 
+        // The label is found by the hash, the name is optional
         msclr::interop::marshal_context ctx;
-        return gcnew String(NativeText->Get(hash, ctx.marshal_as<const char*>(ident)));
+        return gcnew String(NativeText->Get(hash, String::IsNullOrEmpty(ident) ? NULL : ctx.marshal_as<const char*>(ident)));
     }
 
     void IVText::ReplaceTextOfTextLabel(String^ ident, String^ newText)

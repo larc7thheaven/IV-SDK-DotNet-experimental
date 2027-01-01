@@ -27,6 +27,7 @@ namespace Manager.Managers
         private static volatile int mainThreadId = -1;
 
         private static ConcurrentQueue<Action> mainThreadActionQueue;
+        private static ConcurrentQueue<Action> scriptControlQueue;
         #endregion
 
         #region Methods
@@ -52,6 +53,7 @@ namespace Manager.Managers
             gameThreadDataStorage = new ConcurrentDictionary<GameThread, ThreadData>(1, (int)GameThread.COUNT);
 
             mainThreadActionQueue = new ConcurrentQueue<Action>();
+            scriptControlQueue = new ConcurrentQueue<Action>();
 
             wasInitialized = true;
         }
@@ -86,10 +88,8 @@ namespace Manager.Managers
                 gameThreadDataStorage.Clear();
                 gameThreadDataStorage = null;
             }
-            if (mainThreadActionQueue != null)
-            {
-                mainThreadActionQueue = null;
-            }
+            mainThreadActionQueue = null;
+            scriptControlQueue = null;
         }
 
         // NEEDS TO BE CALLED FROM THE MAIN THREAD!
@@ -146,6 +146,27 @@ namespace Manager.Managers
         {
             queue.DrainPending(a => a?.Invoke(),
                 ex => Logger.LogErrorEx("[ThreadManager] An action queued for the {0} thread threw an exception and was skipped: {1}", threadName, ex));
+        }
+
+        /// <summary>
+        /// Queues loading, aborting or reloading of scripts and plugins. The console and the manager window run on the render
+        /// thread: done right there, a script could be taken apart while the main thread is in the middle of its Tick.
+        /// Runs with the pad event of the main thread, like the reload hotkey, so it also works in menus where scripts do not tick.
+        /// </summary>
+        public static void QueueScriptControl(Action a)
+        {
+            if (!wasInitialized)
+                return;
+
+            scriptControlQueue.Enqueue(a);
+        }
+        // NEEDS TO BE CALLED FROM THE MAIN THREAD!
+        public static void ProcessScriptControlQueue()
+        {
+            if (!wasInitialized)
+                return;
+
+            DrainActionQueue(scriptControlQueue, "main");
         }
 
         /// <summary>

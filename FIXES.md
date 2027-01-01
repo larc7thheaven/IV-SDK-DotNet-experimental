@@ -64,6 +64,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   without them.
 - **Mod text longer than a game text label** overwrote the following labels (garbled text). Longer text, for example the
   messages of LibertyTweaks, is now shown in full without touching the other labels.
+- **Text for a game label that does not exist** was never shown, or showed up in place of every missing label. It is now
+  shown like any other text, whatever its length.
 - **Letters outside of plain English** (accents, Cyrillic, ...) were shown wrong in ImGui windows, and fonts and textures in
   folders with such names were not found.
 - **Notifications of different heights** overlapped.
@@ -129,7 +131,12 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Native calls:**
   - arguments that cannot be pushed were dropped silently, shifting every later argument;
   - errors in `ManagedNativeCaller` returned default values silently.
-- **Loading screen** waited on scripts that were waiting for an answer from the user, and its counter was wrong.
+- **Loading screen** waited on scripts that were waiting for an answer from the user, and its counter was wrong. Its
+  messages are shown in full, and the original text is put back afterwards (it was left empty).
+- **Aborting or reloading scripts and plugins from the console or the manager window** ran on the render thread, while the
+  game could be in the middle of running the same script. It now runs on the game's main thread, like the reload hotkey.
+  The `autosave` and `save` commands do the same.
+- **Links** (`docs` command, first start window): an error while opening the browser could reach the game.
 
 ## Textures, fonts and direct game access
 
@@ -161,6 +168,10 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **`FunctionV2.Call`:** out arguments are at least 4 bytes and start at 0, and too many arguments are an error instead
   of being dropped.
 - **`Helper.DirectionToHeading`** returned NaN for a zero vector.
+- **`IVGarage.IsPointInsideGarage`** never looked at the given point.
+- **`IVPickups.PickupTypes`** returned the wrong pickup type for every index except 0.
+- **`IVText.Get`** with a hash returned nothing when no label name was given.
+- **`ImGuiIV.SpinnerDoubleFadePulsar`** used its color and speed for the wrong settings.
 - **Mouse clicks in other windows** raised `KeyDown` in scripts while the game was in the background.
 - **Hooks of plugins** stayed active after the plugin was unloaded.
 - **A script that failed while its config was read** stayed in the list and could not be loaded again.

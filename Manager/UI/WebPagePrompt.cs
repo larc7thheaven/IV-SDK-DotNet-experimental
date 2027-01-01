@@ -34,7 +34,7 @@ namespace Manager.UI
             ImGuiIV.CreateSimplePopupDialog(name, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => OpenWebPage(uri), null);
         }
 
-        private static void OpenWebPage(Uri uri)
+        public static void OpenWebPage(Uri uri)
         {
             try
             {
