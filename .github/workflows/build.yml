@@ -103,14 +103,16 @@ jobs:
           "Manager references: $($ref.FullName)"
           if ($ref.FullName -ne $w.FullName) { throw "Manager does not reference the wrapper that was built" }
 
-      - name: Check that mods for the official release still work
+      - name: Check that no public member of the official release is missing
         shell: powershell
         run: |
           $old = powershell -NoProfile -File .github/workflows/list-api.ps1 _base/IVSDKDotNetWrapper.dll
           $new = powershell -NoProfile -File .github/workflows/list-api.ps1 Release/IVSDKDotNetWrapper.dll
           "Official release: $($old.Count) public members, this build: $($new.Count)"
-          $missing = Compare-Object $old $new -CaseSensitive | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject
-          $missing | ForEach-Object { "MISSING $_" }
+          if ($old.Count -lt 10000) { throw "The list of the official release is not complete" }
+          # raise_ methods are made by the compiler for events. Only the class of the event itself is meant to call them.
+          $missing = Compare-Object $old $new -CaseSensitive | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject | Where-Object { $_ -notmatch ' raise_' }
+          if ($missing) { $missing | ForEach-Object { "MISSING $_" }; throw "Mods that use these members would stop working" }
 
       - name: Assemble package
         shell: pwsh

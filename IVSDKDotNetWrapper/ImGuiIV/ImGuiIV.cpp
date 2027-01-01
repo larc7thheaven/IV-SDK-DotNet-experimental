@@ -140,6 +140,15 @@ void ImGuiDraw::OnBeforeD3D9DeviceEndScene(IDirect3DDevice9* d3d9Device)
 	// Get the main Viewport of ImGui
 	ImGuiViewport* vp = ImGui::GetMainViewport();
 
+#pragma warning(push)
+#pragma warning(disable: 4947) // obsolete, but plugins may still set it
+	if (IVSDKDotNet::Manager::ManagerScript::HasInstance() && IVSDKDotNet::Manager::ManagerScript::GetInstance()->SwitchImGuiForceCursorProperty)
+	{
+		ImGuiIV::ForceCursor = !ImGuiIV::ForceCursor;
+		IVSDKDotNet::Manager::ManagerScript::GetInstance()->SwitchImGuiForceCursorProperty = false;
+	}
+#pragma warning(pop)
+
 	// Invoke on before ImGui new frame event
 	if (IVSDKDotNet::Manager::ManagerScript::HasInstance())
 		IVSDK_GUARD_MANAGED("OnBeforeNewImGuiFrame", IVSDKDotNet::Manager::ManagerScript::GetInstance()->RaiseOnBeforeNewImGuiFrame(d3d9DevicePointer));

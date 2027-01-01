@@ -159,6 +159,12 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   depend on them did not load.
 - **The TestScript example hooked fixed addresses of version 1.0.8.0 in every version of the game**, which overwrites
   random code in the others. It now checks the version first and reports a hook that could not be created.
+- **An error in a script's constructor** was reported as "Exception has been thrown by the target of an invocation". The real
+  error is shown now, with the hint what to do about it.
+- **Reloading the scripts** counted as failed when a script was kept or skipped on purpose.
+- **A script with `ForceNoAbort`** could not end itself with `Abort()`, although the documentation says it can.
+- **Pausing a script** did not stop all of its events.
+- **`teleport NaN NaN NaN`** was accepted.
 
 ## Textures, fonts and direct game access
 
@@ -233,12 +239,14 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - some requests were never answered when they failed, and a failed reload or native call did not say why;
   - after the `AccessKey` was changed, apps on other machines that got in with the old one stayed connected;
   - native calls and script commands of an app were only logged in debug builds, and a refused session info never.
+  - apps on other machines got errors with the stack trace and file paths of this PC. They only get the message now.
 - **Settings that could not be saved** (file write-protected) were lost without a message.
 - **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.
 - **Script settings files:** a misspelled key name ended the script, and files with duplicate keys could not be saved.
 - **Unreadable values in settings files** were replaced by the default without a word, and an unreadable `true`/`false` always
   counted as `false`. Each one is now logged once, and `on`/`off` are understood, too.
 - **`SettingsFile.Save` and `Load`** threw when the file was write-protected or in use. They now log it and return `false`.
+- **A color with a part above 255 in a settings file** threw. It now counts as unreadable like every other bad value.
 - **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).
 - **Thread safety** fixed for the Logger, tasks, plugin events, notifications, the Dispatcher, the SHDN font queue,
   console commands and bound phone numbers; flags shared between threads are volatile.
@@ -254,6 +262,9 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **`NativeNotFoundException.TheNativeName`** was always `null`.
 - **Native calls of API apps with a wrong number of arguments** were answered as if they had worked.
 - **Natives called with a wrong number of arguments** were skipped without a message. Each one is now logged once.
+- **Arguments a native does not have** were dropped without a message. This is now logged once for each native.
+- **`IVCam.GetCamOfType`, `IVCam.Activate` and `IVBaseModelInfo.GetTimeInfo`** returned an object without content when the game
+  had no result. They return `null` now.
 - **Memory use grew** with every log line and with aborted scripts whose hook handlers had failed. The console keeps the
   latest 5000 lines.
 - **Garbage-collector churn:** the player-change check allocated an object on every vehicle event (thousands per

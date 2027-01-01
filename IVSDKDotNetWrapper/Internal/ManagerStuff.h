@@ -15,6 +15,11 @@ namespace IVSDKDotNet
 		public ref class ManagerScript abstract
 		{
 		public:
+			/// <summary>
+			/// Shows or hides the mouse cursor at the next frame when set to true.
+			/// </summary>
+			[Obsolete("Use ImGuiIV.ForceCursor.")]
+			bool SwitchImGuiForceCursorProperty;
 
 		public:
 
