@@ -2997,11 +2997,13 @@ namespace IVSDKDotNet
 			VEHICLE_LIGHTS_2,
 		};
 
+		/// <summary>The values of IVVehicle.DoorLock and the LOCK_CAR_DOORS native.</summary>
 		public enum class eVehicleDoorLock
 		{
 			VEHICLE_DOOR_LOCK_0,
 			VEHICLE_DOOR_UNLOCKED,
 			VEHICLE_DOOR_LOCKED,
+			/// <summary>Can only be opened from inside.</summary>
 			VEHICLE_DOOR_LOCK_3,
 			VEHICLE_DOOR_LOCKED_BOTH_SIDES,
 		};
@@ -3256,6 +3258,7 @@ namespace IVSDKDotNet
 			BONE_UNKNOWN = -1
 		};
 
+		/// <summary>The same values as in eVehicleDoorLock, which has all of them. Use that one in new scripts.</summary>
 		public enum class eDoorLock
 		{
 			DOOR_LOCK_CAN_OPEN_FROM_INSIDE = 3,
@@ -3369,8 +3372,13 @@ namespace IVSDKDotNet
 
 		public enum class eGarageType
 		{
-			GRAGE_TYPE_UNKNOWN3 = 3,
-			GRAGE_TYPE_UNKNOWN4 = 4
+			GARAGE_TYPE_UNKNOWN3 = 3,
+			GARAGE_TYPE_UNKNOWN4 = 4,
+
+			/// <summary>Misspelled, only here for existing scripts. Use GARAGE_TYPE_UNKNOWN3.</summary>
+			GRAGE_TYPE_UNKNOWN3 = GARAGE_TYPE_UNKNOWN3,
+			/// <summary>Misspelled, only here for existing scripts. Use GARAGE_TYPE_UNKNOWN4.</summary>
+			GRAGE_TYPE_UNKNOWN4 = GARAGE_TYPE_UNKNOWN4
 		};
 
 		public enum class eGameType

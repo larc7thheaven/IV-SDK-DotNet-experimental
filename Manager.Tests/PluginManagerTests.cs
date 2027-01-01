@@ -12,7 +12,7 @@ using Xunit;
 namespace Manager.Tests
 {
     // The list of plugins and the settings are static
-    [Collection("Config")]
+    [Collection("Managers")]
     public sealed class PluginManagerTests : IDisposable
     {
         private readonly string folder = Path.Combine(Path.GetTempPath(), "PluginManagerTests." + Guid.NewGuid().ToString("N"));

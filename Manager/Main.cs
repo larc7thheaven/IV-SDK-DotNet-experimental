@@ -22,6 +22,8 @@ using Manager.Managers;
 using Manager.NativeCalls;
 using Manager.ScriptHookDotNet;
 using Manager.UI;
+using Manager.UI.ConsoleCommands;
+using Manager.UI.ManagerTabs;
 
 namespace Manager
 {
@@ -29,10 +31,8 @@ namespace Manager
     {
 
         #region Variables
-        internal static Main Instance;
-
         // Managers
-        internal RemoteConnectionManager ConnectionManager { get; private set; }
+        private readonly RemoteConnectionManager connectionManager;
 
         // Hooks
         private KeyWatchDog keyWatchDog;
@@ -44,30 +44,19 @@ namespace Manager
         private readonly PopupQueue popups = new PopupQueue();
 
         // Other
-        public UpdateChecker UpdateChecker { get; private set; }
-        internal SupportersDownload Supporters { get; } = new SupportersDownload();
-        public Process GTAIVProcess { get; private set; }
+        private readonly UpdateChecker updateChecker;
+        private readonly SupportersDownload supporters = new SupportersDownload();
         private ImGuiIV_DrawingContext globalDrawCtx;
 
         private bool isShuttingDown;
         private bool wasLoadingMessageShown;
         private bool allowDrawing;
-        public bool FirstFrame { get; private set; } = true;
-        public bool IsGTAIVWindowInFocus { get; private set; }
-        /// <summary>The focus state scripts were last told with RAGE.OnWindowFocusChanged.</summary>
-        public bool LastReportedFocus { get; private set; }
+        private bool isFirstFrame = true;
         private int shdnProcessErrorCount;
         private bool wasFocusPauseLogged;
         private volatile bool wasUnknownMainThreadLogged;
         private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher();
-        private readonly FrameEventHold frameEventHold = new FrameEventHold(Classes.Game.PlayerPedHandle.Get, Classes.Game.PlayerPedHandle.Exists);
-
-        // Updated every frame by the main thread tick; fields because the natives write them through out parameters
-        private int playerPedHandle;
-        private int playerVehicleHandle;
-        public int PlayerPedHandle => playerPedHandle;
-        public int PlayerVehicleHandle => playerVehicleHandle;
-
+        private readonly FrameEventHold frameEventHold = new FrameEventHold(PlayerPedHandle.Get, PlayerPedHandle.Exists);
         #endregion
 
         #region Events
@@ -130,8 +119,6 @@ namespace Manager
         #region Constructor
         public Main()
         {
-            Instance = this;
-
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
 
             // Before everything else: the plugins load right after this constructor and need the settings
@@ -154,7 +141,7 @@ namespace Manager
             DelayedActionManager.Init();
             FileCacheManager.Init();
             PluginManager.Init();
-            ConnectionManager = new RemoteConnectionManager(new GameApiHost());
+            connectionManager = new RemoteConnectionManager(new GameApiHost());
             ScriptManager.Init();
             ThreadManager.Init();
 
@@ -190,23 +177,14 @@ namespace Manager
             drawThread.Launch();
 
             // Other
-            UpdateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
-            UpdateChecker.VersionCheckFailed +=     UpdateChecker_VersionCheckFailed;
-            UpdateChecker.VersionCheckCompleted +=  UpdateChecker_VersionCheckCompleted;
+            updateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
+            updateChecker.VersionCheckFailed +=     UpdateChecker_VersionCheckFailed;
+            updateChecker.VersionCheckCompleted +=  UpdateChecker_VersionCheckCompleted;
 
-            GTAIVProcess = Process.GetCurrentProcess();
+            GameState.Init();
 
-            // Scripts and hotkeys pause while the window is not in focus, so this also is how long they stay paused after it got the focus back
-            TaskManager.StartTimer(Guid.Empty, 250, () =>
-            {
-                IsGTAIVWindowInFocus = GTAIVProcess.IsInFocus();
-
-                if (IsGTAIVWindowInFocus != LastReportedFocus)
-                {
-                    Reflection.RaiseOnWindowFocusChanged(IsGTAIVWindowInFocus);
-                    LastReportedFocus = IsGTAIVWindowInFocus;
-                }
-            });
+            AboutTab.Init(updateChecker, supporters);
+            DefaultCommands.Init(updateChecker, connectionManager);
 
             AnniversaryEvents.Init();
 
@@ -226,7 +204,7 @@ namespace Manager
         /// </summary>
         private bool ArePausedBecauseUnfocused()
         {
-            if (!Config.PauseScriptExecutionWhenNotInFocus || IsGTAIVWindowInFocus)
+            if (!Config.PauseScriptExecutionWhenNotInFocus || GameState.IsWindowInFocus)
                 return false;
 
             return !IVNetwork.IsNetworkSession() && !IVNetwork.IsNetworkGameRunning();
@@ -249,15 +227,13 @@ namespace Manager
                 return;
             }
 
-            // Store the handle of the player ped and vehicle
-            Natives.GET_PLAYER_CHAR(Natives.CONVERT_INT_TO_PLAYERINDEX(Natives.GET_PLAYER_ID()), out playerPedHandle);
-            Natives.GET_CAR_CHAR_IS_USING(playerPedHandle, out playerVehicleHandle);
+            GameState.UpdatePlayer();
 
             // A failure here (e.g. a MissingMethodException from a wrong ScriptHookDotNet.dll, see
             // SHDNManager.CheckScriptHookDotNetBinding) must not skip the rest of this tick: plugins and scripts below.
             try
             {
-                SHDNManager.Process(PlayerPedHandle, PlayerVehicleHandle);
+                SHDNManager.Process(GameState.PlayerPedHandle, GameState.PlayerVehicleHandle);
             }
             catch (Exception ex)
             {
@@ -266,7 +242,7 @@ namespace Manager
                     Logger.LogErrorEx("[Manager] ScriptHookDotNet processing failed (occurrence {0}); the other scripts keep running. Details: {1}", shdnProcessErrorCount, ex);
             }
 
-            AnniversaryEvents.Process(PlayerPedHandle);
+            AnniversaryEvents.Process(GameState.PlayerPedHandle);
 
             // Start constructing all scripts
             if (!wasLoadingMessageShown && !Natives.IS_SCREEN_FADED_OUT() && !ScriptManager.AreAllScriptsConstructed())
@@ -334,19 +310,19 @@ namespace Manager
         {
             ThreadManager.StoreGameThreadData(GameThread.MainThread);
 
-            ConnectionManager.Update();
+            connectionManager.Update();
             ThreadManager.ProcessScriptControlQueue();
 
             if (ArePausedBecauseUnfocused())
                 return;
 
-            if (FirstFrame)
+            if (isFirstFrame)
             {
                 if (Config.EnableAutomaticUpdateCheck)
-                    UpdateChecker.CheckForUpdates(true);
+                    updateChecker.CheckForUpdates(true);
 
-                Supporters.Start();
-                FirstFrame = false;
+                supporters.Start();
+                isFirstFrame = false;
             }
 
             if (keyWatchDog != null)
@@ -410,7 +386,7 @@ namespace Manager
 
         private void KeyWatchDog_KeyDown(object sender, KeyEventArgs e)
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
+            if (Config.PauseScriptExecutionWhenNotInFocus && !GameState.IsWindowInFocus)
                 return;
 
             KeyChecker.CheckAll(e);
@@ -454,7 +430,7 @@ namespace Manager
                 Logger.LogWarning("[Manager] IV-SDK .NET does not run ScriptHookDotNet scripts this session because another ScriptHookDotNet is in use. Set LoadScriptHookDotNetScripts=false in IVSDKDotNet\\config.ini to keep it that way without these messages.");
             }
             // Start the API server (does nothing unless API.AllowConnections is set)
-            ConnectionManager.Start(false);
+            connectionManager.Start(false);
 
             if (!Config.DisableScriptLoadOnStartup)
             {
@@ -472,7 +448,7 @@ namespace Manager
 
             isShuttingDown = true;
 
-            RunShutdownStep(ConnectionManager.Dispose);
+            RunShutdownStep(connectionManager.Dispose);
             RunShutdownStep(() => ScriptManager.AbortScripts(null, AbortReason.Manager, forceAbort: true));
             RunShutdownStep(() => PluginManager.UnloadPlugins(AbortReason.Manager, false));
             RunShutdownStep(ConsoleUI.Shutdown);
@@ -685,12 +661,12 @@ namespace Manager
         #region Game
         public override bool IsGameInFocus()
         {
-            return IsGTAIVWindowInFocus;
+            return GameState.IsWindowInFocus;
         }
         public override void GetPlayerAndCurrentVehicleHandle(out int playerHandle, out int vehicleHandle)
         {
-            playerHandle = PlayerPedHandle;
-            vehicleHandle = PlayerVehicleHandle;
+            playerHandle = GameState.PlayerPedHandle;
+            vehicleHandle = GameState.PlayerVehicleHandle;
         }
         #endregion
 

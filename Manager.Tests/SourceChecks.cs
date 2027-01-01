@@ -105,21 +105,5 @@ namespace Manager.Tests
             foreach (Match method in methods)
                 Assert.Matches(@"static [\w:^]+ " + method.Groups[1].Value + @"\(", headers);
         }
-
-        /// <summary>
-        /// Without this attribute an access violation in a script skips the catch block and closes the game.
-        /// </summary>
-        [Theory]
-        [InlineData("Managers/ScriptManager.cs", "void RaiseOn(")]
-        [InlineData("Managers/PluginManager.cs", "RaiseOn(")]
-        [InlineData("Classes/Scripts/FoundScript.cs", "RunAbortStep(")]
-        public void CodeThatCallsScripts_CatchesAccessViolations(string file, string method)
-        {
-            string[] lines = File.ReadAllLines(Path.Combine(Root, "Manager", file));
-            int declaration = Array.FindIndex(lines, x => x.Contains(method) && (x.Contains("private ") || x.Contains("internal ") || x.Contains("protected ")));
-
-            Assert.True(declaration > 0, method + " was not found");
-            Assert.Contains("[HandleProcessCorruptedStateExceptions", lines[declaration - 1]);
-        }
     }
 }

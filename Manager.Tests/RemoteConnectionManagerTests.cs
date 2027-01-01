@@ -18,7 +18,7 @@ using Xunit;
 namespace Manager.Tests
 {
     // A real client talks to the real server over UDP on this machine. Only the game and the scripts are replaced.
-    [Collection("Config")] // the settings are static
+    [Collection("Managers")] // the settings are static
     public sealed class RemoteConnectionManagerTests : IDisposable
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

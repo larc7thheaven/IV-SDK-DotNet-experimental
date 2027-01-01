@@ -9,9 +9,21 @@ namespace IVSDKDotNet
 	}
 	void IVGenericGameStorage::MakeValidSaveName(String^ pString, int slotNumber)
 	{
-		CHECK_NULL_OR_WHITESPACE_STRING(pString);
+		GetValidSaveName(pString, slotNumber);
+	}
+	String^ IVGenericGameStorage::GetValidSaveName(String^ name, int slotNumber)
+	{
+		if (String::IsNullOrWhiteSpace(name))
+			return nullptr;
+
+		// The game changes the text in place, so it gets its own memory with room for more than the name
+		char buffer[MAX_PATH] = {};
 		msclr::interop::marshal_context ctx;
-		CGenericGameStorage::MakeValidSaveName(ctx.marshal_as<const char*>(pString), slotNumber);
+		strncpy_s(buffer, ctx.marshal_as<const char*>(name), _TRUNCATE);
+
+		CGenericGameStorage::MakeValidSaveName(buffer, slotNumber);
+
+		return gcnew String(buffer);
 	}
 	bool IVGenericGameStorage::SaveDataToWorkBuffer(IntPtr pData, int32_t sizeOfData)
 	{

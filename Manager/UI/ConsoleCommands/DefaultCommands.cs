@@ -7,6 +7,9 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
 
+using Manager.Classes.Downloads;
+using Manager.Classes.Game;
+using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
 using Manager.Managers;
 
@@ -18,6 +21,15 @@ namespace Manager.UI.ConsoleCommands
     /// </summary>
     internal static class DefaultCommands
     {
+        private static UpdateChecker updateChecker;
+        private static RemoteConnectionManager connectionManager;
+
+        public static void Init(UpdateChecker updateChecker, RemoteConnectionManager connectionManager)
+        {
+            DefaultCommands.updateChecker = updateChecker;
+            DefaultCommands.connectionManager = connectionManager;
+        }
+
         [LocalCommandName("help")]
         [LocalCommandDesc("Lists all commands with brief descriptions, or shows detailed info for a specific command.")]
         [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ConsoleCommands)]
@@ -88,7 +100,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Checks if there is an update available for IV-SDK .NET.")]
         private static void CheckForUpdatesCommand(string[] args)
         {
-            Main.Instance.UpdateChecker.CheckForUpdates(false);
+            updateChecker.CheckForUpdates(false);
         }
 
         [LocalCommandName("autosave")]
@@ -114,8 +126,8 @@ namespace Manager.UI.ConsoleCommands
         {
             try
             {
-                Natives.GET_CHAR_COORDINATES(Main.Instance.PlayerPedHandle, out Vector3 playerPos);
-                Natives.GET_CHAR_HEADING(Main.Instance.PlayerPedHandle, out float playerHeading);
+                Natives.GET_CHAR_COORDINATES(GameState.PlayerPedHandle, out Vector3 playerPos);
+                Natives.GET_CHAR_HEADING(GameState.PlayerPedHandle, out float playerHeading);
 
                 string str = string.Format("X: {0}, Y: {1}, Z: {2}, H: {3}",
                     playerPos.X.ToString(CultureInfo.InvariantCulture),
@@ -217,14 +229,14 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Starts the IV-SDK .NET Manager API.")]
         private static void StartAPICommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(() => Main.Instance.ConnectionManager.Start(true));
+            ThreadManager.QueueScriptControl(() => connectionManager.Start(true));
         }
 
         [LocalCommandName("stopapi")]
         [LocalCommandDesc("Stops the IV-SDK .NET Manager API.")]
         private static void StopAPICommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(Main.Instance.ConnectionManager.Stop);
+            ThreadManager.QueueScriptControl(connectionManager.Stop);
         }
 
         [LocalCommandName("manager", "mgr")]
@@ -289,17 +301,9 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Closes the game.")]
         private static void QuitCommand(string[] args)
         {
-            Process p = Main.Instance.GTAIVProcess;
-
-            if (p == null)
-            {
-                Logger.LogWarning("Could not close GTA IV. GTAIVProcess is null.");
-                return;
-            }
-
             CLR.CLRBridge.ForceShutdown();
             Thread.Sleep(1000);
-            p.Kill();
+            Process.GetCurrentProcess().Kill();
         }
 
         /// <summary>Always with a decimal point, like the output of "saveplayerpos", and with an optional comma after the number.</summary>

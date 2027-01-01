@@ -187,44 +187,7 @@ namespace TestScript
         {
             Instance = this;
 
-            unsafe
-            {
-                IntPtr originalFuncPtr;
-                hookedFunc = new audSpeechAudioEntity_playSpeechDelegate(playSpeechHook);
-                ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x438AD0, hookedFunc, out originalFuncPtr);
-                originalFunc = Marshal.GetDelegateForFunctionPointer<audSpeechAudioEntity_playSpeechDelegate>(originalFuncPtr);
-
-                ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x438AD0);
-            }
-
-            {
-                // Hook CGame::ShowLoadscreen
-                IntPtr originalPtr;
-                hookedShowLoadscreenFunc = new CGame_showLoadscreenDelegate(CGame_showLoadscreenHook);
-                ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0xA2CB0, hookedShowLoadscreenFunc, out originalPtr);
-                originalShowLoadscreenFunc = Marshal.GetDelegateForFunctionPointer<CGame_showLoadscreenDelegate>(originalPtr);
-                ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0xA2CB0);
-            }
-
-            unsafe
-            {
-                // Hook CEpisode::IsEpisodeAvailable
-                IntPtr originalPtr;
-                hookedIsEpisodeAvailableFunc = new CEpisodes_IsEpisodeAvailableDelegate(IsEpisodeAvailableHook);
-                ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x490970, hookedIsEpisodeAvailableFunc, out originalPtr);
-                originalIsEpisodeAvailableFunc = Marshal.GetDelegateForFunctionPointer<CEpisodes_IsEpisodeAvailableDelegate>(originalPtr);
-                ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x490970);
-            }
-
-            unsafe
-            {
-                // Hook ShowMessage
-                IntPtr originalPtr;
-                hookedShowMessageFunc = new ShowMessageDelegate(HookedShowMessage);
-                ManagedMinHook.CreateHook(MemoryAccess.BaseAddress + 0x469160, hookedShowMessageFunc, out originalPtr);
-                originalShowMessageFunc = Marshal.GetDelegateForFunctionPointer<ShowMessageDelegate>(originalPtr);
-                ManagedMinHook.EnableHook(MemoryAccess.BaseAddress + 0x469160);
-            }
+            CreateHooks();
 
             OnlyRaiseKeyEventsWhenInGame = true;
 
@@ -257,6 +220,34 @@ namespace TestScript
 
             GameHooks.OnIsNetworkGameRunning += GameHooks_OnIsNetworkGameRunning;
             GameHooks.OnDoPickupGlow += GameHooks_OnDoPickupGlow;
+        }
+
+        /// <summary>Hooks functions of the game that the SDK has no event for.</summary>
+        private unsafe void CreateHooks()
+        {
+            // Every version of the game has its functions at other addresses. Hooking the wrong one crashes it.
+            if (IVGame.GameVersion != eGameVersion.VERSION_1080)
+            {
+                IVGame.Console.PrintWarning("TestScript: no functions were hooked, because the addresses are for version 1.0.8.0.");
+                return;
+            }
+
+            CreateHook(0x438AD0, hookedFunc = playSpeechHook, out originalFunc);
+            CreateHook(0xA2CB0, hookedShowLoadscreenFunc = CGame_showLoadscreenHook, out originalShowLoadscreenFunc);
+            CreateHook(0x490970, hookedIsEpisodeAvailableFunc = IsEpisodeAvailableHook, out originalIsEpisodeAvailableFunc);
+            CreateHook(0x469160, hookedShowMessageFunc = HookedShowMessage, out originalShowMessageFunc);
+        }
+        /// <param name="detour">Keep it in a field: the game calls it for as long as the hook exists.</param>
+        private static void CreateHook<T>(uint offset, T detour, out T original) where T : Delegate
+        {
+            uint address = MemoryAccess.BaseAddress + offset;
+
+            eMinHookStatus status = ManagedMinHook.CreateHook(address, detour, out original);
+            if (status == eMinHookStatus.MH_OK)
+                status = ManagedMinHook.EnableHook(address);
+
+            if (status != eMinHookStatus.MH_OK)
+                IVGame.Console.PrintErrorEx("TestScript: the function at 0x{0:X} could not be hooked: {1}", offset, status);
         }
 
         private void Main_GameLoad(object sender, EventArgs e)
@@ -530,396 +521,396 @@ namespace TestScript
 
         private void IVGameTab()
         {
-            if (ImGuiIV.BeginTabItem("IVGame"))
-            {
-                ImGuiIV.Text("Bounds: {0}", IVGame.Bounds);
+            if (!ImGuiIV.BeginTabItem("IVGame"))
+                return;
 
-                ImGuiIV.EndTabItem();
-            }
+            ImGuiIV.Text("Bounds: {0}", IVGame.Bounds);
+
+            ImGuiIV.EndTabItem();
         }
         private void IVRestartTab()
         {
-            if (ImGuiIV.BeginTabItem("IVRestart"))
+            if (!ImGuiIV.BeginTabItem("IVRestart"))
+                return;
+
+            if (ImGuiIV.Button("Save"))
+                IVRestart.Save();
+            ImGuiIV.SameLine();
+            if (ImGuiIV.Button("Load"))
+                IVRestart.Load();
+
+            ImGuiIV.Separator();
+
+            int ExtraPoliceStationRestartWhenToUse = (int)IVRestart.ExtraPoliceStationRestartWhenToUse; ImGuiIV.DragInt("ExtraPoliceStationRestartWhenToUse", ref ExtraPoliceStationRestartWhenToUse, 0, int.MaxValue); IVRestart.ExtraPoliceStationRestartWhenToUse = (uint)ExtraPoliceStationRestartWhenToUse;
+            float ExtraPoliceStationRestartHeading = IVRestart.ExtraPoliceStationRestartHeading; ImGuiIV.DragFloat("ExtraPoliceStationRestartHeading", ref ExtraPoliceStationRestartHeading); IVRestart.ExtraPoliceStationRestartHeading = ExtraPoliceStationRestartHeading;
+            Vector3 ExtraPoliceStationRestartCoors = IVRestart.ExtraPoliceStationRestartCoors; ImGuiIV.DragFloat3("ExtraPoliceStationRestartCoors", ref ExtraPoliceStationRestartCoors); IVRestart.ExtraPoliceStationRestartCoors = ExtraPoliceStationRestartCoors;
+
+            int ExtraHospitalRestartWhenToUse = (int)IVRestart.ExtraHospitalRestartWhenToUse; ImGuiIV.DragInt("ExtraHospitalRestartWhenToUse", ref ExtraHospitalRestartWhenToUse, 0, int.MaxValue); IVRestart.ExtraHospitalRestartWhenToUse = (uint)ExtraHospitalRestartWhenToUse;
+            float ExtraHospitalRestartHeading = IVRestart.ExtraHospitalRestartHeading; ImGuiIV.DragFloat("ExtraHospitalRestartHeading", ref ExtraHospitalRestartHeading); IVRestart.ExtraHospitalRestartHeading = ExtraHospitalRestartHeading;
+            Vector3 ExtraHospitalRestartCoors = IVRestart.ExtraHospitalRestartCoors; ImGuiIV.DragFloat3("ExtraHospitalRestartCoors", ref ExtraHospitalRestartCoors); IVRestart.ExtraHospitalRestartCoors = ExtraHospitalRestartCoors;
+
+            bool FadeInAfterNextDeath = IVRestart.FadeInAfterNextDeath; ImGuiIV.CheckBox("FadeInAfterNextDeath", ref FadeInAfterNextDeath); IVRestart.FadeInAfterNextDeath = FadeInAfterNextDeath;
+            float OverrideHeading = IVRestart.OverrideHeading; ImGuiIV.DragFloat("OverrideHeading", ref OverrideHeading); IVRestart.OverrideHeading = OverrideHeading;
+            Vector3 OverridePosition = IVRestart.OverridePosition; ImGuiIV.DragFloat3("OverridePosition", ref OverridePosition); IVRestart.OverridePosition = OverridePosition;
+            bool OverrideRestart = IVRestart.OverrideRestart; ImGuiIV.CheckBox("OverrideRestart", ref OverrideRestart); IVRestart.OverrideRestart = OverrideRestart;
+
+            int PoliceRestartWhenToUse = IVRestart.PoliceRestartWhenToUse; ImGuiIV.DragInt("PoliceRestartWhenToUse", ref PoliceRestartWhenToUse); IVRestart.PoliceRestartWhenToUse = PoliceRestartWhenToUse;
+            float PoliceRestartHeadings = IVRestart.PoliceRestartHeadings; ImGuiIV.DragFloat("PoliceRestartHeadings", ref PoliceRestartHeadings); IVRestart.PoliceRestartHeadings = PoliceRestartHeadings;
+            Vector3 PoliceRestartPoints = IVRestart.PoliceRestartPoints; ImGuiIV.DragFloat3("PoliceRestartPoints", ref PoliceRestartPoints); IVRestart.PoliceRestartPoints = PoliceRestartPoints;
+
+            int NumberOfSafehouses = (int)IVRestart.NumberOfSafehouses; ImGuiIV.DragInt("NumberOfSafehouses", ref NumberOfSafehouses); IVRestart.NumberOfSafehouses = (uint)NumberOfSafehouses;
+            int NumberOfPoliceRestarts = (int)IVRestart.NumberOfPoliceRestarts; ImGuiIV.DragInt("NumberOfPoliceRestarts", ref NumberOfPoliceRestarts); IVRestart.NumberOfPoliceRestarts = (uint)NumberOfPoliceRestarts;
+            int NumberOfHospitalRestarts = (int)IVRestart.NumberOfHospitalRestarts; ImGuiIV.DragInt("NumberOfHospitalRestarts", ref NumberOfHospitalRestarts); IVRestart.NumberOfHospitalRestarts = (uint)NumberOfHospitalRestarts;
+
+            if (ImGuiIV.BeginListBox("Hospital Restart Points"))
             {
-                if (ImGuiIV.Button("Save"))
-                    IVRestart.Save();
-                ImGuiIV.SameLine();
-                if (ImGuiIV.Button("Load"))
-                    IVRestart.Load();
-
-                ImGuiIV.Separator();
-
-                int ExtraPoliceStationRestartWhenToUse = (int)IVRestart.ExtraPoliceStationRestartWhenToUse; ImGuiIV.DragInt("ExtraPoliceStationRestartWhenToUse", ref ExtraPoliceStationRestartWhenToUse, 0, int.MaxValue); IVRestart.ExtraPoliceStationRestartWhenToUse = (uint)ExtraPoliceStationRestartWhenToUse;
-                float ExtraPoliceStationRestartHeading = IVRestart.ExtraPoliceStationRestartHeading; ImGuiIV.DragFloat("ExtraPoliceStationRestartHeading", ref ExtraPoliceStationRestartHeading); IVRestart.ExtraPoliceStationRestartHeading = ExtraPoliceStationRestartHeading;
-                Vector3 ExtraPoliceStationRestartCoors = IVRestart.ExtraPoliceStationRestartCoors; ImGuiIV.DragFloat3("ExtraPoliceStationRestartCoors", ref ExtraPoliceStationRestartCoors); IVRestart.ExtraPoliceStationRestartCoors = ExtraPoliceStationRestartCoors;
-
-                int ExtraHospitalRestartWhenToUse = (int)IVRestart.ExtraHospitalRestartWhenToUse; ImGuiIV.DragInt("ExtraHospitalRestartWhenToUse", ref ExtraHospitalRestartWhenToUse, 0, int.MaxValue); IVRestart.ExtraHospitalRestartWhenToUse = (uint)ExtraHospitalRestartWhenToUse;
-                float ExtraHospitalRestartHeading = IVRestart.ExtraHospitalRestartHeading; ImGuiIV.DragFloat("ExtraHospitalRestartHeading", ref ExtraHospitalRestartHeading); IVRestart.ExtraHospitalRestartHeading = ExtraHospitalRestartHeading;
-                Vector3 ExtraHospitalRestartCoors = IVRestart.ExtraHospitalRestartCoors; ImGuiIV.DragFloat3("ExtraHospitalRestartCoors", ref ExtraHospitalRestartCoors); IVRestart.ExtraHospitalRestartCoors = ExtraHospitalRestartCoors;
-
-                bool FadeInAfterNextDeath = IVRestart.FadeInAfterNextDeath; ImGuiIV.CheckBox("FadeInAfterNextDeath", ref FadeInAfterNextDeath); IVRestart.FadeInAfterNextDeath = FadeInAfterNextDeath;
-                float OverrideHeading = IVRestart.OverrideHeading; ImGuiIV.DragFloat("OverrideHeading", ref OverrideHeading); IVRestart.OverrideHeading = OverrideHeading;
-                Vector3 OverridePosition = IVRestart.OverridePosition; ImGuiIV.DragFloat3("OverridePosition", ref OverridePosition); IVRestart.OverridePosition = OverridePosition;
-                bool OverrideRestart = IVRestart.OverrideRestart; ImGuiIV.CheckBox("OverrideRestart", ref OverrideRestart); IVRestart.OverrideRestart = OverrideRestart;
-
-                int PoliceRestartWhenToUse = IVRestart.PoliceRestartWhenToUse; ImGuiIV.DragInt("PoliceRestartWhenToUse", ref PoliceRestartWhenToUse); IVRestart.PoliceRestartWhenToUse = PoliceRestartWhenToUse;
-                float PoliceRestartHeadings = IVRestart.PoliceRestartHeadings; ImGuiIV.DragFloat("PoliceRestartHeadings", ref PoliceRestartHeadings); IVRestart.PoliceRestartHeadings = PoliceRestartHeadings;
-                Vector3 PoliceRestartPoints = IVRestart.PoliceRestartPoints; ImGuiIV.DragFloat3("PoliceRestartPoints", ref PoliceRestartPoints); IVRestart.PoliceRestartPoints = PoliceRestartPoints;
-
-                int NumberOfSafehouses = (int)IVRestart.NumberOfSafehouses; ImGuiIV.DragInt("NumberOfSafehouses", ref NumberOfSafehouses); IVRestart.NumberOfSafehouses = (uint)NumberOfSafehouses;
-                int NumberOfPoliceRestarts = (int)IVRestart.NumberOfPoliceRestarts; ImGuiIV.DragInt("NumberOfPoliceRestarts", ref NumberOfPoliceRestarts); IVRestart.NumberOfPoliceRestarts = (uint)NumberOfPoliceRestarts;
-                int NumberOfHospitalRestarts = (int)IVRestart.NumberOfHospitalRestarts; ImGuiIV.DragInt("NumberOfHospitalRestarts", ref NumberOfHospitalRestarts); IVRestart.NumberOfHospitalRestarts = (uint)NumberOfHospitalRestarts;
-
-                if (ImGuiIV.BeginListBox("Hospital Restart Points"))
+                for (int i = 0; i < IVRestart.HospitalRestartPoints.Length; i++)
                 {
-                    for (int i = 0; i < IVRestart.HospitalRestartPoints.Length; i++)
-                    {
-                        Vector3 p = IVRestart.HospitalRestartPoints[i];
-                        float heading = IVRestart.HospitalRestartHeadings[i];
-                        int whenToUse = IVRestart.HospitalRestartWhenToUse[i];
+                    Vector3 p = IVRestart.HospitalRestartPoints[i];
+                    float heading = IVRestart.HospitalRestartHeadings[i];
+                    int whenToUse = IVRestart.HospitalRestartWhenToUse[i];
 
-                        ImGuiIV.Text("Pos: {0}, Head: {1}, WhenToUse: {2}", p, heading, whenToUse);
-                    }
-
-                    ImGuiIV.EndListBox();
-                }
-                if (ImGuiIV.BeginListBox("Safehouses"))
-                {
-                    for (int i = 0; i < IVRestart.Safehouses.Length; i++)
-                    {
-                        IVSafehouse safehouse = IVRestart.Safehouses[i];
-                        ImGuiIV.Text("Name: {0}, Enabled: {1}, Pos: {2}, Head: {3}, WhenToUse: {4}", safehouse.Name, safehouse.Enabled, safehouse.Position, safehouse.Heading, safehouse.WhenToUse);
-                    }
-
-                    ImGuiIV.EndListBox();
+                    ImGuiIV.Text("Pos: {0}, Head: {1}, WhenToUse: {2}", p, heading, whenToUse);
                 }
 
-                ImGuiIV.EndTabItem();
+                ImGuiIV.EndListBox();
             }
+            if (ImGuiIV.BeginListBox("Safehouses"))
+            {
+                for (int i = 0; i < IVRestart.Safehouses.Length; i++)
+                {
+                    IVSafehouse safehouse = IVRestart.Safehouses[i];
+                    ImGuiIV.Text("Name: {0}, Enabled: {1}, Pos: {2}, Head: {3}, WhenToUse: {4}", safehouse.Name, safehouse.Enabled, safehouse.Position, safehouse.Heading, safehouse.WhenToUse);
+                }
+
+                ImGuiIV.EndListBox();
+            }
+
+            ImGuiIV.EndTabItem();
         }
         private void IVStreamingTab()
         {
-            if (ImGuiIV.BeginTabItem("IVStreaming"))
-            {
-                bool DisableStreaming = IVStreaming.DisableStreaming; ImGuiIV.CheckBox("DisableStreaming", ref DisableStreaming); IVStreaming.DisableStreaming = DisableStreaming;
-                int PedModelBudget = (int)IVStreaming.PedModelBudget; ImGuiIV.DragInt("PedModelBudget", ref PedModelBudget, 0, int.MaxValue); IVStreaming.PedModelBudget = (uint)PedModelBudget;
-                int VehicleModelBudget = (int)IVStreaming.VehicleModelBudget; ImGuiIV.DragInt("VehicleModelBudget", ref VehicleModelBudget, 0, int.MaxValue); IVStreaming.VehicleModelBudget = (uint)VehicleModelBudget;
+            if (!ImGuiIV.BeginTabItem("IVStreaming"))
+                return;
 
-                ImGuiIV.EndTabItem();
-            }
+            bool DisableStreaming = IVStreaming.DisableStreaming; ImGuiIV.CheckBox("DisableStreaming", ref DisableStreaming); IVStreaming.DisableStreaming = DisableStreaming;
+            int PedModelBudget = (int)IVStreaming.PedModelBudget; ImGuiIV.DragInt("PedModelBudget", ref PedModelBudget, 0, int.MaxValue); IVStreaming.PedModelBudget = (uint)PedModelBudget;
+            int VehicleModelBudget = (int)IVStreaming.VehicleModelBudget; ImGuiIV.DragInt("VehicleModelBudget", ref VehicleModelBudget, 0, int.MaxValue); IVStreaming.VehicleModelBudget = (uint)VehicleModelBudget;
+
+            ImGuiIV.EndTabItem();
         }
         private void IVVisibilityPluginsTab()
         {
-            if (ImGuiIV.BeginTabItem("IVVisibilityPlugins"))
+            if (!ImGuiIV.BeginTabItem("IVVisibilityPlugins"))
+                return;
+
+            string StipplePath = IVVisibilityPlugins.StipplePath;
+
+            if (ImGuiIV.InputText("StipplePath", ref StipplePath))
             {
-                string StipplePath = IVVisibilityPlugins.StipplePath;
-
-                if (ImGuiIV.InputText("StipplePath", ref StipplePath))
-                {
-                    IVVisibilityPlugins.StipplePath = StipplePath;
-                }
-
-                float CarLodDistanceMed = IVVisibilityPlugins.CarLodDistanceMed; ImGuiIV.DragFloat("CarLodDistanceMed", ref CarLodDistanceMed); IVVisibilityPlugins.CarLodDistanceMed = CarLodDistanceMed;
-                float CarLodDistanceHigh = IVVisibilityPlugins.CarLodDistanceHigh; ImGuiIV.DragFloat("CarLodDistanceHigh", ref CarLodDistanceHigh); IVVisibilityPlugins.CarLodDistanceHigh = CarLodDistanceHigh;
-
-                float PedLodDistanceSlod = IVVisibilityPlugins.PedLodDistanceSlod; ImGuiIV.DragFloat("PedLodDistanceSlod", ref PedLodDistanceSlod); IVVisibilityPlugins.PedLodDistanceSlod = PedLodDistanceSlod;
-                float PedLodDistanceVlow = IVVisibilityPlugins.PedLodDistanceVlow; ImGuiIV.DragFloat("PedLodDistanceVlow", ref PedLodDistanceVlow); IVVisibilityPlugins.PedLodDistanceVlow = PedLodDistanceVlow;
-                float PedLodDistanceLow = IVVisibilityPlugins.PedLodDistanceLow; ImGuiIV.DragFloat("PedLodDistanceLow", ref PedLodDistanceLow); IVVisibilityPlugins.PedLodDistanceLow = PedLodDistanceLow;
-                float PedLodDistanceMed = IVVisibilityPlugins.PedLodDistanceMed; ImGuiIV.DragFloat("PedLodDistanceMed", ref PedLodDistanceMed); IVVisibilityPlugins.PedLodDistanceMed = PedLodDistanceMed;
-                float PedInCarLodDistanceHigh = IVVisibilityPlugins.PedInCarLodDistanceHigh; ImGuiIV.DragFloat("PedInCarLodDistanceHigh", ref PedInCarLodDistanceHigh); IVVisibilityPlugins.PedInCarLodDistanceHigh = PedInCarLodDistanceHigh;
-                float PedLodDistanceHigh = IVVisibilityPlugins.PedLodDistanceHigh; ImGuiIV.DragFloat("PedLodDistanceHigh", ref PedLodDistanceHigh); IVVisibilityPlugins.PedLodDistanceHigh = PedLodDistanceHigh;
-
-                ImGuiIV.EndTabItem();
+                IVVisibilityPlugins.StipplePath = StipplePath;
             }
+
+            float CarLodDistanceMed = IVVisibilityPlugins.CarLodDistanceMed; ImGuiIV.DragFloat("CarLodDistanceMed", ref CarLodDistanceMed); IVVisibilityPlugins.CarLodDistanceMed = CarLodDistanceMed;
+            float CarLodDistanceHigh = IVVisibilityPlugins.CarLodDistanceHigh; ImGuiIV.DragFloat("CarLodDistanceHigh", ref CarLodDistanceHigh); IVVisibilityPlugins.CarLodDistanceHigh = CarLodDistanceHigh;
+
+            float PedLodDistanceSlod = IVVisibilityPlugins.PedLodDistanceSlod; ImGuiIV.DragFloat("PedLodDistanceSlod", ref PedLodDistanceSlod); IVVisibilityPlugins.PedLodDistanceSlod = PedLodDistanceSlod;
+            float PedLodDistanceVlow = IVVisibilityPlugins.PedLodDistanceVlow; ImGuiIV.DragFloat("PedLodDistanceVlow", ref PedLodDistanceVlow); IVVisibilityPlugins.PedLodDistanceVlow = PedLodDistanceVlow;
+            float PedLodDistanceLow = IVVisibilityPlugins.PedLodDistanceLow; ImGuiIV.DragFloat("PedLodDistanceLow", ref PedLodDistanceLow); IVVisibilityPlugins.PedLodDistanceLow = PedLodDistanceLow;
+            float PedLodDistanceMed = IVVisibilityPlugins.PedLodDistanceMed; ImGuiIV.DragFloat("PedLodDistanceMed", ref PedLodDistanceMed); IVVisibilityPlugins.PedLodDistanceMed = PedLodDistanceMed;
+            float PedInCarLodDistanceHigh = IVVisibilityPlugins.PedInCarLodDistanceHigh; ImGuiIV.DragFloat("PedInCarLodDistanceHigh", ref PedInCarLodDistanceHigh); IVVisibilityPlugins.PedInCarLodDistanceHigh = PedInCarLodDistanceHigh;
+            float PedLodDistanceHigh = IVVisibilityPlugins.PedLodDistanceHigh; ImGuiIV.DragFloat("PedLodDistanceHigh", ref PedLodDistanceHigh); IVVisibilityPlugins.PedLodDistanceHigh = PedLodDistanceHigh;
+
+            ImGuiIV.EndTabItem();
         }
         private void IVPcSaveTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPcSave"))
-            {
-                ImGuiIV.SliderInt("Save Slot", ref saveSlot, 0, 12);
+            if (!ImGuiIV.BeginTabItem("IVPcSave"))
+                return;
 
-                if (ImGuiIV.Button("Save"))
-                    IVPcSave.SaveSlot(saveSlot);
-                if (ImGuiIV.Button("Load"))
-                    IVPcSave.LoadSlot(saveSlot);
+            ImGuiIV.SliderInt("Save Slot", ref saveSlot, 0, 12);
 
-                ImGuiIV.EndTabItem();
-            }
+            if (ImGuiIV.Button("Save"))
+                IVPcSave.SaveSlot(saveSlot);
+            if (ImGuiIV.Button("Load"))
+                IVPcSave.LoadSlot(saveSlot);
+
+            ImGuiIV.EndTabItem();
         }
         private void IVGenericGameStorageTab()
         {
-            if (ImGuiIV.BeginTabItem("IVGenericGameStorage"))
+            if (!ImGuiIV.BeginTabItem("IVGenericGameStorage"))
+                return;
+
+            string s = IVGenericGameStorage.ValidSaveName;
+
+            if (ImGuiIV.InputText("ValidSaveName", ref s))
             {
-                string s = IVGenericGameStorage.ValidSaveName;
-
-                if (ImGuiIV.InputText("ValidSaveName", ref s))
-                {
-                    IVGenericGameStorage.ValidSaveName = s;
-                }
-
-                ImGuiIV.EndTabItem();
+                IVGenericGameStorage.ValidSaveName = s;
             }
+
+            ImGuiIV.EndTabItem();
         }
         private void IVStatsTab()
         {
-            if (ImGuiIV.BeginTabItem("IVStats"))
-            {
-                string s = IVStats.LastMissionPassedName;
+            if (!ImGuiIV.BeginTabItem("IVStats"))
+                return;
 
-                ImGuiIV.BeginDisabled();
-                ImGuiIV.InputText("LastMissionPassedName", ref s);
-                ImGuiIV.EndDisabled();
+            string s = IVStats.LastMissionPassedName;
 
-                ImGuiIV.EndTabItem();
-            }
+            ImGuiIV.BeginDisabled();
+            ImGuiIV.InputText("LastMissionPassedName", ref s);
+            ImGuiIV.EndDisabled();
+
+            ImGuiIV.EndTabItem();
         }
         private void IVPlayerInfoTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPlayerInfo"))
-            {
-                IVPlayerInfo ptr = IVPlayerInfo.GetPlayerInfo(0);
+            if (!ImGuiIV.BeginTabItem("IVPlayerInfo"))
+                return;
 
-                if (ptr != null)
-                    ImGuiIV.Text("Address: {0} ({1})", ptr.GetUIntPtr().ToUInt32().ToString(), ptr.GetUIntPtr().ToUInt32().ToString("X"));
+            IVPlayerInfo ptr = IVPlayerInfo.GetPlayerInfo(0);
 
-                ImGuiIV.EndTabItem();
-            }
+            if (ptr != null)
+                ImGuiIV.Text("Address: {0} ({1})", ptr.GetUIntPtr().ToUInt32().ToString(), ptr.GetUIntPtr().ToUInt32().ToString("X"));
+
+            ImGuiIV.EndTabItem();
         }
         private void IVTimerTab()
         {
-            if (ImGuiIV.BeginTabItem("IVTimer"))
-            {
-                ImGuiIV.Text("CodePause: {0}", IVTimer.CodePause);
-                ImGuiIV.Text("UserPause: {0}", IVTimer.UserPause);
-                ImGuiIV.Text("FrameCounter: {0}", IVTimer.FrameCounter);
-                ImGuiIV.Text("TimeInMilliseconds: {0}", IVTimer.TimeInMilliseconds);
-                ImGuiIV.Text("MinTimeStep: {0}", IVTimer.MinTimeStep);
-                ImGuiIV.Text("MaxTimeStep: {0}", IVTimer.MaxTimeStep);
-                ImGuiIV.Text("TimeStep: {0}", IVTimer.TimeStep);
-                ImGuiIV.Text("TimeStepNonClipped: {0}", IVTimer.TimeStepNonClipped);
-                ImGuiIV.Text("TimeScale: {0}", IVTimer.TimeScale);
-                ImGuiIV.Text("TimeScale2: {0}", IVTimer.TimeScale2);
-                ImGuiIV.Text("TimeScale3: {0}", IVTimer.TimeScale3);
-                ImGuiIV.Text("IsPaused: {0}", IVTimer.GetIsPaused());
+            if (!ImGuiIV.BeginTabItem("IVTimer"))
+                return;
 
-                ImGuiIV.EndTabItem();
-            }
+            ImGuiIV.Text("CodePause: {0}", IVTimer.CodePause);
+            ImGuiIV.Text("UserPause: {0}", IVTimer.UserPause);
+            ImGuiIV.Text("FrameCounter: {0}", IVTimer.FrameCounter);
+            ImGuiIV.Text("TimeInMilliseconds: {0}", IVTimer.TimeInMilliseconds);
+            ImGuiIV.Text("MinTimeStep: {0}", IVTimer.MinTimeStep);
+            ImGuiIV.Text("MaxTimeStep: {0}", IVTimer.MaxTimeStep);
+            ImGuiIV.Text("TimeStep: {0}", IVTimer.TimeStep);
+            ImGuiIV.Text("TimeStepNonClipped: {0}", IVTimer.TimeStepNonClipped);
+            ImGuiIV.Text("TimeScale: {0}", IVTimer.TimeScale);
+            ImGuiIV.Text("TimeScale2: {0}", IVTimer.TimeScale2);
+            ImGuiIV.Text("TimeScale3: {0}", IVTimer.TimeScale3);
+            ImGuiIV.Text("IsPaused: {0}", IVTimer.GetIsPaused());
+
+            ImGuiIV.EndTabItem();
         }
         private void IVWeatherTab()
         {
-            if (ImGuiIV.BeginTabItem("IVWeather"))
-            {
-                int ForcedWeatherType = IVWeather.ForcedWeatherType; ImGuiIV.DragInt("ForcedWeatherType", ref ForcedWeatherType); IVWeather.ForcedWeatherType = ForcedWeatherType;
-                int OldWeatherType = IVWeather.OldWeatherType; ImGuiIV.DragInt("OldWeatherType", ref OldWeatherType); IVWeather.OldWeatherType = OldWeatherType;
-                int NewWeatherType = IVWeather.NewWeatherType; ImGuiIV.DragInt("NewWeatherType", ref NewWeatherType); IVWeather.NewWeatherType = NewWeatherType;
-                float InterpolationValue = IVWeather.InterpolationValue; ImGuiIV.DragFloat("InterpolationValue", ref InterpolationValue); IVWeather.InterpolationValue = InterpolationValue;
-                int WeatherTypeInList = IVWeather.WeatherTypeInList; ImGuiIV.DragInt("WeatherTypeInList", ref WeatherTypeInList); IVWeather.WeatherTypeInList = WeatherTypeInList;
-                float Rain = IVWeather.Rain; ImGuiIV.DragFloat("Rain", ref Rain); IVWeather.Rain = Rain;
+            if (!ImGuiIV.BeginTabItem("IVWeather"))
+                return;
 
-                ImGuiIV.EndTabItem();
-            }
+            int ForcedWeatherType = IVWeather.ForcedWeatherType; ImGuiIV.DragInt("ForcedWeatherType", ref ForcedWeatherType); IVWeather.ForcedWeatherType = ForcedWeatherType;
+            int OldWeatherType = IVWeather.OldWeatherType; ImGuiIV.DragInt("OldWeatherType", ref OldWeatherType); IVWeather.OldWeatherType = OldWeatherType;
+            int NewWeatherType = IVWeather.NewWeatherType; ImGuiIV.DragInt("NewWeatherType", ref NewWeatherType); IVWeather.NewWeatherType = NewWeatherType;
+            float InterpolationValue = IVWeather.InterpolationValue; ImGuiIV.DragFloat("InterpolationValue", ref InterpolationValue); IVWeather.InterpolationValue = InterpolationValue;
+            int WeatherTypeInList = IVWeather.WeatherTypeInList; ImGuiIV.DragInt("WeatherTypeInList", ref WeatherTypeInList); IVWeather.WeatherTypeInList = WeatherTypeInList;
+            float Rain = IVWeather.Rain; ImGuiIV.DragFloat("Rain", ref Rain); IVWeather.Rain = Rain;
+
+            ImGuiIV.EndTabItem();
         }
 
         private bool disablePickupGlow;
         private void IVPickupsTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPickups"))
+            if (!ImGuiIV.BeginTabItem("IVPickups"))
+                return;
+
+            ImGuiIV.SeparatorText("Main");
+            if (ImGuiIV.Button("Shutdown"))
+                IVPickups.Shutdown();
+            if (ImGuiIV.Button("Reset"))
+                IVPickups.Reset();
+
+            ImGuiIV.CheckBox("Disable Pickup Glow Effect", ref disablePickupGlow);
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Debug");
+            ImGuiIV.CheckBox("Show pickups in range", ref ShowPickups);
+            ImGuiIV.DragFloat("Range", ref ShowPickupsAtDistance);
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Temporary Radar Blips For Pickups In Area");
+
+            ImGuiIV.TextDisabled("Create temp pickup radar blips options");
+            ImGuiIV.DragFloat("Range", ref tempPickupBlipsRange);
+            ImGuiIV.SliderInt("Type", ref tempPickupBlipsType, 0, 20);
+
+            if (ImGuiIV.Button("Create"))
+                IVPickups.CreateTemporaryRadarBlipsForPickupsInArea(playerPos, tempPickupBlipsRange, tempPickupBlipsType);
+            ImGuiIV.SameLine();
+            if (ImGuiIV.Button("Remove"))
+                IVPickups.RemoveTemporaryRadarBlipsForPickups();
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Temporary Radar Blip For Pickup");
+
+            ImGuiIV.TextDisabled("Create temp pickup radar blips options");
+            ImGuiIV.DragInt("SelectedPickupIndexToCreateTempBlipFor", ref selectedPickupIndexToCreateTempBlipFor);
+
+            if (ImGuiIV.Button("Create temp blip"))
             {
-                ImGuiIV.SeparatorText("Main");
-                if (ImGuiIV.Button("Shutdown"))
-                    IVPickups.Shutdown();
-                if (ImGuiIV.Button("Reset"))
-                    IVPickups.Reset();
+                IVPickup p = IVPickups.Pickups[selectedPickupIndexToCreateTempBlipFor];
 
-                ImGuiIV.CheckBox("Disable Pickup Glow Effect", ref disablePickupGlow);
-
-                ImGuiIV.Spacing();
-                ImGuiIV.SeparatorText("Debug");
-                ImGuiIV.CheckBox("Show pickups in range", ref ShowPickups);
-                ImGuiIV.DragFloat("Range", ref ShowPickupsAtDistance);
-
-                ImGuiIV.Spacing();
-                ImGuiIV.SeparatorText("Temporary Radar Blips For Pickups In Area");
-
-                ImGuiIV.TextDisabled("Create temp pickup radar blips options");
-                ImGuiIV.DragFloat("Range", ref tempPickupBlipsRange);
-                ImGuiIV.SliderInt("Type", ref tempPickupBlipsType, 0, 20);
-
-                if (ImGuiIV.Button("Create"))
-                    IVPickups.CreateTemporaryRadarBlipsForPickupsInArea(playerPos, tempPickupBlipsRange, tempPickupBlipsType);
-                ImGuiIV.SameLine();
-                if (ImGuiIV.Button("Remove"))
-                    IVPickups.RemoveTemporaryRadarBlipsForPickups();
-
-                ImGuiIV.Spacing();
-                ImGuiIV.SeparatorText("Temporary Radar Blip For Pickup");
-
-                ImGuiIV.TextDisabled("Create temp pickup radar blips options");
-                ImGuiIV.DragInt("SelectedPickupIndexToCreateTempBlipFor", ref selectedPickupIndexToCreateTempBlipFor);
-
-                if (ImGuiIV.Button("Create temp blip"))
-                {
-                    IVPickup p = IVPickups.Pickups[selectedPickupIndexToCreateTempBlipFor];
-
-                    int tempBlipHandle = IVPickups.CreateTemporaryRadarBlipForPickup(p.Position, selectedPickupIndexToCreateTempBlipFor);
-                    IVGame.Console.PrintWarning("CreateTemporaryRadarBlipForPickup returned: " + tempBlipHandle.ToString());
-                    p.Blip = tempBlipHandle;
-                }
-
-                ImGuiIV.Spacing();
-                ImGuiIV.SeparatorText("Pickups");
-
-                ImGuiIV.TextDisabled("Create new pickup options");
-                ImGuiIV.DragFloat3("Rotation", ref pickupRotation);
-                ImGuiIV.SliderInt("Type", ref pickupType, 0, 50);
-                ImGuiIV.InputText("Model", ref pickupModel);
-                ImGuiIV.CheckBox("MaybeBlipRelated", ref createBlipForPickup);
-
-                if (ImGuiIV.Button("Create new"))
-                {
-                    uint hash = RAGE.AtStringHash(pickupModel);
-                    IVModelInfo.GetModelInfo(hash, out int index);
-
-                    handleOfLastCreatedPickup = IVPickups.CreatePickup(playerPos + new Vector3(4f, 0f, 0f), pickupRotation, index, pickupType, true, false, createBlipForPickup, 0, 1, 0);
-                    IVGame.Console.PrintWarning("CreatePickup returned: " + handleOfLastCreatedPickup);
-
-                    if (handleOfLastCreatedPickup != -1)
-                        IVGame.Console.PrintWarning("Does pickup exist: " + DOES_PICKUP_EXIST(handleOfLastCreatedPickup).ToString());
-                }
-                if (handleOfLastCreatedPickup != -1)
-                {
-                    if (ImGuiIV.Button(string.Format("Remove last created pickup by its handle ({0})", handleOfLastCreatedPickup)))
-                    {
-                        IVGame.Console.PrintWarning("RemovePickup returned: " + IVPickups.RemovePickup(handleOfLastCreatedPickup));
-                        handleOfLastCreatedPickup = -1;
-                    }
-                }
-
-                ImGuiIV.EndTabItem();
+                int tempBlipHandle = IVPickups.CreateTemporaryRadarBlipForPickup(p.Position, selectedPickupIndexToCreateTempBlipFor);
+                IVGame.Console.PrintWarning("CreateTemporaryRadarBlipForPickup returned: " + tempBlipHandle.ToString());
+                p.Blip = tempBlipHandle;
             }
+
+            ImGuiIV.Spacing();
+            ImGuiIV.SeparatorText("Pickups");
+
+            ImGuiIV.TextDisabled("Create new pickup options");
+            ImGuiIV.DragFloat3("Rotation", ref pickupRotation);
+            ImGuiIV.SliderInt("Type", ref pickupType, 0, 50);
+            ImGuiIV.InputText("Model", ref pickupModel);
+            ImGuiIV.CheckBox("MaybeBlipRelated", ref createBlipForPickup);
+
+            if (ImGuiIV.Button("Create new"))
+            {
+                uint hash = RAGE.AtStringHash(pickupModel);
+                IVModelInfo.GetModelInfo(hash, out int index);
+
+                handleOfLastCreatedPickup = IVPickups.CreatePickup(playerPos + new Vector3(4f, 0f, 0f), pickupRotation, index, pickupType, true, false, createBlipForPickup, 0, 1, 0);
+                IVGame.Console.PrintWarning("CreatePickup returned: " + handleOfLastCreatedPickup);
+
+                if (handleOfLastCreatedPickup != -1)
+                    IVGame.Console.PrintWarning("Does pickup exist: " + DOES_PICKUP_EXIST(handleOfLastCreatedPickup).ToString());
+            }
+            if (handleOfLastCreatedPickup != -1)
+            {
+                if (ImGuiIV.Button(string.Format("Remove last created pickup by its handle ({0})", handleOfLastCreatedPickup)))
+                {
+                    IVGame.Console.PrintWarning("RemovePickup returned: " + IVPickups.RemovePickup(handleOfLastCreatedPickup));
+                    handleOfLastCreatedPickup = -1;
+                }
+            }
+
+            ImGuiIV.EndTabItem();
         }
         private void IVPhoneTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPhone"))
-            {
-                IVPhoneInfo info = IVPhoneInfo.ThePhoneInfo;
+            if (!ImGuiIV.BeginTabItem("IVPhone"))
+                return;
 
-                ImGuiIV.Text("PTR: {0}", info.GetUIntPtr().ToUInt32().ToString("X"));
+            IVPhoneInfo info = IVPhoneInfo.ThePhoneInfo;
 
-                ImGuiIV.Text("State: {0}", info.State);
-                ImGuiIV.Text("_f180: {0}", info._f180);
-                ImGuiIV.Text("_f184: {0}", info._f184);
-                ImGuiIV.Text("_f188: {0}", info._f188);
-                ImGuiIV.Text("_f18C: {0}", info._f18C);
-                ImGuiIV.Text("_f190: {0}", info._f190);
-                ImGuiIV.Text("_f194: {0}", info._f194);
-                ImGuiIV.Text("_f198: {0}", info._f198);
-                ImGuiIV.Text("_f19C: {0}", info._f19C);
-                ImGuiIV.Text("_f1A0: {0}", info._f1A0);
-                ImGuiIV.Text("PhoneType: {0}", info.PhoneType);
-                ImGuiIV.Text("_f1A8: {0}", info._f1A8);
-                ImGuiIV.Text("_f1AC: {0}", info._f1AC);
-                ImGuiIV.Text("_f1B0: {0}", info._f1B0);
-                ImGuiIV.Text("_f1B4: {0}", info._f1B4);
-                ImGuiIV.Text("_f1B8: {0}", info._f1B8);
-                ImGuiIV.Text("_f1BC: {0}", info._f1BC);
-                ImGuiIV.Text("_f1C0: {0}", info._f1C0);
-                ImGuiIV.Text("_f1C4: {0}", info._f1C4);
-                ImGuiIV.Text("_f1C8: {0}", info._f1C8);
-                ImGuiIV.Text("_f1CC: {0}", info._f1CC);
-                ImGuiIV.Text("_f1D0: {0}", info._f1D0);
-                ImGuiIV.Text("_f1D4: {0}", info._f1D4);
-                ImGuiIV.Text("_f1D8: {0}", info._f1D8);
-                ImGuiIV.Text("_f1DC: {0}", info._f1DC);
-                ImGuiIV.Text("_f1E0: {0}", info._f1E0);
-                ImGuiIV.Text("DisablePhone: {0}", info.DisablePhone);
-                ImGuiIV.Text("RingtoneID: {0}", info.RingtoneID);
-                ImGuiIV.Text("Ringtype: {0}", info.Ringtype);
-                ImGuiIV.Text("_f1F0: {0}", info._f1F0);
-                ImGuiIV.Text("_f1F4: {0}", info._f1F4);
-                ImGuiIV.Text("_f1F8: {0}", info._f1F8);
-                ImGuiIV.Text("_f208: {0}", info._f208);
-                ImGuiIV.Text("_f213: {0}", info._f213);
-                ImGuiIV.Text("_f214: {0}", info._f214);
-                ImGuiIV.Text("_f218: {0}", info._f218);
-                ImGuiIV.Text("_f221: {0}", info._f221);
-                ImGuiIV.Text("_f222: {0}", info._f222);
-                ImGuiIV.Text("_f223: {0}", info._f223);
-                ImGuiIV.Text("_f224: {0}", info._f224);
-                ImGuiIV.Text("_f228: {0}", info._f228);
-                ImGuiIV.Text("_f230: {0}", info._f230);
-                ImGuiIV.Text("_f232: {0}", info._f232);
-                ImGuiIV.Text("_f234: {0}", info._f234);
-                ImGuiIV.Text("_f23C: {0}", info._f23C);
-                ImGuiIV.Text("_f240: {0}", info._f240);
-                ImGuiIV.Text("_f244: {0}", info._f244);
-                ImGuiIV.Text("_f248: {0}", info._f248);
-                ImGuiIV.Text("_f24C: {0}", info._f24C);
-                ImGuiIV.Text("SleepMode: {0}", info.SleepMode);
+            ImGuiIV.Text("PTR: {0}", info.GetUIntPtr().ToUInt32().ToString("X"));
 
-                ImGuiIV.EndTabItem();
-            }
+            ImGuiIV.Text("State: {0}", info.State);
+            ImGuiIV.Text("_f180: {0}", info._f180);
+            ImGuiIV.Text("_f184: {0}", info._f184);
+            ImGuiIV.Text("_f188: {0}", info._f188);
+            ImGuiIV.Text("_f18C: {0}", info._f18C);
+            ImGuiIV.Text("_f190: {0}", info._f190);
+            ImGuiIV.Text("_f194: {0}", info._f194);
+            ImGuiIV.Text("_f198: {0}", info._f198);
+            ImGuiIV.Text("_f19C: {0}", info._f19C);
+            ImGuiIV.Text("_f1A0: {0}", info._f1A0);
+            ImGuiIV.Text("PhoneType: {0}", info.PhoneType);
+            ImGuiIV.Text("_f1A8: {0}", info._f1A8);
+            ImGuiIV.Text("_f1AC: {0}", info._f1AC);
+            ImGuiIV.Text("_f1B0: {0}", info._f1B0);
+            ImGuiIV.Text("_f1B4: {0}", info._f1B4);
+            ImGuiIV.Text("_f1B8: {0}", info._f1B8);
+            ImGuiIV.Text("_f1BC: {0}", info._f1BC);
+            ImGuiIV.Text("_f1C0: {0}", info._f1C0);
+            ImGuiIV.Text("_f1C4: {0}", info._f1C4);
+            ImGuiIV.Text("_f1C8: {0}", info._f1C8);
+            ImGuiIV.Text("_f1CC: {0}", info._f1CC);
+            ImGuiIV.Text("_f1D0: {0}", info._f1D0);
+            ImGuiIV.Text("_f1D4: {0}", info._f1D4);
+            ImGuiIV.Text("_f1D8: {0}", info._f1D8);
+            ImGuiIV.Text("_f1DC: {0}", info._f1DC);
+            ImGuiIV.Text("_f1E0: {0}", info._f1E0);
+            ImGuiIV.Text("DisablePhone: {0}", info.DisablePhone);
+            ImGuiIV.Text("RingtoneID: {0}", info.RingtoneID);
+            ImGuiIV.Text("Ringtype: {0}", info.Ringtype);
+            ImGuiIV.Text("_f1F0: {0}", info._f1F0);
+            ImGuiIV.Text("_f1F4: {0}", info._f1F4);
+            ImGuiIV.Text("_f1F8: {0}", info._f1F8);
+            ImGuiIV.Text("_f208: {0}", info._f208);
+            ImGuiIV.Text("_f213: {0}", info._f213);
+            ImGuiIV.Text("_f214: {0}", info._f214);
+            ImGuiIV.Text("_f218: {0}", info._f218);
+            ImGuiIV.Text("_f221: {0}", info._f221);
+            ImGuiIV.Text("_f222: {0}", info._f222);
+            ImGuiIV.Text("_f223: {0}", info._f223);
+            ImGuiIV.Text("_f224: {0}", info._f224);
+            ImGuiIV.Text("_f228: {0}", info._f228);
+            ImGuiIV.Text("_f230: {0}", info._f230);
+            ImGuiIV.Text("_f232: {0}", info._f232);
+            ImGuiIV.Text("_f234: {0}", info._f234);
+            ImGuiIV.Text("_f23C: {0}", info._f23C);
+            ImGuiIV.Text("_f240: {0}", info._f240);
+            ImGuiIV.Text("_f244: {0}", info._f244);
+            ImGuiIV.Text("_f248: {0}", info._f248);
+            ImGuiIV.Text("_f24C: {0}", info._f24C);
+            ImGuiIV.Text("SleepMode: {0}", info.SleepMode);
+
+            ImGuiIV.EndTabItem();
         }
         private void IVPadTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPad"))
+            if (!ImGuiIV.BeginTabItem("IVPad"))
+                return;
+
+            IVPad pad = IVPad.GetPad();
+
+            for (int i = 0; i < pad.Values.Length; i++)
             {
-                IVPad pad = IVPad.GetPad();
+                IVPadValues values = pad.Values[i];
+                ePadControls e = (ePadControls)i;
 
-                for (int i = 0; i < pad.Values.Length; i++)
-                {
-                    IVPadValues values = pad.Values[i];
-                    ePadControls e = (ePadControls)i;
-
-                    ImGuiIV.TextUnformatted("{0} ({1}): {2}", i, e, values.CurrentValue);
-                }
-
-                ImGuiIV.EndTabItem();
+                ImGuiIV.TextUnformatted("{0} ({1}): {2}", i, e, values.CurrentValue);
             }
+
+            ImGuiIV.EndTabItem();
         }
         private void IVPoolsTab()
         {
-            if (ImGuiIV.BeginTabItem("IVPools"))
+            if (!ImGuiIV.BeginTabItem("IVPools"))
+                return;
+
+            DrawPedIntelligencePool();
+
+            ImGuiIV.EndTabItem();
+        }
+        private static void DrawPedIntelligencePool()
+        {
+            if (!ImGuiIV.TreeNode("PedIntelligence Pool"))
+                return;
+
+            IVPool pool = IVPools.GetPedIntelligencePool();
+            for (int i = 0; i < pool.Count; i++)
             {
-                if (ImGuiIV.TreeNode("PedIntelligence Pool"))
+                UIntPtr ptr = pool.Get(i);
+
+                if (ptr != UIntPtr.Zero && ImGuiIV.TreeNode(string.Format("{0}##PedIntelligencePool", i)))
                 {
-                    IVPool pool = IVPools.GetPedIntelligencePool();
-                    for (int i = 0; i < pool.Count; i++)
-                    {
-                        UIntPtr ptr = pool.Get(i);
-
-                        if (ptr == UIntPtr.Zero)
-                            continue;
-
-                        if (ImGuiIV.TreeNode(string.Format("{0}##PedIntelligencePool", i)))
-                        {
-                            IVPedIntelligence pedIntelligence = IVPedIntelligence.FromUIntPtr(ptr);
-                            ImGuiIV.TextUnformatted("OwnerPed: {0}", pedIntelligence.OwnerPed.ToUInt32().ToString("X"));
-                            ImGuiIV.TextUnformatted("SenseRange1: {0}", pedIntelligence.SenseRange1);
-                            ImGuiIV.TextUnformatted("SenseRange2: {0}", pedIntelligence.SenseRange2);
-
-                            IVPedTasks tasks = pedIntelligence.Tasks;
-                            if (tasks != null)
-                            {
-                                if (ImGuiIV.TreeNode(string.Format("Tasks##PedIntelligenceTasksPool_{0}", i)))
-                                {
-                                    DrawTasks("Primary Tasks", tasks.PrimaryTasks);
-                                    DrawTasks("Secondary Tasks", tasks.SecondaryTasks);
-                                    DrawTasks("Movement Tasks", tasks.MovementTasks);
-
-                                    ImGuiIV.TreePop();
-                                }
-                            }
-
-                            ImGuiIV.TreePop();
-                        }
-                    }
-
+                    DrawPedIntelligence(IVPedIntelligence.FromUIntPtr(ptr), i);
                     ImGuiIV.TreePop();
                 }
-
-                ImGuiIV.EndTabItem();
             }
+
+            ImGuiIV.TreePop();
+        }
+        private static void DrawPedIntelligence(IVPedIntelligence pedIntelligence, int index)
+        {
+            ImGuiIV.TextUnformatted("OwnerPed: {0}", pedIntelligence.OwnerPed.ToUInt32().ToString("X"));
+            ImGuiIV.TextUnformatted("SenseRange1: {0}", pedIntelligence.SenseRange1);
+            ImGuiIV.TextUnformatted("SenseRange2: {0}", pedIntelligence.SenseRange2);
+
+            IVPedTasks tasks = pedIntelligence.Tasks;
+            if (tasks == null || !ImGuiIV.TreeNode(string.Format("Tasks##PedIntelligenceTasksPool_{0}", index)))
+                return;
+
+            DrawTasks("Primary Tasks", tasks.PrimaryTasks);
+            DrawTasks("Secondary Tasks", tasks.SecondaryTasks);
+            DrawTasks("Movement Tasks", tasks.MovementTasks);
+
+            ImGuiIV.TreePop();
         }
         /// <summary>A checkbox for every flag, which changes it in the game.</summary>
         /// <param name="flags">One of the flag objects of a ped or vehicle.</param>

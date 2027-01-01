@@ -152,6 +152,9 @@
     <ClInclude Include="IVSDK\CMatrix.h">
       <Filter>Header Files\IVSDK</Filter>
     </ClInclude>
+    <ClInclude Include="IVSDK\CNativeContext.h">
+      <Filter>Header Files\IVSDK</Filter>
+    </ClInclude>
     <ClInclude Include="IVSDK\CMenuManager.h">
       <Filter>Header Files\IVSDK</Filter>
     </ClInclude>
@@ -403,9 +406,6 @@
     </ClInclude>
     <ClInclude Include="IVSDK\injector\gvm\translator.hpp">
       <Filter>Header Files\IVSDK\injector\gvm</Filter>
-    </ClInclude>
-    <ClInclude Include="AdvancedPatcher.h">
-      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Hooking.Patterns.h">
       <Filter>Header Files</Filter>

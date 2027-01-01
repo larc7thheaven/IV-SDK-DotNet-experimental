@@ -147,7 +147,6 @@
     <ClCompile Include="IVSDK\IVSDK.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="AdvancedPatcher.h" />
     <ClInclude Include="Hooking.Patterns.h" />
     <ClInclude Include="INI.h" />
     <ClInclude Include="IVSDK\audEngine.h" />
@@ -192,6 +191,7 @@
     <ClInclude Include="IVSDK\CMatrix.h" />
     <ClInclude Include="IVSDK\CMenuManager.h" />
     <ClInclude Include="IVSDK\CModelInfo.h" />
+    <ClInclude Include="IVSDK\CNativeContext.h" />
     <ClInclude Include="IVSDK\CNetwork.h" />
     <ClInclude Include="IVSDK\CObject.h" />
     <ClInclude Include="IVSDK\CPad.h" />

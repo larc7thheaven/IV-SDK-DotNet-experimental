@@ -6,6 +6,7 @@ using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
 using Manager.Classes;
+using Manager.Classes.Downloads;
 using Manager.ScriptHookDotNet;
 
 namespace Manager.UI.ManagerTabs
@@ -16,6 +17,15 @@ namespace Manager.UI.ManagerTabs
 
         private static IntPtr logo;
 
+        private static UpdateChecker updateChecker;
+        private static SupportersDownload supporters;
+
+        public static void Init(UpdateChecker updateChecker, SupportersDownload supporters)
+        {
+            AboutTab.updateChecker = updateChecker;
+            AboutTab.supporters = supporters;
+        }
+
         private static void DrawSupporters(int tier)
         {
             if (!ImGuiIV.CollapsingHeader(string.Format("Tier {0}", tier)))
@@ -23,7 +33,7 @@ namespace Manager.UI.ManagerTabs
 
             ImGuiIV.Spacing(2);
 
-            IReadOnlyList<string> names = Main.Instance.Supporters.GetTier(tier);
+            IReadOnlyList<string> names = supporters.GetTier(tier);
             if (names.Count == 0)
                 ImGuiIV.TextUnformatted("No one here yet!");
 
@@ -75,7 +85,7 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.Spacing(3);
             if (ImGuiIV.Button("Check for updates"))
             {
-                Main.Instance.UpdateChecker.CheckForUpdates(false);
+                updateChecker.CheckForUpdates(false);
             }
 
             ImGuiIV.TextUnformatted("Current IVSDKDotNetWrapper Version: {0}", CLR.CLRBridge.Version);

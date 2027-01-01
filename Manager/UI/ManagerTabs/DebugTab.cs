@@ -8,6 +8,7 @@ using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
 using Manager.Classes;
+using Manager.Classes.Game;
 using Manager.Classes.Threading;
 using Manager.Managers;
 using Manager.ScriptHookDotNet;
@@ -136,7 +137,10 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.InputText("shdnMessageContent", ref shdnMessageContent);
             ImGuiIV.DragInt("shdnMessageTimeMS", ref shdnMessageTimeMS);
             if (ImGuiIV.Button("Set message"))
-                Main.Instance.SHDN_ShowMessage(shdnMessageContent, shdnMessageTimeMS);
+            {
+                SHDNManager.SetMessageToShow(shdnMessageContent);
+                SHDNManager.SetMessageTime(shdnMessageTimeMS);
+            }
 
             ImGuiIV.Spacing();
             ImGuiIV.SeparatorText("ContentCache");
@@ -220,10 +224,8 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.SeparatorText("States");
             ImGuiIV.BeginDisabled();
             // Read-only display (the checkboxes are disabled), so copies are enough
-            bool firstFrame = Main.Instance.FirstFrame;
-            bool isWindowInFocus = Main.Instance.IsGTAIVWindowInFocus;
-            bool lastReportedFocus = Main.Instance.LastReportedFocus;
-            ImGuiIV.CheckBox("FirstFrame", ref firstFrame);
+            bool isWindowInFocus = GameState.IsWindowInFocus;
+            bool lastReportedFocus = GameState.LastReportedFocus;
             ImGuiIV.CheckBox("IsGTAIVWindowInFocus", ref isWindowInFocus);
             ImGuiIV.CheckBox("LastReportedFocus", ref lastReportedFocus);
             ImGuiIV.EndDisabled();
@@ -273,9 +275,9 @@ namespace Manager.UI.ManagerTabs
             if (playerPedPtr != UIntPtr.Zero)
             {
                 ImGuiIV.TextUnformatted("Player Ped Pointer: {0} ({1})", playerPedPtr, playerPedPtr.ToUInt32().ToString("X"));
-                ImGuiIV.TextUnformatted("PlayerHandle: {0}", Main.Instance.PlayerPedHandle);
-                ImGuiIV.TextUnformatted("PlayerVehicleHandle: {0}", Main.Instance.PlayerVehicleHandle);
-                ImGuiIV.TextUnformatted("DoesPlayerCharExists: {0}", IVSDKDotNet.Native.Natives.DOES_CHAR_EXIST(Main.Instance.PlayerPedHandle));
+                ImGuiIV.TextUnformatted("PlayerHandle: {0}", GameState.PlayerPedHandle);
+                ImGuiIV.TextUnformatted("PlayerVehicleHandle: {0}", GameState.PlayerVehicleHandle);
+                ImGuiIV.TextUnformatted("DoesPlayerCharExists: {0}", IVSDKDotNet.Native.Natives.DOES_CHAR_EXIST(GameState.PlayerPedHandle));
             }
             else
             {

@@ -24,6 +24,12 @@ namespace IVSDKDotNet {
 			public:		Keys get()				{ return m_eKeyData; }
 			private:	void set(Keys value)	{ m_eKeyData = value; }
 		}
+		property Keys Modifiers {
+			public:		Keys get()				{ return m_eModifieres; }
+		}
+		/// <summary>
+		/// Misspelled, only here for existing scripts. Use Modifiers.
+		/// </summary>
 		property Keys Modifieres {
 			public:		Keys get()				{ return m_eModifieres; }
 			private:	void set(Keys value)	{ m_eModifieres = value; }

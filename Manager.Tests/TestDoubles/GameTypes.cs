@@ -4,8 +4,10 @@ using System.Collections.Generic;
 // The few wrapper types the linked Manager sources use, without the game behind them.
 namespace IVSDKDotNet
 {
-    public class Script
+    public class Script : IDisposable
     {
+        public Guid ID { get; } = Guid.NewGuid();
+        public void Dispose() { }
     }
 
     public struct ImGuiIV_DrawingContext
@@ -41,6 +43,29 @@ namespace IVSDKDotNet
             texture = IntPtr.Zero;
             return true;
         }
+    }
+}
+
+namespace GTA
+{
+    public class Script
+    {
+    }
+}
+
+namespace IVSDKDotNet.Exceptions
+{
+    public class NativeNotFoundException : Exception
+    {
+    }
+}
+
+namespace Manager.ScriptHookDotNet
+{
+    // The real one holds entities of the game
+    internal static class SHDNContentCacheManager
+    {
+        public static void ForceRemoveAll() { }
     }
 }
 
@@ -106,5 +131,6 @@ namespace CLR
     public static class CLRBridge
     {
         public static string IVSDKDotNetPluginsPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoPlugins");
+        public static string IVSDKDotNetDataPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoData");
     }
 }

@@ -178,5 +178,6 @@ namespace plugin
 #include "CAERadioTrackManager.h"
 #include "CFrontEnd.h"
 #include "CEpisodes.h"
+#include "CNativeContext.h"
 
 #endif

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Manager.Tests
 {
-    [Collection("Config")] // the settings are static
+    [Collection("Managers")] // the settings are static
     public class ConfigTests
     {
         private static SettingsFile Ini(params string[] sectionKeyValue)

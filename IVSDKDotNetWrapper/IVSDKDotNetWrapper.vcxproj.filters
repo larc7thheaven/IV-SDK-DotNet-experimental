@@ -546,6 +546,9 @@
     </ClInclude>
     <ClInclude Include="enums.h" />
     <ClInclude Include="pch.h" />
+    <ClInclude Include="AdvancedPatcher.h">
+      <Filter>Hooks</Filter>
+    </ClInclude>
     <ClInclude Include="DirectInputHook.h">
       <Filter>Hooks</Filter>
     </ClInclude>

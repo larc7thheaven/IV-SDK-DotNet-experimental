@@ -144,7 +144,6 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   game could be in the middle of running the same script. It now runs on the game's main thread, like the reload hotkey.
   The `autosave` and `save` commands do the same.
 - **Links** (`docs` command, first start window): an error while opening the browser could reach the game.
-
 - **Plugins were never loaded when the game started**, only with the button in the manager window: the settings were read
   after the plugins should have been loaded.
 - **Unloading or reloading a single plugin** in the manager window ran in the middle of a frame. It now runs on the game's
@@ -152,6 +151,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **`loadscript`** loaded ScriptHookDotNet scripts although `LoadScriptHookDotNetScripts` is turned off.
 - **Files that could not be listed** (folder locked or missing for a moment) were treated as deleted, so scripts that
   depend on them did not load.
+- **The TestScript example hooked fixed addresses of version 1.0.8.0 in every version of the game**, which overwrites
+  random code in the others. It now checks the version first and reports a hook that could not be created.
 
 ## Textures, fonts and direct game access
 
@@ -195,6 +196,7 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Remote API:** native calls with decimal arguments, or without an argument list, always failed.
 - **Console:** `loadscript` always failed; `teleport` misread decimals on Windows versions that use a decimal comma;
   copying or pasting could close the game while another program was using the clipboard.
+- **`IVGenericGameStorage.MakeValidSaveName`** threw the result away. The new `GetValidSaveName` returns it.
 
 ## Settings, network and threading
 

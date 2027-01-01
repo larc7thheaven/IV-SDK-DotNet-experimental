@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Manager.Tests
 {
-    [Collection("ThreadManager")]
+    [Collection("Managers")]
     public sealed class ThreadManagerTests : IDisposable
     {
         private static readonly UIntPtr MainContext = (UIntPtr)0x1000u;

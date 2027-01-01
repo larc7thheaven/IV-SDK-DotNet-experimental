@@ -76,6 +76,7 @@
     <Compile Include="UI\HotkeyParser.cs" />
     <Compile Include="UI\KeyChecker.cs" />
     <Compile Include="Classes\Config.cs" />
+    <Compile Include="Classes\Game\GameState.cs" />
     <Compile Include="UI\ImGuiTheme.cs" />
     <Compile Include="UI\ScriptLoadingScreen.cs" />
     <Compile Include="UI\PopupQueue.cs" />

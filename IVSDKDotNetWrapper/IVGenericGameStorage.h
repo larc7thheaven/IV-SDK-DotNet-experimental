@@ -26,7 +26,15 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <returns>Will return "SGTA4".</returns>
 		static String^ GetDefaultPCSaveFileName();
+		/// <summary>
+		/// Gives no result. Use GetValidSaveName.
+		/// </summary>
 		static void MakeValidSaveName(String^ pString, int slotNumber);
+		/// <summary>
+		/// Lets the game turn a name into one it can use for a save file.
+		/// </summary>
+		/// <returns>The name the game made, or null if there was no name.</returns>
+		static String^ GetValidSaveName(String^ name, int slotNumber);
 		static bool SaveDataToWorkBuffer(IntPtr pData, int32_t sizeOfData);
 		static bool LoadDataFromWorkBuffer(IntPtr pData, int32_t sizeOfData);
 

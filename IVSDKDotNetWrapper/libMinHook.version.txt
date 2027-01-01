@@ -1,0 +1,6 @@
+﻿MinHook, x86 static library (Release and Debug)
+https://github.com/TsudaKageyu/minhook
+BSD 2-Clause license, see MinHook.h
+
+Built with build/VC17 of that repository and the Visual Studio 2022 toolset 14.39.33519.
+The commit was not recorded. Write it here when you update the library.

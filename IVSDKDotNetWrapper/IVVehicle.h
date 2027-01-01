@@ -3897,6 +3897,9 @@ namespace IVSDKDotNet
 					NativeVehicle->m_nSirens[i] = value[i];
 			}
 		}
+		/// <summary>
+		/// See eVehicleDoorLock.
+		/// </summary>
 		property uint32_t DoorLock
 		{
 		public:
@@ -4055,6 +4058,9 @@ namespace IVSDKDotNet
 		void SetRemap(int32_t id);
 		int GetRemapIndex();
 		void MakeDirty();
+		/// <summary>
+		/// Only calls the function of the game: what it finds out is not returned.
+		/// </summary>
 		void GetVehicleLightsStatus();
 		// returns VehicleStruct part enum
 		int GetSeatPartId(int32_t seat);

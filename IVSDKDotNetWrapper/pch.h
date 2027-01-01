@@ -35,7 +35,7 @@
 
 #include "..\IVSDKDotNet\IVSDK\IVSDK.h"
 #include "..\IVSDKDotNet\IVSDK\injector\injector.hpp"
-#include "..\IVSDKDotNet\AdvancedPatcher.h"
+#include "AdvancedPatcher.h"
 
 // typedefs
 #include "typedefs.h"

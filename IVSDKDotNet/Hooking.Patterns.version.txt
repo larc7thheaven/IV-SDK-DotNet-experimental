@@ -1,0 +1,6 @@
+﻿Hooking.Patterns, x86 static library (Release and Debug)
+https://github.com/ThirteenAG/Hooking.Patterns
+Part of the CitizenFX project, see the header of Hooking.Patterns.h for its license
+
+Built with the Visual Studio 2022 toolset 14.39.33519.
+The commit was not recorded. Write it here when you update the library.

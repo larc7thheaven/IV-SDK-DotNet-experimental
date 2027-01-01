@@ -14,7 +14,7 @@ using Xunit;
 namespace Manager.Tests
 {
     // The host and the thread list are static
-    [Collection("ThreadManager")]
+    [Collection("Managers")]
     public sealed class FoundScriptTests : IDisposable
     {
         private readonly FakeHost host = new FakeHost();
@@ -235,52 +235,6 @@ namespace Manager.Tests
             {
                 lock (Aborted)
                     Aborted.Add(id);
-            }
-        }
-
-        private sealed class TestedScript : FoundScript
-        {
-            public bool ConstructionWorks = true;
-            public bool RefusesAbort;
-            public string FailingStep;
-            public Action InConstructor;
-            public Action AfterConstruction;
-            public int KeysReceived;
-            public readonly List<string> Steps = new List<string>();
-
-            private readonly Guid id = Guid.NewGuid();
-
-            public TestedScript() : base(new ScriptFileInfo("C:\\scripts\\Test.ivsdk.dll"), typeof(FoundScriptTests).Assembly, typeof(FoundScriptTests))
-            {
-            }
-
-            public override ScriptType ScriptType => ScriptType.IVSDKDotNet;
-            public override bool CanBeAborted(AbortReason reason, bool forceAbort) => forceAbort || !RefusesAbort;
-            public override void RaiseTick() { }
-            public override void RaiseUninitialize() => Step("Uninitialize");
-
-            protected override Guid GetScriptID() => id;
-            protected override bool Construct()
-            {
-                InConstructor?.Invoke();
-                theScriptObject = ConstructionWorks ? new object() : null;
-                return ConstructionWorks;
-            }
-            protected override void OnConstructed() => AfterConstruction?.Invoke();
-            protected override void SaveSettingsFile() => Step("Save");
-            protected override void DisposeScript() => Step("Dispose");
-            protected override void OnKeyDown(object sender, KeyEventArgs e) => KeysReceived++;
-            protected override void OnKeyUp(object sender, KeyEventArgs e) => KeysReceived++;
-            protected override object OnScriptCommandReceived(FoundScript sender, string command, object[] args) => command;
-            protected override void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx) { }
-
-            private void Step(string name)
-            {
-                lock (Steps)
-                    Steps.Add(name);
-
-                if (name == FailingStep)
-                    throw new InvalidOperationException(name + " fails in this test.");
             }
         }
     }
