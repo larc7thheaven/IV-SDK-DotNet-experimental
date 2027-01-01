@@ -147,6 +147,7 @@
     <ClInclude Include="enums.h" />
     <ClInclude Include="Entities\ModelHashes.h" />
     <ClInclude Include="ImGuiIV\ImGuiEnums.h" />
+    <ClInclude Include="Hooks\MinHookStatus.h" />
     <ClInclude Include="Scripting\EventArgs.h" />
     <ClInclude Include="Scripting\Helper.h" />
     <ClInclude Include="Scripting\PhoneNumberText.h" />

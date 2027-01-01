@@ -102,7 +102,7 @@ static void TestFilesThatCannotBeUsed(String^ path)
 
 static void TestTypes(String^ path)
 {
-	SettingsFile^ settings = LoadText(path, "[A]\r\nValue=\r\nYes=YES\r\nOff=Off\r\nBroken=abc\r\nShort=X:1:Y\r\n");
+	SettingsFile^ settings = LoadText(path, "[A]\r\nValue=\r\nYes=YES\r\nOff=Off\r\nBroken=abc\r\nShort=X:1:Y\r\nRange=A:255:R:300:G:0:B:0\r\n");
 
 	IS_TRUE(settings->GetBoolean("A", "Yes", false));
 	IS_TRUE(settings->GetBoolean("A", "Value", true));
@@ -119,6 +119,7 @@ static void TestTypes(String^ path)
 	ARE_EQUAL(1, Logger::Messages->Count); // each value is only reported once
 	ARE_EQUAL(Vector2(7.0f, 8.0f), settings->GetVector2("A", "Short", Vector2(7.0f, 8.0f)));
 	ARE_EQUAL(Color::FromArgb(1, 2, 3, 4), settings->GetColor("A", "Short", Color::FromArgb(1, 2, 3, 4)));
+	ARE_EQUAL(Color::FromArgb(1, 2, 3, 4), settings->GetColor("A", "Range", Color::FromArgb(1, 2, 3, 4)));
 
 	// Manager.Tests uses the same cases for its stand-in
 	for each (String^ line in File::ReadAllLines("..\\Cases\\Booleans.txt"))

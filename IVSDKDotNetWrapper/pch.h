@@ -55,6 +55,7 @@ using namespace System::Text;
 #include "enums.h"
 #include "ModelHashes.h"
 #include "ImGuiEnums.h"
+#include "MinHookStatus.h"
 using namespace IVSDKDotNet::Enums;
 
 // Logger

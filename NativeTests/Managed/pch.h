@@ -3,6 +3,7 @@
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#include <stdint.h>
 #include <windows.h> // before "using namespace System", or some names would be ambiguous
 #include "..\..\IVSDKDotNetWrapper\Hooks\MinHook.h"
 
@@ -32,7 +33,7 @@ public:
 	static void LogErrorEx(String^ format, ... array<Object^>^ args) { Messages->Add(String::Format(format, args)); }
 };
 
-#include "..\..\IVSDKDotNetWrapper\enums.h"
+#include "..\..\IVSDKDotNetWrapper\Hooks\MinHookStatus.h"
 #include "..\..\IVSDKDotNetWrapper\Internal\OwnerName.h"
 
 using namespace IVSDKDotNet::Enums;

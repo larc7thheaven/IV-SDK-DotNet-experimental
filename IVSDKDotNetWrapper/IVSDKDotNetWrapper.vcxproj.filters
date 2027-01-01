@@ -584,6 +584,9 @@
     <ClInclude Include="Entities\ModelHashes.h">
       <Filter>IVSDK\Entities</Filter>
     </ClInclude>
+    <ClInclude Include="Hooks\MinHookStatus.h">
+      <Filter>Hooks</Filter>
+    </ClInclude>
     <ClInclude Include="ImGuiIV\ImGuiEnums.h">
       <Filter>ImGuiIV</Filter>
     </ClInclude>
