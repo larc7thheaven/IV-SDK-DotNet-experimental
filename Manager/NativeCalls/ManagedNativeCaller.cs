@@ -19,12 +19,8 @@ namespace Manager.NativeCalls
     /// </summary>
     internal static class ManagedNativeCaller
     {
-
-        #region Variables
         private static Dictionary<string, uint> nativeNameToHash = new Dictionary<string, uint>();
-        #endregion
 
-        #region Methods
         public static void Init()
         {
             string fileName = Path.Combine(CLR.CLRBridge.IVSDKDotNetDataPath, "natives.txt");
@@ -47,9 +43,7 @@ namespace Manager.NativeCalls
                 Logger.LogErrorEx("Could not read {0}, so natives cannot be called by name. Details: {1}", fileName, ex);
             }
         }
-        #endregion
 
-        #region Functions
         public static T Call<T>(uint hash, params NativeArg[] args)
         {
             T result = default;
@@ -161,7 +155,5 @@ namespace Manager.NativeCalls
 
             return nativeNameToHash.TryGetValue(name, out hash);
         }
-        #endregion
-
     }
 }

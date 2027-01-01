@@ -22,7 +22,7 @@ namespace Manager.Tests
         {
             SHDNManager.SetCurrentScript(ScriptEvent.Tick, null);
             SHDNManager.SetCurrentScript(ScriptEvent.ctor, null);
-            SHDNManager.SetMessageToShow(null);
+            SHDNManager.ShowMessage(null, 0);
             SHDNManager.Shutdown();
         }
 
@@ -70,12 +70,12 @@ namespace Manager.Tests
         [Fact]
         public void Message_IsWrappedAndShownForItsTime()
         {
-            SHDNManager.SetMessageToShow("First\r\n\n" + new string('x', 200));
-            SHDNManager.SetMessageTime(-1);
+            string text = "First\r\n\n" + new string('x', 200);
+            SHDNManager.ShowMessage(text, -1);
             SHDNManager.DrawMessage();
             Assert.Empty(Natives.DrawnTexts);
 
-            SHDNManager.SetMessageTime(60000);
+            SHDNManager.ShowMessage(text, 60000);
             SHDNManager.DrawMessage();
             Assert.Equal(new[] { 5, 0, 99, 99, 2 }, Natives.DrawnTexts.Select(x => x.Length));
         }

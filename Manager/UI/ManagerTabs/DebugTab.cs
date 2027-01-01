@@ -138,10 +138,7 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.InputText("shdnMessageContent", ref shdnMessageContent);
             ImGuiIV.DragInt("shdnMessageTimeMS", ref shdnMessageTimeMS);
             if (ImGuiIV.Button("Set message"))
-            {
-                SHDNManager.SetMessageToShow(shdnMessageContent);
-                SHDNManager.SetMessageTime(shdnMessageTimeMS);
-            }
+                SHDNManager.ShowMessage(shdnMessageContent, shdnMessageTimeMS);
 
             ImGuiIV.Spacing();
             ImGuiIV.SeparatorText("ContentCache");

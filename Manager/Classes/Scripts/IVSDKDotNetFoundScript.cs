@@ -21,20 +21,15 @@ namespace Manager.Classes.Scripts
     /// </summary>
     public class IVSDKDotNetFoundScript : FoundScript
     {
-
-        #region Variables
         public ScriptConfig Config;
 
         private bool initEventCalled;
         private bool hasOnFirstD3D9FrameEventBeenRaised;
         private DateTime nextTick;
-        #endregion
 
-        #region Constructor
         public IVSDKDotNetFoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint) : base(fileInfo, assembly, entryPoint)
         {
         }
-        #endregion
 
         public override ScriptType ScriptType => ScriptType.IVSDKDotNet;
 
@@ -46,12 +41,12 @@ namespace Manager.Classes.Scripts
         }
 
         #region Raisers
-        public override void RaiseInitialized()
+        private void RaiseInitialized()
         {
             TheScript.RaiseInitialized();
             initEventCalled = true; // see IsReady
         }
-        public override void RaiseUninitialize()
+        protected override void Uninitialize()
         {
             TheScript.RaiseUninitialize();
         }
@@ -76,42 +71,42 @@ namespace Manager.Classes.Scripts
             nextTick = utcNow.AddMilliseconds(script.WaitTickInterval);
             script.RaiseWaitTick();
         }
-        public override void RaiseGameLoad()
+        public void RaiseGameLoad()
         {
             if (IsReady())
                 TheScript.RaiseGameLoad();
         }
-        public override void RaiseGameLoadPriority()
+        public void RaiseGameLoadPriority()
         {
             if (IsReady())
                 TheScript.RaiseGameLoadPriority();
         }
-        public override void RaiseMountDevice()
+        public void RaiseMountDevice()
         {
             if (IsReady())
                 TheScript.RaiseMountDevice();
         }
-        public override void RaiseDrawing()
+        public void RaiseDrawing()
         {
             if (IsReady())
                 TheScript.RaiseDrawing();
         }
-        public override void RaiseProcessCamera()
+        public void RaiseProcessCamera()
         {
             if (IsReady())
                 TheScript.RaiseProcessCamera();
         }
-        public override void RaiseProcessAutomobile(UIntPtr vehPtr)
+        public void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
             if (IsReady())
                 TheScript.RaiseProcessAutomobile(vehPtr);
         }
-        public override void RaiseProcessPad(UIntPtr padPtr)
+        public void RaiseProcessPad(UIntPtr padPtr)
         {
             if (IsReady())
                 TheScript.RaiseProcessPad(padPtr);
         }
-        public override void RaiseIngameStartup()
+        public void RaiseIngameStartup()
         {
             if (IsReady())
                 TheScript.RaiseIngameStartup();
@@ -317,6 +312,5 @@ namespace Manager.Classes.Scripts
                 && Config.IncompatibleMods.Any(x => FileCacheManager.IsFilePresent(x));
         }
         #endregion
-
     }
 }

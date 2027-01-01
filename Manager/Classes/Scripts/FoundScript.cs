@@ -19,11 +19,9 @@ namespace Manager.Classes.Scripts
     /// </summary>
     public abstract class FoundScript
     {
-
         /// <summary>The owner of all scripts; set once by ScriptManager.Init.</summary>
         internal static IScriptHost Host;
 
-        #region Variables and Properties
         // Script stuff
         public readonly ScriptFileInfo TheFileInfo;
 
@@ -72,9 +70,7 @@ namespace Manager.Classes.Scripts
         public abstract ScriptType ScriptType { get; }
         public bool IsScriptHookDotNetScript => ScriptType == ScriptType.ScriptHookDotNet;
         public bool IsIVSDKDotNetScript => ScriptType == ScriptType.IVSDKDotNet;
-        #endregion
 
-        #region Constructor
         protected FoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint)
         {
             TheFileInfo = fileInfo;
@@ -86,7 +82,6 @@ namespace Manager.Classes.Scripts
             BoundPhoneNumbers = new ConcurrentDictionary<string, Action>();
             Textures = new List<IntPtr>(8);
         }
-        #endregion
 
         #region Per-kind behaviour
         /// <summary>The ID of the constructed script object.</summary>
@@ -94,6 +89,8 @@ namespace Manager.Classes.Scripts
         /// <summary>Creates the script object. Called once by <see cref="ConstructScript"/>; false when construction failed.</summary>
         protected abstract bool Construct();
         protected abstract void SaveSettingsFile();
+        /// <summary>The first step of an abort, while the script still has everything it registered.</summary>
+        protected virtual void Uninitialize() { }
         protected abstract void DisposeScript();
         protected abstract void OnKeyDown(object sender, KeyEventArgs e);
         protected abstract void OnKeyUp(object sender, KeyEventArgs e);
@@ -108,23 +105,7 @@ namespace Manager.Classes.Scripts
         #endregion
 
         #region Raisers
-        // Events only IV-SDK .NET scripts have. ScriptHookDotNet scripts ignore them.
-        public virtual void RaiseInitialized() { }
-        public virtual void RaiseUninitialize() { }
-        public virtual void RaiseGameLoad() { }
-        public virtual void RaiseGameLoadPriority() { }
-        public virtual void RaiseMountDevice() { }
-        public virtual void RaiseDrawing() { }
-        public virtual void RaiseProcessCamera() { }
-        public virtual void RaiseProcessAutomobile(UIntPtr vehPtr) { }
-        public virtual void RaiseProcessPad(UIntPtr padPtr) { }
-        public virtual void RaiseIngameStartup() { }
-
-        // Events only ScriptHookDotNet scripts have
-        public virtual void RaiseThreadedTick() { }
-        public virtual void RaiseOnConsoleCommand(string command, string[] args) { }
-
-        // Both kinds
+        // The events both kinds have. The others are in the class of their kind.
         public abstract void RaiseTick();
 
         /// <summary>Runs <paramref name="raise"/>, which raises a key or console event, on the thread the script gets those events on.</summary>
@@ -167,7 +148,6 @@ namespace Manager.Classes.Scripts
         }
         #endregion
 
-        #region Methods
         /// <returns>False when the script refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; true otherwise, also for a script that was never constructed.</returns>
         public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
@@ -212,7 +192,7 @@ namespace Manager.Classes.Scripts
 
             // The script's own code runs below; if it throws, the abort still has to finish (and must not stop the
             // abort of other scripts or reach the game), so each step is guarded
-            RunAbortStep(scriptName, "Uninitialize", RaiseUninitialize);
+            RunAbortStep(scriptName, "Uninitialize", Uninitialize);
             RunAbortStep(scriptName, "saving its settings", SaveSettingsFile);
 
             ConsoleCommands.Clear();
@@ -339,9 +319,6 @@ namespace Manager.Classes.Scripts
 
             ScriptTextures.ReleaseLater(textures, "script " + GetEntryPointName());
         }
-        #endregion
-
-        #region Functions
 
         // Script stuff
         public T GetScriptAs<T>()
@@ -366,14 +343,8 @@ namespace Manager.Classes.Scripts
             return wasConstructed;
         }
 
-        /// <summary>
-        /// Gets if this script can construct instantly the moment it was loaded by <see cref="ScriptLoader.LoadAssembly(string)"/>.
-        /// <para>ScriptHookDotNet scripts always return <see langword="false"/>: their thread constructs them.</para>
-        /// </summary>
-        public virtual bool CanScriptConstructInstantly()
-        {
-            return true;
-        }
+        /// <summary>True for ScriptHookDotNet scripts, which their own thread constructs. Other scripts are constructed right when they are loaded.</summary>
+        public virtual bool ConstructsOnOwnThread => false;
 
         /// <summary>
         /// Constructs the script object.
@@ -484,7 +455,5 @@ namespace Manager.Classes.Scripts
             lock (Textures)
                 return Textures.ToArray();
         }
-
-        #endregion
     }
 }

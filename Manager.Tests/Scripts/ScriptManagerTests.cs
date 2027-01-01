@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security;
 
+using IVSDKDotNet.Internal;
 using Manager.Classes.Scripts;
 using Manager.Managers;
 using Xunit;
@@ -134,13 +135,13 @@ namespace Manager.Tests
         {
             TestedScript first = Add(entryPoint: typeof(int));
             TestedScript second = Add(entryPoint: typeof(long)); // in the same file
-            int before = MinHookManager.DetachCount;
+            int before = ManagerAccess.AssembliesWithoutHandlers.Count;
 
             ScriptManager.AbortScript(first, AbortReason.Manager, false);
-            Assert.Equal(before, MinHookManager.DetachCount);
+            Assert.Equal(before, ManagerAccess.AssembliesWithoutHandlers.Count);
 
             ScriptManager.AbortScript(second, AbortReason.Manager, false);
-            Assert.Equal(before + 1, MinHookManager.DetachCount);
+            Assert.Equal(before + 1, ManagerAccess.AssembliesWithoutHandlers.Count);
         }
         #endregion
 

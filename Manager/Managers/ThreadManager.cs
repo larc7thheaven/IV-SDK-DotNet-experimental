@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
-using IVSDKDotNet;
 using IVSDKDotNet.Internal;
 
 using Manager.Classes.Threading;
@@ -13,8 +12,6 @@ namespace Manager.Managers
 {
     internal static class ThreadManager
     {
-
-        #region Variables
         private static volatile bool wasInitialized;
 
         // Never null: other threads can still ask for something while Shutdown runs
@@ -26,9 +23,6 @@ namespace Manager.Managers
         private static volatile int mainThreadId = -1;
 
         private static volatile bool wasUnknownMainThreadLogged;
-        #endregion
-
-        #region Methods
 
         /// <summary>
         /// Called where a thread is created or registered: too early or too late (a boot-order mistake in Main) it fails here instead of
@@ -221,10 +215,6 @@ namespace Manager.Managers
                 TlsHelper.SetTlsContext(ctx);
         }
 
-        #endregion
-
-        #region Functions
-
         public static NetThread[] GetActiveThreads()
         {
             if (!wasInitialized)
@@ -292,12 +282,7 @@ namespace Manager.Managers
 
         public static bool TryGetThread(int threadId, out NetThread thread)
         {
-            if (!wasInitialized)
-            {
-                thread = null;
-                return false;
-            }
-            if (threadId < 0)
+            if (!wasInitialized || threadId < 0)
             {
                 thread = null;
                 return false;
@@ -326,8 +311,5 @@ namespace Manager.Managers
             thread.RequestShutdown();
             return true;
         }
-
-        #endregion
-
     }
 }

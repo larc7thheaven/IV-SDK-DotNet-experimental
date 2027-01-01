@@ -13,13 +13,9 @@ namespace Manager.Managers
     /// </summary>
     internal static class MinHookManager
     {
-
-        #region Variables
         private static readonly object hooksLock = new object();
         private static readonly Dictionary<uint, string> registeredHooks = new Dictionary<uint, string>();
-        #endregion
 
-        #region Methods
         /// <summary>Forgets all hooks. The wrapper removes them itself when it shuts MinHook down.</summary>
         public static void Shutdown()
         {
@@ -70,9 +66,7 @@ namespace Manager.Managers
                 Logger.LogDebugEx("Released hook {0} because {1} is no longer running. Result: {2}", addresses[i].ToString("X"), owner, status);
             }
         }
-        #endregion
 
-        #region Functions
         public static int GetRegisteredHooksCount()
         {
             lock (hooksLock)
@@ -100,7 +94,5 @@ namespace Manager.Managers
             Helper.WriteToDebugOutput(Priority.Default, "'{0}' added hook for address {1}.", owner, address.ToString("X"));
             return true;
         }
-        #endregion
-
     }
 }

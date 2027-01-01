@@ -39,14 +39,6 @@ public:
             return false;
         }
 
-        MH_STATUS mhStatus = MH_CreateHook(originalXInputGetState, HookedXInputGetState, (LPVOID*)&originalXInputGetState);
-        if (mhStatus != MH_OK)
-        {
-            Logger::LogError(String::Format("[XInputHook] Could not Hook XInputGetState! Details: {0}", gcnew String(MH_StatusToString(mhStatus))));
-            return false;
-        }
-
-        Logger::LogDebug("[XInputHook] Hooked XInputGetState.");
-        return true;
+        return CreateLoggedHook("[XInputHook]", "XInputGetState", originalXInputGetState, HookedXInputGetState, (LPVOID*)&originalXInputGetState);
 	}
 };

@@ -35,7 +35,6 @@
 
 #include "..\IVSDK\IVSDK.h"
 #include "..\IVSDK\injector\injector.hpp"
-#include "AdvancedPatcher.h"
 
 // typedefs
 #include "typedefs.h"
@@ -74,6 +73,7 @@ using namespace IVSDKDotNet::Enums;
 // For any game related hooking stuff
 #include "NativeHashes.h"
 #include "HookHandlers.h"
+#include "HookSetup.h"
 #include "GameHooks.h"
 
 #include "Attributes.h"

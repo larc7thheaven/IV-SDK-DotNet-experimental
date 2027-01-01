@@ -146,7 +146,7 @@ namespace Manager.Tests
 
             Assert.True(script.RaiseScriptCommandReceived(script, "ping", null, out object result));
             Assert.Null(result);
-            script.RaiseOnConsoleCommand("command", new string[0]);
+            ((SHDNFoundScript)script).RaiseOnConsoleCommand("command", new string[0]);
 
             Assert.Equal(new[] { "ScriptCommand", "ConsoleCommand" }, GetScript(script).Events);
         }

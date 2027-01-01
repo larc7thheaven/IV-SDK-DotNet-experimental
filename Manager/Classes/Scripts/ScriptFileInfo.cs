@@ -7,26 +7,20 @@ namespace Manager.Classes.Scripts
     /// </summary>
     public class ScriptFileInfo
     {
-
         private const string IVSDKDotNetSuffix = ".ivsdk";
         private const string SHDNSuffix = ".net";
 
-        #region Variables
         public string FullPath;
         public string FileName;
         public string FileNameWithoutExtension;
 
         public ScriptType ScriptType;
-        #endregion
 
-        #region Constructor
         public ScriptFileInfo(string fullPath)
         {
             FullPath = fullPath;
         }
-        #endregion
 
-        #region Functions
         public bool Exists()
         {
             return File.Exists(FullPath);
@@ -91,7 +85,5 @@ namespace Manager.Classes.Scripts
         {
             return File.OpenRead(FullPath);
         }
-        #endregion
-
     }
 }

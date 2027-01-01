@@ -232,7 +232,7 @@ namespace Manager.Managers
                     }
                 }
 
-                return ConstructNowOrLater(newScript);
+                return ConstructOrRemove(newScript);
             }
             catch
             {
@@ -304,20 +304,14 @@ namespace Manager.Managers
                         return;
 
                     Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", fileName);
-                    ConstructNowOrLater(script);
+                    ConstructOrRemove(script);
                 })
             });
         }
-        /// <summary>Constructs the script if it allows that right now. Removes it from the active scripts when that fails.</summary>
+        /// <summary>Constructs the script, and removes it from the active scripts when that fails.</summary>
         /// <returns>False if the construction failed.</returns>
-        private static bool ConstructNowOrLater(IVSDKDotNetFoundScript script)
+        private static bool ConstructOrRemove(IVSDKDotNetFoundScript script)
         {
-            if (!script.CanScriptConstructInstantly())
-            {
-                Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", script.TheFileInfo.FileName);
-                return true;
-            }
-
             if (script.ConstructScript())
                 return true;
 

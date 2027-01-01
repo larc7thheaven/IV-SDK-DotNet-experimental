@@ -6,8 +6,6 @@ namespace Manager.Classes
 {
     internal static class Config
     {
-
-        #region Variables
         private static SettingsFile theSettingsFile;
 
         // Runtime-only debug switches (DEBUG tab), not saved
@@ -64,7 +62,6 @@ namespace Manager.Classes
         public static bool AllowRemoteNativeFunctionCalls;
         public static bool AllowRemoteScriptCommands;
         public static bool AllowRemoteSessionInfo;
-        #endregion
 
         #region Saved settings
         /// <summary>Every saved setting. Loading, saving, restoring the defaults and the settings tab all go through this list.</summary>
@@ -184,6 +181,5 @@ namespace Manager.Classes
         {
             return GlobalFontScale >= MinimumFontScale && GlobalFontScale <= MaximumFontScale ? GlobalFontScale : 1.0f;
         }
-
     }
 }

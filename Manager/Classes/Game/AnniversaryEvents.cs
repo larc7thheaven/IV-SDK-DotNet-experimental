@@ -6,10 +6,7 @@ namespace Manager.Classes.Game
 {
     internal static class AnniversaryEvents
     {
-
-        #region Variables
         private static bool shouldCelebrateGTAIVBirthday;
-        #endregion
 
         public static void Init()
         {
@@ -38,6 +35,5 @@ namespace Manager.Classes.Game
             if (playerPedHandle != 0)
                 _TASK_PLAY_ANIM_FACIAL(playerPedHandle, "plyr_mood_happy", "facials@m_hi", 1f, 1, 0, -1);
         }
-
     }
 }

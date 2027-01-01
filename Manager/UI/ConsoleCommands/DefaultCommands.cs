@@ -126,25 +126,18 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandOptions(requiresInGame: true)]
         private static void SavePlayerPosCommand(string[] args)
         {
-            try
-            {
-                Natives.GET_CHAR_COORDINATES(GameState.PlayerPedHandle, out Vector3 playerPos);
-                Natives.GET_CHAR_HEADING(GameState.PlayerPedHandle, out float playerHeading);
+            Natives.GET_CHAR_COORDINATES(GameState.PlayerPedHandle, out Vector3 playerPos);
+            Natives.GET_CHAR_HEADING(GameState.PlayerPedHandle, out float playerHeading);
 
-                string str = string.Format("X: {0}, Y: {1}, Z: {2}, H: {3}",
-                    playerPos.X.ToString(CultureInfo.InvariantCulture),
-                    playerPos.Y.ToString(CultureInfo.InvariantCulture),
-                    playerPos.Z.ToString(CultureInfo.InvariantCulture),
-                    playerHeading.ToString(CultureInfo.InvariantCulture));
+            string str = string.Format("X: {0}, Y: {1}, Z: {2}, H: {3}",
+                playerPos.X.ToString(CultureInfo.InvariantCulture),
+                playerPos.Y.ToString(CultureInfo.InvariantCulture),
+                playerPos.Z.ToString(CultureInfo.InvariantCulture),
+                playerHeading.ToString(CultureInfo.InvariantCulture));
 
-                ClipboardText.Set(str);
+            ClipboardText.Set(str);
 
-                Logger.Log("Current player position and heading should've been saved to clipboard!");
-            }
-            catch (Exception ex)
-            {
-                Logger.LogErrorEx("An error occured while trying to save player position and heading to clipboard! Details: {0}", ex);
-            }
+            Logger.Log("Current player position and heading should've been saved to clipboard!");
         }
 
         [LocalCommandName("testlongtext")]

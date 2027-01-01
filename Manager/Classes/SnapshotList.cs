@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Manager.Classes
 {
@@ -10,27 +11,21 @@ namespace Manager.Classes
     /// </summary>
     internal sealed class SnapshotList<T> where T : class
     {
-
-        #region Variables
         private readonly object listLock = new object();
         private readonly List<T> items = new List<T>();
         private readonly Action<T> onRemoved;
         private bool isOpen;
         private volatile T[] snapshot = Array.Empty<T>();
-        #endregion
 
-        #region Constructor
         /// <param name="onRemoved">Runs for every removed item before the snapshot without it is published. Must not call back into the list.</param>
         public SnapshotList(Action<T> onRemoved = null)
         {
             this.onRemoved = onRemoved;
         }
-        #endregion
 
         /// <summary>The current items. Do not modify the array.</summary>
         public T[] Snapshot => snapshot;
 
-        #region Methods
         public void Open()
         {
             lock (listLock)
@@ -41,9 +36,7 @@ namespace Manager.Classes
         {
             RemoveWhere(x => true, close: true);
         }
-        #endregion
 
-        #region Functions
         /// <returns>False when the list is closed or already contains <paramref name="item"/>.</returns>
         public bool Add(T item)
         {
@@ -61,6 +54,14 @@ namespace Manager.Classes
         public bool Remove(T item)
         {
             return RemoveWhere(x => x == item) != 0;
+        }
+        /// <summary>Calls <paramref name="tryEnd"/> for each of <paramref name="candidates"/>, outside the lock, and then removes those it returned true for.</summary>
+        /// <returns>The items that ended, also ones that were removed from the list meanwhile.</returns>
+        public IReadOnlyCollection<T> EndAndRemove(IEnumerable<T> candidates, Predicate<T> tryEnd)
+        {
+            HashSet<T> ended = new HashSet<T>(candidates.Where(x => tryEnd(x)));
+            RemoveWhere(ended.Contains);
+            return ended;
         }
         /// <returns>How many items were removed.</returns>
         public int RemoveWhere(Predicate<T> match)
@@ -89,7 +90,5 @@ namespace Manager.Classes
                 return removed;
             }
         }
-        #endregion
-
     }
 }

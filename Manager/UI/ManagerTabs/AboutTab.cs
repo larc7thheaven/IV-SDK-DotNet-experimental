@@ -70,15 +70,15 @@ namespace Manager.UI.ManagerTabs
                 ImGuiIV.TextUnformatted("View this project on");
 
                 ImGuiIV.SameLine();
-                WebPagePrompt.AskToOpenWebPageButton(true, "GitHub", Vector2.Zero, new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet"));
+                WebPagePrompt.SmallLinkButton("GitHub", new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet"));
 
                 ImGuiIV.SameLine();
                 ImGuiIV.TextUnformatted("or");
 
                 ImGuiIV.SameLine();
-                WebPagePrompt.AskToOpenWebPageButton(true, "gtaforums", Vector2.Zero, new Uri("https://gtaforums.com/topic/986510-iv-sdk-net/"));
+                WebPagePrompt.SmallLinkButton("gtaforums", new Uri("https://gtaforums.com/topic/986510-iv-sdk-net/"));
 
-                WebPagePrompt.AskToOpenWebPageButton(false, "Check out cool projects made with IV-SDK .NET", Vector2.Zero, new Uri("https://github.com/topics/iv-sdk-net"));
+                WebPagePrompt.LinkButton("Check out cool projects made with IV-SDK .NET", new Uri("https://github.com/topics/iv-sdk-net"));
 
                 ImGuiIV.EndChild();
             }
@@ -96,22 +96,22 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.Spacing(3);
             ImGuiIV.SeparatorText("Made possible with");
 
-            WebPagePrompt.AskToOpenWebPageButton(false, "IV-SDK", new Vector2(200f, 0f), new Uri("https://github.com/Zolika1351/iv-sdk"));
+            WebPagePrompt.LinkButton("IV-SDK", new Uri("https://github.com/Zolika1351/iv-sdk"), new Vector2(200f, 0f));
 
             ImGuiIV.SameLine();
-            WebPagePrompt.AskToOpenWebPageButton(false, "InGameTimecycEditor", new Vector2(200f, 0f), new Uri("https://github.com/akifle47/InGameTimecycEditor"));
+            WebPagePrompt.LinkButton("InGameTimecycEditor", new Uri("https://github.com/akifle47/InGameTimecycEditor"), new Vector2(200f, 0f));
 
             ImGuiIV.SameLine();
-            WebPagePrompt.AskToOpenWebPageButton(false, "Dear ImGui", new Vector2(200f, 0f), new Uri("https://github.com/ocornut/imgui"));
+            WebPagePrompt.LinkButton("Dear ImGui", new Uri("https://github.com/ocornut/imgui"), new Vector2(200f, 0f));
 
             ImGuiIV.Spacing(5);
             ImGuiIV.SeparatorText("Epic Supporters!");
 
             ImGuiIV.TextUnformatted("Become a member today to have your name shown in one of the nodes below!");
 
-            WebPagePrompt.AskToOpenWebPageButton(false, "Visit Patreon", new Vector2(250f, 0f), new Uri("https://www.patreon.com/itsclonkandre"));
+            WebPagePrompt.LinkButton("Visit Patreon", new Uri("https://www.patreon.com/itsclonkandre"), new Vector2(250f, 0f));
             ImGuiIV.SameLine();
-            WebPagePrompt.AskToOpenWebPageButton(false, "Visit Ko-fi", new Vector2(250f, 0f), new Uri("https://ko-fi.com/itsclonkandre"));
+            WebPagePrompt.LinkButton("Visit Ko-fi", new Uri("https://ko-fi.com/itsclonkandre"), new Vector2(250f, 0f));
 
             ImGuiIV.Spacing(2);
             DrawSupporters(3);

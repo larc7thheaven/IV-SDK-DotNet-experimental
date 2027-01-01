@@ -9,29 +9,22 @@ namespace Manager.UI
     /// <summary>Buttons and popups that ask before opening a web page.</summary>
     internal static class WebPagePrompt
     {
-        public static void AskToOpenWebPageButton(bool useSmallButton, string buttonText, Vector2 size, Uri uri)
+        public static void LinkButton(string text, Uri uri, Vector2 size = default(Vector2))
         {
-            string id = "Open " + uri.ToString();
-
-            if (useSmallButton)
-            {
-                if (ImGuiIV.SmallButton(buttonText))
-                    ImGuiIV.OpenPopup(id);
-            }
-            else
-            {
-                if (ImGuiIV.Button(buttonText, size))
-                    ImGuiIV.OpenPopup(id);
-            }
-
-            AskToOpenWebPage(id, uri);
+            AskAfterClick(ImGuiIV.Button(text, size), uri);
         }
-        public static void AskToOpenWebPage(string name, Uri uri)
+        public static void SmallLinkButton(string text, Uri uri)
         {
-            if (uri == null)
-                return;
+            AskAfterClick(ImGuiIV.SmallButton(text), uri);
+        }
+        private static void AskAfterClick(bool wasClicked, Uri uri)
+        {
+            string popup = "Open " + uri;
 
-            ImGuiIV.CreateSimplePopupDialog(name, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => OpenWebPage(uri), null);
+            if (wasClicked)
+                ImGuiIV.OpenPopup(popup);
+
+            ImGuiIV.CreateSimplePopupDialog(popup, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => OpenWebPage(uri), null);
         }
 
         public static void OpenDocumentation()

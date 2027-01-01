@@ -30,46 +30,14 @@ public:
 	{
 		void* vtable[32];
 
-		if (GetDInput8DeviceVTable(vtable))
-		{
-			MH_STATUS mhStatus;
-
-			// GetDeviceState
-			if (!g_sDInput8DeviceGetDeviceStateOriginal)
-			{
-				mhStatus = MH_CreateHook(vtable[9], &DInput8DeviceGetDeviceStateHook, (void**)&g_sDInput8DeviceGetDeviceStateOriginal);
-
-				if (mhStatus != MH_OK)
-				{
-					Logger::LogError(String::Format("[DirectInputHook] Could not Hook GetDeviceState! Details: {0}", gcnew String(MH_StatusToString(mhStatus))));
-					return false;
-				}
-
-				Logger::LogDebug("[DirectInputHook] Hooked GetDeviceState.");
-			}
-
-			// Acquire
-			if (!g_sDInput8DeviceAcquireOriginal)
-			{
-				mhStatus = MH_CreateHook(vtable[7], &DInput8DeviceAcquireHook, (void**)&g_sDInput8DeviceAcquireOriginal);
-
-				if (mhStatus != MH_OK)
-				{
-					Logger::LogError(String::Format("[DirectInputHook] Could not Hook Acquire! Details: {0}", gcnew String(MH_StatusToString(mhStatus))));
-					return false;
-				}
-
-				Logger::LogDebug("[DirectInputHook] Hooked Acquire.");
-			}
-
-			return true;
-		}
-		else
+		if (!GetDInput8DeviceVTable(vtable))
 		{
 			Logger::LogError("[DirectInputHook] Failed to get device vtable!");
+			return false;
 		}
-		
-		return false;
+
+		return CreateLoggedHook("[DirectInputHook]", "GetDeviceState", vtable[9], &DInput8DeviceGetDeviceStateHook, (LPVOID*)&g_sDInput8DeviceGetDeviceStateOriginal)
+			&& CreateLoggedHook("[DirectInputHook]", "Acquire", vtable[7], &DInput8DeviceAcquireHook, (LPVOID*)&g_sDInput8DeviceAcquireOriginal);
 	}
 	static bool GetDInput8DeviceVTable(void** vtable)
 	{

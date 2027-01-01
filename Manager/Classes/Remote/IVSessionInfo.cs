@@ -6,8 +6,6 @@ namespace Manager.Classes.Remote
 {
     public class IVSessionInfo
     {
-
-        #region Variables
         public bool IsNetworkSession;
         public bool IsNetworkSessionStarted;
         public bool IsLANSession;
@@ -23,14 +21,10 @@ namespace Manager.Classes.Remote
 
         public string ServerName;
         public int ServerID;
-        #endregion
 
-        #region Constructor
         internal IVSessionInfo()
         {
             Players = new List<string>();
         }
-        #endregion
-
     }
 }

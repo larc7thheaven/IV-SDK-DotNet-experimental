@@ -13,14 +13,11 @@ namespace Manager.Managers
     /// </summary>
     internal static class TaskManager
     {
-
-        #region Variables
         // Changed from script threads, the render thread (the delayed disposer via
         // DelayedActionManager) and read by the UI: every access locks listLock. Callers iterate snapshots, so a task that
         // blocks (Wait) or ends meanwhile cannot break a loop or hold up other threads.
         private static readonly List<AdvancedTask> activeTasks = new List<AdvancedTask>();
         private static readonly object listLock = new object();
-        #endregion
 
         #region Starting
         /// <param name="ownerId">The script that owns the task (see <see cref="CancelTasksOf"/>), or <see cref="Guid.Empty"/> for the Manager itself.</param>
@@ -50,10 +47,10 @@ namespace Manager.Managers
         /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
         private static Guid StartTrackedTask(AdvancedTask task, TaskCreationOptions options, Func<object> work, Action<object> onCompleted)
         {
-            bool started = task.Start(options, work, (TaskData args) =>
+            bool started = task.Start(options, work, (result, succeeded) =>
             {
-                if (args.Succeeded && onCompleted != null)
-                    task.TryRun(() => onCompleted(args.CustomData));
+                if (succeeded && onCompleted != null)
+                    task.TryRun(() => onCompleted(result));
 
                 DelayedActionManager.StartDelayedAction(
                     string.Format("Getting rid of task {0} from {1}.", task.ID, task.OwnerID == Guid.Empty ? "the Manager" : "script " + task.OwnerID),
@@ -186,6 +183,5 @@ namespace Manager.Managers
                 return activeTasks.Count(x => x.OwnerID == ownerId);
         }
         #endregion
-
     }
 }

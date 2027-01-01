@@ -7,8 +7,6 @@ namespace Manager.Classes.ConsoleCommands
     /// <summary>A command of the Manager itself (not of a script): a static method with a <see cref="LocalCommandNameAttribute"/>.</summary>
     internal sealed class LocalConsoleCommand
     {
-
-        #region Variables
         private readonly Action<string[]> action;
 
         /// <summary>All names this command can be entered with, in lower case.</summary>
@@ -25,9 +23,7 @@ namespace Manager.Classes.ConsoleCommands
         /// <summary>Fixed suggestions, used when there are no <see cref="DynamicSuggestions"/>.</summary>
         public string[] Suggestions { get; }
         public DynamicConsoleCommandSuggestions DynamicSuggestions { get; }
-        #endregion
 
-        #region Constructor
         private LocalConsoleCommand(MethodInfo method, LocalCommandNameAttribute names)
         {
             action = (Action<string[]>)Delegate.CreateDelegate(typeof(Action<string[]>), method);
@@ -52,7 +48,6 @@ namespace Manager.Classes.ConsoleCommands
                 DynamicSuggestions = suggestions.DynamicSuggestions;
             }
         }
-        #endregion
 
         public void Invoke(string[] args)
         {
@@ -69,6 +64,5 @@ namespace Manager.Classes.ConsoleCommands
                 .OrderBy(x => x.Names[0], StringComparer.Ordinal)
                 .ToArray();
         }
-
     }
 }

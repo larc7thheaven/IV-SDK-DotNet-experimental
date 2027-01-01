@@ -143,7 +143,7 @@
     <ClInclude Include="Scripting\Exceptions.h" />
     <ClInclude Include="IVStore.h" />
     <ClInclude Include="ImGuiIV\ManagedD3D9.h" />
-    <ClInclude Include="Hooks\AdvancedPatcher.h" />
+    <ClInclude Include="Hooks\HookSetup.h" />
     <ClInclude Include="Hooks\ManagedMinHook.h" />
     <ClInclude Include="Internal\ManagerStuff.h" />
     <ClInclude Include="IVMatrix.h" />

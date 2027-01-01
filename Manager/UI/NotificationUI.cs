@@ -14,15 +14,11 @@ namespace Manager.UI
     /// <summary>Draws the notifications in the corner of the screen.</summary>
     internal static class NotificationUI
     {
-
-        #region Variables
         private static List<NotificationItem> items;
         // Notifications are added from any thread (script errors are reported from script threads) and drawn on the
         // render thread: every access to items locks itemsLock, drawing uses a snapshot.
         private static readonly object itemsLock = new object();
-        #endregion
 
-        #region Classes
         private sealed class NotificationItem
         {
             public readonly UserNotice Notice;
@@ -38,9 +34,7 @@ namespace Manager.UI
                 RemoveAtUtc = DateTime.UtcNow.AddSeconds(notice.SecondsVisible);
             }
         }
-        #endregion
 
-        #region Methods
         public static void Init()
         {
             lock (itemsLock)
@@ -51,9 +45,7 @@ namespace Manager.UI
             lock (itemsLock)
                 items = null;
         }
-        #endregion
 
-        #region Functions
         /// <summary>Shows <paramref name="notice"/>, instead of an older one with the same tag.</summary>
         public static void Show(UserNotice notice)
         {
@@ -94,12 +86,10 @@ namespace Manager.UI
                     return new Vector3(1.0f, 1.0f, 0.0f);
                 case NotificationType.Error:
                     return new Vector3(1.0f, 0.0f, 0.0f);
-
             }
 
             return Vector3.One;
         }
-        #endregion
 
         public static void DoUI()
         {
@@ -178,6 +168,5 @@ namespace Manager.UI
                 ImGuiIV.PopStyleColor(3);
             }
         }
-
     }
 }

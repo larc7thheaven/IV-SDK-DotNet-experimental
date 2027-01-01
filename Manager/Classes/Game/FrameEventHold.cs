@@ -10,14 +10,12 @@ namespace Manager.Classes.Game
     /// </summary>
     internal sealed class FrameEventHold
     {
-
         /// <summary>What the handle function returns when there is no player ped.</summary>
         public const uint NoPed = uint.MaxValue;
 
         private const int TicksWithPlayerNeeded = 2;
         private const double MaximumSeconds = 60d;
 
-        #region Variables
         // The pool handle includes the generation of its slot, so a new ped in the same slot has another handle
         private readonly Func<uint> getPlayerPedHandle;
         private readonly Func<uint, bool> doesPedExist;
@@ -32,18 +30,14 @@ namespace Manager.Classes.Game
         private DateTime startedAt;
         private int playerChangesLogged;
         private bool logEnd; // only when its start was logged too
-        #endregion
 
-        #region Constructor
         public FrameEventHold(Func<uint> getPlayerPedHandle, Func<uint, bool> doesPedExist, Func<DateTime> getUtcNow = null)
         {
             this.getPlayerPedHandle = getPlayerPedHandle;
             this.doesPedExist = doesPedExist;
             this.getUtcNow = getUtcNow ?? (() => DateTime.UtcNow);
         }
-        #endregion
 
-        #region Methods
         /// <summary>A save is about to load, a new game starts or the episode changes.</summary>
         public void BeginForLoading()
         {
@@ -82,9 +76,7 @@ namespace Manager.Classes.Game
                 Logger.LogWarningEx("[Manager] Per-frame script events resume after {0:0} s although the player was not found: the hold does not last longer than that.", heldSeconds);
             }
         }
-        #endregion
 
-        #region Functions
         /// <summary>For events of the game's main thread. Starts a hold when the player ped changed since the last Tick.</summary>
         public bool UpdateAndCheckHold()
         {
@@ -120,7 +112,5 @@ namespace Manager.Classes.Game
             // frame. Then the previous ped still exists and every handle the scripts cached stays valid: nothing to hold back.
             return current == NoPed || last == NoPed || !doesPedExist(last);
         }
-        #endregion
-
     }
 }

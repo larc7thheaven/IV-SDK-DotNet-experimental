@@ -13,10 +13,7 @@ namespace Manager.Managers
             AssemblyName assemblyName = new AssemblyName(args.Name);
 
             if (assemblyName.Name.EndsWith(".resources", StringComparison.Ordinal))
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Was searching for a resources file with the name {0}. Skipping.", assemblyName.Name);
-                return null;
-            }
+                return null; // .NET asks for translations of messages, which nobody needs
 
             string assemblyFileName = string.Concat(assemblyName.Name, ".dll");
 
@@ -25,16 +22,9 @@ namespace Manager.Managers
             string assemblyFullPath = FileCacheManager.GetFullPathOfCachedFile(assemblyFileName);
 
             if (File.Exists(assemblyFullPath))
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Found dependency {0} in the file cache! FullPath: {1}", assemblyFileName, assemblyFullPath);
                 return Assembly.UnsafeLoadFrom(assemblyFullPath);
-            }
-            else
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Could not find required dependency {0}! Game might crash!", assemblyFileName, assemblyFullPath);
-                Logger.LogErrorEx("Could not find required dependency {0}! Game might crash!", assemblyFileName);
-            }
 
+            Logger.LogErrorEx("Could not find required dependency {0}! Game might crash!", assemblyFileName);
             return null;
         }
     }

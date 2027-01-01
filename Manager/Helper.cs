@@ -9,8 +9,6 @@ namespace Manager
     /// <summary>Debug output and small stream and resource helpers.</summary>
     internal static class Helper
     {
-
-        #region Methods
         public static void WriteToDebugOutput(Priority priority, string str, params object[] args)
         {
 #if DEBUG
@@ -27,9 +25,7 @@ namespace Manager
                 Debugger.Break();
 #endif
         }
-        #endregion
 
-        #region Functions
         /// <summary>
         /// Frees what aborted scripts and plugins left behind. They are gone for good here, so their finalizers run now
         /// and not in the middle of a later frame.
@@ -58,7 +54,5 @@ namespace Manager
             using (StreamReader reader = new StreamReader(assembly.GetManifestResourceStream(fullResourceName)))
                 return reader.ReadToEnd();
         }
-        #endregion
-
     }
 }

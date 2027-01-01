@@ -33,14 +33,13 @@ namespace Manager.Tests
         {
             using (AdvancedTask task = NewTask())
             {
-                TaskCompletionSource<TaskData> done = new TaskCompletionSource<TaskData>();
+                TaskCompletionSource<(object Result, bool Succeeded)> done = new TaskCompletionSource<(object, bool)>();
 
-                Assert.True(task.Start(TaskCreationOptions.None, () => 42, d => done.SetResult(d)));
-                TaskData data = await Within(done.Task);
+                Assert.True(task.Start(TaskCreationOptions.None, () => 42, (result, succeeded) => done.SetResult((result, succeeded))));
+                (object Result, bool Succeeded) data = await Within(done.Task);
 
                 Assert.True(data.Succeeded);
-                Assert.Equal(42, data.CustomData);
-                Assert.Same(task, data.Source);
+                Assert.Equal(42, data.Result);
             }
         }
 
@@ -80,17 +79,17 @@ namespace Manager.Tests
         public async Task ThrowingFunction_GoesToFaultHandler_AndContinuationSeesFailure()
         {
             TaskCompletionSource<Exception> fault = new TaskCompletionSource<Exception>();
-            TaskCompletionSource<TaskData> done = new TaskCompletionSource<TaskData>();
+            TaskCompletionSource<(object Result, bool Succeeded)> done = new TaskCompletionSource<(object, bool)>();
 
             using (AdvancedTask task = NewTask(ex => fault.TrySetResult(ex)))
             {
-                task.Start(TaskCreationOptions.None, () => throw new InvalidOperationException("boom"), d => done.SetResult(d));
+                task.Start(TaskCreationOptions.None, () => throw new InvalidOperationException("boom"), (result, succeeded) => done.SetResult((result, succeeded)));
 
                 Assert.Equal("boom", (await Within(fault.Task)).Message);
 
-                TaskData data = await Within(done.Task);
+                (object Result, bool Succeeded) data = await Within(done.Task);
                 Assert.False(data.Succeeded);
-                Assert.Null(data.CustomData);
+                Assert.Null(data.Result);
             }
         }
 
@@ -101,7 +100,7 @@ namespace Manager.Tests
 
             using (AdvancedTask task = NewTask(ex => fault.TrySetResult(ex)))
             {
-                task.Start(TaskCreationOptions.None, () => null, d => throw new InvalidOperationException("continuation"));
+                task.Start(TaskCreationOptions.None, () => null, (result, succeeded) => throw new InvalidOperationException("continuation"));
 
                 Assert.Equal("continuation", (await Within(fault.Task)).Message);
             }

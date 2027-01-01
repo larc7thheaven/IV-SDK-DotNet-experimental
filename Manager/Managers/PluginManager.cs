@@ -16,15 +16,10 @@ namespace Manager.Managers
 {
     internal static class PluginManager
     {
-
-        #region Variables
         private static bool wasInitialized;
 
         private static readonly SnapshotList<FoundPlugin> activePlugins = new SnapshotList<FoundPlugin>();
         public static DateTime LastPluginLoadTime { get; private set; }
-        #endregion
-
-        #region Methods
 
         public static void Init()
         {
@@ -156,16 +151,9 @@ namespace Manager.Managers
                 return;
             }
 
-            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeUnloaded(forceUnload)).ToArray();
-            HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>();
-
-            for (int i = 0; i < toUnload.Length; i++)
-            {
-                if (toUnload[i].Unload(reason, showMessage, forceUnload))
-                    unloaded.Add(toUnload[i]);
-            }
-
-            activePlugins.RemoveWhere(unloaded.Contains);
+            IReadOnlyCollection<FoundPlugin> unloaded = activePlugins.EndAndRemove(
+                activePlugins.Snapshot.Where(x => x.CanBeUnloaded(forceUnload)),
+                x => x.Unload(reason, showMessage, forceUnload));
 
             foreach (FoundPlugin plugin in unloaded)
                 MinHookManager.DetachAssembly(plugin.TheAssembly);
@@ -197,9 +185,6 @@ namespace Manager.Managers
             UnloadPlugin(target, AbortReason.Manager, showMessage: true, forceUnload: true);
         }
 
-        #endregion
-
-        #region Functions
         /// <summary>
         /// Runs the action for every loaded plugin, iterating a snapshot: plugins unloaded meanwhile (also by the action,
         /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so RaiseOn skips them.
@@ -295,7 +280,6 @@ namespace Manager.Managers
             result = commandResult;
             return wasHandled;
         }
-        #endregion
 
         #region Raisers
         /// <summary>
@@ -386,6 +370,5 @@ namespace Manager.Managers
             RaiseOnAll("OnAfterScriptsAbort", x => x.ThePluginInstance.RaiseOnAfterScriptsAbort());
         }
         #endregion
-
     }
 }

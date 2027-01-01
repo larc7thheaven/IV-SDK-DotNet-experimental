@@ -133,6 +133,7 @@
     <Compile Include="Classes\Game\AnniversaryEvents.cs" />
     <Compile Include="Classes\AssemblyLoadErrors.cs" />
     <Compile Include="Classes\Game\FrameEventHold.cs" />
+    <Compile Include="Classes\Game\ScriptEventGate.cs" />
     <Compile Include="Classes\Scripts\IgnorePropertiesResolver.cs" />
     <Compile Include="Classes\ImGuiStyleReset.cs" />
     <Compile Include="Classes\Game\PlayerPedHandle.cs" />

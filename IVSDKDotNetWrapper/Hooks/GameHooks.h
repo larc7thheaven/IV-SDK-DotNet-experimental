@@ -187,12 +187,12 @@ public:
 	static void Initialize();
 
 	// Hooks that are only installed once a script subscribes to the matching GameHooks event
-	static bool EnableAddSceneLightHook();
-	static bool EnableRenderCoronaHook();
+	static void EnableAddSceneLightHook();
+	static void EnableRenderCoronaHook();
 
 private:
 	static bool TryCreateHook(const std::string& section, const std::string& key, LPVOID detour, LPVOID* ppOriginal, LPVOID* pTarget = nullptr);
-	static bool EnableLazyHook(const char* key, LPVOID detour, LPVOID* ppOriginal, bool& done);
+	static void EnableLazyHook(const char* key, LPVOID detour, LPVOID* ppOriginal, bool& done);
 
 private:
 	static inline AddSceneLightT* originalAddSceneLight = nullptr;
@@ -212,48 +212,40 @@ private:
 private:
 	static inline int __cdecl AddSceneLightHook(uint32_t a1, uint32_t nLightType, uint32_t nFlags, CVector* vDir, CVector* vTanDir, CVector* vPos, CVector* vColor, float fIntensity, int32_t texHash, int32_t txdSlot, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID)
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<int> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnAddSceneLight(a1, nLightType, nFlags, vDir, vTanDir, vPos, vColor, fIntensity, texHash, txdSlot, fRange, fInnerConeAngle, fOuterConeAngle, fVolIntensity, fVolSizeScale, interiorId, a15, nID);
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalAddSceneLight(a1, nLightType, nFlags, vDir, vTanDir, vPos, vColor, fIntensity, texHash, txdSlot, fRange, fInnerConeAngle, fOuterConeAngle, fVolIntensity, fVolSizeScale, interiorId, a15, nID);
 	}
 	static inline int __cdecl RenderCoronaHook(int id, uint8_t r, uint8_t g, uint8_t b, float a5, CVector* pos, float range, float a8, float a9, int a10, float a11, char a12, char a13, int a14)
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<int> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnRenderCorona(id, r, g, b, a5, pos, range, a8, a9, a10, a11, a12, a13, a14);
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalRenderCorona(id, r, g, b, a5, pos, range, a8, a9, a10, a11, a12, a13, a14);
 	}
 
 	// a1 = When set to false: Times them signals differently
 	static inline int __cdecl GetTrafficLightState1(bool a1, int timeOffsetMilliseconds)
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<int> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnGetTrafficLightState1(a1, timeOffsetMilliseconds);
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalGetTrafficLightState1(a1, timeOffsetMilliseconds);
 	}
 	static inline int __cdecl GetTrafficLightState2(bool a1, int timeOffsetMilliseconds)
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<int> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnGetTrafficLightState2(a1, timeOffsetMilliseconds);
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalGetTrafficLightState2(a1, timeOffsetMilliseconds);
 	}
 
@@ -262,14 +254,11 @@ private:
 		uint32_t managedHash = hash;
 		IntPtr managedFuncPtr = IntPtr(funcPtr);
 
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<bool> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnRegisterNative(managedHash, managedFuncPtr);
 
-		// Apply new parameters
 		hash = managedHash;
 		funcPtr = managedFuncPtr.ToPointer();
 
-		// Check if call should be intercepted
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
@@ -280,14 +269,11 @@ private:
 		uint32_t managedHash = hash;
 		IntPtr managedFuncPtr = IntPtr(funcPtr);
 
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<bool> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnRegisterNativeNoChecks(managedHash, managedFuncPtr);
 
-		// Apply new parameters
 		hash = managedHash;
 		funcPtr = managedFuncPtr.ToPointer();
 
-		// Check if call should be intercepted
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
@@ -296,30 +282,25 @@ private:
 
 	static inline bool __cdecl IsNetworkGameRunning()
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<bool> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnIsNetworkGameRunning();
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalIsNetworkGameRunning();
 	}
 	static inline bool __cdecl IsThisMachineTheServer()
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<bool> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnIsThisMachineTheServer();
 
 		if (callback.InterceptCall)
 			return callback.CustomReturnValue;
 
-		// Call original function if allowed to
 		return originalIsThisMachineTheServer();
 	}
 
 	static inline int __cdecl DoPickupGlow()
 	{
-		// Raise managed event
 		IVSDKDotNet::Hooking::HookCallback<int> callback = IVSDKDotNet::Hooking::GameHooks::RaiseOnDoPickupGlow();
 
 		if (callback.InterceptCall)

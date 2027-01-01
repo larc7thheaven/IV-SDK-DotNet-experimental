@@ -109,21 +109,22 @@ namespace TestScript
         /// <summary>Shows the audible music track name and the player's max armour as subtitles.</summary>
         private void TickHudDebugSubtitles()
         {
-            uint trackId = GET_AUDIBLE_MUSIC_TRACK_TEXT_ID();
+            GET_PLAYER_MAX_ARMOUR((int)GET_PLAYER_ID(), out uint maxArmour);
+            string subtitle = "Max armour: " + maxArmour;
 
+            uint trackId = GET_AUDIBLE_MUSIC_TRACK_TEXT_ID();
             if (trackId > 1)
             {
                 string label = string.Format("TM_82_{0}", trackId);
 
                 if (DOES_TEXT_LABEL_EXIST(label))
-                    ShowSubtitleMessage(GET_STRING_FROM_TEXT_FILE(label));
+                    subtitle += "~n~" + GET_STRING_FROM_TEXT_FILE(label);
             }
 
-            GET_PLAYER_MAX_ARMOUR((int)GET_PLAYER_ID(), out uint maxArmour);
-            ShowSubtitleMessage(maxArmour.ToString());
+            ShowSubtitleMessage(subtitle);
         }
 
-        /// <summary>N prints the handle of every ped in the pool to the console.</summary>
+        /// <summary><see cref="KeyLogPedPool"/> prints the handle of every ped in the pool to the console.</summary>
         private void TickPedPoolLogging()
         {
             if (!ImGuiIV.IsKeyPressed(KeyLogPedPool, false))

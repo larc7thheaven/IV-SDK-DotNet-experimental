@@ -11,7 +11,6 @@ namespace Manager.Classes.Plugins
 {
     internal class FoundPlugin
     {
-        #region Variables and Properties
         public readonly string FileName;
         public readonly string FullPath;
         public readonly Assembly TheAssembly;
@@ -34,9 +33,7 @@ namespace Manager.Classes.Plugins
                 return ThePluginInstance?.ID ?? Guid.Empty;
             }
         }
-        #endregion
 
-        #region Constructor
         public FoundPlugin(string fileName, string fullPath, Assembly theAssembly, ManagerPlugin pluginInstance, Type entryPoint)
         {
             FileName = fileName;
@@ -47,7 +44,6 @@ namespace Manager.Classes.Plugins
 
             running = true;
         }
-        #endregion
 
         #region Raisers
         // The other events have nothing to add: PluginManager raises them on ThePluginInstance
@@ -65,7 +61,6 @@ namespace Manager.Classes.Plugins
         }
         #endregion
 
-        #region Methods
         /// <returns>False when the plugin refuses this unload (see <see cref="CanBeUnloaded"/>) and keeps running; otherwise true.</returns>
         /// <param name="forceUnload">Also unloads a plugin that set ForceNoAbort.</param>
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
@@ -128,9 +123,7 @@ namespace Manager.Classes.Plugins
         {
             return EntryPoint.FullName;
         }
-        #endregion
 
-        #region Functions
         /// <summary>Gets if the plugin gets events: it does until a fault or an unload stops it.</summary>
         public bool IsReady()
         {
@@ -148,6 +141,5 @@ namespace Manager.Classes.Plugins
 
             return forceUnload || !ThePluginInstance.ForceNoAbort;
         }
-        #endregion
     }
 }

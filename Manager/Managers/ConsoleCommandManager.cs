@@ -9,8 +9,6 @@ namespace Manager.Managers
     /// <summary>Runs console commands: those of the Manager itself and the ones scripts registered. The console window only shows and enters them.</summary>
     internal static class ConsoleCommandManager
     {
-
-        #region Variables
         private static Func<bool> isPlayerInGame;
 
         /// <summary>The commands of the Manager itself. Empty after the shutdown, which a script can still outlive for a moment.</summary>
@@ -18,9 +16,7 @@ namespace Manager.Managers
 
         /// <summary>The name of the command that was entered last, or null.</summary>
         public static string LastCommand { get; private set; }
-        #endregion
 
-        #region Methods
         /// <param name="localCommands">The class with the commands of the Manager (see <see cref="LocalConsoleCommand.FindIn"/>).</param>
         /// <param name="isPlayerInGame">Tells if the commands that need the player can run.</param>
         public static void Init(Type localCommands, Func<bool> isPlayerInGame)
@@ -37,9 +33,7 @@ namespace Manager.Managers
         {
             LastCommand = null;
         }
-        #endregion
 
-        #region Functions
         /// <returns>The command, or null when the Manager has none with this name.</returns>
         public static LocalConsoleCommand GetLocalCommand(string name)
         {
@@ -102,7 +96,5 @@ namespace Manager.Managers
 
             return true;
         }
-        #endregion
-
     }
 }

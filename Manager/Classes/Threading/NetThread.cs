@@ -6,14 +6,11 @@ using System.Threading.Tasks;
 
 namespace Manager.Classes.Threading
 {
-
     // Modified version of the NetThread from the ScriptHookDotNet project made by HazardX
     // https://github.com/HazardX/gta4_scripthookdotnet
 
     public abstract class NetThread : IDisposable
     {
-
-        #region Variables and Properties
         // Variables
         // Written by the thread itself and read by the main thread (TickNow, the dispatcher)
         private volatile bool wasDisposed;
@@ -151,13 +148,11 @@ namespace Manager.Classes.Threading
                 return thread.ThreadState;
             }
         }
-        #endregion
 
         // How long the game waits for a script constructor
         private const double StartupTimeoutSeconds = 120d;
         private DateTime constructionDeadline;
 
-        #region Constructor
         protected NetThread()
         {
             IsInLoop = false;
@@ -174,9 +169,7 @@ namespace Manager.Classes.Threading
             cancellationTokenSource = new CancellationTokenSource();
             cancellationToken = cancellationTokenSource.Token;
         }
-        #endregion
 
-        #region Methods
         /// <summary>
         /// Starts this thread.
         /// </summary>
@@ -276,7 +269,6 @@ namespace Manager.Classes.Threading
             if (BlockWait)
                 return;
 
-            IsTicking = false;
             IsCurrentlyWaiting = true;
 
             if (ms <= 0)
@@ -294,23 +286,21 @@ namespace Manager.Classes.Threading
             while (DateTime.UtcNow < waitUntil);
 
             IsCurrentlyWaiting = false;
-            IsTicking = true;
         }
 
         /// <summary>
-        /// Allows the thread to do a tick.
+        /// Allows the thread to do a tick and waits until it did.
         /// <para>This should only be called from the main thread.</para>
         /// </summary>
-        /// <param name="waitForEnd">Sets if this should only return after the tick.</param>
         /// <param name="maximumStartupWait">How many milliseconds to wait for a thread that is still starting (or constructing its script).</param>
-        public void TickNow(bool waitForEnd = true, int maximumStartupWait = int.MaxValue)
+        public void TickNow(int maximumStartupWait = int.MaxValue)
         {
             if (!IsInLoop)
                 return;
             if (IsTicking)
                 return;
 
-            ThreadContinue(waitForEnd, maximumStartupWait);
+            ThreadContinue(maximumStartupWait);
         }
 
         /// <summary>
@@ -333,7 +323,7 @@ namespace Manager.Classes.Threading
             IsInLoop = true;
             IsTicking = false;
         }
-        private void ThreadContinue(bool waitForEnd, int maximumStartupWait)
+        private void ThreadContinue(int maximumStartupWait)
         {
             // Dispose nulls the fields, so work on local copies
             AutoResetEvent runFlag = threadRunFlag;
@@ -355,8 +345,7 @@ namespace Manager.Classes.Threading
                 stopFlag.Reset();
                 runFlag.Set();
 
-                if (waitForEnd)
-                    stopFlag.WaitOne();
+                stopFlag.WaitOne(); // the end of the tick
             }
             catch (ObjectDisposedException)
             {
@@ -407,9 +396,6 @@ namespace Manager.Classes.Threading
             }
         }
 
-        #endregion
-
-        #region Functions
         // ThreadState is a flags enum: an unstarted background thread reports Unstarted | Background.
         private static bool IsUnstarted(ThreadState state)
         {
@@ -420,7 +406,6 @@ namespace Manager.Classes.Threading
         {
             return dispatcher;
         }
-        #endregion
 
         #region Virtual
         public virtual void OnStartup() { }
@@ -465,6 +450,5 @@ namespace Manager.Classes.Threading
                 ThreadEnd();
             }
         }
-
     }
 }

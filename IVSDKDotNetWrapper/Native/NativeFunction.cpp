@@ -6,6 +6,32 @@ namespace IVSDKDotNet
 	namespace Native
 	{
 
+		// Scripts pass what is at hand. Only the usual mix-ups are converted: a wrong type is left for Invoke to report.
+		static Object^ ConvertArgument(Object^ arg, Type^ expected)
+		{
+			Type^ given = arg->GetType();
+
+			if (expected == System::Int32::typeid)
+			{
+				// int <-> uint keeps the bits. Convert would throw for values such as -1 or a hash above int.MaxValue
+				if (given == System::UInt32::typeid)
+					return (int32_t)safe_cast<uint32_t>(arg);
+				if (given == System::Boolean::typeid || given == System::Single::typeid)
+					return Convert::ToInt32(arg);
+			}
+			else if (expected == System::UInt32::typeid)
+			{
+				if (given == System::Int32::typeid)
+					return (uint32_t)safe_cast<int32_t>(arg);
+				if (given == System::Single::typeid)
+					return Convert::ToUInt32(arg);
+			}
+			else if (expected == System::Boolean::typeid && Helper::IsNumericType(given))
+				return Convert::ToBoolean(arg);
+
+			return arg;
+		}
+
 		// ======================================================================
 		// ============================= Function ===============================
 		// ======================================================================
@@ -24,9 +50,6 @@ namespace IVSDKDotNet
 			for (int i = 0; i < methodsArray->Length; i++)
 			{
 				MethodInfo^ method = methodsArray[i];
-
-				if (!method)
-					continue;
 
 				System::String^ mName = method->Name->ToUpperInvariant(); // was ->ToLower() before
 
@@ -113,36 +136,7 @@ namespace IVSDKDotNet
 					if (!arg)
 						continue;
 
-					ParameterInfo^ methodParamInfo = methodParamaters[i];
-
-					Type^ argType = arg->GetType();
-
-					// Convert arg to Int32 (int)
-					if (methodParamInfo->ParameterType == System::Int32::typeid
-						&& argType == System::Boolean::typeid)
-						args[i] = Convert::ToInt32(arg);
-
-					// int <-> uint keeps the bits. Convert would throw for values such as -1 or a hash above int.MaxValue
-					if (methodParamInfo->ParameterType == System::Int32::typeid && argType == System::UInt32::typeid)
-						args[i] = (int32_t)safe_cast<uint32_t>(arg);
-
-					// Convert arg from float to Int32 (int)
-					if (methodParamInfo->ParameterType == System::Int32::typeid
-						&& argType == System::Single::typeid)
-						args[i] = Convert::ToInt32(arg);
-
-					// Convert arg from float to UInt32 (uint)
-					if (methodParamInfo->ParameterType == System::UInt32::typeid
-						&& argType == System::Single::typeid)
-						args[i] = Convert::ToUInt32(arg);
-
-					// Convert arg to UInt32 (uint)
-					if (methodParamInfo->ParameterType == System::UInt32::typeid && argType == System::Int32::typeid)
-						args[i] = (uint32_t)safe_cast<int32_t>(arg);
-
-					// Convert arg to Boolean (bool)
-					if (methodParamInfo->ParameterType == System::Boolean::typeid && Helper::IsNumericType(argType))
-						args[i] = Convert::ToBoolean(arg);
+					args[i] = ConvertArgument(arg, methodParamaters[i]->ParameterType);
 				}
 
 				// Resize array to the expected parameter count

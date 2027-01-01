@@ -57,7 +57,7 @@ namespace Manager.UI.ManagerTabs
 
         private static void DrawKeyNamesHelp()
         {
-            WebPagePrompt.AskToOpenWebPageButton(true, "Click here to find a list of all key names (Links to docs.microsoft.com).", Vector2.Zero, new Uri("https://docs.microsoft.com/en-us/dotnet/api/system.windows.forms.keys?view=windowsdesktop-6.0"));
+            WebPagePrompt.SmallLinkButton("Click here to find a list of all key names (Links to docs.microsoft.com).", new Uri("https://docs.microsoft.com/en-us/dotnet/api/system.windows.forms.keys?view=windowsdesktop-6.0"));
             ImGuiIV.TextUnformatted("Recommended modifiers that can be used with all keys: Control, Alt, Shift.");
         }
 

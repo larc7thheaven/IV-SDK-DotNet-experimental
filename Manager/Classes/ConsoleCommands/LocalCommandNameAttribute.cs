@@ -4,12 +4,8 @@ namespace Manager.Classes.ConsoleCommands
 {
     internal class LocalCommandNameAttribute : Attribute
     {
-
-        #region Variables
         public string[] CommandNames;
-        #endregion
 
-        #region Constructor
         public LocalCommandNameAttribute(params string[] names)
         {
             // Convert names to lowercase
@@ -20,7 +16,5 @@ namespace Manager.Classes.ConsoleCommands
 
             CommandNames = names;
         }
-        #endregion
-
     }
 }

@@ -7,16 +7,11 @@ namespace Manager.Managers
 {
     internal static class DelayedActionManager
     {
-
-        #region Variables
         // Added from any thread (task/timer completion callbacks run on thread pool threads), processed on the render
         // thread: every access locks listLock. Due actions are taken out under the lock and invoked outside of it.
         private static List<DelayedAction> delayedActions;
         private static readonly object listLock = new object();
         private static readonly List<DelayedAction> dueActions = new List<DelayedAction>();
-        #endregion
-
-        #region Methods
 
         public static void Init()
         {
@@ -83,15 +78,10 @@ namespace Manager.Managers
             }
         }
 
-        #endregion
-
-        #region Functions
         public static int GetDelayedActionsCount()
         {
             lock (listLock)
                 return delayedActions == null ? 0 : delayedActions.Count;
         }
-        #endregion
-
     }
 }

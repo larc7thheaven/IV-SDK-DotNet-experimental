@@ -9,8 +9,6 @@ namespace Manager.Managers
     /// <summary>Knows the mod files in the game folders, so that looking one up does not read the disk.</summary>
     internal static class FileCacheManager
     {
-
-        #region Consts
         // Several patterns are separated by '|'
         private const string DependencyFilter = "*.dll";
         private const string GeneralFilter = "*.asi|*.dll";
@@ -19,9 +17,6 @@ namespace Manager.Managers
 
         private const Folder WatchedFolders = Folder.Main | Folder.Scripts | Folder.IVSDKDotNet_Scripts;
 
-        #endregion
-
-        #region Variables
         private static bool wasInitialized;
 
         /// <summary>A cached folder. Only the ones whose files can change while the game runs have a watcher.</summary>
@@ -43,9 +38,7 @@ namespace Manager.Managers
 
         // In the order they are searched. Empty before Init and after Shutdown, when lookups can still happen (AppDomain.AssemblyResolve).
         private static volatile CachedFolder[] folders = Array.Empty<CachedFolder>();
-        #endregion
 
-        #region Methods
         /// <summary>Uses the folder of the game.</summary>
         public static void Init()
         {
@@ -162,9 +155,6 @@ namespace Manager.Managers
                 Logger.LogWarningEx("[FileCacheManager] Could not read the files of {0}; still using the {1} found earlier. Details: {2}", folder.Path, folder.Files.Length, ex.Message);
             }
         }
-        #endregion
-
-        #region Functions
 
         public static string[] GetCachedFiles(Folder inFolder)
         {
@@ -193,7 +183,5 @@ namespace Manager.Managers
         {
             return GetCachedFiles(inFolder).Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileMeetRequirement(x, versionRequirement));
         }
-        #endregion
-
     }
 }

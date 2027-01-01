@@ -7,15 +7,11 @@ namespace Manager.Classes.Downloads
     /// <summary>Downloads the version number of the latest release and compares it with the running one.</summary>
     public class UpdateChecker
     {
-
-        #region Variables
         private readonly WebClient webClient;
         private readonly string currentVersion;
         private readonly string versionDownloadURL;
         private bool silentCheck;
-        #endregion
 
-        #region Structs
         public readonly struct VersionCheckInfo
         {
             /// <summary>The newer version, or null when there is none.</summary>
@@ -29,14 +25,12 @@ namespace Manager.Classes.Downloads
                 IsSilentCheck = isSilentCheck;
             }
         }
-        #endregion
 
         #region Events
         public event Action<VersionCheckInfo> VersionCheckCompleted;
         public event Action<Exception> VersionCheckFailed;
         #endregion
 
-        #region Constructor
         public UpdateChecker(string currentVersion, string versionDownloadURL)
         {
             this.currentVersion = currentVersion;
@@ -45,9 +39,7 @@ namespace Manager.Classes.Downloads
             webClient = new WebClient();
             webClient.DownloadStringCompleted += WebClient_DownloadStringCompleted;
         }
-        #endregion
 
-        #region Methods
         private void WebClient_DownloadStringCompleted(object sender, DownloadStringCompletedEventArgs e)
         {
             if (e.Error != null)
@@ -74,9 +66,7 @@ namespace Manager.Classes.Downloads
                 VersionCheckFailed?.Invoke(ex);
             }
         }
-        #endregion
 
-        #region Functions
         /// <param name="downloadedVersion">The content of the version file.</param>
         public static VersionCheckInfo Compare(string currentVersion, string downloadedVersion, bool isSilentCheck)
         {
@@ -85,7 +75,5 @@ namespace Manager.Classes.Downloads
 
             return new VersionCheckInfo(isNewer ? latestVersion : null, isSilentCheck);
         }
-        #endregion
-
     }
 }

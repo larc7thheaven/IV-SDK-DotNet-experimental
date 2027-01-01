@@ -17,8 +17,6 @@ namespace Manager.UI
 {
     public static class ConsoleUI
     {
-
-        #region Variables
         private const string SuggestionsPopupId = "ivsdkdotnetConsoleSuggestionsPopup";
 
         private static string[] localCommandNames = Array.Empty<string>();
@@ -37,9 +35,7 @@ namespace Manager.UI
         public static bool IsConsoleOpen;
         private static bool wasOpened;
         private static bool canScrollToEnd;
-        #endregion
 
-        #region Methods
         public static void Init()
         {
             input = string.Empty;
@@ -136,7 +132,6 @@ namespace Manager.UI
                 // Show the description of the command when hovering over this item
                 if (ImGuiIV.IsItemHovered())
                     ImGuiIV.SetTooltip(ImText.ForFormatted(ConsoleCommandManager.GetLocalCommand(names[i]).Description));
-
             }
 
             return false; // Dont close popup
@@ -180,9 +175,7 @@ namespace Manager.UI
 
             return false; // Dont close popup
         }
-        #endregion
 
-        #region Functions
         /// <summary>
         /// The input can change without the selection being reset (Delete, Insert, clicking a suggestion) and the active
         /// scripts list can shrink, so the selection may point past the list.
@@ -238,7 +231,6 @@ namespace Manager.UI
             bool isBackgroundLight = Config.Theme == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole;
             return isBackgroundLight ? Color.Black : Color.White;
         }
-        #endregion
 
         private static void DrawLog()
         {
@@ -381,6 +373,5 @@ namespace Manager.UI
 
             ImGuiIV.End();
         }
-
     }
 }

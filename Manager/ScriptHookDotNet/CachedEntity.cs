@@ -7,8 +7,6 @@ namespace Manager.ScriptHookDotNet
 {
     internal class CachedEntity
     {
-
-        #region Variables and Enums
         // Variables
         public readonly Guid OwnerScriptID;
         public readonly bObject TheEntity;
@@ -19,15 +17,12 @@ namespace Manager.ScriptHookDotNet
             NoLongerExists,
             OwnerScriptNoLongerAlive
         }
-        #endregion
 
-        #region Constructor
         public CachedEntity(Guid ownerScriptID, bObject ent)
         {
             OwnerScriptID = ownerScriptID;
             TheEntity = ent;
         }
-        #endregion
 
         /// <summary>
         /// Gets why this entity has to leave the cache, or null when it stays.
@@ -66,7 +61,6 @@ namespace Manager.ScriptHookDotNet
             // Based on the entity type, this will either directly delete the entity, or mark is as no longer needed so its more seamless
             switch (TheEntity.Type)
             {
-
                 // iComplexObject - Mark them as no longer needed
                 // Vehicle, Ped, Object
                 case HandleType.Vehicle:
@@ -95,9 +89,7 @@ namespace Manager.ScriptHookDotNet
                     Helper.WriteToDebugOutput(Priority.Default, "Trying to delete {0} (Handle: {1})!", TheEntity.Type, TheEntity.UID);
 
                     break;
-
             }
         }
-
     }
 }

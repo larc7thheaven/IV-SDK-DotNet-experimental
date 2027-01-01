@@ -21,11 +21,9 @@ namespace Manager.UI
     /// </summary>
     internal static class ScriptFieldEditor
     {
-
         /// <summary>Draws the editor widget for <paramref name="info"/> on <paramref name="script"/>, writing the field when it changes.</summary>
         private delegate void Editor(object script, FieldInfo info, string id, float speed, float min, float max);
 
-        #region Variables
         private static readonly Dictionary<Type, Editor> editors = new Dictionary<Type, Editor>()
         {
             { typeof(byte),         DrawInteger },
@@ -130,9 +128,7 @@ namespace Manager.UI
 
         /// <summary>Fields whose editor already failed once; the window is drawn every frame, so each failure is logged only once.</summary>
         private static readonly HashSet<FieldInfo> loggedFailures = new HashSet<FieldInfo>();
-        #endregion
 
-        #region Functions
         private static Editor GetEditor(Type t)
         {
             if (editors.TryGetValue(t, out Editor editor))
@@ -182,7 +178,6 @@ namespace Manager.UI
                 return decimal.MinValue;
             return (decimal)value;
         }
-        #endregion
 
         #region Editors
         /// <summary>All integer types share an int slider; values outside the int range are shown at the int limit.</summary>
@@ -317,6 +312,5 @@ namespace Manager.UI
             ImGuiIV.TextDisabled(ImText.ForFormatted(info.FieldType.FullName));
 #endif
         }
-
     }
 }

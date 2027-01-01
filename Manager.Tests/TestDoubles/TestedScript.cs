@@ -30,7 +30,7 @@ namespace Manager.Tests
         public override ScriptType ScriptType => Type;
         public override bool CanBeAborted(bool forceAbort) => forceAbort || !RefusesAbort;
         public override void RaiseTick() => Step("Tick");
-        public override void RaiseUninitialize() => Step("Uninitialize");
+        protected override void Uninitialize() => Step("Uninitialize");
 
         protected override Guid GetScriptID() => id;
         protected override bool Construct()

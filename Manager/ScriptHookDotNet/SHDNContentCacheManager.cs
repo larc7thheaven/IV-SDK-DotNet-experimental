@@ -14,11 +14,9 @@ namespace Manager.ScriptHookDotNet
 {
     internal static class SHDNContentCacheManager
     {
-
         // We could theoratically also use this caching system for IV-SDK .NET for less GC pressure
         // Tho it would be suited better for ClonksCodingLib.GTAIV because this extension is aimed towards being more like ScriptHookDotNet anyway
 
-        #region Variables
         private static bool wasInitialized;
 
         // Keyed by MakeKey(type, handle): handles of different entity types share one number range
@@ -29,9 +27,7 @@ namespace Manager.ScriptHookDotNet
         // Set by Process before the delete queue runs (on the main thread), read by the queued deletes
         private static int currentPlayerPedHandle;
         private static int currentPlayerVehicleHandle;
-        #endregion
 
-        #region Methods
         public static void Init()
         {
             if (wasInitialized)
@@ -222,9 +218,6 @@ namespace Manager.ScriptHookDotNet
 
             RemovePlayer(player.ID);
         }
-        #endregion
-
-        #region Functions
 
         public static CachedEntity[] GetCachedEntities()
         {
@@ -332,8 +325,5 @@ namespace Manager.ScriptHookDotNet
 
             return player;
         }
-
-        #endregion
-
     }
 }

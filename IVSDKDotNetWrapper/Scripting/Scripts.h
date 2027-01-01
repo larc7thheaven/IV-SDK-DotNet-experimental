@@ -14,6 +14,7 @@ namespace IVSDKDotNet
 		Script(bool internalCtor, Guid id);
 
 	public:
+		[ObsoleteAttribute("useThreadedTick has no effect: Tick always runs on the main thread. Use StartNewTask for work that takes long.")]
 		Script(Guid id, bool useThreadedTick);
 		Script(Guid id);
 		Script();
@@ -166,6 +167,7 @@ namespace IVSDKDotNet
 		/// Gets if the Tick event of this script should be threaded. This can only be set on the scripts constructor overload.
 		/// <para>Has no effect at the moment: the Tick event of IV-SDK .NET scripts always runs on the main thread, so a loop in it stops the game.</para>
 		/// </summary>
+		[ObsoleteAttribute("Has no effect: Tick always runs on the main thread. Use StartNewTask for work that takes long.")]
 		property bool UseThreadedTick
 		{
 		public:
@@ -346,6 +348,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Not raised at the moment: the manager looks for the assemblies a script needs by itself.
 		/// </summary>
+		[ObsoleteAttribute("Is never raised: the manager looks for the assemblies a script needs by itself.")]
 		event ScriptAssemblyResolveDelegate^ AssemblyResolve;
 		String^ RaiseAssemblyResolve(String^ assemblyFileName)
 		{

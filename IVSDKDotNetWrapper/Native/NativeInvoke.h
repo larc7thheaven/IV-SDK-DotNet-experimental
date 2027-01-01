@@ -141,490 +141,17 @@ public:
 	}
 
 public:
-	template <typename R>
-	static inline R Invoke(eNativeHash hash)
+	template <typename R, typename... Args>
+	static inline R Invoke(eNativeHash hash, Args... args)
 	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
+		static_assert(sizeof...(Args) <= CNativeContext::MaxNativeParams, "Natives take no more arguments than that");
 
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
+		CNativeContext cxt; // on the stack: the call is synchronous, no heap allocation per native call
+		(cxt.Push(args), ...);
 
-		// Get result
-		R result = cxt->GetResult<R>();
+		DispatchedInvoke((uint32_t)hash, &cxt);
 
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1>
-	static inline R Invoke(eNativeHash hash, T1 p1)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11, typename T12>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11, T12 p12)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-		cxt->Push(p12);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11, typename T12, typename T13>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11, T12 p12, T13 p13)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-		cxt->Push(p12);
-		cxt->Push(p13);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11, typename T12, typename T13, typename T14>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11, T12 p12, T13 p13, T14 p14)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-		cxt->Push(p12);
-		cxt->Push(p13);
-		cxt->Push(p14);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11, typename T12, typename T13, typename T14,
-		typename T15>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11, T12 p12, T13 p13, T14 p14, T15 p15)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-		cxt->Push(p12);
-		cxt->Push(p13);
-		cxt->Push(p14);
-		cxt->Push(p15);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
-	}
-
-	template <typename R, typename T1, typename T2, typename T3, typename T4,
-		typename T5, typename T6, typename T7, typename T8, typename T9,
-		typename T10, typename T11, typename T12, typename T13, typename T14,
-		typename T15, typename T16>
-	static inline R Invoke(eNativeHash hash, T1 p1, T2 p2, T3 p3, T4 p4, T5 p5, T6 p6, T7 p7, T8 p8,
-		T9 p9, T10 p10, T11 p11, T12 p12, T13 p13, T14 p14, T15 p15, T16 p16)
-	{
-		// Create new native context
-		CNativeContext cxtStorage; // on the stack: the call is synchronous, no heap allocation per native call
-		CNativeContext* cxt = &cxtStorage;
-
-		// Push arguments to call
-		cxt->Push(p1);
-		cxt->Push(p2);
-		cxt->Push(p3);
-		cxt->Push(p4);
-		cxt->Push(p5);
-		cxt->Push(p6);
-		cxt->Push(p7);
-		cxt->Push(p8);
-		cxt->Push(p9);
-		cxt->Push(p10);
-		cxt->Push(p11);
-		cxt->Push(p12);
-		cxt->Push(p13);
-		cxt->Push(p14);
-		cxt->Push(p15);
-		cxt->Push(p16);
-
-		// Invoke the call
-		DispatchedInvoke((uint32_t)hash, cxt);
-
-		// Get result
-		R result = cxt->GetResult<R>();
-
-		// Return the result
-		return result;
+		return cxt.GetResult<R>();
 	}
 
 };
@@ -991,99 +518,47 @@ namespace IVSDKDotNet
 			/// Pushes an integer to this native context.
 			/// </summary>
 			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <returns>False when the context already has its maximum of 16 arguments. This is the same for every overload.</returns>
 			bool Push(int32_t value)
 			{
 				// TODO: When calling a native like MARK_OBJECT_AS_NO_LONGER_NEEDED, the native function sets the given object handle to 0... and this needs to be handled here somehow
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
-			/// <summary>
-			/// Pushes an unsigned integer to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes an unsigned integer to this native context.</summary>
 			bool Push(uint32_t value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
 
-			/// <summary>
-			/// Pushes a signed char to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a signed char to this native context.</summary>
 			bool Push(int8_t value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
-			/// <summary>
-			/// Pushes an unsigned char to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes an unsigned char to this native context.</summary>
 			bool Push(uint8_t value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
 
-			/// <summary>
-			/// Pushes a float to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a float to this native context.</summary>
 			bool Push(float value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
 
-			/// <summary>
-			/// Pushes a bool to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a bool to this native context.</summary>
 			bool Push(bool value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
 				return NativeContext->Push(value);
 			}
-			/// <summary>
-			/// Pushes a string to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a string to this native context.</summary>
 			[ObsoleteAttribute("This function does not currently work. What you can do instead: Allocate your string yourself using the functions provided in the Marshal class, and then use Push(IntPtr value), to push your pointer to the allocated memory for your string.")]
 			bool Push(String^ value)
 			{
@@ -1092,15 +567,7 @@ namespace IVSDKDotNet
 				return NativeContext->Push(ctx.marshal_as<const char*>(value));
 			}
 
-			/// <summary>
-			/// Pushes a Quaternion to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a Quaternion to this native context.</summary>
 			bool Push(Quaternion value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
@@ -1110,15 +577,7 @@ namespace IVSDKDotNet
 				bool result3 =	NativeContext->Push(value.W);
 				return result && result1 && result2 && result3;
 			}
-			/// <summary>
-			/// Pushes a Vector3 to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a Vector3 to this native context.</summary>
 			bool Push(Vector3 value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
@@ -1127,15 +586,7 @@ namespace IVSDKDotNet
 				bool result2 =	NativeContext->Push(value.Z);
 				return result && result1 && result2;
 			}
-			/// <summary>
-			/// Pushes a Vector2 to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes a Vector2 to this native context.</summary>
 			bool Push(Vector2 value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
@@ -1144,15 +595,7 @@ namespace IVSDKDotNet
 				return result && result1;
 			}
 
-			/// <summary>
-			/// Pushes an IntPtr to this native context.
-			/// </summary>
-			/// <param name="value">The value to push.</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <summary>Pushes an IntPtr to this native context.</summary>
 			bool Push(IntPtr value)
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeContext, false);
@@ -1164,11 +607,7 @@ namespace IVSDKDotNet
 			/// </summary>
 			/// <param name="allocationSize">The size to allocate for the type that is returned. Example: If you want this native call to return an integer, you need to pass in 4 (Integer = 4 Bytes).</param>
 			/// <param name="value">The IntPtr which stores the value that is returned from the native call. WARNING: The returned IntPtr needs to be freed using the 'Marshal.FreeHGlobal' function!</param>
-			/// <returns>
-			/// True = The argument got pushed onto this native context.
-			/// <para>False = The argument is too big (Only 4 bytes or less allowed).</para>
-			/// <para>False = The maximum number of arguments to push is reached (16).</para>
-			/// </returns>
+			/// <returns>False when the context already has its maximum of 16 arguments.</returns>
 			bool PushOut(int allocationSize, [OutAttribute] IntPtr% value)
 			{
 				if (!NativeContext)

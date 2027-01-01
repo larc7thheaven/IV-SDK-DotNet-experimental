@@ -40,7 +40,7 @@ namespace IVSDKDotNet
 	{
 		ScriptDomain = AppDomain::CurrentDomain;
 		ID = id;
-		UseThreadedTick = useThreadedTick;
+		m_bUseThreadedTick = useThreadedTick;
 	}
 	Script::Script(Guid id)
 	{

@@ -6,28 +6,11 @@ using System.Threading.Tasks;
 
 namespace Manager.Classes.Tasks
 {
-
-    public class TaskData
-    {
-        public AdvancedTask Source { get; }
-        public object CustomData { get; }
-        /// <summary>False when the task's function threw or the task was cancelled before it ran; CustomData is null then.</summary>
-        public bool Succeeded { get; }
-
-        public TaskData(AdvancedTask source, object customData, bool succeeded)
-        {
-            Source = source;
-            CustomData = customData;
-            Succeeded = succeeded;
-        }
-    }
-
     /// <summary>
     /// A cancellable task (or timer) started on behalf of a script or the manager itself, tracked by ID.
     /// </summary>
     public class AdvancedTask : IDisposable
     {
-        #region Variables and Properties
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private Task task;
 
@@ -54,9 +37,7 @@ namespace Manager.Classes.Tasks
 
         /// <summary>The running task (including its continuation), or null when not started or disposed.</summary>
         public Task Task => IsDisposed ? null : task;
-        #endregion
 
-        #region Constructor
         public AdvancedTask(Guid id, Guid ownerId, int timerInterval = 100, Action<Exception> faultHandler = null)
         {
             ID = id;
@@ -64,9 +45,7 @@ namespace Manager.Classes.Tasks
             TimerInterval = timerInterval;
             FaultHandler = faultHandler;
         }
-        #endregion
 
-        #region Methods
         public void Dispose()
         {
             if (IsDisposed)
@@ -83,9 +62,7 @@ namespace Manager.Classes.Tasks
                 task.Dispose();
             task = null;
         }
-        #endregion
 
-        #region Functions
         /// <summary>Hands <paramref name="ex"/> to <see cref="FaultHandler"/>, or logs it when there is none (or the handler throws).</summary>
         public void ReportFault(Exception ex)
         {
@@ -160,9 +137,9 @@ namespace Manager.Classes.Tasks
         /// </summary>
         /// <param name="options">The options of this task.</param>
         /// <param name="func">The function that should be executed by this task.</param>
-        /// <param name="continueWithAction">Executed when <paramref name="func"/> has finished, also when it threw (see <see cref="TaskData.Succeeded"/>).</param>
+        /// <param name="onEnded">Gets the result of <paramref name="func"/> and true, or null and false when it threw or was cancelled before it ran.</param>
         /// <returns>True if the task got started, otherwise false.</returns>
-        public bool Start(TaskCreationOptions options, Func<object> func, Action<TaskData> continueWithAction)
+        public bool Start(TaskCreationOptions options, Func<object> func, Action<object, bool> onEnded)
         {
             if (IsDisposed || task != null)
                 return false;
@@ -171,11 +148,10 @@ namespace Manager.Classes.Tasks
             bool succeeded = false; // stays false when it is cancelled before it runs
 
             task = Task.Factory.StartNew(() => { succeeded = TryRun(() => result = func()); }, cancellation.Token, options, TaskScheduler.Default)
-                .ContinueWith(_ => { TryRun(() => continueWithAction?.Invoke(new TaskData(this, result, succeeded))); }, TaskScheduler.Default);
+                .ContinueWith(_ => { TryRun(() => onEnded?.Invoke(result, succeeded)); }, TaskScheduler.Default);
 
             return true;
         }
-        #endregion
 
         /// <summary>The function of a timer: runs <paramref name="action"/> every <see cref="TimerInterval"/> milliseconds until the task is cancelled.</summary>
         public void RunTimer(Action action)
@@ -188,7 +164,5 @@ namespace Manager.Classes.Tasks
                 Wait(TimerInterval);
             }
         }
-
     }
-
 }

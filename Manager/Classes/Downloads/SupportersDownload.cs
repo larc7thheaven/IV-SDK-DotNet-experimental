@@ -9,8 +9,6 @@ namespace Manager.Classes.Downloads
     /// <summary>Downloads the names of the Patreon / Ko-fi supporters for the About tab, one tier after the other.</summary>
     internal sealed class SupportersDownload
     {
-
-        #region Variables
         private static readonly string[] tierUrls =
         {
             "https://www.dropbox.com/scl/fi/ml4gx8sgzmznru5llcqpm/TierOneSupporter.json?rlkey=wldl4y6swfb2oy96h763grft3&dl=1",
@@ -21,9 +19,7 @@ namespace Manager.Classes.Downloads
         private readonly WebClient webClient = new WebClient();
         // Whole lists are replaced, never changed: the download finishes on another thread than the one that draws them
         private readonly IReadOnlyList<string>[] tiers = new IReadOnlyList<string>[tierUrls.Length];
-        #endregion
 
-        #region Constructor
         public SupportersDownload()
         {
             for (int i = 0; i < tiers.Length; i++)
@@ -31,9 +27,7 @@ namespace Manager.Classes.Downloads
 
             webClient.DownloadStringCompleted += WebClient_DownloadStringCompleted;
         }
-        #endregion
 
-        #region Methods
         public void Start()
         {
             Download(0);
@@ -64,9 +58,7 @@ namespace Manager.Classes.Downloads
             if (tierIndex + 1 < tierUrls.Length)
                 Download(tierIndex + 1);
         }
-        #endregion
 
-        #region Functions
         /// <param name="tier">1 to 3.</param>
         public IReadOnlyList<string> GetTier(int tier)
         {
@@ -86,7 +78,5 @@ namespace Manager.Classes.Downloads
                 return new string[0];
             }
         }
-        #endregion
-
     }
 }

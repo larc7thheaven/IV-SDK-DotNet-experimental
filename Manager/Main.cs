@@ -26,8 +26,6 @@ namespace Manager
 {
     public class Main : ManagerScript
     {
-
-        #region Variables
         // Managers
         private readonly RemoteConnectionManager connectionManager;
 
@@ -50,12 +48,10 @@ namespace Manager
         private bool allowDrawing;
         private bool isFirstFrame = true;
         private readonly PerFrameErrorLog shdnProcessErrors = new PerFrameErrorLog();
-        private bool wasFocusPauseLogged;
         private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher(ScriptManager.RaiseBoundPhoneNumberAction);
         private readonly FrameEventHold frameEventHold = new FrameEventHold(PlayerPedHandle.Get, PlayerPedHandle.Exists);
-        #endregion
+        private readonly ScriptEventGate eventGate;
 
-        #region Constructor
         public Main()
         {
             AppDomain.CurrentDomain.AssemblyResolve += DependencyResolver.Resolve;
@@ -67,6 +63,8 @@ namespace Manager
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             updateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
             connectionManager = new RemoteConnectionManager(new GameApiHost());
+
+            eventGate = new ScriptEventGate(IsPausedWithoutFocus, () => IVNetwork.IsNetworkSession() || IVNetwork.IsNetworkGameRunning(), frameEventHold);
 
             // UI. The objects the commands use come before the commands.
             NotificationUI.Init();
@@ -106,7 +104,7 @@ namespace Manager
                 // Always give the thread its own context back, also when drawing throws
                 try
                 {
-                    if (!frameEventHold.ShouldHold())
+                    if (eventGate.AllowsImGuiRendering())
                         ScriptManager.RaiseOnImGuiRendering(RAGE.GetDirect3DDevice9(), globalDrawCtx);
                 }
                 finally
@@ -130,20 +128,11 @@ namespace Manager
             StartupNotices.ShowPreviewNoticeOncePerVersion();
 #endif
         }
-        #endregion
 
         #region Raisers
-        /// <summary>
-        /// True while scripts have to pause because the game is not in focus (Scripts.PauseExecutionWhenNotInFocus). Never during a
-        /// network game (also not when a script makes the game believe in one through GameHooks): the other machines go on, so a
-        /// script that stops answering them only because of an Alt+Tab would lose its connection.
-        /// </summary>
-        private bool ArePausedBecauseUnfocused()
+        private static bool IsPausedWithoutFocus()
         {
-            if (!Config.PauseScriptExecutionWhenNotInFocus || GameState.IsWindowInFocus)
-                return false;
-
-            return !IVNetwork.IsNetworkSession() && !IVNetwork.IsNetworkGameRunning();
+            return Config.PauseScriptExecutionWhenNotInFocus && !GameState.IsWindowInFocus;
         }
 
         public override void RaiseTick()
@@ -154,15 +143,8 @@ namespace Manager
             MainThreadQueues.ProcessActions();
             ThreadManager.ProcessMainThread();
 
-            if (ArePausedBecauseUnfocused())
-            {
-                if (!wasFocusPauseLogged)
-                {
-                    wasFocusPauseLogged = true;
-                    Logger.Log("[Manager] Scripts are paused while the GTA IV window is not in focus (only logged once). A script with its own network connection, such as a co-op mod, can time out meanwhile: set PauseExecutionWhenNotInFocus to false in the Scripts section of IVSDKDotNet\\config.ini to keep scripts running.");
-                }
+            if (!eventGate.AllowsTick())
                 return;
-            }
 
             GameState.UpdatePlayer();
 
@@ -216,30 +198,18 @@ namespace Manager
         }
         public override void RaiseDrawing()
         {
-            if (ArePausedBecauseUnfocused())
-                return;
-            if (frameEventHold.ShouldHold())
-                return;
-
-            ScriptManager.RaiseDrawing();
+            if (eventGate.AllowsDrawing())
+                ScriptManager.RaiseDrawing();
         }
         public override void RaiseProcessCamera()
         {
-            if (ArePausedBecauseUnfocused())
-                return;
-            if (frameEventHold.UpdateAndCheckHold())
-                return;
-
-            ScriptManager.RaiseProcessCamera();
+            if (eventGate.AllowsFrameEvent())
+                ScriptManager.RaiseProcessCamera();
         }
         public override void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            if (ArePausedBecauseUnfocused())
-                return;
-            if (frameEventHold.UpdateAndCheckHold())
-                return;
-
-            ScriptManager.RaiseProcessAutomobile(vehPtr);
+            if (eventGate.AllowsFrameEvent())
+                ScriptManager.RaiseProcessAutomobile(vehPtr);
         }
         public override void RaiseProcessPad(UIntPtr padPtr)
         {
@@ -248,7 +218,7 @@ namespace Manager
             connectionManager.Update();
             MainThreadQueues.ProcessScriptControl();
 
-            if (ArePausedBecauseUnfocused())
+            if (eventGate.IsPaused())
                 return;
 
             if (isFirstFrame)
@@ -263,7 +233,7 @@ namespace Manager
             if (keyWatchDog != null)
                 keyWatchDog.Process();
 
-            if (!frameEventHold.UpdateAndCheckHold())
+            if (eventGate.AllowsFrameEvent())
                 ScriptManager.RaiseProcessPad(padPtr);
         }
         public override void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -321,7 +291,7 @@ namespace Manager
 
         private void KeyWatchDog_KeyDown(object sender, KeyEventArgs e)
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !GameState.IsWindowInFocus)
+            if (IsPausedWithoutFocus())
                 return;
 
             KeyChecker.CheckAll(e);
@@ -329,11 +299,8 @@ namespace Manager
             if (Config.DisableKeyEvents)
                 return;
 
-            // KeyUp is not held back, so no key stays held in a script
-            if (frameEventHold.UpdateAndCheckHold())
-                return;
-
-            ScriptManager.RaiseKeyDown(sender, e);
+            if (eventGate.AllowsKeyDown())
+                ScriptManager.RaiseKeyDown(sender, e);
         }
         private void KeyWatchDog_KeyUp(object sender, KeyEventArgs e)
         {
@@ -805,8 +772,7 @@ namespace Manager
 
         public override void SHDN_ShowMessage(string str, int time)
         {
-            SHDNManager.SetMessageToShow(str);
-            SHDNManager.SetMessageTime(time);
+            SHDNManager.ShowMessage(str, time);
         }
 
         public override void SHDNCache_AddEntity(Guid ownerScript, object entity)
@@ -841,6 +807,5 @@ namespace Manager
         #endregion
 
         #endregion
-
     }
 }

@@ -19,12 +19,9 @@ namespace Manager.Classes.Scripts
     /// </summary>
     public class SHDNFoundScript : FoundScript
     {
-
-        #region Constructor
         public SHDNFoundScript(ScriptFileInfo fileInfo, Assembly assembly, Type entryPoint) : base(fileInfo, assembly, entryPoint)
         {
         }
-        #endregion
 
         public override ScriptType ScriptType => ScriptType.ScriptHookDotNet;
 
@@ -53,7 +50,7 @@ namespace Manager.Classes.Scripts
             TickThread();
         }
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
-        public override void RaiseThreadedTick()
+        public void RaiseThreadedTick()
         {
             if (!IsReady())
                 return;
@@ -79,7 +76,7 @@ namespace Manager.Classes.Scripts
                 SHDNManager.SetCurrentScript(GTA.ScriptEvent.Tick, null);
             }
         }
-        public override void RaiseOnConsoleCommand(string command, string[] args)
+        public void RaiseOnConsoleCommand(string command, string[] args)
         {
             if (IsReady())
                 TheScript.ConsoleCommandReceived(command, args);
@@ -142,10 +139,7 @@ namespace Manager.Classes.Scripts
             thread.Launch();
         }
 
-        public override bool CanScriptConstructInstantly()
-        {
-            return false;
-        }
+        public override bool ConstructsOnOwnThread => true;
 
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override bool Construct()
@@ -190,6 +184,5 @@ namespace Manager.Classes.Scripts
             TheScript.Dispose();
         }
         #endregion
-
     }
 }

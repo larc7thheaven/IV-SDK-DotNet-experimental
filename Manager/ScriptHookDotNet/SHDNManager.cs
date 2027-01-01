@@ -13,8 +13,6 @@ namespace Manager.ScriptHookDotNet
 {
     internal static class SHDNManager
     {
-
-        #region Variables
         private static bool wasInitialized;
 
         /// <summary>
@@ -45,9 +43,7 @@ namespace Manager.ScriptHookDotNet
         private static readonly int scriptEventCount = Enum.GetValues(typeof(ScriptEvent)).Length;
 
         public static Version CurrentSHDNVersion;
-        #endregion
 
-        #region Methods
         public static void Init()
         {
             if (wasInitialized)
@@ -142,13 +138,10 @@ namespace Manager.ScriptHookDotNet
         }
 
         // Classic ScriptHookDotNet top-left message
-        public static void SetMessageTime(int milliseconds)
+        public static void ShowMessage(string text, int milliseconds)
         {
+            theStringToShow = text;
             messageShowUntil = DateTime.UtcNow.AddMilliseconds(milliseconds);
-        }
-        public static void SetMessageToShow(string str)
-        {
-            theStringToShow = str;
         }
         public static void DrawMessage()
         {
@@ -177,9 +170,6 @@ namespace Manager.ScriptHookDotNet
             }
         }
 
-        #endregion
-
-        #region Functions
         /// <summary>Called once, before the first script is loaded. Sets <see cref="IsScriptHookDotNetUsable"/>.</summary>
         public static void LoadIncludedScriptHookDotNetAssembly()
         {
@@ -278,7 +268,5 @@ namespace Manager.ScriptHookDotNet
         {
             return GetCurrentScript((ScriptEvent)ofEvent);
         }
-        #endregion
-
     }
 }

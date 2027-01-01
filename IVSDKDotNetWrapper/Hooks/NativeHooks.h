@@ -87,53 +87,45 @@ namespace IVSDKDotNet
 				InstalledHook(eNativeHash nativeHash, DWORD hookFunc)
 				{
 					NativeHash = nativeHash;
-					HookFunction = hookFunc;
 					NativeAddress = CTheScripts::FindNativeAddress((uint32_t)nativeHash);
 
 					if (!NativeAddress) // Patching address 0 would crash the game
 						Logger::LogWarning(String::Format("[NativeHook] The native {0} was not found, so it is not hooked.", nativeHash));
 
-					Hook();
+					else
+						Install((LPVOID)hookFunc);
 				}
 
 			public:
 				// Runs the function of the game this hook replaced, with the arguments it was called with
 				void CallOriginal(CNativeCallContext* pNativeContext)
 				{
-					Unhook();
-
-					try
-					{
-						((void(__cdecl*)(CNativeCallContext*))NativeAddress)(pNativeContext);
-					}
-					finally
-					{
-						Hook();
-					}
+					((void(__cdecl*)(CNativeCallContext*))Original)(pNativeContext);
 				}
 
 			private:
-				void Unhook()
+				void Install(LPVOID detour)
 				{
-					if (!TrampolinePtr)
+					// Natives that do nothing can share one function. Only the first of them can be hooked then, which is logged.
+					LPVOID original = nullptr;
+					if (!CreateLoggedHook("[NativeHook]", NativeHash.ToString(), (LPVOID)NativeAddress, detour, &original))
 						return;
 
-					CPatcher::UninstallDetourPatch(TrampolinePtr, NativeAddress);
-					TrampolinePtr = nullptr;
-				}
-				void Hook()
-				{
-					if (TrampolinePtr || !NativeAddress)
-						return;
+					Original = original;
 
-					TrampolinePtr = CPatcher::InstallJmpPatch(NativeAddress, HookFunction, 5);
+					MH_STATUS status = MH_EnableHook((LPVOID)NativeAddress);
+					IsInstalled = status == MH_OK;
+					if (!IsInstalled)
+						Logger::LogErrorEx("[NativeHook] Could not enable the hook of {0}! Details: {1}", NativeHash, gcnew String(MH_StatusToString(status)));
 				}
 
 			public:
 				eNativeHash NativeHash;
-				void* TrampolinePtr;
-				DWORD HookFunction;
+				bool IsInstalled;
+
+			private:
 				DWORD NativeAddress;
+				LPVOID Original; // set before the hook is enabled, so never null when it is called
 			};
 
 		internal:

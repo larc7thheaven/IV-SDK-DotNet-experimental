@@ -4,12 +4,8 @@ namespace Manager.Classes.Remote
 {
     public class NativeCallContext
     {
-
-        #region Variables
         public string Name;
         public object[] Arguments;
         public Type[] ArgumentTypes;
-        #endregion
-
     }
 }

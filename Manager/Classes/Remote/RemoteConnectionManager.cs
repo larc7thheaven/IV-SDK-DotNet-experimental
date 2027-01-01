@@ -22,7 +22,6 @@ namespace Manager.Classes.Remote
     /// </summary>
     internal sealed class RemoteConnectionManager : IDisposable
     {
-
         #region Error IDs
         // The byte values are part of the wire protocol that existing API clients read, so they differ per request.
         private const byte ErrorNotAllowed = 0;
@@ -43,7 +42,6 @@ namespace Manager.Classes.Remote
         // Room for the JSON of a response, less the message ID, the success flag, the error ID and the length of the string
         private static int MaxJsonBytes => Message.MaxPayloadSize - 8;
 
-        #region Variables
         // Names clients sent with their connect message. Keyed by connection: Riptide only assigns the client ID after
         // the connection got accepted, so the ID is not known yet in HandleConnection.
         private readonly Dictionary<Connection, string> connectionNames;
@@ -59,7 +57,6 @@ namespace Manager.Classes.Remote
         private readonly Server server;
 
         private bool disposed;
-        #endregion
 
         #region Events
         private void Server_HandleConnection(Connection pendingConnection, Message connectMessage)
@@ -381,7 +378,6 @@ namespace Manager.Classes.Remote
         }
         #endregion
 
-        #region Constructor
         public RemoteConnectionManager(IApiHost host)
         {
             this.host = host;
@@ -397,9 +393,7 @@ namespace Manager.Classes.Remote
             server.ClientDisconnected   += Server_ClientDisconnected;
             server.MessageReceived      += Server_MessageReceived;
         }
-        #endregion
 
-        #region Methods
         public void Dispose()
         {
             if (disposed)
@@ -503,9 +497,7 @@ namespace Manager.Classes.Remote
 
             server.Update();
         }
-        #endregion
 
-        #region Functions
         private void DisconnectNonLocalClients(string reason)
         {
             if (connectionNames.Count == 0)
@@ -599,7 +591,5 @@ namespace Manager.Classes.Remote
                 return JsonConvert.SerializeObject(info);
             }, out _);
         }
-        #endregion
-
     }
 }

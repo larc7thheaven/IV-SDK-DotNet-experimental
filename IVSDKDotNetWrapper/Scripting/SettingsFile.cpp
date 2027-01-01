@@ -112,7 +112,7 @@ namespace IVSDKDotNet
 			{
 				line = line->Replace("[", "");
 				line = line->Replace("]", "");
-				line = line->TrimStart()->TrimEnd();
+				line = line->Trim();
 
 				// A section that appears twice is merged into the first one (Add threw, and the script's ini failed to load)
 				if (m_dSections->ContainsKey(line))
@@ -130,37 +130,25 @@ namespace IVSDKDotNet
 				// Split at the first '=' only, so values that contain '=' are kept whole
 				array<String^>^ values = line->Split(s_aSeparator, 2, StringSplitOptions::None);
 
-				String^ key = values[0]->TrimStart()->TrimEnd();
-				String^ value = values[1]->TrimStart()->TrimEnd();
+				String^ key = values[0]->Trim();
+				String^ value = values[1]->Trim();
 
-				if (!String::IsNullOrEmpty(currentSection))
+				bool isInSection = !String::IsNullOrEmpty(currentSection);
+				String^ section = isInSection ? currentSection : gcnew String("$Default");
+
+				IniSectionValue^ existing;
+				m_dSections->TryGetValue(section, existing);
+
+				if (!existing) // the first key of the section
 				{
-					IniSectionValue^ c = m_dSections[currentSection];
-
-					if (c)
-					{
-						// Add key and value to SectionValue because it already exists. A key that appears twice keeps the
-						// last value (Add threw, and the script's ini failed to load).
-						if (c->Values->ContainsKey(key))
-							Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once in [{2}] (line {3}). The last value is used.", FilePath, key, currentSection, i + 1));
-						c->Values[key] = value;
-					}
-					else
-						// Create new SectionValue and add key and value because it does not exists yet.
-						m_dSections[currentSection] = gcnew IniSectionValue(key, value);
+					m_dSections[section] = gcnew IniSectionValue(key, value);
+					continue;
 				}
-				else // Key/Value it not within a section. Add to default section.
-				{
-					if (!m_dSections->ContainsKey("$Default"))
-					{
-						m_dSections->Add("$Default", gcnew IniSectionValue(key, value));
-						continue;
-					}
 
-					if (m_dSections["$Default"]->Values->ContainsKey(key))
-						Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once outside a section (line {2}). The last value is used.", FilePath, key, i + 1));
-					m_dSections["$Default"]->Values[key] = value;
-				}
+				// A key that appears twice keeps the last value (Add threw, and the script's ini failed to load)
+				if (existing->Values->ContainsKey(key))
+					Logger::LogWarning(String::Format("[SettingsFile] {0}: key '{1}' appears more than once {2} (line {3}). The last value is used.", FilePath, key, isInSection ? String::Concat("in [", currentSection, "]") : gcnew String("outside a section"), i + 1));
+				existing->Values[key] = value;
 			}
 			else // Cannot be read, but Save must not drop it
 			{
@@ -196,19 +184,11 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(section))
 			return nullptr;
 
-		section = section->TrimStart()->TrimEnd();
-
-		if (!DoesSectionExist(section))
-			return nullptr;
-		if (!m_dSections[section] || !m_dSections[section]->Values) // A section without keys has no values object
+		Dictionary<String^, String^>^ values = FindValues(section);
+		if (!values)
 			return nullptr;
 
-		List<String^>^ list = gcnew List<String^>();
-
-		for each (String^ key in m_dSections[section]->Values->Keys)
-			list->Add(key);
-
-		return list->ToArray();
+		return (gcnew List<String^>(values->Keys))->ToArray();
 	}
 
 	// - - - Add - - -
@@ -217,7 +197,7 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(section))
 			return false;
 
-		section = section->TrimStart()->TrimEnd();
+		section = section->Trim();
 
 		if (m_dSections->ContainsKey(section))
 			return false;
@@ -232,8 +212,8 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(key))
 			return false;
 
-		section = section->TrimStart()->TrimEnd();
-		key = key->TrimStart()->TrimEnd();
+		section = section->Trim();
+		key = key->Trim();
 
 		if (!m_dSections->ContainsKey(section))
 			return false;
@@ -295,7 +275,7 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(section))
 			return false;
 
-		section = section->TrimStart()->TrimEnd();
+		section = section->Trim();
 
 		return m_dSections->ContainsKey(section);
 	}
@@ -306,22 +286,15 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(key))
 			return false;
 
-		section = section->TrimStart()->TrimEnd();
-		key = key->TrimStart()->TrimEnd();
-
-		if (!m_dSections->ContainsKey(section))
-			return false;
-		if (!m_dSections[section])
-			return false;
-
-		return m_dSections[section]->Values->ContainsKey(key);
+		Dictionary<String^, String^>^ values = FindValues(section);
+		return values && values->ContainsKey(key->Trim());
 	}
 	bool SettingsFile::ClearSection(String^ section)
 	{
 		if (String::IsNullOrWhiteSpace(section))
 			return false;
 
-		section = section->TrimStart()->TrimEnd();
+		section = section->Trim();
 
 		if (!m_dSections->ContainsKey(section))
 			return false;
@@ -581,10 +554,10 @@ namespace IVSDKDotNet
 	bool SettingsFile::SetQuaternion(String^ section, String^ key, Quaternion value)
 	{
 		return SettingsFile::SetValue(section, key, String::Format("X:{0}:Y:{1}:Z:{2}:W:{3}",
-			value.X.ToString(s_cInvariantCulture),
-			value.Y.ToString(s_cInvariantCulture),
-			value.Z.ToString(s_cInvariantCulture),
-			value.W.ToString(s_cInvariantCulture)));
+			value.X.ToString(CultureInfo::InvariantCulture),
+			value.Y.ToString(CultureInfo::InvariantCulture),
+			value.Z.ToString(CultureInfo::InvariantCulture),
+			value.W.ToString(CultureInfo::InvariantCulture)));
 	}
 #pragma endregion
 
@@ -597,8 +570,8 @@ namespace IVSDKDotNet
 	bool SettingsFile::SetVector2(String^ section, String^ key, Vector2 value)
 	{
 		return SettingsFile::SetValue(section, key, String::Format("X:{0}:Y:{1}",
-			value.X.ToString(s_cInvariantCulture),
-			value.Y.ToString(s_cInvariantCulture)));
+			value.X.ToString(CultureInfo::InvariantCulture),
+			value.Y.ToString(CultureInfo::InvariantCulture)));
 	}
 #pragma endregion
 
@@ -611,9 +584,9 @@ namespace IVSDKDotNet
 	bool SettingsFile::SetVector3(String^ section, String^ key, Vector3 value)
 	{
 		return SettingsFile::SetValue(section, key, String::Format("X:{0}:Y:{1}:Z:{2}",
-			value.X.ToString(s_cInvariantCulture),
-			value.Y.ToString(s_cInvariantCulture),
-			value.Z.ToString(s_cInvariantCulture)));
+			value.X.ToString(CultureInfo::InvariantCulture),
+			value.Y.ToString(CultureInfo::InvariantCulture),
+			value.Z.ToString(CultureInfo::InvariantCulture)));
 	}
 #pragma endregion
 
@@ -626,10 +599,10 @@ namespace IVSDKDotNet
 	bool SettingsFile::SetVector4(String^ section, String^ key, Vector4 value)
 	{
 		return SettingsFile::SetValue(section, key, String::Format("X:{0}:Y:{1}:Z:{2}:W:{3}",
-			value.X.ToString(s_cInvariantCulture),
-			value.Y.ToString(s_cInvariantCulture),
-			value.Z.ToString(s_cInvariantCulture),
-			value.W.ToString(s_cInvariantCulture)));
+			value.X.ToString(CultureInfo::InvariantCulture),
+			value.Y.ToString(CultureInfo::InvariantCulture),
+			value.Z.ToString(CultureInfo::InvariantCulture),
+			value.W.ToString(CultureInfo::InvariantCulture)));
 	}
 #pragma endregion
 

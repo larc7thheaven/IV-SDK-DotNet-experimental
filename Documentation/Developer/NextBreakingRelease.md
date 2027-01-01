@@ -46,6 +46,7 @@ These have a replacement, which the compiler names, and can be removed: `IVKeyEv
 
 ## Members without a use
 
+- `Script.UseThreadedTick` with its constructor: no effect. `Script.AssemblyResolve`: never raised.
 - `IVAudioZones.ActiveSpheres` and `ActiveBoxes`, `IVAnimManager.AddAnimAssocDefinition`: always throw.
 - The setters of `IVCamera.TheIVCamera`, `IVAudRadioAudioEntity.TheRadioAudioEntity`, `IVPickups.PickupTypes` and the static properties of
   `IVAudEngine`: do nothing.

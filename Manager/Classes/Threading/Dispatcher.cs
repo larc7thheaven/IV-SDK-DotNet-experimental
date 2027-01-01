@@ -7,19 +7,14 @@ namespace Manager.Classes.Threading
 {
     public class Dispatcher
     {
-
-        #region Variables
         private NetThread theOwnerThread;
         private ConcurrentQueue<Action> queuedWork;
-        #endregion
 
-        #region Constructor
         public Dispatcher(NetThread ownerThread)
         {
             theOwnerThread = ownerThread;
             queuedWork = new ConcurrentQueue<Action>();
         }
-        #endregion
 
         /// <summary>
         /// Runs the work queued before this call (work queued meanwhile runs on the next tick, so this always ends).
@@ -46,6 +41,5 @@ namespace Manager.Classes.Threading
             queuedWork.Enqueue(a);
             return true;
         }
-
     }
 }

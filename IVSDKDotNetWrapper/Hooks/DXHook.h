@@ -152,46 +152,16 @@ class DXHook
 public:
 	static bool Initialize()
 	{
-		void* g_sD3D9Device_vtbl[119];
+		void* vtable[119];
 
-		if (GetD3D9DeviceVTable(g_sD3D9Device_vtbl))
-		{
-			MH_STATUS mhStatus;
-
-			if (!g_sD3D9DeviceEndSceneOriginal)
-			{
-				mhStatus = MH_CreateHook((LPVOID*)g_sD3D9Device_vtbl[D3D9VTable::VTABLE_EndScene], &D3D9DeviceEndSceneHook, (void**)&g_sD3D9DeviceEndSceneOriginal);
-
-				if (mhStatus != MH_OK)
-				{
-					Logger::LogErrorEx("[DXHook] Could not hook IDirect3DDevice9::EndScene! Details: {0}", gcnew String(MH_StatusToString(mhStatus)));
-					return false;
-				}
-
-				Logger::LogDebug("[DXHook] Hooked EndScene.");
-			}
-
-			if (!g_sD3D9DeviceResetOriginal)
-			{
-				mhStatus = MH_CreateHook((LPVOID*)g_sD3D9Device_vtbl[D3D9VTable::VTABLE_Reset], &D3D9DeviceResetHook, (void**)&g_sD3D9DeviceResetOriginal);
-
-				if (mhStatus != MH_OK)
-				{
-					Logger::LogErrorEx("[DXHook] Could not hook IDirect3DDevice9::Reset! Details: {0}", gcnew String(MH_StatusToString(mhStatus)));
-					return false;
-				}
-
-				Logger::LogDebug("[DXHook] Hooked Reset.");
-			}
-
-			return true;
-		}
-		else
+		if (!GetD3D9DeviceVTable(vtable))
 		{
 			Logger::LogError("[DXHook] Failed to get device vtable!");
+			return false;
 		}
 
-		return false;
+		return CreateLoggedHook("[DXHook]", "EndScene", vtable[D3D9VTable::VTABLE_EndScene], &D3D9DeviceEndSceneHook, (LPVOID*)&g_sD3D9DeviceEndSceneOriginal)
+			&& CreateLoggedHook("[DXHook]", "Reset", vtable[D3D9VTable::VTABLE_Reset], &D3D9DeviceResetHook, (LPVOID*)&g_sD3D9DeviceResetOriginal);
 	}
 	static bool GetD3D9DeviceVTable(void** vtable)
 	{

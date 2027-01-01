@@ -319,23 +319,11 @@ namespace CLR
 			// Load the manager assembly
 			Assembly^ assembly = Assembly::UnsafeLoadFrom(m_sIVSDKDotNetManagerPath);
 
-			if (!assembly)
-			{
-				Logger::LogError("Failed to load the manager assembly!");
-				return false;
-			}
-
 			// Get types from assembly
 			Type^ t = assembly->GetType("Manager.Main", true);
 
 			// Create new instance of type for assembly
 			ManagerScript^ ms = (ManagerScript^)assembly->CreateInstance(t->FullName);
-
-			if (!ms)
-			{
-				Logger::LogError("Failed to create new instance of ManagerScript!");
-				return false;
-			}
 
 			// Set static instance
 			ManagerScript::SetInstance(ms);

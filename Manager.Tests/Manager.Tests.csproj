@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <Compile Include="..\Manager\AbortReason.cs" Link="Linked\AbortReason.cs" />
+    <Compile Include="..\Manager\Managers\MinHookManager.cs" Link="Linked\MinHookManager.cs" />
+    <Compile Include="..\Manager\Classes\Game\ScriptEventGate.cs" Link="Linked\ScriptEventGate.cs" />
     <Compile Include="..\Manager\Classes\AssemblyLoadErrors.cs" Link="Linked\AssemblyLoadErrors.cs" />
     <Compile Include="..\Manager\Classes\Plugins\FoundPlugin.cs" Link="Linked\FoundPlugin.cs" />
     <Compile Include="..\Manager\Classes\Threading\GameThread.cs" Link="Linked\GameThread.cs" />

@@ -41,7 +41,7 @@ namespace IVSDKDotNet
 			{
 				InstalledHook^ hook = installedHooks[i];
 
-				if (hook->TrampolinePtr)
+				if (hook->IsInstalled)
 					verifiedHooks++;
 			}
 
@@ -62,25 +62,12 @@ namespace IVSDKDotNet
 		}
 		void NativeHookFunctions::DoHooking()
 		{
-			// - NATIVE_PRINTSTRING - 
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_PRINTSTRING, (DWORD)NATIVE_PRINTSTRING));
-
-			// - NATIVE_PRINTINT - 
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_PRINTINT, (DWORD)NATIVE_PRINTINT));
-
-			// - NATIVE_PRINTFLOAT -
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_PRINTFLOAT, (DWORD)NATIVE_PRINTFLOAT));
-
-			// - NATIVE_SHOW_SIGNIN_UI -
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_SHOW_SIGNIN_UI, (DWORD)NATIVE_SHOW_SIGNIN_UI));
-
-			// - NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI -
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI, (DWORD)NATIVE_NETWORK_SHOW_FRIEND_PROFILE_UI));
-
-			// - NATIVE_AWARD_ACHIEVEMENT -
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_AWARD_ACHIEVEMENT, (DWORD)NATIVE_AWARD_ACHIEVEMENT));
-
-			// - NATIVE_ENABLE_CHASE_AUDIO -
 			Hooks::AddHook(gcnew Hooks::InstalledHook(eNativeHash::NATIVE_ENABLE_CHASE_AUDIO, (DWORD)NATIVE_ENABLE_CHASE_AUDIO));
 		}
 
@@ -88,27 +75,23 @@ namespace IVSDKDotNet
 		{
 			char* result = pNativeContext->GetArgument<char*>(0);
 
-			// Raise event
 			Hooks::RaisePrintStringHook(gcnew String(result));
 		}
 		void NativeHookFunctions::NATIVE_PRINTINT(CNativeCallContext* pNativeContext)
 		{
 			int result = pNativeContext->GetArgument<int>(0);
 
-			// Raise event
 			Hooks::RaisePrintIntHook(result);
 		}
 		void NativeHookFunctions::NATIVE_PRINTFLOAT(CNativeCallContext* pNativeContext)
 		{
 			float result = pNativeContext->GetArgument<float>(0);
 
-			// Raise event
 			Hooks::RaisePrintFloatHook(result);
 		}
 
 		void NativeHookFunctions::NATIVE_SHOW_SIGNIN_UI(CNativeCallContext* pNativeContext)
 		{
-			// Raise event
 			bool shouldReturn = Hooks::RaiseShowSignInUIHook();
 
 			if (shouldReturn)
@@ -120,7 +103,6 @@ namespace IVSDKDotNet
 		{
 			char* result = pNativeContext->GetArgument<char*>(0);
 
-			// Raise event
 			bool shouldReturn = Hooks::RaiseNetworkShowFriendProfileUIHook(gcnew String(result));
 
 			if (shouldReturn)
@@ -133,7 +115,6 @@ namespace IVSDKDotNet
 		{
 			int result = pNativeContext->GetArgument<int>(0);
 
-			// Raise event
 			bool shouldReturn = Hooks::RaiseAwardAchievementHook(result);
 
 			if (shouldReturn)
@@ -145,7 +126,6 @@ namespace IVSDKDotNet
 		{
 			bool result = pNativeContext->GetArgument<bool>(0);
 
-			// Raise event
 			bool shouldReturn = Hooks::RaiseEnableChaseAudioHook(result);
 
 			if (shouldReturn)

@@ -17,16 +17,10 @@ namespace Manager.Managers
 {
     internal static class ScriptManager
     {
-
-        #region Variables
         private static bool wasInitialized;
 
         private static readonly object abortLock = new object();
         private static readonly SnapshotList<FoundScript> activeScripts = new SnapshotList<FoundScript>(onRemoved: x => x.RemovedFromManager = true);
-
-        #endregion
-
-        #region Methods
 
         /// <summary>
         /// Creation and loading paths call this, so calling them before <see cref="Init"/> (a boot-order mistake in Main) fails
@@ -131,18 +125,11 @@ namespace Manager.Managers
                 FoundScript[] toAbort = activeScripts.Snapshot
                     .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(forceAbort))
                     .ToArray();
-                HashSet<FoundScript> aborted = new HashSet<FoundScript>();
 
                 PluginManager.RaiseOnBeforeScriptsAbort(toAbort.Select(x => x.ID).ToArray());
 
-                for (int i = 0; i < toAbort.Length; i++)
-                {
-                    if (toAbort[i].Abort(reason, showMessage, forceAbort))
-                        aborted.Add(toAbort[i]);
-                }
-
                 // Scripts that refused the abort (ForceNoAbort) stay in the list
-                activeScripts.RemoveWhere(aborted.Contains);
+                IReadOnlyCollection<FoundScript> aborted = activeScripts.EndAndRemove(toAbort, x => x.Abort(reason, showMessage, forceAbort));
                 DetachHooksIfUnused(aborted.Select(x => x.ScriptAssembly));
 
                 PluginManager.RaiseOnAfterScriptsAbort();
@@ -229,10 +216,6 @@ namespace Manager.Managers
                 possibleSolution);
         }
 
-        #endregion
-
-        #region Functions
-
         /// <summary>
         /// Returns the current snapshot of the active scripts (do not modify). Safe to iterate from any thread.
         /// </summary>
@@ -255,7 +238,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
-            return activeScripts.Snapshot.All(x => x.CanScriptConstructInstantly() || x.WasConstructed());
+            return activeScripts.Snapshot.All(x => !x.ConstructsOnOwnThread || x.WasConstructed());
         }
         /// <returns>False while the manager is not initialized.</returns>
         public static bool TryGetConstructionProgress(out int constructedScripts, out int scriptsToConstruct)
@@ -268,7 +251,7 @@ namespace Manager.Managers
             }
 
             // Both over the same scripts, so the loading screen never shows more constructed scripts than it waits for
-            FoundScript[] constructedOnThread = activeScripts.Snapshot.Where(x => !x.CanScriptConstructInstantly()).ToArray();
+            FoundScript[] constructedOnThread = activeScripts.Snapshot.Where(x => x.ConstructsOnOwnThread).ToArray();
             constructedScripts = constructedOnThread.Count(x => x.WasConstructed());
             scriptsToConstruct = constructedOnThread.Length;
             return true;
@@ -439,26 +422,28 @@ namespace Manager.Managers
             return wasFound;
         }
 
-        #endregion
-
         #region Raisers
         /// <summary>
-        /// Raises an event on every active script. An exception from one script goes to <see cref="HandleScriptException"/>
-        /// (which stops that script) and the remaining scripts still get the event.
+        /// Raises an event on every active script of the kind <typeparamref name="T"/>. An exception from one script goes to
+        /// <see cref="HandleScriptException"/> (which stops that script) and the remaining scripts still get the event.
         /// </summary>
-        private static void RaiseOnAll(string eventName, Action<FoundScript> raise)
+        private static void RaiseOnAll<T>(string eventName, Action<T> raise) where T : FoundScript
         {
             if (!wasInitialized)
                 return;
 
-            ForEachActive(fs => RaiseOn(fs, eventName, raise));
+            ForEachActive(x =>
+            {
+                if (x is T fs)
+                    RaiseOn(fs, eventName, raise);
+            });
         }
         // HandleProcessCorruptedStateExceptions: on .NET 4 an AccessViolationException (a script passing a stale handle
         // to a native, e.g. LibertyTweaks' ShakeWhenBulletsAreNear in ProcessCamera) skips every ordinary catch and ends
         // the game. With the attribute it reaches HandleScriptException like any other script error: the script stops,
         // the game goes on.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
-        private static void RaiseOn(FoundScript fs, string eventName, Action<FoundScript> raise)
+        private static void RaiseOn<T>(T fs, string eventName, Action<T> raise) where T : FoundScript
         {
             try
             {
@@ -469,52 +454,56 @@ namespace Manager.Managers
                 HandleScriptException(fs, eventName, ex);
             }
         }
-        /// <summary>Like <see cref="RaiseOnAll"/>, but on the thread each script gets input on (see <see cref="FoundScript.DeliverInputEvent"/>).</summary>
-        private static void RaiseInputEventOnAll(string eventName, Action<FoundScript> raise)
+        /// <summary>Like <see cref="RaiseOnAll{T}"/>, but on the thread each script gets input on (see <see cref="FoundScript.DeliverInputEvent"/>).</summary>
+        private static void RaiseInputEventOnAll<T>(string eventName, Action<T> raise) where T : FoundScript
         {
-            ForEachActive(fs => fs.DeliverInputEvent(() => RaiseOn(fs, eventName, raise)));
+            ForEachActive(x =>
+            {
+                if (x is T fs)
+                    fs.DeliverInputEvent(() => RaiseOn(fs, eventName, raise));
+            });
         }
 
         public static void RaiseTick()
         {
-            RaiseOnAll("Tick", fs => fs.RaiseTick());
+            RaiseOnAll<FoundScript>("Tick", fs => fs.RaiseTick());
         }
         public static void RaiseGameLoad()
         {
-            RaiseOnAll("GameLoad", fs => fs.RaiseGameLoad());
+            RaiseOnAll<IVSDKDotNetFoundScript>("GameLoad", fs => fs.RaiseGameLoad());
         }
         public static void RaiseGameLoadPriority()
         {
-            RaiseOnAll("GameLoadPriority", fs => fs.RaiseGameLoadPriority());
+            RaiseOnAll<IVSDKDotNetFoundScript>("GameLoadPriority", fs => fs.RaiseGameLoadPriority());
         }
         public static void RaiseMountDevice()
         {
-            RaiseOnAll("MountDevice", fs => fs.RaiseMountDevice());
+            RaiseOnAll<IVSDKDotNetFoundScript>("MountDevice", fs => fs.RaiseMountDevice());
         }
         public static void RaiseDrawing()
         {
-            RaiseOnAll("Drawing", fs => fs.RaiseDrawing());
+            RaiseOnAll<IVSDKDotNetFoundScript>("Drawing", fs => fs.RaiseDrawing());
         }
         public static void RaiseProcessCamera()
         {
-            RaiseOnAll("ProcessCamera", fs => fs.RaiseProcessCamera());
+            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessCamera", fs => fs.RaiseProcessCamera());
         }
         public static void RaiseProcessAutomobile(UIntPtr vehPtr)
         {
-            RaiseOnAll("ProcessAutomobile", fs => fs.RaiseProcessAutomobile(vehPtr));
+            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessAutomobile", fs => fs.RaiseProcessAutomobile(vehPtr));
         }
         public static void RaiseProcessPad(UIntPtr padPtr)
         {
-            RaiseOnAll("ProcessPad", fs => fs.RaiseProcessPad(padPtr));
+            RaiseOnAll<IVSDKDotNetFoundScript>("ProcessPad", fs => fs.RaiseProcessPad(padPtr));
         }
         public static void RaiseIngameStartup()
         {
-            RaiseOnAll("IngameStartup", fs => fs.RaiseIngameStartup());
+            RaiseOnAll<IVSDKDotNetFoundScript>("IngameStartup", fs => fs.RaiseIngameStartup());
         }
 
         public static void RaiseOnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            RaiseOnAll("OnImGuiRendering", fs =>
+            RaiseOnAll<FoundScript>("OnImGuiRendering", fs =>
             {
                 try
                 {
@@ -530,22 +519,21 @@ namespace Manager.Managers
 
         public static void RaiseKeyDown(object sender, KeyEventArgs e)
         {
-            RaiseInputEventOnAll("KeyDown", fs => fs.RaiseKeyDown(sender, e));
+            RaiseInputEventOnAll<FoundScript>("KeyDown", fs => fs.RaiseKeyDown(sender, e));
         }
         public static void RaiseKeyUp(object sender, KeyEventArgs e)
         {
-            RaiseInputEventOnAll("KeyUp", fs => fs.RaiseKeyUp(sender, e));
+            RaiseInputEventOnAll<FoundScript>("KeyUp", fs => fs.RaiseKeyUp(sender, e));
         }
         public static void RaiseOnConsoleCommand(string command, string[] args)
         {
             // IV-SDK .NET scripts only get the commands they registered, see ExecuteConsoleCommand
-            RaiseInputEventOnAll("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args));
+            RaiseInputEventOnAll<SHDNFoundScript>("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args));
         }
         public static void RaiseBoundPhoneNumberAction(string currentNumberInput)
         {
-            RaiseOnAll("BoundPhoneNumberAction", fs => fs.RaiseBoundPhoneNumberAction(currentNumberInput));
+            RaiseOnAll<FoundScript>("BoundPhoneNumberAction", fs => fs.RaiseBoundPhoneNumberAction(currentNumberInput));
         }
         #endregion
-
     }
 }

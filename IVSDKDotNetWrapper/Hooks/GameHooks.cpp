@@ -35,19 +35,18 @@ void UnmanagedGameHooks::Initialize()
 
 	Logger::LogDebug("[GameHooks] Done!");
 }
-bool UnmanagedGameHooks::EnableAddSceneLightHook()
+void UnmanagedGameHooks::EnableAddSceneLightHook()
 {
-	return EnableLazyHook("AddSceneLight", &AddSceneLightHook, (LPVOID*)&originalAddSceneLight, gAddSceneLightHookDone);
+	EnableLazyHook("AddSceneLight", &AddSceneLightHook, (LPVOID*)&originalAddSceneLight, gAddSceneLightHookDone);
 }
-bool UnmanagedGameHooks::EnableRenderCoronaHook()
+void UnmanagedGameHooks::EnableRenderCoronaHook()
 {
-	return EnableLazyHook("RenderCorona", &RenderCoronaHook, (LPVOID*)&originalRenderCorona, gRenderCoronaHookDone);
+	EnableLazyHook("RenderCorona", &RenderCoronaHook, (LPVOID*)&originalRenderCorona, gRenderCoronaHookDone);
 }
-bool UnmanagedGameHooks::EnableLazyHook(const char* key, LPVOID detour, LPVOID* ppOriginal, bool& done)
+void UnmanagedGameHooks::EnableLazyHook(const char* key, LPVOID detour, LPVOID* ppOriginal, bool& done)
 {
 	AcquireSRWLockExclusive(&gLazyHookLock);
 
-	bool ok = done;
 	if (!done)
 	{
 		// Only attempted once; a failure is logged by TryCreateHook / below and the event simply never fires
@@ -57,9 +56,8 @@ bool UnmanagedGameHooks::EnableLazyHook(const char* key, LPVOID detour, LPVOID* 
 		if (TryCreateHook("UnmanagedGameHooks", key, detour, ppOriginal, &target))
 		{
 			MH_STATUS mhStatus = MH_EnableHook(target);
-			ok = mhStatus == MH_OK;
 
-			if (ok)
+			if (mhStatus == MH_OK)
 				Logger::LogDebug(String::Format("[GameHooks] Enabled {0} hook on first subscription.", gcnew String(key)));
 			else
 				Logger::LogError(String::Format("[GameHooks] Could not enable {0} hook! Details: {1}", gcnew String(key), gcnew String(MH_StatusToString(mhStatus))));
@@ -67,11 +65,9 @@ bool UnmanagedGameHooks::EnableLazyHook(const char* key, LPVOID detour, LPVOID* 
 	}
 
 	ReleaseSRWLockExclusive(&gLazyHookLock);
-	return ok;
 }
 bool UnmanagedGameHooks::TryCreateHook(const std::string& section, const std::string& key, LPVOID detour, LPVOID* ppOriginal, LPVOID* pTarget)
 {
-	MH_STATUS mhStatus;
 	LPVOID target;
 
 	// Figure out if config is a pattern or a regular memory address
@@ -92,18 +88,8 @@ bool UnmanagedGameHooks::TryCreateHook(const std::string& section, const std::st
 		target = (LPVOID)AddressSetter::Get(section, key);
 	}
 
-	mhStatus = MH_CreateHook(target, detour, ppOriginal);
-
 	if (pTarget)
 		*pTarget = target;
 
-	// Validate
-	if (mhStatus != MH_OK)
-	{
-		Logger::LogError(String::Format("[GameHooks] Could not hook {0} func! Details: {1}", gcnew String(key.c_str()), gcnew String(MH_StatusToString(mhStatus))));
-		return false;
-	}
-
-	Logger::LogDebug(String::Format("[GameHooks] Hooked {0} func.", gcnew String(key.c_str())));
-	return true;
+	return CreateLoggedHook("[GameHooks]", gcnew String(key.c_str()), target, detour, ppOriginal);
 }
