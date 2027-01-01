@@ -307,7 +307,7 @@ namespace Manager.UI.ManagerTabs
             if (thePhoneInfo != null && IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
             {
                 ImGuiIV.TextUnformatted("Current Phone Number: {0}", thePhoneInfo.CurrentNumberInput);
-                ImGuiIV.TextUnformatted("Phone State: {0}", (ePhoneState)thePhoneInfo.State);
+                ImGuiIV.TextUnformatted("Phone State: {0}", thePhoneInfo.PhoneState);
             }
             else
             {

@@ -135,6 +135,7 @@
     <ClInclude Include="Hooks\ManagedMinHook.h" />
     <ClInclude Include="Internal\ManagerStuff.h" />
     <ClInclude Include="IVMatrix.h" />
+    <ClInclude Include="Internal\OwnerName.h" />
     <ClInclude Include="Internal\ManagerAccess.h" />
     <ClInclude Include="Internal\UnsafeMemory.h" />
     <ClInclude Include="Scripting\MemoryAccess.h" />

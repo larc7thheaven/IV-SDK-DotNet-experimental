@@ -43,7 +43,7 @@ namespace IVSDKDotNet
     {
         public static IVPhoneInfo ThePhoneInfo { get; set; }
 
-        public uint State { get; set; }
+        public IVSDKDotNet.Enums.ePhoneState PhoneState { get; set; }
         public string CurrentNumberInput { get; set; }
     }
 

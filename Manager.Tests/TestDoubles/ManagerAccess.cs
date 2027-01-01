@@ -25,6 +25,7 @@ namespace IVSDKDotNet.Internal
             AssembliesWithoutHandlers.Clear();
         }
 
+        public static string GetOwnerName(Assembly assembly) => assembly.GetName().Name.Replace(".ivsdk", "");
         public static eMinHookStatus ReleaseHook(uint address)
         {
             ReleasedHooks.Add(address);

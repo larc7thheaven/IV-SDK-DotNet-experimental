@@ -32,7 +32,7 @@ namespace Manager.Tests
 
         private void RunFrames(ePhoneState state, int count = 3)
         {
-            phone.State = (uint)state;
+            phone.PhoneState = state;
             for (int i = 0; i < count; i++)
                 watcher.Process();
         }

@@ -25,6 +25,14 @@ namespace IVSDKDotNet
 			}
 
 			/// <summary>
+			/// The name under which the wrapper registers the hooks and textures of a script or plugin file.
+			/// </summary>
+			static String^ GetOwnerName(Assembly^ assembly)
+			{
+				return OwnerName::Of(assembly);
+			}
+
+			/// <summary>
 			/// Disables a MinHook hook and lets the next CreateHook for this address replace it.
 			/// </summary>
 			static eMinHookStatus ReleaseHook(uint32_t address)

@@ -656,6 +656,9 @@
     <ClInclude Include="Scripting\Exceptions.h">
       <Filter>Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="Internal\OwnerName.h">
+      <Filter>Internal</Filter>
+    </ClInclude>
     <ClInclude Include="Internal\ManagerAccess.h">
       <Filter>Internal</Filter>
     </ClInclude>

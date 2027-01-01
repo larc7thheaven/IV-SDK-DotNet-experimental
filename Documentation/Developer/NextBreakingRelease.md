@@ -8,7 +8,6 @@ Until then the old form stays, and new code should not copy it.
 | Where | Now | Should be |
 |---|---|---|
 | `IVPed.Vehicle`, `IVVehicle.Driver`, `IVVehicle.Passengers`, `IVPlayerInfo.PlayerPed`, `IVPlayerInfo.OnlyEnterThisVehicle` | `UIntPtr` | `IVPed` or `IVVehicle`, like `IVPhysical.AttachedToEntity` |
-| `IVPhoneInfo.State` | `uint` | `ePhoneState` |
 | `IVWeather.OldWeatherType`, `NewWeatherType`, `ForcedWeatherType`, `ForceWeatherNow` | `int` | `eWeather` |
 | Weapon types in `IVPedWeaponSlot`, `IVPedWeapons` and `IVPhysical` | `uint` or `int` | `eWeaponType` |
 | `IVPedModelInfo.PedType` | `uint` | `ePedType` |
@@ -42,7 +41,8 @@ Until then the old form stays, and new code should not copy it.
 
 These have a replacement, which the compiler names, and can be removed: `IVKeyEventArgs.Modifieres`, `eGarageType.GRAGE_TYPE_*`,
 `DoesScriptExists`, `DoesSectionExists`, `DoesKeyExists`, `Helper.IsKeyPressedAsync`, `IVPool.GetAt` and `GetIndex`,
-`MemoryAccess.GetValue`, `IVTheScripts.GetGlobalAddress`, the conversion of `Vector4` to `NativeArg`, `IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
+`MemoryAccess.GetValue`, `IVPhoneInfo.State`, `IVTheScripts.GetGlobalAddress`, the conversion of `Vector4` to `NativeArg`,
+`IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
 
 ## Members without a use
 

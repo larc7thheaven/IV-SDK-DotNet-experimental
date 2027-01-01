@@ -43,7 +43,7 @@ namespace IVSDKDotNet
 			finally { System::Threading::Monitor::Exit(s_detours); }
 
 			// Register the hook to the script that created it
-			GetManagerScript()->MinHook_RegisterHook(owner == nullptr ? nullptr : owner->GetName()->Name->Replace(".ivsdk", ""), address);
+			GetManagerScript()->MinHook_RegisterHook(Internal::OwnerName::Of(owner), address);
 
 			return result;
 		}

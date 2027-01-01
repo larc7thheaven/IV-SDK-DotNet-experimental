@@ -25,7 +25,7 @@ namespace Manager.Game
             if (phone == null)
                 return;
 
-            ePhoneState state = (ePhoneState)phone.State;
+            ePhoneState state = phone.PhoneState;
 
             if (state == ePhoneState.Hidden)
             {

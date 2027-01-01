@@ -2716,7 +2716,7 @@ namespace IVSDKDotNet
 		static void RegisterTexture(Assembly^ createdBy, IntPtr texturePtr)
 		{
 			if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-				IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(createdBy == nullptr ? nullptr : createdBy->GetName()->Name->Replace(".ivsdk", ""), texturePtr);
+				IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(Internal::OwnerName::Of(createdBy), texturePtr);
 		}
 
 	public:

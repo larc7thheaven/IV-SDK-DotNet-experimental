@@ -34,7 +34,7 @@ namespace Manager.Common
             if (assembly == null)
                 return;
 
-            string name = GetOwnerName(assembly);
+            string name = ManagerAccess.GetOwnerName(assembly);
 
             try
             {
@@ -73,15 +73,9 @@ namespace Manager.Common
                 return registeredHooks.Count;
         }
 
-        // The name the wrapper uses for the creator of hooks and textures
-        public static string GetOwnerName(Assembly assembly)
-        {
-            return assembly.GetName().Name.Replace(".ivsdk", "");
-        }
-
         /// <param name="owner">
-        /// Name of the assembly that created the hook, without the '.ivsdk' suffix. For a library used by a script there is nothing whose
-        /// end would end the hook too, so it stays until the game closes.
+        /// What <see cref="ManagerAccess.GetOwnerName"/> returns for the assembly that created the hook.
+        /// For a library used by a script there is nothing whose end would end the hook too, so it stays until the game closes.
         /// </param>
         public static bool RegisterHook(string owner, uint address)
         {

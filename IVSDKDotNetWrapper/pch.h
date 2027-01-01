@@ -63,6 +63,7 @@ using namespace IVSDKDotNet::Enums;
 // Hooking
 #include "Patterns.h"
 #include "ManagedMinHook.h"
+#include "OwnerName.h"
 
 #include "defines.h"
 

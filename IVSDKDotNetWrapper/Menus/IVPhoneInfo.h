@@ -102,8 +102,23 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Current phone state like in which phone menu you currently are or if you are calling someone.
 		/// 0 to 29 is the selected game mode when starting a new multiplayer match via the phone.
-		/// See ePhoneState enum for possible states.
 		/// </summary>
+		property ePhoneState PhoneState
+		{
+		public:
+			ePhoneState get()
+			{
+				NULLPTR_CHECK_WITH_RETURN(NativePhoneInfo, (ePhoneState)0);
+				return (ePhoneState)NativePhoneInfo->State;
+			}
+			void set(ePhoneState value)
+			{
+				NULLPTR_CHECK(NativePhoneInfo);
+				NativePhoneInfo->State = (uint32_t)value;
+			}
+		}
+		/// <summary>The same as <see cref="PhoneState"/>, as a number.</summary>
+		[ObsoleteAttribute("Use PhoneState, which needs no cast.")]
 		property uint32_t State
 		{
 		public:

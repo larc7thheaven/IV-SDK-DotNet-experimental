@@ -33,8 +33,6 @@ namespace Manager.Tests
         [Fact]
         public void Detach_ReleasesOnlyTheHooksOfThatMod()
         {
-            // The wrapper names the owner without the suffix
-            Assert.Equal("SomeMod", MinHookManager.GetOwnerName(mod));
             Assert.True(MinHookManager.RegisterHook("SomeMod", 0x10));
             Assert.True(MinHookManager.RegisterHook("SomeMod", 0x20));
             Assert.True(MinHookManager.RegisterHook("OtherMod", 0x30));

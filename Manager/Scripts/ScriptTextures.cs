@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 using IVSDKDotNet;
+using IVSDKDotNet.Internal;
 
-using Manager.Common;
 using Manager.Plugins;
 using Manager.Tasks;
 
@@ -21,7 +21,7 @@ namespace Manager.Scripts
         public static void Register(string forScript, IntPtr ptr)
         {
             // The wrapper passes the name of the assembly, which stays the same when the file is renamed
-            FoundScript fs = ScriptManager.GetActiveScriptsSnapshot().LastOrDefault(x => MinHookManager.GetOwnerName(x.ScriptAssembly) == forScript)
+            FoundScript fs = ScriptManager.GetActiveScriptsSnapshot().LastOrDefault(x => ManagerAccess.GetOwnerName(x.ScriptAssembly) == forScript)
                 ?? ScriptManager.GetFoundScript(forScript);
 
             // Direct3D reuses the addresses of released textures: an entry of an earlier texture would release this new one
@@ -34,7 +34,7 @@ namespace Manager.Scripts
             }
 
             // A plugin keeps running when the scripts are reloaded, and so do its textures
-            if (fs == null && PluginManager.GetActivePluginsSnapshot().Any(x => MinHookManager.GetOwnerName(x.TheAssembly) == forScript))
+            if (fs == null && PluginManager.GetActivePluginsSnapshot().Any(x => ManagerAccess.GetOwnerName(x.TheAssembly) == forScript))
                 return;
 
             if (fs == null)
