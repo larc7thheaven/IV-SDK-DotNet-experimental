@@ -68,7 +68,7 @@ namespace Manager.Tests
         [Fact]
         public void ImGuiTextIsUtf8()
         {
-            AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), @"marshal_context \w|marshal_as<");
+            AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), @"^(?!\s*//).*(marshal_context|marshal_as<)");
         }
 
         [Fact]
