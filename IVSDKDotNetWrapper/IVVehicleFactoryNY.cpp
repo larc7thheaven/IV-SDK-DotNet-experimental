@@ -16,7 +16,7 @@ namespace IVSDKDotNet
     {
         NULLPTR_CHECK_WITH_RETURN(NativeVehicleFactoryNY, nullptr);
 
-        CVehicle* veh = VehicleFactory->CreateVehicle(modelIndex, createdBy, &mat.ToCMatrix(), bNetwork);
+        CVehicle* veh = NativeVehicleFactoryNY->CreateVehicle(modelIndex, createdBy, &mat.ToCMatrix(), bNetwork);
         NULLPTR_CHECK_WITH_RETURN(veh, nullptr);
 
         return gcnew IVVehicle(veh);
@@ -31,7 +31,7 @@ namespace IVSDKDotNet
         NULLPTR_CHECK_WITH_RETURN(veh, 0);
         NULLPTR_CHECK_WITH_RETURN(veh->NativeVehicle, 0);
 
-        return VehicleFactory->DeleteVehicle(veh->NativeVehicle);
+        return NativeVehicleFactoryNY->DeleteVehicle(veh->NativeVehicle);
     }
 
 }

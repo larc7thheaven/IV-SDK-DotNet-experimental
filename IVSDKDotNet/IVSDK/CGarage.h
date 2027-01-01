@@ -73,7 +73,21 @@ public:
 
 	bool IsPointInsideGarage(CVector Point)
 	{
-		return ((bool(__thiscall*)(CGarage*))(AddressSetter::Get("CGarage", "IsPointInsideGarage")))(this);
+		// Calculated here: the function of the game was called without the point, and how it expects it is not known.
+		// The base is one corner, the deltas point along the two sides that start there.
+		if (Point.z < BaseZ || Point.z > CeilingZ)
+			return false;
+
+		float x = Point.x - BaseX;
+		float y = Point.y - BaseY;
+		float size1 = sqrtf(Delta1X * Delta1X + Delta1Y * Delta1Y);
+		float size2 = sqrtf(Delta2X * Delta2X + Delta2Y * Delta2Y);
+		if (size1 == 0.0f || size2 == 0.0f)
+			return false;
+
+		float along1 = (x * Delta1X + y * Delta1Y) / size1;
+		float along2 = (x * Delta2X + y * Delta2Y) / size2;
+		return along1 >= 0.0f && along1 <= Delta1Length && along2 >= 0.0f && along2 <= Delta2Length;
 	}
 	void PlayerArrestedOrDied()
 	{

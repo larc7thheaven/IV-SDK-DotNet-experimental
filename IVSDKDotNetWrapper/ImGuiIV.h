@@ -6408,7 +6408,7 @@ namespace IVSDKDotNet
 				return;
 
 			Utf8Context ctx;
-			ImSpinner::SpinnerDoubleFadePulsar(ctx.ToUtf8(label), radius, ColorToImU32(color), speed);
+			ImSpinner::SpinnerDoubleFadePulsar(ctx.ToUtf8(label), radius, 0.0F, ColorToImU32(color), speed); // the thickness is not used
 		}
 		static void SpinnerFilledArcFade(String^ label, float radius, Color color, float speed, size_t arcs, int mode)
 		{

@@ -130,11 +130,11 @@ static CQuaternion QuaternionToCQuaternion(Quaternion v)
 // Logging
 #ifdef _DEBUG
 
-#define WRITE_TO_DEBUG_OUTPUT(text) if (System::Diagnostics::Debugger::IsAttached) System::Diagnostics::Debugger::Log(0, "IV-SDK .NET", text + "\n")
+#define WRITE_TO_DEBUG_OUTPUT(text) do { if (System::Diagnostics::Debugger::IsAttached) System::Diagnostics::Debugger::Log(0, "IV-SDK .NET", text + "\n"); } while (0)
 
 #else
 
-#define WRITE_TO_DEBUG_OUTPUT(text)
+#define WRITE_TO_DEBUG_OUTPUT(text) ((void)0)
 
 #endif
 

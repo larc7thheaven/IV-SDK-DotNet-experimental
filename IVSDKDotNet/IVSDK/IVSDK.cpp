@@ -9,7 +9,9 @@
 // ==================================================================
 
 #define _CRT_SECURE_NO_WARNINGS
+#ifndef UNICODE
 #define UNICODE
+#endif
 #pragma comment(lib, "version.lib")
 #include <windows.h>
 #include <stdint.h>

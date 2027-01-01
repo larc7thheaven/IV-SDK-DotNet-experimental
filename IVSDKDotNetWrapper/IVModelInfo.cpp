@@ -45,7 +45,7 @@ namespace IVSDKDotNet
 
 	int IVModelInfo::GetIndexFromHashKey(uint32_t hashKey)
 	{
-		int i;
+		int i = -1;
 
 		if (!CModelInfo::GetModelInfo(hashKey, &i))
 			return -1;

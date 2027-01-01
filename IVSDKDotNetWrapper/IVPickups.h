@@ -230,8 +230,7 @@ namespace IVSDKDotNet
 			}
 		}
 		/// <summary>
-		/// Seemingly only contains the pickup types.
-		/// You should use the "GetTypeOfPickup" function if you want to get the type of a pickup.
+		/// The types of all pickups, by index. Use the "GetTypeOfPickup" function if you only need the one of a single pickup.
 		/// </summary>
 		static property array<char>^ PickupTypes
 		{
@@ -243,7 +242,7 @@ namespace IVSDKDotNet
 				array<char>^ arr = gcnew array<char>(1500);
 
 				for (int i = 0; i < arr->Length; i++)
-					arr[i] = CPickups::PickupTypes[i];
+					arr[i] = CPickups::PickupTypes[0x50 * i]; // the type is a field of the pickups, which are 0x50 bytes apart
 
 				return arr;
 			}

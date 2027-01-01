@@ -92,7 +92,10 @@ namespace IVSDKDotNet
         if (index < 0 || index > 65535)
             throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
 
-        return *(uint32_t*)std::addressof(CTheScripts::m_aGlobalVariables[index]);
+        uint32_t* addr = FindGlobal(index);
+        NULLPTR_CHECK_WITH_RETURN(addr, 0);
+
+        return *addr;
     }
 
     int IVTheScripts::GetGlobalInteger(int index)

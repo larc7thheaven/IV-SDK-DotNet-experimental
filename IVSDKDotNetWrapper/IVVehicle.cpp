@@ -92,7 +92,7 @@ namespace IVSDKDotNet
     {
         NULLPTR_CHECK_WITH_RETURN(NativeVehicle, false);
         
-        int nType;
+        int nType = 0;
         bool result = NativeVehicle->GetCameraType(&nType);
         type = nType;
         return result;
@@ -118,7 +118,7 @@ namespace IVSDKDotNet
     int IVVehicle::GetNumberOfWheelsTouchingGround()
     {
         NULLPTR_CHECK_WITH_RETURN(NativeVehicle, 0);
-        return NativeVehicle->GetNumberOfWheelsTouchingGround();;
+        return NativeVehicle->GetNumberOfWheelsTouchingGround();
     }
 
     float IVVehicle::HeightAboveCeiling(float height, int32_t flightModel)

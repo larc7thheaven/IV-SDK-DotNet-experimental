@@ -414,7 +414,7 @@ namespace Manager.Managers
             Logger.LogError("Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");
 
             UserNotices.Notify(NotificationType.Error, 8d,
-                string.Format("Could not load IV-SDK .NET script '{0}'!", fullName),
+                string.Format("Could not load script '{0}'!", fullName),
                 "The ID of this script conflicts with another ID of an already loaded script.",
                 null,
                 "Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");

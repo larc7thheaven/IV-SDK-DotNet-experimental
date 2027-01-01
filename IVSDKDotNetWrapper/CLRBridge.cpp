@@ -1,6 +1,13 @@
 #include "pch.h"
 #include "CLRBridge.h"
 
+// Set by the CI build
+#ifndef IVSDK_BUILD_COMMIT
+#define IVSDK_BUILD_COMMIT unknown
+#endif
+#define IVSDK_STRINGIZE_(x) #x
+#define IVSDK_STRINGIZE(x) IVSDK_STRINGIZE_(x)
+
 using namespace IVSDKDotNet;
 using namespace IVSDKDotNet::Manager;
 
@@ -76,6 +83,8 @@ namespace CLR
 #else
 		Logger::Log(String::Format("IV-SDK .NET Release version {0} by ItsClonkAndre", Version));
 #endif
+		// Says in every log which build of this fork it is from
+		Logger::Log("Build: " __DATE__ " " __TIME__ ", commit " IVSDK_STRINGIZE(IVSDK_BUILD_COMMIT));
 
 		// Launch debugger
 		if (Settings->GetBoolean("DEBUG", "LaunchDebugger", false))

@@ -6722,11 +6722,11 @@ namespace IVSDKDotNet
 			/// </summary>
 			NoBringToFrontOnFocus = 1 << 13,
 			/// <summary>
-			/// Always show vertical scrollbar (even if ContentSize.y < Size.y)
+			/// Always show vertical scrollbar (even if ContentSize.y is less than Size.y)
 			/// </summary>
 			AlwaysVerticalScrollbar = 1 << 14,
 			/// <summary>
-			/// Always show horizontal scrollbar (even if ContentSize.x < Size.x)
+			/// Always show horizontal scrollbar (even if ContentSize.x is less than Size.x)
 			/// </summary>
 			AlwaysHorizontalScrollbar = 1 << 15,
 			/// <summary>

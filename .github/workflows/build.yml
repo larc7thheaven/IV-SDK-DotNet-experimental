@@ -84,7 +84,7 @@ jobs:
       - name: Build
         shell: pwsh
         env:
-          CL: ${{ matrix.cl_flags }}
+          CL: ${{ matrix.cl_flags }} /DIVSDK_BUILD_COMMIT#${{ github.sha }}   # '#' stands for '=' in this variable
         run: |
           # solution filter: the solution minus TestScript (it needs ClonksCodingLib.GTAIV.dll).
           # TestPlugin is built to check that the public plugin surface still compiles.

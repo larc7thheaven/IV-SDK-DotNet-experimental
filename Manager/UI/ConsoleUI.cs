@@ -611,10 +611,7 @@ namespace Manager.UI
                     "You can read all of it when the last two words are: THE END";
 
                 if (!Natives.DOES_TEXT_LABEL_EXIST(label))
-                {
-                    Logger.LogWarningEx("Long text test: the game texts have no label {0}, so it cannot be tested.", label);
-                    return;
-                }
+                    Logger.LogEx("Long text test: the game texts have no label {0}, this tests a missing label.", label);
 
                 string original = IVText.TheIVText.Get(label);
                 IVText.TheIVText.ReplaceTextOfTextLabel(label, text);

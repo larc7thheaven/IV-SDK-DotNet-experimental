@@ -10,35 +10,60 @@
 
 namespace
 {
+    struct TextBuffer
+    {
+        wchar_t* text = nullptr;
+        size_t capacity = 0;
+    };
+
     struct LabelInfo
     {
         size_t capacity = 0;            // of the label in the table, including the terminator
         std::wstring lastWritten;       // what we wrote into the table (cut off if the text was too long)
-        wchar_t* buffer = nullptr;      // the full text, if a text was ever too long for this label
-        size_t bufferCapacity = 0;
+        TextBuffer buffer;              // the full text, if a text was ever too long for this label
         bool active = false;            // lookups return buffer
         bool truncationReported = false;
     };
 
     SRWLOCK s_lock = SRWLOCK_INIT;
     std::unordered_map<const wchar_t*, LabelInfo> s_labels;             // by label in the table
-    std::unordered_map<const wchar_t*, wchar_t*> s_labelOfBuffer;
+    std::unordered_map<const wchar_t*, wchar_t*> s_labelOfBuffer;       // nullptr for the buffer of a missing label
+    std::unordered_map<unsigned int, TextBuffer> s_missingLabels;       // by hash
     volatile LONG s_hasOverrides = 0;
+    const wchar_t* volatile s_missingText = nullptr;                    // set once there are missing labels with a text
 
     // The game's functions are __thiscall. __fastcall with an unused second argument (edx) is the same on x86.
     typedef const wchar_t* (__fastcall* GetByNameT)(void* text, void* edx, const char* name);
     typedef const wchar_t* (__fastcall* GetByHashT)(void* text, void* edx, unsigned int hash, const char* name);
     GetByNameT s_originalGetByName = nullptr;
     GetByHashT s_originalGetByHash = nullptr;
+    TextOverrides::HashNameT s_hashName = nullptr;
+
+    // Our text for a label that does not exist, or the one of the game
+    const wchar_t* ResolveMissing(unsigned int hash)
+    {
+        AcquireSRWLockShared(&s_lock);
+        auto it = s_missingLabels.find(hash);
+        const wchar_t* result = it != s_missingLabels.end() ? it->second.text : s_missingText;
+        ReleaseSRWLockShared(&s_lock);
+
+        return result;
+    }
 
     // One of these functions may call the other: resolving twice is harmless, a buffer is not a label in the table.
     const wchar_t* __fastcall GetByNameHook(void* text, void* edx, const char* name)
     {
-        return TextOverrides::Resolve(s_originalGetByName(text, edx, name));
+        const wchar_t* found = s_originalGetByName(text, edx, name);
+        if (found && found == s_missingText && name)
+            return ResolveMissing(s_hashName(name, nullptr));
+        return TextOverrides::Resolve(found);
     }
     const wchar_t* __fastcall GetByHashHook(void* text, void* edx, unsigned int hash, const char* name)
     {
-        return TextOverrides::Resolve(s_originalGetByHash(text, edx, hash, name));
+        const wchar_t* found = s_originalGetByHash(text, edx, hash, name);
+        if (found && found == s_missingText)
+            return ResolveMissing(hash);
+        return TextOverrides::Resolve(found);
     }
 
     // The room of a label is the length of its original text. It is measured on the first write (a shorter replacement must
@@ -69,32 +94,45 @@ namespace
         return open;
     }
 
-    void WriteBuffer(wchar_t* label, LabelInfo& info, const wchar_t* text, size_t length)
+    // The text as the game can show it: up to the first 0 character, and without a code that is never closed. The game reads
+    // a code up to its closing ~, without one it may run past the end of the text. Mods cause this by cutting off their texts.
+    std::wstring PrepareText(const wchar_t* text, size_t length)
     {
-        if (length + 1 > info.bufferCapacity)
+        std::wstring value(text, wcsnlen(text, length));
+        size_t unclosed = FindUnclosedCode(value, value.size());
+        if (unclosed < value.size())
+            value[unclosed] = L' ';
+        return value;
+    }
+
+    // label: the one in the game's table the buffer belongs to, nullptr if there is none
+    void WriteBuffer(TextBuffer& target, wchar_t* label, const std::wstring& text)
+    {
+        size_t length = text.size();
+        if (length + 1 > target.capacity)
         {
-            size_t capacity = info.bufferCapacity ? info.bufferCapacity : 256;
+            size_t capacity = target.capacity ? target.capacity : 256;
             while (capacity < length + 1)
                 capacity *= 2;
 
             wchar_t* buffer = new wchar_t[capacity]();
 
             // The old buffer is not freed: the game may still be showing it. Doubling keeps the total small.
-            if (info.buffer)
-                s_labelOfBuffer.erase(info.buffer);
+            if (target.text)
+                s_labelOfBuffer.erase(target.text);
 
-            info.buffer = buffer;
-            info.bufferCapacity = capacity;
+            target.text = buffer;
+            target.capacity = capacity;
             s_labelOfBuffer[buffer] = label;
         }
 
         // The last character of the buffer always stays 0, so another thread that reads it meanwhile never runs past the end
-        wmemcpy(info.buffer, text, length);
-        info.buffer[length] = L'\0';
+        wmemcpy(target.text, text.c_str(), length);
+        target.text[length] = L'\0';
     }
 }
 
-int TextOverrides::InstallHooks(void* getByName, void* getByHash)
+int TextOverrides::InstallHooks(void* getByName, void* getByHash, HashNameT hashName)
 {
     static SRWLOCK installLock = SRWLOCK_INIT;
     static bool attempted = false;
@@ -104,6 +142,7 @@ int TextOverrides::InstallHooks(void* getByName, void* getByHash)
     if (!attempted)
     {
         attempted = true;
+        s_hashName = hashName;
 
         status = MH_CreateHook(getByName, (void*)&GetByNameHook, (void**)&s_originalGetByName);
         if (status == MH_OK)
@@ -154,15 +193,8 @@ int TextOverrides::IsTooLong(const wchar_t* tableLabel, const wchar_t* text, siz
 
 TextOverrides::WriteResult TextOverrides::Write(wchar_t* tableLabel, const wchar_t* text, size_t length, int useOverride)
 {
-    // The game stops reading at the first 0 character
-    std::wstring value(text, wcsnlen(text, length));
+    std::wstring value = PrepareText(text, length);
     length = value.size();
-
-    // The game reads a code up to its closing ~, without one it may run past the end of the text. Mods cause this by
-    // cutting off their own texts.
-    size_t unclosed = FindUnclosedCode(value, length);
-    if (unclosed < length)
-        value[unclosed] = L' ';
 
     AcquireSRWLockExclusive(&s_lock);
 
@@ -187,7 +219,7 @@ TextOverrides::WriteResult TextOverrides::Write(wchar_t* tableLabel, const wchar
 
     // Once a label has a buffer, shorter texts go there as well: the game may have kept the pointer to it
     if (info.active)
-        WriteBuffer(tableLabel, info, value.c_str(), length);
+        WriteBuffer(info.buffer, tableLabel, value);
 
     // Never cut a code in half
     size_t inTable = tooLong ? FindUnclosedCode(value, info.capacity - 1) : length;
@@ -197,6 +229,16 @@ TextOverrides::WriteResult TextOverrides::Write(wchar_t* tableLabel, const wchar
 
     ReleaseSRWLockExclusive(&s_lock);
     return result;
+}
+
+void TextOverrides::WriteMissing(unsigned int hash, const wchar_t* missingText, const wchar_t* text, size_t length)
+{
+    std::wstring value = PrepareText(text, length);
+
+    AcquireSRWLockExclusive(&s_lock);
+    WriteBuffer(s_missingLabels[hash], nullptr, value);
+    s_missingText = missingText;
+    ReleaseSRWLockExclusive(&s_lock);
 }
 
 const wchar_t* TextOverrides::Resolve(const wchar_t* tableLabel)
@@ -210,7 +252,7 @@ const wchar_t* TextOverrides::Resolve(const wchar_t* tableLabel)
     auto it = s_labels.find(tableLabel);
     // The comparison fails if the game has loaded another text table to the same place
     if (it != s_labels.end() && it->second.active && it->second.lastWritten == tableLabel)
-        result = it->second.buffer;
+        result = it->second.buffer.text;
     ReleaseSRWLockShared(&s_lock);
 
     return result;

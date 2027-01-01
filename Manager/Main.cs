@@ -364,14 +364,11 @@ namespace Manager
             Natives.FORCE_LOADING_SCREEN(true);
 
             // Store and replace text of text label
-            // The label has room only for its original text (about 10 characters), so use the longest message that fits.
             string originalText = IVText.TheIVText.Get(0x5B52D1DE, string.Empty);
-            int labelRoom = originalText == null ? 0 : originalText.Length;
             string shownLoadingText = null;
-            void ShowLoadingText(params string[] candidates)
+            void ShowLoadingText(string text)
             {
-                string text = FirstThatFits(labelRoom, candidates);
-                if (text == null || text == shownLoadingText)
+                if (text == shownLoadingText)
                     return;
 
                 shownLoadingText = text;
@@ -380,7 +377,7 @@ namespace Manager
 
             try
             {
-                ShowLoadingText("Waiting for scripts to finish constructing...", "Starting scripts...", "Scripts...", "Wait...");
+                ShowLoadingText("Waiting for scripts to finish constructing...");
 
                 // Unnecessary, but i do like the user to atleast see the text once so they know the scripts are currently constructing
                 // Also they get to hear the loading music which is nice (even tho it kicks in relatively late, but i deffo dont want to wait just for the music to begin)
@@ -412,10 +409,7 @@ namespace Manager
                     IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
 
                     ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
-                    ShowLoadingText(
-                        string.Format("Constructing script {0} out of {1}...", constructedScripts, scriptsToConstruct),
-                        string.Format("Script {0}/{1}", constructedScripts, scriptsToConstruct),
-                        string.Format("{0}/{1}", constructedScripts, scriptsToConstruct));
+                    ShowLoadingText(string.Format("Constructed {0} out of {1} scripts...", constructedScripts, scriptsToConstruct));
 
                     ThreadManager.ForceAllScriptThreadsToTick(); // Keep them threads tickin'
                     System.Threading.Thread.Sleep(1);
@@ -593,18 +587,6 @@ namespace Manager
             logFrameEventHoldEnd = true;
 
             Logger.Log("[Manager] A save is loading (or a new game / episode starts): ProcessCamera, ProcessAutomobile, ProcessPad, Drawing, OnImGuiRendering and KeyDown are held back from scripts until the player exists again.");
-        }
-        /// <summary>
-        /// The first candidate that is at most <paramref name="room"/> characters long, or null when none fits.
-        /// </summary>
-        private static string FirstThatFits(int room, string[] candidates)
-        {
-            foreach (string candidate in candidates)
-            {
-                if (candidate != null && candidate.Length <= room)
-                    return candidate;
-            }
-            return null;
         }
         /// <summary>
         /// The pool handle of the player ped right now, or 0 when there is none.

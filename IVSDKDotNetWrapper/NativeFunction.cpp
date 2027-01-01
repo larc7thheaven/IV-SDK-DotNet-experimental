@@ -149,8 +149,9 @@ namespace IVSDKDotNet
 					Array::Resize(args, methodParamaters->Length);
 				}
 
+				// null for natives that return nothing, which cannot be cast to a value type such as int
 				Object^ n = foundMethod->Invoke(nullptr, args);
-				return (T)n;
+				return n ? (T)n : T();
 			}
 #if _DEBUG
 			else

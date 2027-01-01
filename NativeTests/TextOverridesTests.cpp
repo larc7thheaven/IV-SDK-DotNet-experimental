@@ -27,8 +27,22 @@ static wchar_t* const First = s_table;
 static wchar_t* const Second = s_table + 6;
 static wchar_t* const Third = s_table + 19;
 
+static wchar_t s_extra[] = L"extra"; // a label the game only gets later on, hash 50
+static bool s_hasExtra = false;
+
 static int s_text; // stands in for TheText
 static void* volatile s_seenThis;
+
+// Stands in for rage::atStringHash, which ignores the case as well
+static unsigned int __cdecl HashName(const char* name, unsigned int*)
+{
+    if (_stricmp(name, "FIRST") == 0) return 1;
+    if (_stricmp(name, "SECOND") == 0) return 2;
+    if (_stricmp(name, "THIRD") == 0) return 3;
+    if (_stricmp(name, "EXTRA") == 0) return 50;
+    if (_stricmp(name, "NEW_LABEL") == 0) return 60;
+    return 99;
+}
 
 // __fastcall with an unused edx argument has the same calling convention as the game's __thiscall functions
 NOINLINE static const wchar_t* __fastcall GetByHash(void* text, void*, unsigned int hash, const char* name)
@@ -39,13 +53,14 @@ NOINLINE static const wchar_t* __fastcall GetByHash(void* text, void*, unsigned 
         case 1: return First;
         case 2: return Second;
         case 3: return Third;
+        case 50: if (s_hasExtra) return s_extra; break;
     }
     swprintf(s_missing, 64, L"%hs missing", name ? name : "?");
     return s_missing;
 }
 NOINLINE static const wchar_t* __fastcall GetByName(void* text, void* edx, const char* name)
 {
-    return GetByHash(text, edx, strcmp(name, "FIRST") == 0 ? 1 : strcmp(name, "SECOND") == 0 ? 2 : strcmp(name, "THIRD") == 0 ? 3 : 0, name);
+    return GetByHash(text, edx, HashName(name, nullptr), name);
 }
 
 // Through volatile pointers, so the compiler cannot skip the hooked entry point
@@ -107,10 +122,10 @@ int main()
     CHECK(Is(Second, L"~g~ok~s~ and"));
 
     LoadTable();
-    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_ERROR_NOT_INITIALIZED); // can be tried again
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash, &HashName) == MH_ERROR_NOT_INITIALIZED); // can be tried again
     CHECK(MH_Initialize() == MH_OK);
-    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK);
-    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash) == MH_OK); // only installed once
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash, &HashName) == MH_OK);
+    CHECK(TextOverrides::InstallHooks((void*)&GetByName, (void*)&GetByHash, &HashName) == MH_OK); // only installed once
 
     // Lookups are unchanged, and get the right object
     CHECK(ByName("FIRST") == First && ByHash(3) == Third && s_seenThis == &s_text);
@@ -155,6 +170,31 @@ int main()
     CHECK(Is(ByName("SECOND"), longText + L"2"));
     CHECK(Is(First, L"first") && Is(Third, L"third"));
 
+    // Labels that do not exist get a text of their own, whatever its length. All others stay missing.
+    LoadTable();
+    CHECK(TextOverrides::GetTableLabel(ByName("NEW_LABEL")) == s_missing);
+    TextOverrides::WriteMissing(60, s_missing, longText.c_str(), longText.size());
+    CHECK(Is(ByName("NEW_LABEL"), longText) && Is(ByName("new_label"), longText) && Is(ByHash(60), longText));
+    CHECK(TextOverrides::GetTableLabel(ByName("NEW_LABEL")) == nullptr);
+    CHECK(Is(ByName("NOPE"), L"NOPE missing") && ByName("NOPE") == s_missing && ByHash(61) == s_missing);
+    CHECK(ByName("FIRST") == First && Is(First, L"first") && Is(Third, L"third"));
+    TextOverrides::WriteMissing(60, s_missing, L"~g~short", 8);
+    CHECK(Is(ByName("NEW_LABEL"), L"~g~short"));
+    TextOverrides::WriteMissing(60, s_missing, hugeText.c_str(), hugeText.size());
+    CHECK(Is(ByName("NEW_LABEL"), hugeText));
+
+    // Existing labels still work next to them
+    CHECK(Write("SECOND", longText) == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("SECOND"), longText) && Is(ByName("NEW_LABEL"), hugeText));
+
+    // Once the game has the label, its own text is back and can be replaced like any other
+    TextOverrides::WriteMissing(50, s_missing, L"ours", 4);
+    CHECK(Is(ByName("EXTRA"), L"ours"));
+    s_hasExtra = true;
+    CHECK(ByName("EXTRA") == s_extra && ByHash(50) == s_extra);
+    CHECK(Write("EXTRA", longText) == TextOverrides::WRITE_OVERRIDE);
+    CHECK(Is(ByName("EXTRA"), longText));
+
     // One thread writes texts of all lengths while others look the label up
     Write("SECOND", std::wstring(3000, L'x'));
     HANDLE threads[3];
@@ -167,7 +207,7 @@ int main()
     CHECK(s_badReads == 0);
 
     CHECK(MH_Uninitialize() == MH_OK);
-    CHECK(ByName("SECOND") == Second);
+    CHECK(ByName("SECOND") == Second && ByName("NEW_LABEL") == s_missing);
 
     printf(s_failures ? "%d checks failed\n" : "All TextOverrides checks passed\n", s_failures);
     return s_failures ? 1 : 0;
