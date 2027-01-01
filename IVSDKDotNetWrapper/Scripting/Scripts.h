@@ -386,7 +386,7 @@ namespace IVSDKDotNet
 		Guid StartNewTask(Func<Object^>^ funcToExecute, Action<Object^>^ continueWithAction);
 
 		/// <summary>
-		/// Waits in the Task for the specified amount of time.
+		/// Waits in the Task for the specified amount of time. Does nothing if the Task is unknown or already ended.
 		/// </summary>
 		/// <param name="id">The ID of the Task.</param>
 		/// <param name="waitTimeInMilliseconds">The time to wait in milliseconds.</param>
@@ -401,20 +401,20 @@ namespace IVSDKDotNet
 		Guid StartNewTimer(int interval, Action^ actionToExecute);
 
 		/// <summary>
-		/// Aborts a task or timer with the given id.
+		/// Aborts a task or timer with the given id. Does nothing if it is unknown or already ended.
 		/// </summary>
 		/// <param name="id">The ID of the task or timer to abort.</param>
 		void AbortTaskOrTimer(Guid id);
 
 		/// <summary>
-		/// Changes the pause state of a timer.
+		/// Changes the pause state of a timer. Does nothing if the timer is unknown or already ended.
 		/// </summary>
 		/// <param name="id">The ID of the timer to change its pause state.</param>
 		/// <param name="pause">Pause, or not pause.</param>
 		void ChangeTimerState(Guid id, bool pause);
 
 		/// <summary>
-		/// Changes the interval of a timer.
+		/// Changes the interval of a timer. Does nothing if the timer is unknown or already ended.
 		/// </summary>
 		/// <param name="id">The ID of the timer to change its interval.</param>
 		/// <param name="interval">The new interval. Default is 100 milliseconds.</param>
@@ -442,6 +442,11 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="str">The text to be shown.</param>
 		/// <param name="args">An object array that contains zero or more objects to format.</param>
+		void ShowSubtitleMessageEx(String^ str, ...array<System::Object^>^ args);
+		/// <summary>
+		/// Use ShowSubtitleMessageEx. A single number as the argument calls the overload with the time instead of this one.
+		/// </summary>
+		[ObsoleteAttribute("Use ShowSubtitleMessageEx.")]
 		void ShowSubtitleMessage(String^ str, ...array<System::Object^>^ args);
 
 		/// <summary>
@@ -454,9 +459,9 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Checks if the specified key is pressed.
 		/// </summary>
-		/// <param name="Key">: The key to check if it's pressed.</param>
+		/// <param name="key">The key to check if it's pressed.</param>
 		/// <returns>True if the key is pressed, otherwise false.</returns>
-		bool IsKeyPressed(Keys Key);
+		bool IsKeyPressed(Keys key);
 
 		/// <summary>
 		/// Aborts this script.
@@ -500,17 +505,23 @@ namespace IVSDKDotNet
 		String^ GetFullPath();
 
 		/// <summary>
-		/// Allows you to check if the script you are checking for exists.
+		/// Checks if an IV-SDK .NET script is loaded. ScriptHookDotNet scripts do not count: use IsScriptRunning for them.
 		/// </summary>
 		/// <param name="id">The id of the script you want to check for.</param>
 		/// <returns>True if the script exists. Otherwise, false.</returns>
-		bool DoesScriptExists(Guid id);
+		bool DoesScriptExist(Guid id);
+		/// <summary>Misspelled, only here for existing scripts. Use DoesScriptExist.</summary>
+		[ObsoleteAttribute("Use DoesScriptExist.")]
+		bool DoesScriptExists(Guid id) { return DoesScriptExist(id); }
 		/// <summary>
-		/// Allows you to check if the script you are checking for exists.
+		/// Checks if an IV-SDK .NET script is loaded. ScriptHookDotNet scripts do not count: use IsScriptRunning for them.
 		/// </summary>
 		/// <param name="name">The name of the script you want to check for.</param>
 		/// <returns>True if the script exists. Otherwise, false.</returns>
-		bool DoesScriptExists(String^ name);
+		bool DoesScriptExist(String^ name);
+		/// <summary>Misspelled, only here for existing scripts. Use DoesScriptExist.</summary>
+		[ObsoleteAttribute("Use DoesScriptExist.")]
+		bool DoesScriptExists(String^ name) { return DoesScriptExist(name); }
 
 		/// <summary>
 		/// Allows you to check if the script you are checking for is running.

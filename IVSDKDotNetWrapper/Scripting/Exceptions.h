@@ -24,7 +24,7 @@ namespace IVSDKDotNet
 		public:
 			NativeNotFoundException(String^ theNativeName) : Exception(String::Format("Could not find native function with name '{0}'!", theNativeName))
 			{
-
+				nativeName = theNativeName;
 			}
 
 		private:

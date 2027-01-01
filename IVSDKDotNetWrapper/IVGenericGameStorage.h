@@ -29,6 +29,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Gives no result. Use GetValidSaveName.
 		/// </summary>
+		[ObsoleteAttribute("Use GetValidSaveName.")]
 		static void MakeValidSaveName(String^ pString, int slotNumber);
 		/// <summary>
 		/// Lets the game turn a name into one it can use for a save file.

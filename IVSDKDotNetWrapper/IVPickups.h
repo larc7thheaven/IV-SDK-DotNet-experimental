@@ -231,6 +231,7 @@ namespace IVSDKDotNet
 		}
 		/// <summary>
 		/// The types of all pickups, by index. Use the "GetTypeOfPickup" function if you only need the one of a single pickup.
+		/// Setting this does nothing: the game itself keeps the types in step with its pickups.
 		/// </summary>
 		static property array<char>^ PickupTypes
 		{

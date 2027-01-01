@@ -1545,7 +1545,7 @@ namespace TestScript
             if (e.KeyCode == Keys.U)
             {
                 // IV-SDK Task test
-                int playerHandle = (int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed());
+                int playerHandle = (int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed());
 
                 // The KeyUp and KeyDown events will now get raised from the ProcessPad event which does NOT use the CTheScripts.SetDummyThread(); and CTheScripts.RestorePreviousThread(); method!
                 // SO SIMPLY DOING THIS NO LONGER WORKS IN IV-SDK.NET v0.8 AND UP:
@@ -1563,8 +1563,8 @@ namespace TestScript
             {
                 if (ladderObject != 0)
                 {
-                    IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetAt((uint)ladderObject)), 0, 1);
-                    IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed()), task, 0);
+                    IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetFromHandle((uint)ladderObject)), 0, 1);
+                    IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed()), task, 0);
                 }
             }
         }

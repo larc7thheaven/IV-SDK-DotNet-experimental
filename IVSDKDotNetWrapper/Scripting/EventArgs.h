@@ -8,7 +8,7 @@ namespace IVSDKDotNet {
 	public ref class IVKeyEventArgs : EventArgs
 	{
 	public:
-		IVKeyEventArgs(int keyValue, Keys keyCode, Keys keyData, Keys modifieres, bool control, bool alt, bool shift);
+		IVKeyEventArgs(int keyValue, Keys keyCode, Keys keyData, Keys modifiers, bool control, bool alt, bool shift);
 
 
 		property int KeyValue {
@@ -25,14 +25,14 @@ namespace IVSDKDotNet {
 			private:	void set(Keys value)	{ m_eKeyData = value; }
 		}
 		property Keys Modifiers {
-			public:		Keys get()				{ return m_eModifieres; }
+			public:		Keys get()				{ return m_eModifiers; }
 		}
 		/// <summary>
 		/// Misspelled, only here for existing scripts. Use Modifiers.
 		/// </summary>
+		[ObsoleteAttribute("Use Modifiers.")]
 		property Keys Modifieres {
-			public:		Keys get()				{ return m_eModifieres; }
-			private:	void set(Keys value)	{ m_eModifieres = value; }
+			public:		Keys get()				{ return m_eModifiers; }
 		}
 
 		property bool Control {
@@ -52,7 +52,7 @@ namespace IVSDKDotNet {
         int m_iKeyValue;
         Keys m_eKeyCode;
         Keys m_eKeyData;
-		Keys m_eModifieres;
+		Keys m_eModifiers;
 		bool m_bControl;
 		bool m_bAlt;
 		bool m_bShift;

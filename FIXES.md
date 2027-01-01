@@ -234,6 +234,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Settings that could not be saved** (file write-protected) were lost without a message.
 - **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.
 - **Script settings files:** a misspelled key name ended the script, and files with duplicate keys could not be saved.
+- **Unreadable values in settings files** were replaced by the default without a word, and an unreadable `true`/`false` always
+  counted as `false`. Each one is now logged once, and `on`/`off` are understood, too.
 - **`SettingsFile.Save` and `Load`** threw when the file was write-protected or in use. They now log it and return `false`.
 - **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).
 - **Thread safety** fixed for the Logger, tasks, plugin events, notifications, the Dispatcher, the SHDN font queue,
@@ -244,6 +246,11 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 
 - **The last log lines before a crash were lost.** The Logger now flushes on warnings and errors.
 - **Messages logged before the log file was open** were lost.
+- **A full disk** let every log call fail, also the ones that report an error. Logging then goes on in the console only.
+- **`MemoryAccess` with two addresses** did nothing on the Complete Edition without a word. It now logs that, and there are
+  versions with a third address for the Complete Edition.
+- **`NativeNotFoundException.TheNativeName`** was always `null`.
+- **Native calls of API apps with a wrong number of arguments** were answered as if they had worked.
 - **Natives called with a wrong number of arguments** were skipped without a message. Each one is now logged once.
 - **Memory use grew** with every log line and with aborted scripts whose hook handlers had failed. The console keeps the
   latest 5000 lines.

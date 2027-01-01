@@ -36,9 +36,17 @@ namespace IVSDKDotNet
 		msclr::interop::marshal_context ctx;
 		return AddressSetter::Get(ctx.marshal_as<const char*>(section), ctx.marshal_as<const char*>(key));
 	}
+	uint32_t MemoryAccess::GetAbsoluteAddress(uint32_t addr1070, uint32_t addr1080, uint32_t addr12059)
+	{
+		return AddressSetter::Get(addr1070, addr1080, addr12059);
+	}
 	uint32_t MemoryAccess::GetAbsoluteAddress(uint32_t addr1070, uint32_t addr1080)
 	{
-		return AddressSetter::Get(addr1070, addr1080);
+		uint32_t address = AddressSetter::Get(addr1070, addr1080);
+		if (address == 0)
+			ReportMissingAddress();
+
+		return address;
 	}
 	uint32_t MemoryAccess::GetAbsoluteAddress(uint32_t addr)
 	{
@@ -49,13 +57,26 @@ namespace IVSDKDotNet
 	{
 		return GetAbsoluteAddress(addr1070, addr1080);
 	}
+	void MemoryAccess::SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080, uint32_t addr12059)
+	{
+		uint32_t address = GetAbsoluteAddress(addr1070, addr1080, addr12059);
+		if (address != 0)
+			*(uint32_t*)address = newValue;
+	}
 	void MemoryAccess::SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080)
 	{
-		switch (m_eGameVersion)
-		{
-			case eGameVersion::VERSION_1070: *(uint32_t*)(m_baseAddress + addr1070) = newValue; break;
-			case eGameVersion::VERSION_1080: *(uint32_t*)(m_baseAddress + addr1080) = newValue; break;
-		}
+		uint32_t address = GetAbsoluteAddress(addr1070, addr1080);
+		if (address != 0)
+			*(uint32_t*)address = newValue;
+	}
+
+	void MemoryAccess::ReportMissingAddress()
+	{
+		if (m_bMissingAddressReported)
+			return;
+
+		m_bMissingAddressReported = true;
+		Logger::LogWarning("[MemoryAccess] A script only knows an address for GTA IV 1.0.7.0 and 1.0.8.0, so a part of it does not work with this version of the game (only logged once).");
 	}
 
 }

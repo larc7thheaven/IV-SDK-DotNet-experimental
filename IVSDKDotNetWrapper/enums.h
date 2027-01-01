@@ -3376,8 +3376,10 @@ namespace IVSDKDotNet
 			GARAGE_TYPE_UNKNOWN4 = 4,
 
 			/// <summary>Misspelled, only here for existing scripts. Use GARAGE_TYPE_UNKNOWN3.</summary>
+			[ObsoleteAttribute("Use GARAGE_TYPE_UNKNOWN3.")]
 			GRAGE_TYPE_UNKNOWN3 = GARAGE_TYPE_UNKNOWN3,
 			/// <summary>Misspelled, only here for existing scripts. Use GARAGE_TYPE_UNKNOWN4.</summary>
+			[ObsoleteAttribute("Use GARAGE_TYPE_UNKNOWN4.")]
 			GRAGE_TYPE_UNKNOWN4 = GARAGE_TYPE_UNKNOWN4
 		};
 

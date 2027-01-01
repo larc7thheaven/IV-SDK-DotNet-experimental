@@ -166,9 +166,9 @@ Type: `String`
 
 </details>
 
-<!------ DoesSectionExists ------>
+<!------ DoesSectionExist ------>
 <details>
-<summary><b>DoesSectionExists</b> - Checks if a section exists.</summary>
+<summary><b>DoesSectionExist</b> - Checks if a section exists.</summary>
 
 #
 
@@ -182,9 +182,9 @@ Type: `String`
 
 </details>
 
-<!------ DoesKeyExists ------>
+<!------ DoesKeyExist ------>
 <details>
-<summary><b>DoesKeyExists</b> - Checks if the key exists in the given section.</summary>
+<summary><b>DoesKeyExist</b> - Checks if the key exists in the given section.</summary>
 
 #
 

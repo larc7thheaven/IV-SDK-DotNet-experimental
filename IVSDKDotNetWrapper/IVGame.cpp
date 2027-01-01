@@ -70,7 +70,7 @@ namespace IVSDKDotNet
 	}
 	bool IVGame::IsKeyPressed(Keys key)
 	{
-		return Helper::IsKeyPressedAsync(key);
+		return Helper::IsKeyPressed(key);
 	}
 
 	void IVGame::ShowSubtitleMessage(String^ str, uint32_t time)

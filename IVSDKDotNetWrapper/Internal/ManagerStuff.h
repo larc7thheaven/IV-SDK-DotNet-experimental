@@ -279,6 +279,7 @@ namespace IVSDKDotNet
 			/// <para>It is recommended to leave this set to false, and should only be activated when you have a very specific usecase for it.</para>
 			/// <para>* The plugin is still able to be aborted when: </para>
 			/// <para>- It creates an exception which the IV-SDK .NET Manager catches.</para>
+			/// <para>- The IV-SDK .NET Manager reloads all plugins or shuts down.</para>
 			/// </summary>
 			property bool ForceNoAbort
 			{

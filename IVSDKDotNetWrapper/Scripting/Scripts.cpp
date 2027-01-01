@@ -106,9 +106,13 @@ namespace IVSDKDotNet
 	{
 		ShowSubtitleMessage(str, (uint32_t)Math::Max(time, 0));
 	}
-	void Script::ShowSubtitleMessage(String^ str, ...array<System::Object^>^ args)
+	void Script::ShowSubtitleMessageEx(String^ str, ...array<System::Object^>^ args)
 	{
 		ShowSubtitleMessage(String::Format(str, args), 3000u);
+	}
+	void Script::ShowSubtitleMessage(String^ str, ...array<System::Object^>^ args)
+	{
+		ShowSubtitleMessageEx(str, args);
 	}
 	void Script::ShowSubtitleMessage(String^ str)
 	{
@@ -117,7 +121,7 @@ namespace IVSDKDotNet
 
 	bool Script::IsKeyPressed(Keys key)
 	{
-		return Helper::IsKeyPressedAsync(key);
+		return Helper::IsKeyPressed(key);
 	}
 	bool Script::Abort()
 	{
@@ -165,11 +169,11 @@ namespace IVSDKDotNet
 		return String::Empty;
 	}
 
-	bool Script::DoesScriptExists(Guid id)
+	bool Script::DoesScriptExist(Guid id)
 	{
 		return GetScript(id) != nullptr;
 	}
-	bool Script::DoesScriptExists(String^ name)
+	bool Script::DoesScriptExist(String^ name)
 	{
 		return GetScript(name) != nullptr;
 	}

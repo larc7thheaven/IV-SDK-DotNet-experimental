@@ -5,6 +5,9 @@ namespace IVSDKDotNet
 	public ref class IVAudRadioAudioEntity
 	{
 	public:
+		/// <summary>
+		/// The radio of the game. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVAudRadioAudioEntity^ TheRadioAudioEntity
 		{
 		public:

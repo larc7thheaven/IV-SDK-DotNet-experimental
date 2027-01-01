@@ -60,12 +60,20 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Gets a pointer to an object from this handle.
 		/// </summary>
-		UIntPtr GetAt(uint32_t nHandle);
+		/// <returns>The pointer, or UIntPtr.Zero if there is no object with this handle.</returns>
+		UIntPtr GetFromHandle(uint32_t handle);
+		/// <summary>Only here for existing scripts. Takes a handle, not a slot: use GetFromHandle.</summary>
+		[ObsoleteAttribute("Use GetFromHandle, or Get for a slot.")]
+		UIntPtr GetAt(uint32_t nHandle) { return GetFromHandle(nHandle); }
 
 		/// <summary>
 		/// Gets the handle of an object.
 		/// </summary>
-		uint32_t GetIndex(UIntPtr pObject);
+		/// <returns>The handle, or 0 if the object is not in this pool.</returns>
+		uint32_t GetHandle(UIntPtr pObject);
+		/// <summary>Only here for existing scripts. Returns a handle, not a slot: use GetHandle.</summary>
+		[ObsoleteAttribute("Use GetHandle.")]
+		uint32_t GetIndex(UIntPtr pObject) { return GetHandle(pObject); }
 
 		/// <summary>
 		/// I assume this allocates a new object in this pool.

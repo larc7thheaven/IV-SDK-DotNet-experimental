@@ -176,7 +176,10 @@ private:
 
 	static bool TryCreateStream(String^ fileName);
 	static void CloseStream();
+	static void StopWritingToFile(IOException^ ex);
+	static void AddLogItem(tLogItem item);
 	static void Write(tLogItem item);
+	static void WriteToFile(tLogItem item);
 	static bool AreStreamsCreated()
 	{
 		return m_StreamWriter != nullptr;

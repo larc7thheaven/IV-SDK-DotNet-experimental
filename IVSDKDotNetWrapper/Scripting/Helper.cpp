@@ -7,43 +7,43 @@ namespace IVSDKDotNet
 	// =========================================================================
 	// ================================== Helper ===============================
 	// =========================================================================
-	bool Helper::IsKeyPressedAsync(Keys key)
+	bool Helper::IsKeyPressed(Keys key)
 	{
 		return (GetAsyncKeyState((int)key) & 0x8000) != 0;
 	}
 
-	bool Helper::StringToBoolean(String^ Input, bool DefaultValue)
+	bool Helper::StringToBoolean(String^ input, bool defaultValue)
 	{
-		if (String::IsNullOrWhiteSpace(Input))
-			return DefaultValue;
+		if (String::IsNullOrWhiteSpace(input))
+			return defaultValue;
 
-		Input = Input->ToLowerInvariant();
-		if (Input == "true")  return true;
-		if (Input == "false") return false;
-		if (Input == "yes")   return true;
-		if (Input == "no")    return false;
-		if (Input == "on")    return true;
-		if (Input == "off")   return false;
-		if (Input == "1")     return true;
-		if (Input == "0")     return false;
-		return DefaultValue;
+		input = input->ToLowerInvariant();
+		if (input == "true")  return true;
+		if (input == "false") return false;
+		if (input == "yes")   return true;
+		if (input == "no")    return false;
+		if (input == "on")    return true;
+		if (input == "off")   return false;
+		if (input == "1")     return true;
+		if (input == "0")     return false;
+		return defaultValue;
 	}
 
-	String^ Helper::ToHex(int Input, int Digits)
+	String^ Helper::ToHex(int input, int digits)
 	{
-		return Input.ToString("X" + Digits.ToString());
+		return input.ToString("X" + digits.ToString());
 	}
-	String^ Helper::ToHex(int Input)
+	String^ Helper::ToHex(int input)
 	{
-		return ToHex(Input, 8);
+		return ToHex(input, 8);
 	}
-	String^ Helper::ToShortestHex(int Input)
+	String^ Helper::ToShortestHex(int input)
 	{
-		if (Input < 0) return ToHex(Input, 8);
-		if (Input < 256) return ToHex(Input, 2);
-		if (Input < 65536) return ToHex(Input, 4);
-		if (Input < 16777216) return ToHex(Input, 6);
-		return ToHex(Input, 8);
+		if (input < 0) return ToHex(input, 8);
+		if (input < 256) return ToHex(input, 2);
+		if (input < 65536) return ToHex(input, 4);
+		if (input < 16777216) return ToHex(input, 6);
+		return ToHex(input, 8);
 	}
 	int Helper::HexToInteger(String^ hex)
 	{

@@ -1388,6 +1388,7 @@ namespace IVSDKDotNet
 		}
 
 	public:
+		static IVVehicleWheel^ FromUIntPtr(UIntPtr ptr);
 		UIntPtr GetUIntPtr();
 
 	internal:

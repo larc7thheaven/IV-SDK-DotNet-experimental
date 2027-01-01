@@ -22,20 +22,20 @@ namespace IVSDKDotNet
 		NULLPTR_CHECK_WITH_RETURN(ptr, UIntPtr::Zero);
 		return UIntPtr(ptr);
 	}
-	UIntPtr IVPool::GetAt(uint32_t nHandle)
+	UIntPtr IVPool::GetFromHandle(uint32_t handle)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, UIntPtr::Zero);
 
 		// A handle is (slot << 8 | flags), 0x80 marks a free slot. The game does not check the slot, so a garbage handle would
 		// read outside the pool, and the handle of a free slot would return the deleted object
-		if ((nHandle >> 8) >= GetNativePool<uint32_t>()->m_nCount || (nHandle & 0x80))
+		if ((handle >> 8) >= GetNativePool<uint32_t>()->m_nCount || (handle & 0x80))
 			return UIntPtr::Zero;
 
-		uint32_t* ptr = GetNativePool<uint32_t>()->GetAt(nHandle);
+		uint32_t* ptr = GetNativePool<uint32_t>()->GetAt(handle);
 		NULLPTR_CHECK_WITH_RETURN(ptr, UIntPtr::Zero);
 		return UIntPtr(ptr);
 	}
-	uint32_t IVPool::GetIndex(UIntPtr pObject)
+	uint32_t IVPool::GetHandle(UIntPtr pObject)
 	{
 		NULLPTR_CHECK_WITH_RETURN(NativePool, 0);
 		UINTPTR_ZERO_CHECK_WITH_RETURN(pObject, 0);

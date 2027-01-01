@@ -44,21 +44,34 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="addr1070">Relative address for GTA IV version 1070.</param>
 		/// <param name="addr1080">Relative address for GTA IV version 1080.</param>
-		/// <returns>The absolut address.</returns>
+		/// <param name="addr12059">Relative address for GTA IV Complete Edition, version 1.2.0.59.</param>
+		/// <returns>The absolute address, or 0 if the one for the running game version is 0.</returns>
+		static uint32_t GetAbsoluteAddress(uint32_t addr1070, uint32_t addr1080, uint32_t addr12059);
+		/// <summary>
+		/// Retrieves a memory address which has the base address added to it. Only for 1070 and 1080: pass a third address to support the Complete Edition.
+		/// </summary>
+		/// <param name="addr1070">Relative address for GTA IV version 1070.</param>
+		/// <param name="addr1080">Relative address for GTA IV version 1080.</param>
+		/// <returns>The absolute address, or 0 on the Complete Edition.</returns>
 		static uint32_t GetAbsoluteAddress(uint32_t addr1070, uint32_t addr1080);
 		/// <summary>
 		/// Retrieves a memory address which has the base address added to it.
 		/// </summary>
 		/// <param name="addr">The relative address.</param>
-		/// <returns>The absolut address.</returns>
+		/// <returns>The absolute address.</returns>
 		static uint32_t GetAbsoluteAddress(uint32_t addr);
 
 		/// <summary>
 		/// Despite its name this returns the address, not the value stored there. Same as GetAbsoluteAddress(addr1070, addr1080).
 		/// </summary>
+		[ObsoleteAttribute("Use GetAbsoluteAddress.")]
 		static uint32_t GetValue(uint32_t addr1070, uint32_t addr1080);
 		/// <summary>
-		/// Writes a value to the address for the running game version.
+		/// Writes a value to the address for the running game version. Does nothing if that address is 0.
+		/// </summary>
+		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080, uint32_t addr12059);
+		/// <summary>
+		/// Writes a value to the address for the running game version. Only for 1070 and 1080: does nothing on the Complete Edition, pass a third address to support it.
 		/// </summary>
 		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080);
 
@@ -71,6 +84,10 @@ namespace IVSDKDotNet
 		static void Initialise(uint32_t version, uint32_t baseAddress);
 
 	private:
+		static void ReportMissingAddress();
+
+	private:
+		static bool m_bMissingAddressReported;
 		static bool m_bGotInitialised;
 		static eGameVersion m_eGameVersion;
 		static uint32_t m_baseAddress;

@@ -33,6 +33,18 @@ namespace IVSDKDotNet
 			/// <param name="args">The arguments of the native function.</param>
 			static void Call(String^ name, ...array<Object^>^ args);
 
+			/// <summary>
+			/// Checks if Call would call a native. Call itself only logs a warning when no version of the native has the given number of arguments.
+			/// </summary>
+			/// <param name="name">The name of the native function.</param>
+			/// <param name="argumentCount">The number of arguments.</param>
+			/// <returns>False if there is no native with this name, or if none of its versions has this number of arguments.</returns>
+			static bool CanCall(String^ name, int argumentCount);
+
+		private:
+			static uint32_t GetHashOfName(String^ name);
+			static MethodInfo^ FindMethod(uint32_t hash, int argumentCount);
+
 		private:
 			static Dictionary<uint32_t, List<MethodInfo^>^>^ natives;
 			static Dictionary<uint32_t, bool>^ reportedMismatches = gcnew Dictionary<uint32_t, bool>();

@@ -51,6 +51,10 @@ void Logger::ForceFlush()
 
         m_StreamWriter->Flush();
     }
+    catch (IOException^ ex)
+    {
+        StopWritingToFile(ex);
+    }
     finally
     {
         System::Threading::Monitor::Exit(s_LogLock);
@@ -137,6 +141,9 @@ void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
             Write(item);
 
         m_EarlyItems = nullptr;
+
+        if (!AreStreamsCreated())
+            AddLogItem(tLogItem(DateTime::UtcNow, eConsoleLogStyle::Warning, "The log file could not be created. Messages are only shown here.", true));
     }
     finally
     {
@@ -195,8 +202,23 @@ void Logger::CloseStream()
     if (!AreStreamsCreated())
         return;
 
-    m_StreamWriter->Close();
+    StreamWriter^ writer = m_StreamWriter;
     m_StreamWriter = nullptr;
+
+    try
+    {
+        writer->Close();
+    }
+    catch (IOException^)
+    {
+        // Closing writes the rest of the buffer, which fails on a full disk. There is nowhere left to report it.
+    }
+}
+// Logging also happens inside of catch blocks, so a full disk or a removed drive must not throw out of here
+void Logger::StopWritingToFile(IOException^ ex)
+{
+    CloseStream();
+    AddLogItem(tLogItem(DateTime::UtcNow, eConsoleLogStyle::Warning, "The log file could not be written. Further messages are only shown here. " + ex->Message, true));
 }
 
 void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
@@ -231,8 +253,8 @@ void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
     }
 }
 
-// Only call this while holding s_LogLock
-void Logger::Write(tLogItem item)
+// Only call these while holding s_LogLock
+void Logger::AddLogItem(tLogItem item)
 {
     // The console only needs the latest lines. A script that logs every frame would fill the game's memory otherwise.
     if (m_LogItems->Count >= MaxLogItems)
@@ -240,10 +262,25 @@ void Logger::Write(tLogItem item)
 
     m_LogItems->Add(item);
     m_LogItemsSnapshot = nullptr;
+}
+void Logger::Write(tLogItem item)
+{
+    AddLogItem(item);
 
     if (!AreStreamsCreated())
         return;
 
+    try
+    {
+        WriteToFile(item);
+    }
+    catch (IOException^ ex)
+    {
+        StopWritingToFile(ex);
+    }
+}
+void Logger::WriteToFile(tLogItem item)
+{
     m_StreamWriter->WriteLine(item.ToString());
 
     // The writer is buffered: without this the last lines before a crash (the interesting ones) never reached

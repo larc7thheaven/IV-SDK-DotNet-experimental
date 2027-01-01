@@ -26,26 +26,27 @@ public:
         if (!hXInput)
             hXInput = GetModuleHandle(L"xinput9_1_0.dll");
 
-        if (hXInput)
+        if (!hXInput)
         {
-            originalXInputGetState = (XInputGetState_t)GetProcAddress(hXInput, "XInputGetState");
-
-            if (originalXInputGetState)
-            {
-                 MH_STATUS mhStatus = MH_CreateHook(originalXInputGetState, HookedXInputGetState, (LPVOID*)&originalXInputGetState);
-
-                 if (mhStatus != MH_OK)
-                 {
-                     Logger::LogError(String::Format("[XInputHook] Could not Hook XInputGetState! Details: {0}", gcnew String(MH_StatusToString(mhStatus))));
-                     return false;
-                 }
-
-                 Logger::LogDebug("[XInputHook] Hooked XInputGetState.");
-
-                 return true;
-            }
+            Logger::LogWarning("[XInputHook] No XInput dll is loaded. Controllers stay active while an ImGui window wants them disabled.");
+            return false;
         }
 
-		return false;
+        originalXInputGetState = (XInputGetState_t)GetProcAddress(hXInput, "XInputGetState");
+        if (!originalXInputGetState)
+        {
+            Logger::LogWarning("[XInputHook] The loaded XInput dll has no XInputGetState. Controllers stay active while an ImGui window wants them disabled.");
+            return false;
+        }
+
+        MH_STATUS mhStatus = MH_CreateHook(originalXInputGetState, HookedXInputGetState, (LPVOID*)&originalXInputGetState);
+        if (mhStatus != MH_OK)
+        {
+            Logger::LogError(String::Format("[XInputHook] Could not Hook XInputGetState! Details: {0}", gcnew String(MH_StatusToString(mhStatus))));
+            return false;
+        }
+
+        Logger::LogDebug("[XInputHook] Hooked XInputGetState.");
+        return true;
 	}
 };

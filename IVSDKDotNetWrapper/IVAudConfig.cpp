@@ -22,6 +22,11 @@ namespace IVSDKDotNet
 		msclr::interop::marshal_context ctx;
 		NativeAudConfig->LoadFromFile((char*)ctx.marshal_as<const char*>(path));
 	}
+	IVAudConfig^ IVAudConfig::FromUIntPtr(UIntPtr ptr)
+	{
+		UINTPTR_ZERO_CHECK_WITH_RETURN(ptr, nullptr);
+		return gcnew IVAudConfig((audConfig*)ptr.ToPointer());
+	}
 	UIntPtr IVAudConfig::GetUIntPtr()
 	{
 		return UIntPtr(NativeAudConfig);

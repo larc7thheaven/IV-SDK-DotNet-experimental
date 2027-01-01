@@ -83,7 +83,16 @@ namespace IVSDKDotNet
 		/// </summary>
 		void Clear();
 
+		/// <summary>
+		/// Gets the names of all sections.
+		/// </summary>
+		/// <returns>The names, or null (not an empty array) if there is no section.</returns>
 		array<String^>^ GetSectionNames();
+		/// <summary>
+		/// Gets the names of all keys in the given section.
+		/// </summary>
+		/// <param name="section">The name of the section.</param>
+		/// <returns>The names, or null (not an empty array) if the section does not exist or has no keys.</returns>
 		array<String^>^ GetValueNames(String^ section);
 
 		/// <summary>
@@ -114,7 +123,10 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="section">The name of the section.</param>
 		/// <returns>True if the section exists. False if the given name is null or whitespace, or if the section does not exists.</returns>
-		bool DoesSectionExists(String^ section);
+		bool DoesSectionExist(String^ section);
+		/// <summary>Misspelled, only here for existing scripts. Use DoesSectionExist.</summary>
+		[ObsoleteAttribute("Use DoesSectionExist.")]
+		bool DoesSectionExists(String^ section) { return DoesSectionExist(section); }
 
 		/// <summary>
 		/// Checks if the key exists in the given section.
@@ -122,7 +134,10 @@ namespace IVSDKDotNet
 		/// <param name="section">The section to check if the key exists in it.</param>
 		/// <param name="key">The key to check for if it exists in the given section.</param>
 		/// <returns>True if the key exists in the given secrion. False if any of the names is null or whitespace, or if the section or key does not exists.</returns>
-		bool DoesKeyExists(String^ section, String^ key);
+		bool DoesKeyExist(String^ section, String^ key);
+		/// <summary>Misspelled, only here for existing scripts. Use DoesKeyExist.</summary>
+		[ObsoleteAttribute("Use DoesKeyExist.")]
+		bool DoesKeyExists(String^ section, String^ key) { return DoesKeyExist(section, key); }
 
 		/// <summary>
 		/// Clears all keys that are within the given section.
@@ -381,6 +396,7 @@ namespace IVSDKDotNet
 		String^ BuildAndReturnSettingsFileContent();
 		void MoveCommentsAfterSection(String^ section);
 		Dictionary<String^, String^>^ FindValues(String^ section);
+		void ReportUnreadableValue(String^ section, String^ key, String^ expected);
 		bool TryGetComponents(String^ section, String^ key, array<float>^ components);
 
 	private:
@@ -393,6 +409,7 @@ namespace IVSDKDotNet
 		Dictionary<String^, IniSectionValue^>^ m_dSections;
 		List<IniInsertValue^>^ m_dComments;
 		List<IniInsertValue^>^ m_dLateInserts;
+		System::Collections::Concurrent::ConcurrentDictionary<String^, bool>^ m_dReportedValues; // used as a set; concurrent because several threads may read values
 		
 	};
 

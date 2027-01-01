@@ -35,12 +35,16 @@ namespace IVSDKDotNet
 		m_dSections = gcnew Dictionary<String^, IniSectionValue^>();
 		m_dComments = gcnew List<IniInsertValue^>();
 		m_dLateInserts = gcnew List<IniInsertValue^>();
+		m_dReportedValues = gcnew System::Collections::Concurrent::ConcurrentDictionary<String^, bool>();
 	}
 
 	bool SettingsFile::Save()
 	{
 		if (!File::Exists(FilePath))
+		{
+			Logger::LogWarning(String::Format("[SettingsFile] Could not save {0}: the file does not exist.", FilePath));
 			return false;
+		}
 
 		try
 		{
@@ -80,6 +84,7 @@ namespace IVSDKDotNet
 		}
 
 		Clear();
+		m_dReportedValues->Clear();
 
 		String^ currentSection = String::Empty;
 		for (int i = 0; i < lines->Length; i++)
@@ -193,7 +198,7 @@ namespace IVSDKDotNet
 
 		section = section->TrimStart()->TrimEnd();
 
-		if (!DoesSectionExists(section))
+		if (!DoesSectionExist(section))
 			return nullptr;
 		if (!m_dSections[section] || !m_dSections[section]->Values) // A section without keys has no values object
 			return nullptr;
@@ -285,7 +290,7 @@ namespace IVSDKDotNet
 	}
 
 	// - - - Other - - -
-	bool SettingsFile::DoesSectionExists(String^ section)
+	bool SettingsFile::DoesSectionExist(String^ section)
 	{
 		if (String::IsNullOrWhiteSpace(section))
 			return false;
@@ -294,7 +299,7 @@ namespace IVSDKDotNet
 
 		return m_dSections->ContainsKey(section);
 	}
-	bool SettingsFile::DoesKeyExists(String^ section, String^ key)
+	bool SettingsFile::DoesKeyExist(String^ section, String^ key)
 	{
 		if (String::IsNullOrWhiteSpace(section))
 			return false;
@@ -378,6 +383,16 @@ namespace IVSDKDotNet
 		return true;
 	}
 
+	// A value that cannot be read must not end the script that wants it, but the user has to learn why a setting has no effect.
+	// Scripts may read a value every frame, so each one is only reported once.
+	void SettingsFile::ReportUnreadableValue(String^ section, String^ key, String^ expected)
+	{
+		if (!m_dReportedValues->TryAdd(String::Concat(section, "\n", key), true))
+			return;
+
+		Logger::LogWarning(String::Format("[SettingsFile] {0}: '{1}' is not {2} ({3} in [{4}]). The default is used.", FilePath, GetValue(section, key, ""), expected, key, section));
+	}
+
 	// Reads the numbers of a value such as "X:1.5:Y:2". False when one is missing or not a number.
 	bool SettingsFile::TryGetComponents(String^ section, String^ key, array<float>^ components)
 	{
@@ -388,12 +403,18 @@ namespace IVSDKDotNet
 		array<String^>^ parts = str->Split(s_aVectorSeparator, StringSplitOptions::None);
 
 		if (parts->Length < components->Length * 2)
+		{
+			ReportUnreadableValue(section, key, "a list of numbers such as X:1:Y:2");
 			return false;
+		}
 
 		for (int i = 0; i < components->Length; i++)
 		{
 			if (!float::TryParse(parts[i * 2 + 1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, components[i]))
+			{
+				ReportUnreadableValue(section, key, "a list of numbers such as X:1:Y:2");
 				return false;
+			}
 		}
 
 		return true;
@@ -406,7 +427,14 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(str))
 			return defaultValue;
 
-		return str->Equals("true", StringComparison::OrdinalIgnoreCase) || str->Equals("yes", StringComparison::OrdinalIgnoreCase) || str == "1";
+		str = str->ToLowerInvariant();
+		if (str == "true" || str == "yes" || str == "on" || str == "1")
+			return true;
+		if (str == "false" || str == "no" || str == "off" || str == "0")
+			return false;
+
+		ReportUnreadableValue(section, key, "true or false");
+		return defaultValue;
 	}
 	bool SettingsFile::SetBoolean(String^ section, String^ key, bool value)
 	{
@@ -425,6 +453,7 @@ namespace IVSDKDotNet
 		if (Int32::TryParse(str, result))
 			return result;
 
+		ReportUnreadableValue(section, key, "a whole number");
 		return defaultValue;
 	}
 	bool SettingsFile::SetInteger(String^ section, String^ key, Int32 value)
@@ -444,6 +473,7 @@ namespace IVSDKDotNet
 		if (UInt32::TryParse(str, result))
 			return result;
 
+		ReportUnreadableValue(section, key, "a whole number of 0 or more");
 		return defaultValue;
 	}
 	bool SettingsFile::SetUInteger(String^ section, String^ key, UInt32 value)
@@ -463,6 +493,7 @@ namespace IVSDKDotNet
 		if (float::TryParse(str, NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, result))
 			return result;
 
+		ReportUnreadableValue(section, key, "a number");
 		return defaultValue;
 	}
 	bool SettingsFile::SetFloat(String^ section, String^ key, float value)
@@ -482,6 +513,7 @@ namespace IVSDKDotNet
 		if (double::TryParse(str, NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, result))
 			return result;
 
+		ReportUnreadableValue(section, key, "a number");
 		return defaultValue;
 	}
 	bool SettingsFile::SetDouble(String^ section, String^ key, double value)
@@ -507,6 +539,7 @@ namespace IVSDKDotNet
 				return Color::FromArgb(a, r, g, b);
 		}
 
+		ReportUnreadableValue(section, key, "a color such as A:255:R:0:G:0:B:0");
 		return defaultValue;
 	}
 	bool SettingsFile::SetColor(String^ section, String^ key, Color value)
@@ -526,12 +559,11 @@ namespace IVSDKDotNet
 		if (String::IsNullOrWhiteSpace(str))
 			return defaultValue;
 
-		// A misspelled key in an ini must not end the script that reads it
 		Keys result;
 		if (Enum::TryParse<Keys>(str, true, result))
 			return result;
 
-		Logger::LogWarning(String::Format("[SettingsFile] {0}: '{1}' is not a key name ({2} in [{3}]). Using {4}.", FilePath, str, key, section, defaultValue));
+		ReportUnreadableValue(section, key, "a key name");
 		return defaultValue;
 	}
 	bool SettingsFile::SetKey(String^ section, String^ key, Keys value)

@@ -12,6 +12,11 @@ namespace IVSDKDotNet
 		void LoadFromFile(String^ path);
 
 		/// <summary>
+		/// Gets the audio config at the given pointer.
+		/// </summary>
+		/// <returns>The audio config, or null if the pointer is zero.</returns>
+		static IVAudConfig^ FromUIntPtr(UIntPtr ptr);
+		/// <summary>
 		/// Gets the managed UIntPtr from the native pointer.
 		/// </summary>
 		/// <returns>The managed UIntPtr from the native pointer</returns>

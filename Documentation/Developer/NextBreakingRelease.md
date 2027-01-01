@@ -18,9 +18,6 @@ Until then the old form stays, and new code should not copy it.
 
 | Now | Should be |
 |---|---|
-| `IVKeyEventArgs.Modifieres` (`Modifiers` already exists) | remove |
-| `eGarageType.GRAGE_TYPE_*` (`GARAGE_TYPE_*` already exist) | remove |
-| `DoesScriptExists`, `DoesSectionExists`, `DoesKeyExists` | `DoesScriptExist`, `DoesSectionExist`, `DoesKeyExist` |
 | `ShowStaticFieldsInInspector` | `ShowStaticFieldsInInspectorAttribute` |
 | `ManagerPlugin.OnBeforeScriptsReloadDelegate` | `OnBeforeScriptsAbortDelegate` |
 | `ManagerScript.IsThisThreadTheScriptRenderThread(threadId)` | `IsScriptRenderThread(threadId)` |
@@ -32,9 +29,15 @@ Until then the old form stays, and new code should not copy it.
 - `ManagerScript.SendPluginCommand`: without `isSenderAPlugin`. The Manager can look up what the sender is.
 - `ManagerScript.Direct3D9_RegisterScriptTexture`: the `Assembly` that created the texture instead of its name.
 
+## Obsolete members
+
+These have a replacement, which the compiler names, and can be removed: `IVKeyEventArgs.Modifieres`, `eGarageType.GRAGE_TYPE_*`,
+`DoesScriptExists`, `DoesSectionExists`, `DoesKeyExists`, `Helper.IsKeyPressedAsync`, `IVPool.GetAt` and `GetIndex`,
+`MemoryAccess.GetValue`, `IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
+
 ## Members without a use
 
-- The setter of `IVCamera.TheIVCamera`: does nothing.
-- `IVVehicle.GetVehicleLightsStatus` and `IVGenericGameStorage.MakeValidSaveName`: give no result (`GetValidSaveName` does).
-- `MemoryAccess.GetValue`: returns an address. `GetAbsoluteAddress` is the clear name for it.
+- The setters of `IVCamera.TheIVCamera`, `IVAudRadioAudioEntity.TheRadioAudioEntity`, `IVPickups.PickupTypes` and the static properties of
+  `IVAudEngine`: do nothing.
+- `IVVehicle.GetVehicleLightsStatus`: gives no result.
 - `textEnd` in `ImGuiIV.CalcTextSize` and `ImGuiIV.SeparatorTextEx`: not used.

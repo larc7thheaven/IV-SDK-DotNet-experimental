@@ -95,9 +95,9 @@ namespace TestScript
                     continue;
 
                 if (ptr == IVPlayerInfo.FindThePlayerPed())
-                    IVGame.Console.PrintEx("Handle: {0} (PLAYER)", ivpedpool.GetIndex(ptr));
+                    IVGame.Console.PrintEx("Handle: {0} (PLAYER)", ivpedpool.GetHandle(ptr));
                 else
-                    IVGame.Console.PrintEx("Handle: {0}", ivpedpool.GetIndex(ptr));
+                    IVGame.Console.PrintEx("Handle: {0}", ivpedpool.GetHandle(ptr));
             }
         }
 
@@ -142,7 +142,7 @@ namespace TestScript
             if (networkKillerOfPlayer != (int)GET_PLAYER_ID())
             {
                 if (IS_PLAYER_DEAD((int)GET_PLAYER_ID()))
-                    ShowSubtitleMessage("{0} killed you!", GET_PLAYER_NAME(networkKillerOfPlayer));
+                    ShowSubtitleMessageEx("{0} killed you!", GET_PLAYER_NAME(networkKillerOfPlayer));
             }
         }
 
@@ -172,7 +172,7 @@ namespace TestScript
             {
                 IVVehicle v = IVVehicle.FromUIntPtr(playerPed.Vehicle);
 
-                ShowSubtitleMessage("{0} - {1}", v.GetUIntPtr().ToUInt32().ToString("X"), (v.GetUIntPtr().ToUInt32() + 8).ToString("X"));
+                ShowSubtitleMessageEx("{0} - {1}", v.GetUIntPtr().ToUInt32().ToString("X"), (v.GetUIntPtr().ToUInt32() + 8).ToString("X"));
             }
 
             if (playerPed.WeaponData.WeaponObject != null)
@@ -713,7 +713,7 @@ namespace TestScript
                 if (ptr == UIntPtr.Zero)
                     continue;
 
-                int handle = (int)objPool.GetIndex(ptr);
+                int handle = (int)objPool.GetHandle(ptr);
 
                 GET_OBJECT_MODEL(handle, out uint model);
 

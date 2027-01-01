@@ -24,12 +24,12 @@ namespace Manager.Classes.Game
             if (ped == UIntPtr.Zero)
                 return FrameEventHold.NoPed;
 
-            return GetPedPool()?.GetIndex(ped) ?? FrameEventHold.NoPed;
+            return GetPedPool()?.GetHandle(ped) ?? FrameEventHold.NoPed;
         }
         public static bool Exists(uint handle)
         {
             IVPool pool = GetPedPool();
-            return pool != null && pool.GetAt(handle) != UIntPtr.Zero;
+            return pool != null && pool.GetFromHandle(handle) != UIntPtr.Zero;
         }
 
     }

@@ -50,6 +50,35 @@ namespace IVSDKDotNet
 			}
 		}
 
+		uint32_t Function::GetHashOfName(String^ name)
+		{
+			return RAGE::AtStringHash(name->ToUpperInvariant()->Trim());
+		}
+		// A native with one version is always used: missing arguments are out parameters, and extra ones are dropped
+		MethodInfo^ Function::FindMethod(uint32_t hash, int argumentCount)
+		{
+			List<MethodInfo^>^ methods = natives[hash];
+			if (methods->Count == 1)
+				return methods[0];
+
+			for each (MethodInfo^ method in methods)
+			{
+				if (method->GetParameters()->Length == argumentCount)
+					return method;
+			}
+
+			return nullptr;
+		}
+
+		bool Function::CanCall(String^ name, int argumentCount)
+		{
+			if (String::IsNullOrWhiteSpace(name))
+				return false;
+
+			uint32_t hash = GetHashOfName(name);
+			return natives->ContainsKey(hash) && FindMethod(hash, argumentCount);
+		}
+
 		generic <typename T>
 		T Function::Call(String^ name, ...array<Object^>^ args)
 		{
@@ -58,10 +87,7 @@ namespace IVSDKDotNet
 			if (!args) // Call(name, null)
 				args = gcnew array<Object^>(1);
 
-			name = name->ToUpperInvariant()->Trim();
-
-			// Generate unique hash for this native based on the name and parameter count for faster lookups
-			uint32_t hash = RAGE::AtStringHash(name);
+			uint32_t hash = GetHashOfName(name);
 
 			// Check if native method exists
 			if (!natives->ContainsKey(hash))
@@ -69,31 +95,7 @@ namespace IVSDKDotNet
 				throw gcnew IVSDKDotNet::Exceptions::NativeNotFoundException(name);
 			}
 
-			// Get the found methods based on the hash
-			List<MethodInfo^>^ foundMethods = natives[hash];
-
-			// Now try to find the right method
-			MethodInfo^ foundMethod = nullptr;
-
-			// Only enter loop if there are more then 1 methods with the same name
-			if (foundMethods->Count > 1)
-			{
-				for (int i = 0; i < foundMethods->Count; i++)
-				{
-					MethodInfo^ method = foundMethods[i];
-
-					if (method->GetParameters()->Length == args->Length)
-					{
-						foundMethod = method;
-						break;
-					}
-				}
-			}
-			else
-			{
-				// Just use the first method
-				foundMethod = foundMethods[0];
-			}
+			MethodInfo^ foundMethod = FindMethod(hash, args->Length);
 
 			// Invoke found method
 			if (foundMethod)

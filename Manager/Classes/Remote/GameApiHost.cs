@@ -94,6 +94,9 @@ namespace Manager.Classes.Remote
         public object CallNative(string name, object[] arguments)
         {
             // Not ManagedNativeCaller: API clients send untyped arguments and expect an untyped result
+            if (!Function.CanCall(name, arguments.Length))
+                throw new ArgumentException(string.Format("There is no native {0} with {1} argument(s).", name, arguments.Length));
+
             return Function.Call<object>(name, arguments);
         }
 

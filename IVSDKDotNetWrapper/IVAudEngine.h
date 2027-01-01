@@ -5,6 +5,9 @@ namespace IVSDKDotNet
 	public ref class IVAudEngine
 	{
 	public:
+		/// <summary>
+		/// The config of the sounds. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVAudConfig^ SoundsConfig
 		{
 		public:
@@ -20,6 +23,9 @@ namespace IVSDKDotNet
 				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
+		/// <summary>
+		/// The config of the curves. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVAudConfig^ CurvesConfig
 		{
 		public:
@@ -35,6 +41,9 @@ namespace IVSDKDotNet
 				// Not supported: the game has exactly one of these. Change the values of the object from get instead
 			}
 		}
+		/// <summary>
+		/// The config of the game audio. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVAudConfig^ GameConfig
 		{
 		public:
@@ -51,6 +60,9 @@ namespace IVSDKDotNet
 			}
 		}
 
+		/// <summary>
+		/// The audio engine of the game. There is exactly one, so setting this does nothing.
+		/// </summary>
 		static property IVAudEngine^ TheAudEngine
 		{
 		public:

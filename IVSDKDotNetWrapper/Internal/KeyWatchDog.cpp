@@ -37,7 +37,7 @@ namespace IVSDKDotNet
 		void KeyWatchDog::CheckKeyAsync(Keys key)
 		{
 			// The async state is the one of the whole system: a click into another window is not one for the game
-			bool pressed = Helper::IsKeyPressedAsync(key) && IVGame::IsInFocus();
+			bool pressed = Helper::IsKeyPressed(key) && IVGame::IsInFocus();
 
 			if (pressed == keystate[(int)key])
 				return;

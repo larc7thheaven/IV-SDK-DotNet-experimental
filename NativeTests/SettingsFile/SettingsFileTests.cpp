@@ -54,7 +54,7 @@ static void TestReading(String^ path)
 	ARE_EQUAL("default", settings->GetValue("First", "Missing", "default"));
 	ARE_EQUAL("default", settings->GetValue("Missing", "Name", "default"));
 	ARE_EQUAL("default", settings->GetValue("NoKeys", "Name", "default"));
-	IS_FALSE(settings->DoesKeyExists("NoKeys", "Name"));
+	IS_FALSE(settings->DoesKeyExist("NoKeys", "Name"));
 	IS_FALSE(settings->SetValue("NoKeys", "Name", "value"));
 	IS_TRUE(settings->GetValueNames("NoKeys") == nullptr);
 	ARE_EQUAL(0, Logger::Messages->Count);
@@ -113,22 +113,28 @@ static void TestFilesThatCannotBeUsed(String^ path)
 
 	File::Delete(path);
 	IS_FALSE(settings->Load());
+	Logger::Messages->Clear();
 	IS_FALSE(settings->Save());
+	ARE_EQUAL(1, Logger::Messages->Count);
 }
 
 static void TestTypes(String^ path)
 {
-	SettingsFile^ settings = LoadText(path, "[A]\r\nValue=\r\nYes=YES\r\nBroken=abc\r\nShort=X:1:Y\r\n");
+	SettingsFile^ settings = LoadText(path, "[A]\r\nValue=\r\nYes=YES\r\nOff=Off\r\nBroken=abc\r\nShort=X:1:Y\r\n");
 
 	IS_TRUE(settings->GetBoolean("A", "Yes", false));
 	IS_TRUE(settings->GetBoolean("A", "Value", true));
+	IS_FALSE(settings->GetBoolean("A", "Off", true));
+	ARE_EQUAL(0, Logger::Messages->Count); // an empty value means the default
 
+	IS_TRUE(settings->GetBoolean("A", "Broken", true));
+	IS_FALSE(settings->GetBoolean("A", "Broken", false));
 	ARE_EQUAL(5, settings->GetInteger("A", "Broken", 5));
 	ARE_EQUAL(5u, settings->GetUInteger("A", "Broken", 5));
 	ARE_EQUAL(1.5f, settings->GetFloat("A", "Broken", 1.5f));
 	ARE_EQUAL(1.5, settings->GetDouble("A", "Broken", 1.5));
 	ARE_EQUAL(Keys::F10, settings->GetKey("A", "Broken", Keys::F10));
-	ARE_EQUAL(1, Logger::Messages->Count); // only the key is worth a warning
+	ARE_EQUAL(1, Logger::Messages->Count); // each value is only reported once
 	ARE_EQUAL(Vector2(7.0f, 8.0f), settings->GetVector2("A", "Short", Vector2(7.0f, 8.0f)));
 	ARE_EQUAL(Color::FromArgb(1, 2, 3, 4), settings->GetColor("A", "Short", Color::FromArgb(1, 2, 3, 4)));
 
@@ -162,8 +168,8 @@ static void TestSections(String^ path)
 	IS_TRUE(settings->ClearSection("A"));
 	IS_TRUE(settings->ClearSection("A")); // it exists, even if it is empty
 	IS_FALSE(settings->ClearSection("C"));
-	IS_TRUE(settings->DoesSectionExists("A"));
-	IS_FALSE(settings->DoesKeyExists("A", "Key"));
+	IS_TRUE(settings->DoesSectionExist("A"));
+	IS_FALSE(settings->DoesKeyExist("A", "Key"));
 }
 
 int main()

@@ -57,19 +57,22 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="key">: The key to check if it's pressed.</param>
 		/// <returns>True if the key is pressed, otherwise false.</returns>
-		static bool IsKeyPressedAsync(Keys key);
+		static bool IsKeyPressed(Keys key);
+		/// <summary>Not asynchronous, only here for existing scripts. Use IsKeyPressed.</summary>
+		[ObsoleteAttribute("Use IsKeyPressed.")]
+		static bool IsKeyPressedAsync(Keys key) { return IsKeyPressed(key); }
 
 		/// <summary>
 		/// Tries to convert the string to a boolean.
 		/// </summary>
-		/// <param name="Input">The given string.</param>
-		/// <param name="DefaultValue">If the conversion fails, use this value.</param>
+		/// <param name="input">The given string.</param>
+		/// <param name="defaultValue">If the conversion fails, use this value.</param>
 		/// <returns>The converted value.</returns>
-		static bool StringToBoolean(String^ Input, bool DefaultValue);
+		static bool StringToBoolean(String^ input, bool defaultValue);
 
-		static String^ ToHex(int Input, int Digits);
-		static String^ ToHex(int Input);
-		static String^ ToShortestHex(int Input);
+		static String^ ToHex(int input, int digits);
+		static String^ ToHex(int input);
+		static String^ ToShortestHex(int input);
 		static int HexToInteger(String^ hex);
 
 		static float RadianToDegree(float radians);
@@ -107,7 +110,7 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="obj">The object to be converted to a string.</param>
 		/// <param name="useFormatting">Set this to true if you want to make the string look sexy. False, if you don't care about the style.</param>
-		/// <returns>The object as a string representation.</returns>
+		/// <returns>The object as a string representation, or an empty string if it could not be converted (the reason is logged).</returns>
 		static String^ ConvertObjectToJsonString(Object^ obj, bool useFormatting);
 
 		/// <summary>
@@ -115,7 +118,7 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <typeparam name="T">The type the object should be converted to.</typeparam>
 		/// <param name="str">The json string to convert to an object.</param>
-		/// <returns>The object converted from a json string.</returns>
+		/// <returns>The object converted from a json string, or the default value of the type if it could not be converted (the reason is logged).</returns>
 		generic <typename T>
 		static T ConvertJsonStringToObject(String^ str);
 
