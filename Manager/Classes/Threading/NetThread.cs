@@ -124,9 +124,6 @@ namespace Manager.Classes.Threading
             }
         }
 
-        /// <summary>
-        /// Gets the name of this thread.
-        /// </summary>
         public string ThreadName
         {
             get
@@ -231,9 +228,6 @@ namespace Manager.Classes.Threading
             return thread.Join(250);
         }
 
-        /// <summary>
-        /// Disposes everything.
-        /// </summary>
         public void Dispose()
         {
             if (WasDisposed)
@@ -422,10 +416,6 @@ namespace Manager.Classes.Threading
             return (state & ThreadState.Unstarted) != 0;
         }
 
-        /// <summary>
-        /// Gets the <see cref="Dispatcher"/> of this <see cref="NetThread"/>.
-        /// </summary>
-        /// <returns>The <see cref="Dispatcher"/> of this <see cref="NetThread"/>.</returns>
         public Dispatcher GetDispatcher()
         {
             return dispatcher;

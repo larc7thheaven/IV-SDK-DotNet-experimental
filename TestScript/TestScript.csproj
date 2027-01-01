@@ -60,6 +60,8 @@
     <Compile Include="DelayedCalling.cs" />
     <Compile Include="LightHelper.cs" />
     <Compile Include="Main.cs" />
+    <Compile Include="Main.Hooks.cs" />
+    <Compile Include="Main.Menu.cs" />
     <Compile Include="Main.TickExperiments.cs" />
     <Compile Include="NetworkBroadcastStructs.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

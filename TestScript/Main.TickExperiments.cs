@@ -51,6 +51,43 @@ namespace TestScript
         private GCHandle clientTransmissionHandle;
         private bool clientBroadcastRegistered;
 
+        // Lights of security cameras
+        public Vector3 CameraLightOffset = new Vector3(0.200f, -0.570f, 0.115f);
+
+        public Vector3 CCTVCameraLightOffset = new Vector3(0.500f, 0.300f, 2.700f);
+        public Vector3 CCTVCameraLightOffset2 = new Vector3(0.100f, 1.300f, 2.700f);
+        public Vector3 CCTVCameraLightOffset3 = new Vector3(-0.600f, 0.800f, 2.700f);
+        private bool lightActive;
+
+        // Flashlights
+        public float Intensity = 15.1f;
+        public float Range = 40.0f;
+
+        public float InnerConeAngle = 1f;
+        public float VolConeAngle = 15.0f;
+        public float VolScale = 15.0f;
+
+        public float VolIntensity = 40f;
+        public float FlashlightTargetVolIntensity = 10f;
+
+        public bool EnablePlayerFlashlight = true;
+        public bool DebugCorona;
+
+        public Vector3 FlashlightTarget = new Vector3(10f, -0.6f, 0f);
+
+        private int flashlightTxd;
+
+        // Eddie Low
+        private int missionTrain1;
+        private int eddieLowChar;
+        private NativeTaskSequence eddieTaskSequence;
+        private NativeTaskSequence playerTaskSequence;
+        private bool skipDamageBoneCheck;
+        private NativeCamera eddieCamera;
+
+        // Bus stop
+        private int limousine;
+
         private void SetSyncedAddress(string address)
         {
             syncedSettings.Address = new char[HostSyncedSettings.AddressLength];
@@ -104,7 +141,7 @@ namespace TestScript
         /// <summary>In the fake network session, stops the stock MP scripts; M spawns/aims a dummy ped.</summary>
         private void TickNetworkSessionTakeover()
         {
-            if (!isNetworkSession)
+            if (!IsNetworkSession)
                 return;
 
             for (int i = 0; i < NativeGame.IV_GameScripts.Length; i++)
@@ -121,12 +158,12 @@ namespace TestScript
             {
                 if (dummyPed == null)
                 {
-                    dummyPed = NativeWorld.SpawnPed("M_Y_GTRI_LO_02", playerPos + new Vector3(3f, 0f, 0f), out int h, false);
+                    dummyPed = NativeWorld.SpawnPed("M_Y_GTRI_LO_02", PlayerPos + new Vector3(3f, 0f, 0f), out int h, false);
                     GIVE_WEAPON_TO_CHAR(h, (int)eWeaponType.WEAPON_PISTOL, 9999, true);
                 }
                 else
                 {
-                    _TASK_AIM_GUN_AT_COORD(dummyPed.GetHandle(), playerPos.X, playerPos.Y, playerPos.Z + 20f, 1000);
+                    _TASK_AIM_GUN_AT_COORD(dummyPed.GetHandle(), PlayerPos.X, PlayerPos.Y, PlayerPos.Z + 20f, 1000);
                 }
             }
         }
@@ -181,7 +218,7 @@ namespace TestScript
                 DrawLightLineCoronas(start, end);
                 GET_INTERIOR_FROM_CHAR(playerChar, out int interior);
 
-                LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.Red, Intensity, Range, innerConeAngle, volConeAngle, volIntensity, volScale, 0, 0, interior, playerPed.GetUIntPtr().ToUInt32());
+                LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.Red, Intensity, Range, InnerConeAngle, VolConeAngle, VolIntensity, VolScale, 0, 0, interior, playerPed.GetUIntPtr().ToUInt32());
             }
         }
 
@@ -369,8 +406,8 @@ namespace TestScript
             eWeather newWeatherType = (eWeather)IVWeather.NewWeatherType;
 
             // Follows the fog while it comes or goes
-            float oldIntensity = oldWeatherType == eWeather.WEATHER_FOGGY ? flashlightTargetVolIntensity : 0f;
-            float newIntensity = newWeatherType == eWeather.WEATHER_FOGGY ? flashlightTargetVolIntensity : 0f;
+            float oldIntensity = oldWeatherType == eWeather.WEATHER_FOGGY ? FlashlightTargetVolIntensity : 0f;
+            float newIntensity = newWeatherType == eWeather.WEATHER_FOGGY ? FlashlightTargetVolIntensity : 0f;
             float volumetricLightIntensity = Lerp(oldIntensity, newIntensity, IVWeather.InterpolationValue);
 
             // flashlight for cops
@@ -408,7 +445,7 @@ namespace TestScript
                 DrawFlashlight(start, end, Range, volumetricLightIntensity, GetFreeDistanceFraction(start, end), slot, interior, ptr);
             }
 
-            if (playerPed.WeaponData.WeaponObject != null && enablePlayerFlashlight)
+            if (playerPed.WeaponData.WeaponObject != null && EnablePlayerFlashlight)
             {
                 GetWeaponLightLine(playerPed.WeaponData.WeaponObject.GetHandle(), true, out Vector3 start, out Vector3 end);
                 DrawLightLineCoronas(start, end);
@@ -428,11 +465,11 @@ namespace TestScript
 
             Vector3 startOffset = fromTopOfBarrel ? new Vector3(max.X - 0.085f, 0f, max.Z / 2f) : new Vector3(max.X, 0f, 0f);
             GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObject, startOffset, out start);
-            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObject, target, out end);
+            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObject, FlashlightTarget, out end);
         }
         private void DrawLightLineCoronas(Vector3 start, Vector3 end)
         {
-            if (!debugCorona)
+            if (!DebugCorona)
                 return;
 
             DRAW_CORONA(start, 20f, 0, 0f, Color.Red);
@@ -442,13 +479,13 @@ namespace TestScript
         private float GetFreeDistanceFraction(Vector3 start, Vector3 end)
         {
             if (IVWorld.ProcessLineOfSight(start, end, out IVLineOfSightResults hit, 2))
-                return Vector3.Distance(start, hit.EndPosition) / target.X;
+                return Vector3.Distance(start, hit.EndPosition) / FlashlightTarget.X;
 
             return 1f;
         }
         private void DrawFlashlight(Vector3 start, Vector3 end, float range, float volumetricIntensity, float volumetricScale, int txdSlot, int interior, UIntPtr owner)
         {
-            LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.White, Intensity, range, innerConeAngle, volConeAngle, volumetricIntensity, volumetricScale, txdSlot, (int)RAGE.AtStringHash("torch2"), interior, owner.ToUInt32());
+            LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.White, Intensity, range, InnerConeAngle, VolConeAngle, volumetricIntensity, volumetricScale, txdSlot, (int)RAGE.AtStringHash("torch2"), interior, owner.ToUInt32());
         }
 
         /// <summary>K plays a GPS bong and speaks a bus stop announcement with the street name.</summary>
@@ -457,10 +494,10 @@ namespace TestScript
             if (!ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
                 return;
 
-            if (level1_limo != 0)
+            if (limousine != 0)
             {
-                MARK_OBJECT_AS_NO_LONGER_NEEDED(level1_limo);
-                DELETE_OBJECT(ref level1_limo);
+                MARK_OBJECT_AS_NO_LONGER_NEEDED(limousine);
+                DELETE_OBJECT(ref limousine);
             }
 
             PLAY_SOUND_FRONTEND(-1, "GENERAL_GPS_BONG");
@@ -482,7 +519,7 @@ namespace TestScript
 
                     synthesizer.Volume = 80;
 
-                    string streetName = NativeWorld.GetStreetName(playerPos).Replace("St", "Street").Replace("Ave", "Avenue").Replace("RD", "Road");
+                    string streetName = NativeWorld.GetStreetName(PlayerPos).Replace("St", "Street").Replace("Ave", "Avenue").Replace("RD", "Road");
                     synthesizer.Speak("We're approaching the last stop, please make sure you have all your belongings.");
                     synthesizer.Speak(string.Format("The next stop is, {0}.", streetName));
                 }

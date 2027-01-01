@@ -11,6 +11,7 @@ env:
   # Manager, and the non-code files of the package). Pinned by hash.
   BASE_RELEASE_URL: https://github.com/ClonkAndre/IV-SDK-DotNet/releases/download/1.9.1/IV-SDK.NET.v1.9.1.zip
   BASE_RELEASE_SHA256: d0ccf6c0c5d87b29d0337eba86947f00c3bb7bf09ad5e355a9bafcb86f7ca973
+  DXSDK_SHA256: 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb # of the download from Microsoft on 2027-01-01
 
 jobs:
   build:
@@ -35,14 +36,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: _dxsdk
-          key: dxsdk-jun2010-x86-checked
+          key: dxsdk-jun2010-x86-${{ env.DXSDK_SHA256 }}
 
       - name: Download DirectX SDK (June 2010)
         if: steps.dxsdk-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           curl.exe -L --fail -o DXSDK_Jun10.exe "https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe"
-          "SHA256 of the SDK: " + (Get-FileHash DXSDK_Jun10.exe -Algorithm SHA256).Hash.ToLower()
+          $h = (Get-FileHash DXSDK_Jun10.exe -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne $env:DXSDK_SHA256) { throw "DirectX SDK hash mismatch: $h" }
           7z x DXSDK_Jun10.exe DXSDK/Include -o_dxsdk -y | Out-Null
           7z x DXSDK_Jun10.exe DXSDK/Lib/x86 -o_dxsdk -y | Out-Null
           if (-not (Test-Path _dxsdk/DXSDK/Include/d3dx9.h)) { 7z l DXSDK_Jun10.exe | Select-String "d3dx9.h"; throw "d3dx9.h not found in SDK archive" }

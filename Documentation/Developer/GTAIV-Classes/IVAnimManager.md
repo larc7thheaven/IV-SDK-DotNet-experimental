@@ -2,7 +2,7 @@
 
 ### Definition
 Namespace: `IVSDKDotNet`  
-Path: `IVSDKDotNetWrapper/IVAnimManager.h`  
+Path: `IVSDKDotNetWrapper/Peds/IVAnimManager.h`  
 Source: [IVAnimManager.h](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/IVSDKDotNetWrapper/IVAnimManager.h)
 
 ### Properties
