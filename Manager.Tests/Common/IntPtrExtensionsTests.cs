@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Manager.Extensions;
 using Xunit;
+using Manager.Common;
 
 namespace Manager.Tests
 {

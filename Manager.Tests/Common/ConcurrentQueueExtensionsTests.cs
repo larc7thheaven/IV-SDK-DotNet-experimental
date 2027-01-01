@@ -3,8 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Manager.Extensions;
 using Xunit;
+using Manager.Common;
 
 namespace Manager.Tests
 {

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 
-namespace Manager.Extensions
+namespace Manager.Common
 {
     public static class ConcurrentQueueExtensions
     {

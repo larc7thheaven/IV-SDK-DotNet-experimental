@@ -12,11 +12,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Manager\AbortReason.cs" Link="Linked\AbortReason.cs" />
+    <Compile Include="..\Manager\Common\AbortReason.cs" Link="Linked\AbortReason.cs" />
     <Compile Include="..\Manager\Common\MinHookManager.cs" Link="Linked\MinHookManager.cs" />
     <Compile Include="..\Manager\Game\ScriptEventGate.cs" Link="Linked\ScriptEventGate.cs" />
     <Compile Include="..\Manager\Common\AssemblyLoadErrors.cs" Link="Linked\AssemblyLoadErrors.cs" />
     <Compile Include="..\Manager\Plugins\FoundPlugin.cs" Link="Linked\FoundPlugin.cs" />
+    <Compile Include="..\Manager\Game\PlayerPedHandle.cs" Link="Linked\PlayerPedHandle.cs" />
     <Compile Include="..\Manager\Threading\GameThread.cs" Link="Linked\GameThread.cs" />
     <Compile Include="..\Manager\Threading\ThreadData.cs" Link="Linked\ThreadData.cs" />
     <Compile Include="..\Manager\Plugins\PluginManager.cs" Link="Linked\PluginManager.cs" />
@@ -70,15 +71,15 @@
     <Compile Include="..\Manager\Threading\GenericThread.cs" Link="Linked\GenericThread.cs" />
     <Compile Include="..\Manager\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
     <Compile Include="..\Manager\Downloads\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
-    <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
-    <Compile Include="..\Manager\Extensions\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
+    <Compile Include="..\Manager\Common\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
+    <Compile Include="..\Manager\Common\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
     <Compile Include="..\Manager\Tasks\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />
     <Compile Include="..\Manager\Files\FileCacheManager.cs" Link="Linked\FileCacheManager.cs" />
     <Compile Include="..\Manager\Files\Folder.cs" Link="Linked\Folder.cs" />
     <Compile Include="..\Manager\Tasks\TaskManager.cs" Link="Linked\TaskManager.cs" />
     <Compile Include="..\Manager\UI\UserNotices.cs" Link="Linked\UserNotices.cs" />
     <Compile Include="..\Manager\NativeCalls\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
-    <Compile Include="..\Manager\NotificationType.cs" Link="Linked\NotificationType.cs" />
+    <Compile Include="..\Manager\UI\NotificationType.cs" Link="Linked\NotificationType.cs" />
     <Compile Include="..\Manager\Priority.cs" Link="Linked\Priority.cs" />
     <Compile Include="..\Manager\ConsoleCommands\DynamicConsoleCommandSuggestions.cs" Link="Linked\DynamicConsoleCommandSuggestions.cs" />
     <Compile Include="..\Manager\ConsoleCommands\LocalCommandDescAttribute.cs" Link="Linked\LocalCommandDescAttribute.cs" />

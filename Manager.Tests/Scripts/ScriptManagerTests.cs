@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Security;
 
 using IVSDKDotNet.Internal;
+using Manager.Common;
 using Manager.Plugins;
 using Manager.Scripts;
 using Manager.Threading;

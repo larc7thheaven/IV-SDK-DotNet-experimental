@@ -7,6 +7,8 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Manager;
 
+using Manager.Common;
+
 namespace Manager.Plugins
 {
     internal class FoundPlugin

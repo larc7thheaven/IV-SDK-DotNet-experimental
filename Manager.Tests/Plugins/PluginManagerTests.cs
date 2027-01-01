@@ -4,6 +4,7 @@ using System.Linq;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Manager;
+using Manager.Common;
 using Manager.Configuration;
 using Manager.Plugins;
 using Xunit;

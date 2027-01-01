@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 
 using IVSDKDotNet;
+using Manager.Common;
 using Manager.Configuration;
 using Manager.Files;
 using Manager.ScriptHookDotNet;

@@ -2,7 +2,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Manager.Extensions
+namespace Manager.Common
 {
     public static class IntPtrExtensions
     {

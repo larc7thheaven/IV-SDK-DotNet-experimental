@@ -1,5 +1,6 @@
 using System;
 
+using Manager.Common;
 using Manager.ConsoleCommands;
 using Manager.Scripts;
 using Xunit;

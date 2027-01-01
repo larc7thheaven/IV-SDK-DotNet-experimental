@@ -8,7 +8,6 @@ using GTAObject = GTA.Object;
 using bObject = GTA.@base.Object;
 
 using Manager.Common;
-using Manager.Extensions;
 
 namespace Manager.ScriptHookDotNet
 {

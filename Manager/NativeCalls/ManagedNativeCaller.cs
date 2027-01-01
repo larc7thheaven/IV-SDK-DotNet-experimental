@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 using IVSDKDotNet.Native;
 
-using Manager.Extensions;
+using Manager.Common;
 using Manager.Threading;
 
 namespace Manager.NativeCalls

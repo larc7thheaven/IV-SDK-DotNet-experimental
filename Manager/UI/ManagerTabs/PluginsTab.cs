@@ -4,6 +4,7 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
+using Manager.Common;
 using Manager.Plugins;
 using Manager.Threading;
 

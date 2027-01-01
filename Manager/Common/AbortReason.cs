@@ -1,4 +1,4 @@
-﻿namespace Manager
+﻿namespace Manager.Common
 {
     /// <summary>
     /// Why a script or plugin is aborted. Only for the log: what ForceNoAbort refuses is decided by the forceAbort and forceUnload arguments.

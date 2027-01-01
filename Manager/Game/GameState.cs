@@ -3,7 +3,7 @@
 using IVSDKDotNet.Internal;
 using IVSDKDotNet.Native;
 
-using Manager.Extensions;
+using Manager.Common;
 using Manager.Tasks;
 
 namespace Manager.Game

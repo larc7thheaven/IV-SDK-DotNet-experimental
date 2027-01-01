@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Manager.Extensions
+namespace Manager.Common
 {
     internal static class ProcessExtensions
     {

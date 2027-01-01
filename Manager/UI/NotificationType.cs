@@ -1,4 +1,4 @@
-﻿namespace Manager
+﻿namespace Manager.UI
 {
     public enum NotificationType
     {

@@ -103,8 +103,8 @@
     <Compile Include="Scripts\ScriptFileInfo.cs" />
     <Compile Include="Threading\GenericThread.cs" />
     <Compile Include="Threading\ThreadData.cs" />
-    <Compile Include="Extensions\ConcurrentQueueExtensions.cs" />
-    <Compile Include="Extensions\IntPtrExtensions.cs" />
+    <Compile Include="Common\ConcurrentQueueExtensions.cs" />
+    <Compile Include="Common\IntPtrExtensions.cs" />
     <Compile Include="Tasks\DelayedActionManager.cs" />
     <Compile Include="Files\FileCacheManager.cs" />
     <Compile Include="Common\MinHookManager.cs" />
@@ -124,7 +124,7 @@
     <Compile Include="UI\ManagerUI.cs" />
     <Compile Include="UI\ScriptFieldEditor.cs" />
     <Compile Include="UI\ConsoleUI.cs" />
-    <Compile Include="AbortReason.cs" />
+    <Compile Include="Common\AbortReason.cs" />
     <Compile Include="Game\AnniversaryEvents.cs" />
     <Compile Include="Common\AssemblyLoadErrors.cs" />
     <Compile Include="Game\FrameEventHold.cs" />
@@ -139,12 +139,12 @@
     <Compile Include="Common\SnapshotList.cs" />
     <Compile Include="Downloads\SupportersDownload.cs" />
     <Compile Include="Threading\GameThread.cs" />
-    <Compile Include="Extensions\ProcessExtensions.cs" />
+    <Compile Include="Common\ProcessExtensions.cs" />
     <Compile Include="Files\Folder.cs" />
     <Compile Include="Scripts\ScriptLoader.cs" />
     <Compile Include="NativeCalls\ManagedNativeCaller.cs" />
     <Compile Include="NativeCalls\NativeListParser.cs" />
-    <Compile Include="NotificationType.cs" />
+    <Compile Include="UI\NotificationType.cs" />
     <Compile Include="Priority.cs" />
     <Compile Include="ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="ScriptHookDotNet\SHDNContentCacheManager.cs" />

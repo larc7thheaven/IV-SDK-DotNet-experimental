@@ -51,8 +51,26 @@ namespace IVSDKDotNet
     {
         public static readonly HashSet<int> ActivePlayers = new HashSet<int>();
 
-        public static UIntPtr FindThePlayerPed() => UIntPtr.Zero;
+        public static UIntPtr PlayerPed;
+
+        public static UIntPtr FindThePlayerPed() => PlayerPed;
         public static bool IsPlayerActive(int id) => ActivePlayers.Contains(id);
+    }
+
+    /// <summary>A pool whose handles are the addresses plus one.</summary>
+    public class IVPool
+    {
+        public readonly HashSet<UIntPtr> Objects = new HashSet<UIntPtr>();
+
+        public uint GetHandle(UIntPtr address) => (uint)address + 1;
+        public UIntPtr GetFromHandle(uint handle) => Objects.FirstOrDefault(x => GetHandle(x) == handle);
+    }
+
+    public static class IVPools
+    {
+        public static IVPool PedPool;
+
+        public static IVPool GetPedPool() => PedPool;
     }
 
     public struct ImGuiIV_DrawingContext

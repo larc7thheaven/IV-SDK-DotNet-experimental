@@ -7,7 +7,6 @@ namespace Manager.Game
     /// <summary>Reads the pool handle of the player ped directly from the game. Works on any thread.</summary>
     internal static class PlayerPedHandle
     {
-
         // GetPedPool allocates a wrapper on each call, and ProcessAutomobile asks thousands of times a second.
         // The game creates its ped pool once and never replaces it.
         private static volatile IVPool pedPool;
@@ -31,6 +30,5 @@ namespace Manager.Game
             IVPool pool = GetPedPool();
             return pool != null && pool.GetFromHandle(handle) != UIntPtr.Zero;
         }
-
     }
 }

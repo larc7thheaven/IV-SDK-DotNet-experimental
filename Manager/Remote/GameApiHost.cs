@@ -6,6 +6,7 @@ using IVSDKDotNet.Enums;
 using IVSDKDotNet.Native;
 using static IVSDKDotNet.Native.Natives;
 
+using Manager.Common;
 using Manager.Scripts;
 
 namespace Manager.Remote

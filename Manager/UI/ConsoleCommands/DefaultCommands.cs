@@ -7,6 +7,7 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
 
+using Manager.Common;
 using Manager.ConsoleCommands;
 using Manager.Downloads;
 using Manager.Game;

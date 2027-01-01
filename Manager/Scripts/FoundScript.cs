@@ -9,6 +9,7 @@ using System.Windows.Forms;
 
 using IVSDKDotNet;
 
+using Manager.Common;
 using Manager.Tasks;
 using Manager.Threading;
 

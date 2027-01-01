@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 
-using Manager.Extensions;
+using Manager.Common;
 
 namespace Manager.Threading
 {

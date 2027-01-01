@@ -5,9 +5,9 @@ using System.Reflection;
 
 using GTA;
 
-using static IVSDKDotNet.Native.Natives;
+using Manager.Common;
 
-using Manager.Extensions;
+using static IVSDKDotNet.Native.Natives;
 
 namespace Manager.ScriptHookDotNet
 {

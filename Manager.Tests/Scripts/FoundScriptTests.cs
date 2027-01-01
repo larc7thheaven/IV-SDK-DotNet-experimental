@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
+using Manager.Common;
 using Manager.Scripts;
 using Manager.Threading;
 using Xunit;
