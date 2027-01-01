@@ -5,11 +5,12 @@
 
 namespace AddressSetter
 {
-	static uint32_t gCurrentExeVersion;
-	static uint32_t gBaseAddress;
-	static bool bAddressesRead = false;
-
-	static INI<>* gLoadedConfig = nullptr;
+	// The variables are inline, so a dll has one copy for all of its source files. None of them needs code to run
+	// before it can be used: a hook or a static object may ask for an address very early.
+	inline uint32_t gCurrentExeVersion = 0;
+	inline uint32_t gBaseAddress = 0;
+	inline volatile bool bAddressesRead = false;
+	inline SRWLOCK gInitLock = SRWLOCK_INIT;
 
 	// All config values, resolved once by Init() into a read-only table. Lookups never touch the INI parser
 	// afterwards: INI::get(section, key) selects the section through a shared pointer, so concurrent lookups
@@ -30,9 +31,10 @@ namespace AddressSetter
 		uint32_t hash;
 		ConfigValue* value;		// nullptr = empty slot
 	};
-	static std::vector<ConfigValue> gConfigValues;	// storage (not resized after the table is built)
-	static std::vector<ConfigSlot> gConfigTable;	// power-of-two sized, at most 50% full
-	static SRWLOCK gPatternLock = SRWLOCK_INIT;
+	// Both are created by Init() and kept until the game closes
+	inline std::vector<ConfigValue>* gConfigValues = nullptr;	// storage (not resized after the table is built)
+	inline std::vector<ConfigSlot>* gConfigTable = nullptr;		// power-of-two sized, at most 50% full
+	inline SRWLOCK gPatternLock = SRWLOCK_INIT;
 
 	static inline uint32_t HashConfigKey(const char* section, const char* key)
 	{
@@ -43,17 +45,17 @@ namespace AddressSetter
 		for (; *key; ++key) { h ^= (uint8_t)*key; h *= 16777619u; }
 		return h;
 	}
-	static inline void BuildConfigCache()
+	static inline void BuildConfigCache(INI<>& config)
 	{
 		size_t count = 0;
-		for (auto& section : gLoadedConfig->sections)
+		for (auto& section : config.sections)
 			if (section.second)
 				count += section.second->size();
 
-		gConfigValues.clear();
-		gConfigValues.reserve(count);
+		gConfigValues = new std::vector<ConfigValue>();
+		gConfigValues->reserve(count);
 
-		for (auto& section : gLoadedConfig->sections)
+		for (auto& section : config.sections)
 		{
 			if (!section.second)
 				continue;
@@ -72,7 +74,7 @@ namespace AddressSetter
 					v.resolved = true;
 				}
 
-				gConfigValues.push_back(std::move(v));
+				gConfigValues->push_back(std::move(v));
 			}
 		}
 
@@ -80,16 +82,17 @@ namespace AddressSetter
 		while (tableSize < count * 2)
 			tableSize <<= 1;
 
-		gConfigTable.assign(tableSize, ConfigSlot{ 0, nullptr });
+		gConfigTable = new std::vector<ConfigSlot>(tableSize, ConfigSlot{ 0, nullptr });
+		std::vector<ConfigSlot>& table = *gConfigTable;
 		const size_t mask = tableSize - 1;
 
-		for (ConfigValue& v : gConfigValues)
+		for (ConfigValue& v : *gConfigValues)
 		{
 			uint32_t h = HashConfigKey(v.section.c_str(), v.key.c_str());
 			size_t i = h & mask;
-			while (gConfigTable[i].value)
+			while (table[i].value)
 				i = (i + 1) & mask;
-			gConfigTable[i] = ConfigSlot{ h, &v };
+			table[i] = ConfigSlot{ h, &v };
 		}
 	}
 
@@ -146,67 +149,63 @@ namespace AddressSetter
 		plugin::gameVer = (plugin::eGameVersion)gCurrentExeVersion;
 	}
 
-	static inline bool LoadCurrentVersionConfig()
+	/// <summary>Reads the addresses for the running game.</summary>
+	/// <returns>What went wrong, or an empty string.</returns>
+	static inline std::string LoadAddresses()
 	{
+		gBaseAddress = (uint32_t)GetModuleHandle(NULL);
+
+		DetermineVersion();
+
+		// Class layouts are compiled in, so make sure this build matches the running game
+#ifdef IVSDK_CE
+		if (plugin::gameVer != plugin::VERSION_12059)
+			return "This build of IV-SDK .NET is for GTA IV Complete Edition 1.2.0.59, but the game version is " + std::to_string(gCurrentExeVersion) + ".\nUse a build compiled with IVSDK_CLASSIC for 1.0.7.0 / 1.0.8.0.";
+#else
+		if (plugin::gameVer == plugin::VERSION_12059)
+			return "This build of IV-SDK .NET is for GTA IV 1.0.7.0 / 1.0.8.0, but the game is Complete Edition 1.2.0.59.\nUse a build compiled without IVSDK_CLASSIC.";
+#endif
+
 		int numArgs;
 		LPWSTR* args = CommandLineToArgvW(GetCommandLineW(), &numArgs);
 
 		if (args == NULL)
-		{
-			MessageBoxA(NULL, "Failed to parse command line of current process!", "IVSDK", MB_ICONERROR);
-			exit(1);
-			return false;
-		}
+			return "Failed to parse command line of current process!";
 
 		std::filesystem::path rootPath =	std::filesystem::path(std::wstring(args[0])).remove_filename();
-		std::string finalPath =				rootPath.append("IVSDK").append(std::to_string(gCurrentExeVersion).append(".ini")).string();
+		std::string configPath =			rootPath.append("IVSDK").append(std::to_string(gCurrentExeVersion).append(".ini")).string();
 
 		LocalFree(args);
 
-		if (!DoesFileExists(finalPath))
-			return false;
+		if (!DoesFileExists(configPath))
+			return "Config file for version " + std::to_string(gCurrentExeVersion) + " was not found! IVSDK might not be compatible with this version yet.";
 
-		gLoadedConfig = new INI<>(finalPath, true);
-		return true;
+		INI<> config(configPath, true);
+		BuildConfigCache(config);
+		return std::string();
 	}
 	static inline void Init()
 	{
 		if (bAddressesRead)
 			return;
 
-		gBaseAddress = (uint32_t)GetModuleHandle(NULL);
+		// The game and the render thread can both be the first to ask for an address
+		AcquireSRWLockExclusive(&gInitLock);
 
-		// Dertemine the game version
-		DetermineVersion();
-
-		// Class layouts are compiled in, so make sure this build matches the running game
-#ifdef IVSDK_CE
-		if (plugin::gameVer != plugin::VERSION_12059)
+		std::string error;
+		if (!bAddressesRead)
 		{
-			MessageBoxA(NULL, std::string("This build of IV-SDK .NET is for GTA IV Complete Edition 1.2.0.59, but the game version is ").append(std::to_string(gCurrentExeVersion)).append(".\nUse a build compiled with IVSDK_CLASSIC for 1.0.7.0 / 1.0.8.0.").c_str(), "IVSDK", MB_ICONERROR);
-			exit(1);
-			return;
-		}
-#else
-		if (plugin::gameVer == plugin::VERSION_12059)
-		{
-			MessageBoxA(NULL, "This build of IV-SDK .NET is for GTA IV 1.0.7.0 / 1.0.8.0, but the game is Complete Edition 1.2.0.59.\nUse a build compiled without IVSDK_CLASSIC.", "IVSDK", MB_ICONERROR);
-			exit(1);
-			return;
-		}
-#endif
-
-		// Load config file according to the game version
-		if (!LoadCurrentVersionConfig())
-		{
-			MessageBoxA(NULL, std::string("Config file for version ").append(std::to_string(gCurrentExeVersion)).append(" was not found! IVSDK might not be compatible with this version yet.").c_str(), "IVSDK", MB_ICONERROR);
-			exit(1);
-			return;
+			error = LoadAddresses();
+			bAddressesRead = error.empty();
 		}
 
-		BuildConfigCache();
+		ReleaseSRWLockExclusive(&gInitLock);
 
-		bAddressesRead = true;
+		if (!error.empty())
+		{
+			MessageBoxA(NULL, error.c_str(), "IVSDK", MB_ICONERROR);
+			exit(1);
+		}
 	}
 
 	static inline ConfigValue* FindConfigValue(const char* section, const char* key)
@@ -214,15 +213,13 @@ namespace AddressSetter
 		if (!bAddressesRead)
 			Init();
 
-		if (gConfigTable.empty())
-			return nullptr;
-
+		const std::vector<ConfigSlot>& table = *gConfigTable;
 		const uint32_t h = HashConfigKey(section, key);
-		const size_t mask = gConfigTable.size() - 1;
+		const size_t mask = table.size() - 1;
 
 		for (size_t i = h & mask; ; i = (i + 1) & mask)
 		{
-			const ConfigSlot& slot = gConfigTable[i];
+			const ConfigSlot& slot = table[i];
 			if (!slot.value)
 				return nullptr;
 			if (slot.hash == h && slot.value->section == section && slot.value->key == key)

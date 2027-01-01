@@ -6,5 +6,8 @@
         public static void WriteToDebugOutput(Priority priority, string str, params object[] args)
         {
         }
+        public static void BreakInDebugger()
+        {
+        }
     }
 }

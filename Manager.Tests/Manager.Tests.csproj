@@ -13,6 +13,14 @@
 
   <ItemGroup>
     <Compile Include="..\Manager\AbortReason.cs" Link="Linked\AbortReason.cs" />
+    <Compile Include="..\Manager\Classes\AssemblyLoadErrors.cs" Link="Linked\AssemblyLoadErrors.cs" />
+    <Compile Include="..\Manager\Classes\Plugins\FoundPlugin.cs" Link="Linked\FoundPlugin.cs" />
+    <Compile Include="..\Manager\Classes\Threading\GameThread.cs" Link="Linked\GameThread.cs" />
+    <Compile Include="..\Manager\Classes\Threading\ThreadData.cs" Link="Linked\ThreadData.cs" />
+    <Compile Include="..\Manager\Managers\PluginManager.cs" Link="Linked\PluginManager.cs" />
+    <Compile Include="..\Manager\Managers\ThreadManager.cs" Link="Linked\ThreadManager.cs" />
+    <Compile Include="..\Manager\UI\ImGuiStyleReset.cs" Link="Linked\ImGuiStyleReset.cs" />
+    <Compile Include="..\Manager\UI\ImGuiTheme.cs" Link="Linked\ImGuiTheme.cs" />
     <Compile Include="..\Manager\Classes\Config.cs" Link="Linked\Config.cs" />
     <Compile Include="..\Manager\Classes\Game\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
     <Compile Include="..\Manager\Classes\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />

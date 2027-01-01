@@ -119,13 +119,7 @@ namespace Manager.Managers
 
                 Logger.LogEx("Found IV-SDK .NET Plugin: {0}", entryPoint.FullName);
 
-                ManagerPlugin plugin = (ManagerPlugin)assembly.CreateInstance(entryPoint.FullName);
-
-                string resourceFolderPath = Path.Combine(CLR.CLRBridge.IVSDKDotNetPluginsPath, fileName);
-                if (Directory.Exists(resourceFolderPath))
-                    plugin.PluginResourceFolder = resourceFolderPath;
-
-                return activePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, entryPoint));
+                return RegisterPlugin(fileName, path, entryPoint);
             }
             catch (Exception ex)
             {
@@ -137,6 +131,18 @@ namespace Manager.Managers
 #endif
                 return false;
             }
+        }
+
+        /// <summary>Creates the plugin and adds it to the active ones. The caller handles an exception of its constructor.</summary>
+        internal static bool RegisterPlugin(string fileName, string path, Type entryPoint)
+        {
+            ManagerPlugin plugin = (ManagerPlugin)Activator.CreateInstance(entryPoint);
+
+            string resourceFolderPath = Path.Combine(CLR.CLRBridge.IVSDKDotNetPluginsPath, fileName);
+            if (Directory.Exists(resourceFolderPath))
+                plugin.PluginResourceFolder = resourceFolderPath;
+
+            return activePlugins.Add(new FoundPlugin(fileName, path, entryPoint.Assembly, plugin, entryPoint));
         }
 
         // Unload stuff
@@ -200,7 +206,7 @@ namespace Manager.Managers
         #region Functions
         /// <summary>
         /// Runs the action for every loaded plugin, iterating a snapshot: plugins unloaded meanwhile (also by the action,
-        /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so their Raise* calls return.
+        /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so RaiseOn skips them.
         /// </summary>
         private static void ForEachPlugin(Action<FoundPlugin> action)
         {

@@ -7,21 +7,33 @@ using System.Windows.Forms;
 
 using IVSDKDotNet;
 using Manager.Classes.Scripts;
+using Manager.Classes.Threading;
 using Manager.Managers;
 using Xunit;
 
 namespace Manager.Tests
 {
     // The host and the thread list are static
-    [Collection("FoundScript")]
-    public class FoundScriptTests
+    [Collection("ThreadManager")]
+    public sealed class FoundScriptTests : IDisposable
     {
         private readonly FakeHost host = new FakeHost();
 
         public FoundScriptTests()
         {
             FoundScript.Host = host;
-            ThreadManager.ShutDown.Clear();
+            ThreadManager.Init();
+        }
+        public void Dispose()
+        {
+            ThreadManager.Shutdown();
+        }
+
+        private static NetThread RegisteredThread()
+        {
+            NetThread thread = new GenericThread(() => { });
+            Assert.True(ThreadManager.TryRegisterThread(thread, "Test"));
+            return thread;
         }
 
         private static TestedScript ConstructedScript()
@@ -56,14 +68,15 @@ namespace Manager.Tests
         [Fact]
         public void ScriptAbortedWhileItsConstructorRuns_IsDisposedAndNeverStarts()
         {
-            TestedScript script = new TestedScript { ThreadID = 7 };
+            NetThread thread = RegisteredThread();
+            TestedScript script = new TestedScript { ThreadID = thread.ThreadId };
             script.InConstructor = () => Assert.True(script.Abort(AbortReason.Manager, false));
 
             Assert.False(script.ConstructScript());
 
             Assert.False(script.IsReady());
             Assert.Equal(new[] { "Dispose" }, script.Steps);
-            Assert.Equal(new[] { 7 }, ThreadManager.ShutDown);
+            Assert.True(thread.WasShutdownRequested);
         }
 
         [Fact]
@@ -83,7 +96,8 @@ namespace Manager.Tests
         {
             TestedScript script = ConstructedScript();
             Guid id = script.ID;
-            script.ThreadID = 3;
+            NetThread thread = RegisteredThread();
+            script.ThreadID = thread.ThreadId;
             script.AddConsoleCommand("Test", args => { });
             script.AddPhoneNumber("555-01", () => { });
 
@@ -92,7 +106,7 @@ namespace Manager.Tests
 
             Assert.Equal(new[] { "Uninitialize", "Save", "Dispose" }, script.Steps);
             Assert.Equal(new[] { id }, host.Aborted);
-            Assert.Equal(new[] { 3 }, ThreadManager.ShutDown);
+            Assert.True(thread.WasShutdownRequested);
             Assert.False(script.IsReady());
             Assert.Empty(script.ConsoleCommands);
             Assert.Empty(script.BoundPhoneNumbers);

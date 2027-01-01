@@ -358,54 +358,56 @@ void ImGuiDraw::OnAfterD3D9DeviceReset()
 	}
 }
 
+typedef IVSDKDotNet::Enums::ePadControls PadControl; // the SDK has an enum with the same name
+
 // Controls with a middle position: 128 is "not moved". With 0 the player walks or looks in one direction.
-static bool IsLookAxis(ePadControls control)
+static bool IsLookAxis(PadControl control)
 {
 	switch (control)
 	{
-		case ePadControls::INPUT_LOOK_LEFT:
-		case ePadControls::INPUT_LOOK_RIGHT:
-		case ePadControls::INPUT_LOOK_UP:
-		case ePadControls::INPUT_LOOK_DOWN:
-		case ePadControls::INPUT_MOUSE_UD:
-		case ePadControls::INPUT_MOUSE_LR:
+		case PadControl::INPUT_LOOK_LEFT:
+		case PadControl::INPUT_LOOK_RIGHT:
+		case PadControl::INPUT_LOOK_UP:
+		case PadControl::INPUT_LOOK_DOWN:
+		case PadControl::INPUT_MOUSE_UD:
+		case PadControl::INPUT_MOUSE_LR:
 			return true;
 	}
 	return false;
 }
-static bool IsMoveAxis(ePadControls control)
+static bool IsMoveAxis(PadControl control)
 {
 	switch (control)
 	{
-		case ePadControls::INPUT_MOVE_LEFT:
-		case ePadControls::INPUT_MOVE_RIGHT:
-		case ePadControls::INPUT_MOVE_UP:
-		case ePadControls::INPUT_MOVE_DOWN:
-		case ePadControls::INPUT_VEH_MOVE_LEFT:
-		case ePadControls::INPUT_VEH_MOVE_RIGHT:
-		case ePadControls::INPUT_VEH_MOVE_UP:
-		case ePadControls::INPUT_VEH_MOVE_DOWN:
-		case ePadControls::INPUT_VEH_MOVE_LEFT_2:
-		case ePadControls::INPUT_VEH_MOVE_RIGHT_2:
+		case PadControl::INPUT_MOVE_LEFT:
+		case PadControl::INPUT_MOVE_RIGHT:
+		case PadControl::INPUT_MOVE_UP:
+		case PadControl::INPUT_MOVE_DOWN:
+		case PadControl::INPUT_VEH_MOVE_LEFT:
+		case PadControl::INPUT_VEH_MOVE_RIGHT:
+		case PadControl::INPUT_VEH_MOVE_UP:
+		case PadControl::INPUT_VEH_MOVE_DOWN:
+		case PadControl::INPUT_VEH_MOVE_LEFT_2:
+		case PadControl::INPUT_VEH_MOVE_RIGHT_2:
 			return true;
 	}
 	return false;
 }
-static bool IsAxisOfMouseAndKeyboard(ePadControls control)
+static bool IsAxisOfMouseAndKeyboard(PadControl control)
 {
 	switch (control)
 	{
-		case ePadControls::INPUT_VEH_GUN_LEFT:
-		case ePadControls::INPUT_VEH_GUN_RIGHT:
-		case ePadControls::INPUT_VEH_GUN_UP:
-		case ePadControls::INPUT_VEH_GUN_DOWN:
-		case ePadControls::INPUT_FRONTEND_AXIS_X:
-		case ePadControls::INPUT_FRONTEND_AXIS_Y:
-		case ePadControls::INPUT_FRONTEND_RIGHT_AXIS_X:
-		case ePadControls::INPUT_FRONTEND_RIGHT_AXIS_Y:
-		case ePadControls::INPUT_FRONTEND_AXIS_UD:
-		case ePadControls::INPUT_FRONTEND_AXIS_LR:
-		case ePadControls::INPUT_MOVE_KEY_STUNTJUMP:
+		case PadControl::INPUT_VEH_GUN_LEFT:
+		case PadControl::INPUT_VEH_GUN_RIGHT:
+		case PadControl::INPUT_VEH_GUN_UP:
+		case PadControl::INPUT_VEH_GUN_DOWN:
+		case PadControl::INPUT_FRONTEND_AXIS_X:
+		case PadControl::INPUT_FRONTEND_AXIS_Y:
+		case PadControl::INPUT_FRONTEND_RIGHT_AXIS_X:
+		case PadControl::INPUT_FRONTEND_RIGHT_AXIS_Y:
+		case PadControl::INPUT_FRONTEND_AXIS_UD:
+		case PadControl::INPUT_FRONTEND_AXIS_LR:
+		case PadControl::INPUT_MOVE_KEY_STUNTJUMP:
 			return true;
 	}
 	return false;
@@ -421,7 +423,7 @@ static void SetControl(tPadValues* values, uint8_t value)
 static void ReportSwallowedPauseKey(CPad* pad)
 {
 	static ULONGLONG s_lastPauseLog = 0;
-	tPadValues* pause = &pad->m_aValues[(int)ePadControls::INPUT_FRONTEND_PAUSE];
+	tPadValues* pause = &pad->m_aValues[(int)PadControl::INPUT_FRONTEND_PAUSE];
 
 	if (pause->m_nCurrentValue == 0 || pause->m_nLastValue != 0 || GetTickCount64() - s_lastPauseLog <= 2000)
 		return;
@@ -452,7 +454,7 @@ void ImGuiDraw::KeepInputFromGame(CPad* pad)
 	for (int i = 0; i < 187; i++)
 	{
 		tPadValues* values = &pad->m_aValues[i];
-		ePadControls control = (ePadControls)i;
+		PadControl control = (PadControl)i;
 
 		if (IsLookAxis(control))
 		{
