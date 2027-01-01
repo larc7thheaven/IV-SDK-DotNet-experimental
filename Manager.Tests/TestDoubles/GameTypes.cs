@@ -39,9 +39,20 @@ namespace IVSDKDotNet
         public void Dispose() => Events.Add("Dispose");
     }
 
+    public class IVPhoneInfo
+    {
+        public static IVPhoneInfo ThePhoneInfo { get; set; }
+
+        public uint State { get; set; }
+        public string CurrentNumberInput { get; set; }
+    }
+
     public static class IVPlayerInfo
     {
+        public static readonly HashSet<int> ActivePlayers = new HashSet<int>();
+
         public static UIntPtr FindThePlayerPed() => UIntPtr.Zero;
+        public static bool IsPlayerActive(int id) => ActivePlayers.Contains(id);
     }
 
     public struct ImGuiIV_DrawingContext
@@ -86,6 +97,16 @@ namespace IVSDKDotNet
     }
 }
 
+namespace IVSDKDotNet.Enums
+{
+    public enum ePhoneState : uint
+    {
+        Hidden = 1000,
+        CallingNumber = 1005,
+        CalledNumberBusy = 1007
+    }
+}
+
 namespace IVSDKDotNet.Attributes
 {
     public sealed class ShowStaticFieldsInInspector : Attribute
@@ -100,42 +121,12 @@ namespace IVSDKDotNet.Native
         public static bool IS_PAUSE_MENU_ACTIVE() => false;
         public static bool IS_SCREEN_FADING_OUT() => false;
         public static bool IS_SCREEN_FADED_OUT() => false;
-    }
-}
 
-namespace GTA
-{
-    public enum ScriptEvent
-    {
-        ctor,
-        Tick,
-        PerFrameDrawing
-    }
+        /// <summary>The lines scripts drew on the screen.</summary>
+        public static readonly List<string> DrawnTexts = new List<string>();
 
-    public class KeyEventArgs : EventArgs
-    {
-        public KeyEventArgs(Keys keyWithModifiers) { }
-    }
-
-    public class ScriptCommandEventArgs : EventArgs
-    {
-        public ScriptCommandEventArgs(Script sender, string command, object[] args) { }
-    }
-
-    public class Script : IDisposable
-    {
-        public Guid GUID { get; } = Guid.NewGuid();
-        public IVSDKDotNet.SettingsFile pSettings;
-
-        public void DoTick() { }
-        public void DoKeyDown(KeyEventArgs e) { }
-        public void DoKeyUp(KeyEventArgs e) { }
-        public void ProcessBoundKeys(Keys keys) { }
-        public void DoPerFrameDrawing(IVSDKDotNet.ImGuiIV_DrawingContext ctx) { }
-        public void DoPerFrameScriptDrawing() { }
-        public void ConsoleCommandReceived(string command, string[] args) { }
-        public void ScriptCommandReceived(ScriptCommandEventArgs e) { }
-        public void Dispose() { }
+        public static void SET_TEXT_SCALE(float x, float y) { }
+        public static void DISPLAY_TEXT_WITH_LITERAL_STRING(float x, float y, string label, string text) => DrawnTexts.Add(text);
     }
 }
 
@@ -143,24 +134,6 @@ namespace IVSDKDotNet.Exceptions
 {
     public class NativeNotFoundException : Exception
     {
-    }
-}
-
-namespace Manager.ScriptHookDotNet
-{
-    // The real one holds entities of the game
-    internal static class SHDNManager
-    {
-        public static bool IsScriptHookDotNetUsable = true;
-
-        public static void Init() { }
-        public static void SetCurrentScript(GTA.ScriptEvent forEvent, GTA.Script script) { }
-    }
-
-    internal static class SHDNContentCacheManager
-    {
-        public static void Init() { }
-        public static void ForceRemoveAll() { }
     }
 }
 
@@ -228,6 +201,7 @@ namespace CLR
         public static string IVSDKDotNetPluginsPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoPlugins");
         public static string IVSDKDotNetScriptsPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoScripts");
         public static bool DisableScriptHookDotNetLoading { get; set; }
+        public static string IVSDKDotNetBinaryPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoBinaries");
         public static Version Version { get; set; } = new Version(1, 0);
         public static string IVSDKDotNetDataPath { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ManagerTests.NoData");
     }

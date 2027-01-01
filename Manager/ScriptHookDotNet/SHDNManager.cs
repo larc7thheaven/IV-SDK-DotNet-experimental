@@ -66,6 +66,7 @@ namespace Manager.ScriptHookDotNet
                 return;
 
             wasInitialized = false;
+            IsScriptHookDotNetUsable = false;
             fontsToBeCreated = null;
         }
 

@@ -13,6 +13,12 @@ Until then the old form stays, and new code should not copy it.
 | Weapon types in `IVPedWeaponSlot`, `IVPedWeapons` and `IVPhysical` | `uint` or `int` | `eWeaponType` |
 | `IVPedModelInfo.PedType` | `uint` | `ePedType` |
 | `IVVehicle.DoorLock` | `uint` | `eVehicleDoorLock`, and `eDoorLock` can go |
+| `IVVehicle.GetCameraType` | `int` | `eVehicleCameraType` |
+| `IVCam.GetCamOfType`, `IVCamera.CreateCam` | `int` | `eCamType` |
+| The light type in `IVShadows` | `uint` | `eLightType` |
+| `IVPickups.PickupTypes`, `GetTypeOfPickup` and `CreatePickup`, `IVPickup.Type` | `char`, `byte` and `int` | `ePickupType` |
+| `GetVehicle` of a ped, `IVPlayerInfo.FindThePlayerPed` | `UIntPtr` | `IVVehicle` and `IVPed` |
+| The thread, event and result codes in `ManagerScript`, which `ScriptHookDotNet.dll` also uses | `int` | enums |
 
 ## Names
 
@@ -21,6 +27,8 @@ Until then the old form stays, and new code should not copy it.
 | `ShowStaticFieldsInInspector` | `ShowStaticFieldsInInspectorAttribute` |
 | `ManagerPlugin.OnBeforeScriptsReloadDelegate` | `OnBeforeScriptsAbortDelegate` |
 | `ManagerScript.IsThisThreadTheScriptRenderThread(threadId)` | `IsScriptRenderThread(threadId)` |
+| `ManagerScript.TryGetNativeHashByName` | `GetNativeHashByName`, or return `bool` with an `out` hash |
+| `ManagerScript.GetActiveScriptsCount` | `GetActiveScriptCount`, like in `Script` |
 
 ## Parameters
 

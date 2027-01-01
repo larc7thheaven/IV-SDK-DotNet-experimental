@@ -69,48 +69,43 @@ namespace Manager.ScriptHookDotNet
             // Process delete queue (only what was queued before this call; one failing delete must not stop the rest)
             deleteQueue.DrainPending(deleteAction => deleteAction.Invoke(), ex => LogProcessError("deleting a cached entity", ex));
 
-#if !DEBUG
             try
             {
-#endif
-            foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
-            {
-                CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(isScriptLoaded);
-                if (reason == null)
-                    continue;
+                foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
+                {
+                    CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(isScriptLoaded);
+                    if (reason == null)
+                        continue;
 
-                bObject obj = entry.Value.TheEntity;
+                    bObject obj = entry.Value.TheEntity;
 
-                QueueEntityRemoval(entry.Key);
+                    QueueEntityRemoval(entry.Key);
 
-                Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Type: {1}, UID: {2}) will be removed from cache! Reason: {3}", obj.GetType().Name, obj.Type, obj.UID, reason);
-            }
+                    Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Type: {1}, UID: {2}) will be removed from cache! Reason: {3}", obj.GetType().Name, obj.Type, obj.UID, reason);
+                }
 
-            // Update active players and remove inactive players
-            foreach (KeyValuePair<int, Player> entry in cachedPlayers)
-            {
-                // Make sure the player ped handle is up-to-date
-                entry.Value.EnsurePlayerPedHandleIsUpToDate();
+                // Update active players and remove inactive players
+                foreach (KeyValuePair<int, Player> entry in cachedPlayers)
+                {
+                    // Make sure the player ped handle is up-to-date
+                    entry.Value.EnsurePlayerPedHandleIsUpToDate();
 
-                // Dont remove the local player
-                if (entry.Value.isLocalPlayer)
-                    continue;
-                // Dont remove active players
-                if (IVSDKDotNet.IVPlayerInfo.IsPlayerActive(entry.Key))
-                    continue;
+                    // Dont remove the local player
+                    if (entry.Value.isLocalPlayer)
+                        continue;
+                    // Dont remove active players
+                    if (IVSDKDotNet.IVPlayerInfo.IsPlayerActive(entry.Key))
+                        continue;
 
-                QueuePlayerRemoval(entry.Key);
+                    QueuePlayerRemoval(entry.Key);
 
-                Helper.WriteToDebugOutput(Priority.Default, "Cached Player (ID: {0}) will be removed from cache! Reason: Inactive", entry.Key);
-            }
-
-#if !DEBUG
+                    Helper.WriteToDebugOutput(Priority.Default, "Cached Player (ID: {0}) will be removed from cache! Reason: Inactive", entry.Key);
+                }
             }
             catch (Exception ex)
-		    {
+            {
                 LogProcessError("processing the cache", ex);
             }
-#endif
         }
 
         private static readonly PerFrameErrorLog processErrors = new PerFrameErrorLog();

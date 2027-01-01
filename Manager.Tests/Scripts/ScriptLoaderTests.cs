@@ -67,7 +67,7 @@ namespace Manager.Tests
 
             LoadedScript.FailsToConstruct = false;
             LoadedScript.FailsToInitialize = false;
-            SHDNManager.IsScriptHookDotNetUsable = true;
+            SHDNManager.Shutdown();
             Helper.ScriptConfig = null;
             CLR.CLRBridge.IVSDKDotNetScriptsPath = oldScriptsPath;
             Directory.Delete(directory, true);
@@ -244,7 +244,10 @@ namespace Manager.Tests
             FileCacheManager.Shutdown();
             FileCacheManager.Init(directory);
             Config.LoadScriptHookDotNetScripts = isTurnedOn;
-            SHDNManager.IsScriptHookDotNetUsable = isUsable;
+            SHDNManager.Init();
+            if (isUsable)
+                SHDNManager.LoadIncludedScriptHookDotNetAssembly(); // finds the GTA.Script of this assembly, which has what the Manager needs
+            Logger.Messages.Clear();
 
             Assert.Equal(LoadScriptResult.Failed, ScriptLoader.LoadScript(name));
 

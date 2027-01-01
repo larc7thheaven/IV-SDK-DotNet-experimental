@@ -31,6 +31,10 @@
     <Compile Include="..\Manager\Classes\Scripts\ScriptThread.cs" Link="Linked\ScriptThread.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptConfig.cs" Link="Linked\ScriptConfig.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptDependencyInfo.cs" Link="Linked\ScriptDependencyInfo.cs" />
+    <Compile Include="..\Manager\ScriptHookDotNet\SHDNManager.cs" Link="Linked\SHDNManager.cs" />
+    <Compile Include="..\Manager\ScriptHookDotNet\SHDNContentCacheManager.cs" Link="Linked\SHDNContentCacheManager.cs" />
+    <Compile Include="..\Manager\ScriptHookDotNet\CachedEntity.cs" Link="Linked\CachedEntity.cs" />
+    <Compile Include="..\Manager\Classes\Game\PhoneNumberWatcher.cs" Link="Linked\PhoneNumberWatcher.cs" />
     <Compile Include="..\Manager\Classes\Config.cs" Link="Linked\Config.cs" />
     <Compile Include="..\Manager\Classes\Game\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
     <Compile Include="..\Manager\Classes\Scripts\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />
