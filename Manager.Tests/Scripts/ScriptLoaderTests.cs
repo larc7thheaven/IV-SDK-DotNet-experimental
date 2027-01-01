@@ -128,7 +128,7 @@ namespace Manager.Tests
             SHDNManager.Init();
             if (isUsable)
                 SHDNManager.LoadIncludedScriptHookDotNetAssembly(); // finds the GTA.Script of this assembly, which has what the Manager needs
-            Logger.Messages.Clear();
+            Logger.Clear();
 
             Assert.Equal(LoadScriptResult.Failed, ScriptLoader.LoadScript(name));
 

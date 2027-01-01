@@ -19,7 +19,7 @@ namespace Manager.Tests
             Directory.CreateDirectory(bin);
             File.Copy(typeof(FactAttribute).Assembly.Location, Path.Combine(bin, "xunit.core.dll"));
             FileCacheManager.Init(directory);
-            Logger.Messages.Clear();
+            Logger.Clear();
         }
         public void Dispose()
         {

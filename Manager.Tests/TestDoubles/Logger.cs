@@ -15,6 +15,11 @@ public static class Logger
     public static void LogWarningEx(string format, params object[] args) => Messages.Enqueue("WARNING " + string.Format(format, args));
     public static void LogErrorEx(string format, params object[] args) => Messages.Enqueue("ERROR " + string.Format(format, args));
 
+    public static void Clear()
+    {
+        while (Messages.TryDequeue(out _)) { }
+    }
+
     public static bool Contains(string fragment)
     {
         foreach (string message in Messages)

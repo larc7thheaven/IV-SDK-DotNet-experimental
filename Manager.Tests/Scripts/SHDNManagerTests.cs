@@ -14,7 +14,7 @@ namespace Manager.Tests
     {
         public SHDNManagerTests()
         {
-            Logger.Messages.Clear();
+            Logger.Clear();
             Natives.DrawnTexts.Clear();
             SHDNManager.Init();
         }

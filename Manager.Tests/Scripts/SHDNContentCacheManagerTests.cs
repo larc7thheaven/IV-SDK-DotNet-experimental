@@ -19,7 +19,7 @@ namespace Manager.Tests
 
         public SHDNContentCacheManagerTests()
         {
-            Logger.Messages.Clear();
+            Logger.Clear();
             SHDNContentCacheManager.Init();
         }
         public void Dispose()
