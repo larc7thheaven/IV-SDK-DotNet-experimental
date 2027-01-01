@@ -10,7 +10,6 @@ using System.Windows.Forms;
 using Newtonsoft.Json;
 
 using IVSDKDotNet;
-using IVSDKDotNet.Native;
 using IVSDKDotNet.Attributes;
 
 using Manager.Managers;
@@ -69,19 +68,15 @@ namespace Manager.Classes.Scripts
 
             script.RaiseTick();
 
-            // Raise WaitTick if can tick
             DateTime utcNow = DateTime.UtcNow;
 
             if (nextTick == DateTime.MinValue)
                 nextTick = utcNow.AddMilliseconds(script.WaitTickInterval);
 
-            if (!(utcNow > nextTick))
-                // Tick is not allowed yet
+            if (utcNow <= nextTick)
                 return;
-            else
-                // Set next tick
-                nextTick = DateTime.UtcNow.AddMilliseconds(script.WaitTickInterval);
 
+            nextTick = utcNow.AddMilliseconds(script.WaitTickInterval);
             script.RaiseWaitTick();
         }
         public override void RaiseGameLoad()
@@ -168,12 +163,10 @@ namespace Manager.Classes.Scripts
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         protected override bool Construct()
         {
-            // Log
             Logger.LogEx("Constructing IV-SDK .NET script: {0} ({1})...", EntryPoint.FullName, TheFileInfo.FileName);
 
             try
             {
-                // Create new instance
                 Script script = (Script)theAssembly.CreateInstance(EntryPoint.FullName);
 
                 if (script == null)
@@ -182,7 +175,6 @@ namespace Manager.Classes.Scripts
                     return false;
                 }
 
-                // Assign newly created instance to the script object
                 theScriptObject = script;
 
                 // Check if script ID is already assigned to another script
@@ -190,7 +182,7 @@ namespace Manager.Classes.Scripts
                 if (possibleConflictingScript != null && possibleConflictingScript.TheFileInfo.FileName != TheFileInfo.FileName)
                 {
                     Helper.WriteToDebugOutput(Priority.High, "ID of script '{0}' conflicts with script '{1}'!", TheFileInfo.FileName, possibleConflictingScript.TheFileInfo.FileName);
-                    Host.HandleScriptIdConflict(ScriptType.IVSDKDotNet, script, EntryPoint.FullName);
+                    Host.HandleScriptIdConflict(script, EntryPoint.FullName);
 
                     // Disposed by HandleScriptIdConflict; without it, ID would report the other script's ID
                     theScriptObject = null;
@@ -218,7 +210,6 @@ namespace Manager.Classes.Scripts
                 return false;
             }
 
-            // Get the public fields of the script
             CollectPublicFields();
 
             return true;
@@ -258,7 +249,7 @@ namespace Manager.Classes.Scripts
 
                 FieldInfo[] fields = t.GetFields(BindingFlags.Public | BindingFlags.Static);
 
-                if (fields == null || fields.Length == 0)
+                if (fields.Length == 0)
                     continue;
 
                 OtherPublicFields.Add(fields);
@@ -285,7 +276,7 @@ namespace Manager.Classes.Scripts
         public override bool CanBeAborted(AbortReason reason, bool forceAbort)
         {
             // Not constructed (or already disposed): nothing refuses
-            if (forceAbort || TheScript == null || !TheScript.ForceNoAbort)
+            if (forceAbort || !Classes.Config.AllowScriptsToForceNoAbort || TheScript == null || !TheScript.ForceNoAbort)
                 return true;
 
             return reason == AbortReason.Manual;
@@ -322,43 +313,14 @@ namespace Manager.Classes.Scripts
         }
         public bool AreScriptConfigDependenciesPresent()
         {
-            if (Config == null)
-                return true;
-            if (!Config.HasDependencyInfo())
-                return true;
-
-            int count = 0;
-
-            // Check dependencies
-            for (int i = 0; i < Config.Dependencies.Count; i++)
-            {
-                ScriptDependencyInfo dependencyInfo = Config.Dependencies[i];
-
-                if (FileCacheManager.IsFilePresentWithVersionCheck(Folder.Any, dependencyInfo.FileName, dependencyInfo.SpecificVersion))
-                    count++;
-            }
-
-            return count == Config.Dependencies.Count;
+            return Config?.Dependencies == null
+                || Config.Dependencies.All(x => FileCacheManager.IsFilePresent(x.FileName, x.SpecificVersion));
         }
         public bool AreScriptConfigIncompatibleModsPresent()
         {
-            if (Config == null)
-                return false;
-            if (!Config.HasIncompatibleMods())
-                return false;
-
-            // Check incompatible mods
-            for (int i = 0; i < Config.IncompatibleMods.Count; i++)
-            {
-                string incompatibleMod = Config.IncompatibleMods[i];
-
-                if (FileCacheManager.IsFilePresent(Folder.Any, incompatibleMod))
-                    return true;
-            }
-
-            return false;
+            return Config?.IncompatibleMods != null
+                && Config.IncompatibleMods.Any(x => FileCacheManager.IsFilePresent(x));
         }
-
         #endregion
 
     }

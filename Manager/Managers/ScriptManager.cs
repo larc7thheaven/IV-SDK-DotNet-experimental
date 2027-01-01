@@ -1,20 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security;
-using System.Text;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
 
 using Manager.Classes;
 using Manager.Classes.Scripts;
-using Manager.UI;
-using Manager.Classes.Tasks;
+using Manager.ScriptHookDotNet;
 
 namespace Manager.Managers
 {
@@ -25,16 +22,7 @@ namespace Manager.Managers
         private static bool wasInitialized;
 
         private static readonly object abortLock = new object();
-        private static List<FoundScript> activeScripts;
-
-        // Copy-on-write snapshot of activeScripts. Every add/remove/clear happens under listLock and rebuilds this array,
-        // so events, queries and the UI can iterate it from any thread while scripts are added or removed (for example
-        // when a script throws inside an event and gets aborted, or a constructor fails on a script thread).
-        // listLock is only held for the list operation itself, never while calling out.
-        private static readonly object listLock = new object();
-        private static volatile FoundScript[] activeScriptsSnapshot = new FoundScript[0];
-
-        public static DateTime LastScriptLoadTime;
+        private static readonly SnapshotList<FoundScript> activeScripts = new SnapshotList<FoundScript>(onRemoved: x => x.RemovedFromManager = true);
 
         // Textures registered for a script name that matched no active script; released when all scripts are aborted
         private static readonly List<IntPtr> unownedTextures = new List<IntPtr>();
@@ -47,7 +35,7 @@ namespace Manager.Managers
         /// here instead of showing up later as a null thread or as no scripts being loaded. Query and per-frame methods stay quiet,
         /// because the UI and shutdown legitimately reach them while the manager is not running.
         /// </summary>
-        private static void ThrowIfNotInitialized(string caller)
+        public static void ThrowIfNotInitialized(string caller)
         {
             if (!wasInitialized)
                 throw new InvalidOperationException("ScriptManager." + caller + " was called before ScriptManager.Init() or after ScriptManager.Shutdown().");
@@ -58,7 +46,7 @@ namespace Manager.Managers
         {
             public void HandleScriptFault(FoundScript script, string eventName, Exception ex, bool inConstructor) => HandleScriptException(script, eventName, ex, inConstructor);
             public FoundScript FindScript(Guid id) => GetFoundScript(id);
-            public void HandleScriptIdConflict(ScriptType scriptType, object script, string fullName) => ScriptManager.HandleScriptIdConflict(scriptType, script, fullName);
+            public void HandleScriptIdConflict(Script script, string fullName) => ScriptManager.HandleScriptIdConflict(script, fullName);
             public void OnScriptLoaded(Guid id) => PluginManager.RaiseOnScriptLoad(id);
             public void OnScriptAborted(Guid id) => PluginManager.RaiseOnScriptAbort(id);
         }
@@ -70,11 +58,7 @@ namespace Manager.Managers
 
             FoundScript.Host = new ScriptHost();
 
-            lock (listLock)
-            {
-                activeScripts = new List<FoundScript>();
-                activeScriptsSnapshot = new FoundScript[0];
-            }
+            activeScripts.Open();
 
             wasInitialized = true;
         }
@@ -84,47 +68,7 @@ namespace Manager.Managers
                 return;
 
             wasInitialized = false;
-
-            lock (listLock)
-            {
-                if (activeScripts != null)
-                {
-                    MarkRemoved(activeScripts);
-                    activeScripts.Clear();
-                    activeScripts = null;
-                }
-                activeScriptsSnapshot = new FoundScript[0];
-            }
-        }
-
-        // Must be called with listLock held
-        private static void RebuildSnapshot()
-        {
-            activeScriptsSnapshot = activeScripts.ToArray();
-        }
-        private static void MarkRemoved(IEnumerable<FoundScript> scripts)
-        {
-            foreach (FoundScript fs in scripts)
-                fs.RemovedFromManager = true;
-        }
-        private static int RemoveActiveScriptsWhere(Predicate<FoundScript> match)
-        {
-            lock (listLock)
-            {
-                if (activeScripts == null) // Shutdown ran meanwhile
-                    return 0;
-
-                int removed = activeScripts.RemoveAll(x =>
-                {
-                    if (!match(x))
-                        return false;
-
-                    x.RemovedFromManager = true;
-                    return true;
-                });
-                RebuildSnapshot();
-                return removed;
-            }
+            activeScripts.Close();
         }
 
         // Several ScriptHookDotNet scripts can come from one file: its hooks stay until the last of them is gone
@@ -132,7 +76,7 @@ namespace Manager.Managers
         {
             foreach (Assembly assembly in scriptAssemblies.Distinct())
             {
-                if (!activeScriptsSnapshot.Any(x => x.ScriptAssembly == assembly))
+                if (!activeScripts.Snapshot.Any(x => x.ScriptAssembly == assembly))
                     MinHookManager.DetachAssembly(assembly);
             }
         }
@@ -143,132 +87,32 @@ namespace Manager.Managers
         /// </summary>
         private static void ForEachActive(Action<FoundScript> action)
         {
-            FoundScript[] arr = activeScriptsSnapshot;
-            for (int i = 0; i < arr.Length; i++)
+            foreach (FoundScript fs in activeScripts.Snapshot)
             {
-                FoundScript fs = arr[i];
-                if (fs.RemovedFromManager)
-                    continue;
-
-                action(fs);
+                if (!fs.RemovedFromManager)
+                    action(fs);
             }
-        }
-
-        public static void LoadAllScripts()
-        {
-            ThrowIfNotInitialized(nameof(LoadAllScripts));
-
-            Helper.WriteToDebugOutput(Priority.Default, "- - - About to load both IV-SDK .NET and ScriptHookDotNet scripts... - - -");
-
-            LoadIVSDKDotNetScripts();
-            LoadSHDNScripts();
-        }
-        public static void LoadIVSDKDotNetScripts()
-        {
-            ThrowIfNotInitialized(nameof(LoadIVSDKDotNetScripts));
-
-            Helper.WriteToDebugOutput(Priority.Default, "- About to load IV-SDK .NET scripts... -");
-
-            // Abort currently loaded IV-SDK .NET scripts
-            AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager);
-
-            // Load IV-SDK .NET scripts
-            string[] scriptFiles = FileCacheManager.GetCachedFiles(Folder.IVSDKDotNet_Scripts).OrderBy(x => Path.GetFileName(x)).ToArray();
-
-            int count = 0;
-
-            for (int i = 0; i < scriptFiles.Length; i++)
-            {
-                if (LoadAssembly(scriptFiles[i]))
-                    count++;
-            }
-
-            // Log
-            Helper.WriteToDebugOutput(Priority.Default, "- Finished loading IV-SDK .NET scripts! -");
-            Logger.LogEx("Finished loading {0} IV-SDK .NET script(s).", count);
-
-            LastScriptLoadTime = DateTime.Now;
-        }
-        public static void LoadSHDNScripts()
-        {
-            ThrowIfNotInitialized(nameof(LoadSHDNScripts));
-
-            if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
-            {
-                UserNotices.Notify(NotificationType.Warning, 7d, "Could not load ScriptHookDotNet mods", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
-                return;
-            }
-            if (!Config.LoadScriptHookDotNetScripts)
-                return;
-            if (!SHDNManager.ScriptHookDotNetHasExpectedMembers)
-                return; // another ScriptHookDotNet is in use (logged by SHDNManager); it runs these scripts itself
-
-            Helper.WriteToDebugOutput(Priority.Default, "- About to load ScriptHookDotNet scripts... -");
-
-            // Abort currently loaded ScriptHookDotNet scripts
-            AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager);
-
-            // Load ScriptHookDotNet scripts
-            string[] scriptFiles = FileCacheManager.GetCachedFiles(Folder.Scripts).OrderBy(x => Path.GetFileName(x)).ToArray();
-
-            int count = 0;
-
-            for (int i = 0; i < scriptFiles.Length; i++)
-            {
-                if (LoadAssembly(scriptFiles[i]))
-                    count++;
-            }
-
-            // Log
-            Helper.WriteToDebugOutput(Priority.Default, "- Finished loading ScriptHookDotNet scripts! -");
-            Logger.LogEx("Finished loading {0} ScriptHookDotNet script(s).", count);
-
-            LastScriptLoadTime = DateTime.Now;
-        }
-
-        /// <summary>
-        /// Loads the script file <paramref name="name"/> from the cached script folders. Names are only matched against
-        /// files already in those folders, so a path in <paramref name="name"/> cannot load anything from elsewhere.
-        /// </summary>
-        public static LoadScriptResult LoadScript(string name)
-        {
-            ThrowIfNotInitialized(nameof(LoadScript));
-
-            if (GetFoundScript(name) != null)
-            {
-                Logger.LogWarningEx("Script {0} is already loaded.", name);
-                return LoadScriptResult.AlreadyLoaded;
-            }
-
-            string scriptPath = FileCacheManager.GetFullPathOfCachedFile(name, Folder.Scripts | Folder.IVSDKDotNet_Scripts);
-            if (string.IsNullOrEmpty(scriptPath))
-            {
-                Logger.LogWarningEx("Could not find script file {0}!", name);
-                return LoadScriptResult.NotFound;
-            }
-
-            if (!LoadAssembly(scriptPath))
-                return LoadScriptResult.Failed;
-
-            Logger.LogEx("Script {0} got loaded!", name);
-            return LoadScriptResult.Loaded;
         }
 
         public static void CreateAndLaunchAllScriptThreads()
         {
             ThrowIfNotInitialized(nameof(CreateAndLaunchAllScriptThreads));
 
-            ForEachActive(fs =>
-            {
-                fs.CreateAndLaunchThread();
-            });
+            ForEachActive(fs => fs.CreateAndLaunchThread());
+        }
+        /// <summary>Lets the thread of every script that has one tick, also while the scripts are still being constructed.</summary>
+        /// <param name="maximumStartupWait">How many milliseconds to wait for each thread that is still starting.</param>
+        public static void TickAllScriptThreads(int maximumStartupWait)
+        {
+            ForEachActive(fs => fs.TickThread(maximumStartupWait));
         }
 
         /// <summary>
         /// Aborts every active script of <paramref name="onlyType"/> (null: of any type) that allows it for <paramref name="reason"/>,
         /// and removes exactly those from the active list.
         /// </summary>
-        public static void AbortScripts(ScriptType? onlyType, AbortReason reason, bool showMessage = false)
+        /// <param name="forceAbort">Also aborts scripts that set ForceNoAbort.</param>
+        public static void AbortScripts(ScriptType? onlyType, AbortReason reason, bool showMessage = false, bool forceAbort = false)
         {
             if (!wasInitialized)
                 return;
@@ -284,11 +128,10 @@ namespace Manager.Managers
             Helper.WriteToDebugOutput(Priority.High, "- - - About to abort all scripts of type '{0}'! Reason: {1} - - -", onlyType?.ToString() ?? "All", reason);
 
             // Serializes whole abort passes, so two callers (console, API, reload) never abort the same scripts at once.
-            // The list itself is guarded by listLock inside RemoveActiveScriptsWhere.
             lock (abortLock)
             {
-                FoundScript[] toAbort = activeScriptsSnapshot
-                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(reason, false))
+                FoundScript[] toAbort = activeScripts.Snapshot
+                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(reason, forceAbort))
                     .ToArray();
                 HashSet<FoundScript> aborted = new HashSet<FoundScript>();
 
@@ -296,12 +139,12 @@ namespace Manager.Managers
 
                 for (int i = 0; i < toAbort.Length; i++)
                 {
-                    if (toAbort[i].Abort(reason, showMessage))
+                    if (toAbort[i].Abort(reason, showMessage, forceAbort))
                         aborted.Add(toAbort[i]);
                 }
 
                 // Scripts that refused the abort (ForceNoAbort) stay in the list
-                RemoveActiveScriptsWhere(aborted.Contains);
+                activeScripts.RemoveWhere(aborted.Contains);
                 DetachHooksIfUnused(aborted.Select(x => x.ScriptAssembly));
 
                 PluginManager.RaiseOnAfterScriptsAbort();
@@ -321,7 +164,7 @@ namespace Manager.Managers
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
-        public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex, bool exceptionWithinCtor = false, double notifySecondsVisible = 8.0d)
+        public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex, bool exceptionWithinCtor = false)
         {
             if (!wasInitialized)
                 return;
@@ -332,35 +175,8 @@ namespace Manager.Managers
             // EntryPoint is null once an abort finished (the script may fault again from an event that was already queued)
             string scriptName = target.GetEntryPointName() ?? target.TheFileInfo.FileName;
 
-            // Figure out what kind of exception we got, so we can add a possible solution text to the notification
-            string possibleSolution = null;
+            string possibleSolution = GetPossibleSolution(ex);
 
-            if (ex is MissingFieldException || ex is MissingMemberException || ex is MissingMethodException || ex is TypeLoadException)
-            {
-                possibleSolution = "Possible Solution: Make sure the MOD itself, its DEPENDENCIES and IV-SDK .NET is up-to-date.";
-            }
-            else if (ex is FileNotFoundException || ex is DirectoryNotFoundException)
-            {
-                possibleSolution = "Possible Solution: Make sure the target file/directory is within its desired location, it's not renamed or deleted.";
-            }
-            else if (ex is UnauthorizedAccessException)
-            {
-                possibleSolution = "Possible Solution: Make sure GTA has sufficient permissions for the current directory e.g. not within a program files folder, or any other system protected folder.";
-            }
-            else if (ex is NotImplementedException)
-            {
-                possibleSolution = "Let the mod developer know that something was marked as not implemented yet.";
-            }
-            else if (ex is AccessViolationException)
-            {
-                possibleSolution = "The script called a native or game function that crashed (Access Violation): usually a handle or pointer that is no longer valid, for example right after a save was loaded or the player respawned. Let the mod developer know; the stack trace below names the call.";
-            }
-            else if (ex is IVSDKDotNet.Exceptions.NativeNotFoundException)
-            {
-                possibleSolution = "Let the mod developer know, make sure the native was spelled correctly if you are the dev, or open up a new issue on the IV-SDK .NET GitHub repository.";
-            }
-
-            // Show and Log the error
             ScriptType scriptType = target.ScriptType;
 
             string notificationMsg = string.Format("[{0}] An error occured in {1} {2}. More details in console.", scriptType, scriptName, eventErrorOccuredIn);
@@ -368,7 +184,7 @@ namespace Manager.Managers
             if (exceptionWithinCtor)
                 notificationMsg = string.Format("[{0}] An error occured while constructing script {1}! More details in console.", scriptType, scriptName);
 
-            UserNotices.Notify(NotificationType.Error, notifySecondsVisible, notificationMsg, ex.Message, string.Concat("ERROR_IN_SCRIPT_", scriptName), possibleSolution);
+            UserNotices.Notify(NotificationType.Error, 8d, notificationMsg, ex.Message, string.Concat("ERROR_IN_SCRIPT_", scriptName), possibleSolution);
 
             if (!exceptionWithinCtor)
             {
@@ -380,44 +196,45 @@ namespace Manager.Managers
                 Logger.LogErrorEx("Details: {0}", ex);
             }
 
-            // Abort script
-            AbortScript(AbortReason.Manager, target, true, true);
+            AbortScript(target, AbortReason.Manager, showMessage: true, forceAbort: true);
         }
-        public static void HandleScriptIdConflict(ScriptType scriptType, object script, string fullName)
+        /// <returns>What the user or mod developer can do about the exception, or null.</returns>
+        private static string GetPossibleSolution(Exception ex)
         {
-            if (!wasInitialized)
-                return;
-            if (script == null)
-                return;
-
-            // Dispose script
-            switch (scriptType)
+            switch (ex)
             {
-                case ScriptType.IVSDKDotNet:
-
-                    ((Script)script).Dispose();
-
-                    // Log to console
-                    Logger.LogErrorEx("Could not load IV-SDK .NET script '{0}' because its ID conflicts with the ID of another loaded script.", fullName);
-
-                    break;
-                case ScriptType.ScriptHookDotNet:
-
-                    ((GTA.Script)script).Dispose();
-
-                    // Log to console
-                    Logger.LogErrorEx("Could not load ScriptHookDotNet script '{0}' because its ID conflicts with the ID of another loaded script.", fullName);
-
-                    break;
+                case MissingMemberException _: // also missing methods and fields
+                case TypeLoadException _:
+                    return "Possible Solution: Make sure the MOD itself, its DEPENDENCIES and IV-SDK .NET is up-to-date.";
+                case FileNotFoundException _:
+                case DirectoryNotFoundException _:
+                    return "Possible Solution: Make sure the target file/directory is within its desired location, it's not renamed or deleted.";
+                case UnauthorizedAccessException _:
+                    return "Possible Solution: Make sure GTA has sufficient permissions for the current directory e.g. not within a program files folder, or any other system protected folder.";
+                case NotImplementedException _:
+                    return "Let the mod developer know that something was marked as not implemented yet.";
+                case AccessViolationException _:
+                    return "The script called a native or game function that crashed (Access Violation): usually a handle or pointer that is no longer valid, for example right after a save was loaded or the player respawned. Let the mod developer know; the stack trace below names the call.";
+                case IVSDKDotNet.Exceptions.NativeNotFoundException _:
+                    return "Let the mod developer know, make sure the native was spelled correctly if you are the dev, or open up a new issue on the IV-SDK .NET GitHub repository.";
+                default:
+                    return null;
             }
+        }
+        public static void HandleScriptIdConflict(Script script, string fullName)
+        {
+            const string possibleSolution = "Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.";
 
-            Logger.LogError("Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");
+            script.Dispose();
+
+            Logger.LogErrorEx("Could not load IV-SDK .NET script '{0}' because its ID conflicts with the ID of another loaded script.", fullName);
+            Logger.LogError(possibleSolution);
 
             UserNotices.Notify(NotificationType.Error, 8d,
                 string.Format("Could not load script '{0}'!", fullName),
                 "The ID of this script conflicts with another ID of an already loaded script.",
                 null,
-                "Possible Solution: Reload the scripts to get rid of the ID conflict. Or let the mod developer know if this issue keeps occuring.");
+                possibleSolution);
         }
 
         #endregion
@@ -432,14 +249,14 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return new FoundScript[0];
 
-            return activeScriptsSnapshot;
+            return activeScripts.Snapshot;
         }
         public static int GetActiveScriptsCount()
         {
             if (!wasInitialized)
                 return 0;
 
-            return activeScriptsSnapshot.Length;
+            return activeScripts.Snapshot.Length;
         }
 
         /// <summary>
@@ -452,7 +269,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return false;
 
-            return activeScriptsSnapshot.All(x => x.CanScriptConstructInstantly() || x.WasConstructed());
+            return activeScripts.Snapshot.All(x => x.CanScriptConstructInstantly() || x.WasConstructed());
         }
         public static bool GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct)
         {
@@ -464,7 +281,7 @@ namespace Manager.Managers
             }
 
             // Both over the same scripts, so the loading screen never shows more constructed scripts than it waits for
-            FoundScript[] constructedOnThread = activeScriptsSnapshot.Where(x => !x.CanScriptConstructInstantly()).ToArray();
+            FoundScript[] constructedOnThread = activeScripts.Snapshot.Where(x => !x.CanScriptConstructInstantly()).ToArray();
             constructedScripts = constructedOnThread.Count(x => x.WasConstructed());
             scriptsToConstruct = constructedOnThread.Length;
             return true;
@@ -476,14 +293,14 @@ namespace Manager.Managers
                 return Array.Empty<Script>();
 
             // Scripts that are not constructed (yet) have no script object
-            return activeScriptsSnapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).Where(x => x != null).ToArray();
+            return activeScripts.Snapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).Where(x => x != null).ToArray();
         }
         public static GTA.Script[] GetScriptHookDotNetScripts()
         {
             if (!wasInitialized)
                 return Array.Empty<GTA.Script>();
 
-            return activeScriptsSnapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).Where(x => x != null).ToArray();
+            return activeScripts.Snapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).Where(x => x != null).ToArray();
         }
 
         public static Script GetIVSDKDotNetScript(Guid id)
@@ -512,7 +329,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return Array.Empty<string>();
 
-            return activeScriptsSnapshot.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
+            return activeScripts.Snapshot.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
         }
 
         public static FoundScript GetFoundScript(Guid id)
@@ -523,7 +340,7 @@ namespace Manager.Managers
             if (id == Guid.Empty)
                 return null;
 
-            return activeScriptsSnapshot.Where(x => x.ID == id).FirstOrDefault();
+            return activeScripts.Snapshot.Where(x => x.ID == id).FirstOrDefault();
         }
         public static bool IsScriptRunning(Guid id)
         {
@@ -540,13 +357,13 @@ namespace Manager.Managers
         public static void RegisterScriptTexture(string forScript, IntPtr ptr)
         {
             // The wrapper passes the name of the assembly, which stays the same when the file is renamed
-            FoundScript fs = activeScriptsSnapshot.LastOrDefault(x => x.ScriptAssembly != null && MinHookManager.GetOwnerName(x.ScriptAssembly) == forScript)
+            FoundScript fs = activeScripts.Snapshot.LastOrDefault(x => x.ScriptAssembly != null && MinHookManager.GetOwnerName(x.ScriptAssembly) == forScript)
                 ?? GetFoundScript(forScript);
 
             // Direct3D reuses the addresses of released textures: an entry of an earlier texture would release this new one
             lock (unownedTextures)
                 unownedTextures.Remove(ptr);
-            foreach (FoundScript other in activeScriptsSnapshot)
+            foreach (FoundScript other in activeScripts.Snapshot)
             {
                 if (other != fs)
                     other.RemoveTexture(ptr);
@@ -593,7 +410,7 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            return activeScriptsSnapshot.FirstOrDefault(x => MatchesName(x, name));
+            return activeScripts.Snapshot.FirstOrDefault(x => MatchesName(x, name));
         }
 
         /// <summary>
@@ -602,7 +419,7 @@ namespace Manager.Managers
         /// </summary>
         private static bool MatchesName(FoundScript fs, string name)
         {
-            return fs.TheFileInfo.DoesStringMatchWithAnyFileName(name, true)
+            return fs.TheFileInfo.DoesStringMatchWithAnyFileName(name, ignoreCase: true)
                 || string.Equals(fs.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -615,7 +432,7 @@ namespace Manager.Managers
             if (!wasInitialized || string.IsNullOrWhiteSpace(typeFullName))
                 return null;
 
-            FoundScript[] scripts = activeScriptsSnapshot;
+            FoundScript[] scripts = activeScripts.Snapshot;
             return scripts.FirstOrDefault(x => x.IsScriptHookDotNetScript && x.GetTheScriptObject() == null
                     && string.Equals(x.GetEntryPointName(), typeFullName, StringComparison.Ordinal))
                 ?? scripts.FirstOrDefault(x => x.IsScriptHookDotNetScript
@@ -623,329 +440,41 @@ namespace Manager.Managers
                 ?? GetFoundScript(typeFullName);
         }
 
-        public static bool DoesFoundScriptExists(Guid id)
-        {
-            if (!wasInitialized)
-                return false;
-            if (id == Guid.Empty)
-                return false;
-
-            return activeScriptsSnapshot.Any(x => x.ID == id);
-        }
-        public static bool DoesFoundScriptExists(string name)
-        {
-            if (!wasInitialized)
-                return false;
-
-            if (string.IsNullOrEmpty(name))
-                return false;
-
-            return activeScriptsSnapshot.Any(x => MatchesName(x, name));
-        }
-
         public static bool AddFoundScript(FoundScript script)
         {
-            if (!wasInitialized)
-                return false;
-            lock (listLock)
-            {
-                if (activeScripts == null || activeScripts.Contains(script)) // null: Shutdown ran meanwhile
-                    return false;
-
-                script.RemovedFromManager = false;
-                activeScripts.Add(script);
-                RebuildSnapshot();
-            }
-            return true;
+            return activeScripts.Add(script);
         }
         public static bool RemoveFoundScript(FoundScript script)
         {
-            if (!wasInitialized)
+            if (!activeScripts.Remove(script))
                 return false;
-
-            lock (listLock)
-            {
-                if (activeScripts == null) // Shutdown ran meanwhile
-                    return false;
-
-                if (!activeScripts.Remove(script))
-                    return false;
-
-                script.RemovedFromManager = true;
-                RebuildSnapshot();
-            }
 
             DetachHooksIfUnused(new[] { script.ScriptAssembly });
             return true;
         }
 
-        public static bool AbortScript(AbortReason reason, FoundScript script, bool showMessage, bool forceAbort = false)
+        public static bool AbortScript(FoundScript script, AbortReason reason, bool showMessage, bool forceAbort = false)
         {
             if (!wasInitialized)
                 return false;
 
-            if (script != null)
-            {
-                if (showMessage)
-                    Logger.LogEx("Aborting script {0}...", script.GetEntryPointName() ?? script.TheFileInfo.FileName);
+            if (script == null)
+                return false;
 
-                // A script that refuses (ForceNoAbort) keeps running, so it must stay in the list too
-                if (!script.Abort(reason, showMessage, forceAbort))
-                    return false;
+            if (showMessage)
+                Logger.LogEx("Aborting script {0}...", script.GetEntryPointName() ?? script.TheFileInfo.FileName);
 
-                bool result = RemoveFoundScript(script);
-                GC.Collect();
-                return result;
-            }
+            // A script that refuses (ForceNoAbort) keeps running, so it must stay in the list too
+            if (!script.Abort(reason, showMessage, forceAbort))
+                return false;
 
-            return false;
+            bool wasActive = RemoveFoundScript(script);
+            GC.Collect();
+            return wasActive;
         }
-        public static bool AbortScript(AbortReason reason, Guid id, bool showMessage, bool forceAbort = false)
+        public static bool AbortScript(Guid id, AbortReason reason, bool showMessage, bool forceAbort = false)
         {
-            if (!wasInitialized)
-                return false;
-
-            return AbortScript(reason, GetFoundScript(id), showMessage, forceAbort);
-        }
-
-        private static bool HandleScriptHookDotNetAssemblyLoading(ScriptFileInfo scriptFileInfo, Assembly assembly)
-        {
-            Type[] entryPointTypes = assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(GTA.Script))).ToArray();
-
-            if (entryPointTypes.Length == 0)
-            {
-                Logger.LogWarningEx("Could not load ScriptHookDotNet script '{0}' because no entry-point could be found.", scriptFileInfo.FileName);
-                return false;
-            }
-
-            for (int i = 0; i < entryPointTypes.Length; i++)
-            {
-                Type entryPointType = entryPointTypes[i];
-
-                // Log
-                Logger.LogEx("Found ScriptHookDotNet script '{0}' within file '{1}'. It will construct at a later point.", entryPointType.FullName, scriptFileInfo.FileName);
-
-                // Create new FoundScript object for each script inside the given assembly
-                // The FoundScript object does not actually get initialized fully.
-                // When the constructor of the GTA.Script gets called, it will handle the initialization of the FoundScript object (SHDN_LateInitializeScript function will get called).
-                FoundScript foundScript = new SHDNFoundScript(scriptFileInfo, assembly, entryPointType);
-
-                // We need to put it in the list early for ScriptHookDotNet so the SHDN_LateInitializeScript function can find the script in the ActiveScripts list.
-                AddFoundScript(foundScript);
-            }
-
-            return true;
-        }
-        private static bool HandleIVSDKDotNetAssemblyLoading(ScriptFileInfo scriptFileInfo, Assembly assembly)
-        {
-            // Get the first class that inherites from the IVSDKDotNet.Script class
-            // TODO: Add the ability for the dev to mark more then 1 class as a IV-SDK .NET Script within an assembly?
-            Type entryPointType = assembly.GetTypes().FirstOrDefault(x => x.IsSubclassOf(typeof(Script)));
-
-            if (entryPointType == null)
-            {
-                Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because the entry-point could not be found.", scriptFileInfo.FileName);
-                return false;
-            }
-
-            Logger.LogEx("Found IV-SDK .NET script '{0}' within file '{1}'.", entryPointType.FullName, scriptFileInfo.FileName);
-
-            if (Config.DoNotLoadLegacyScripts && IsMadeForOlderWrapper(scriptFileInfo, assembly))
-                return false;
-
-            IVSDKDotNetFoundScript newScript = new IVSDKDotNetFoundScript(scriptFileInfo, assembly, entryPointType);
-
-            // Added before it is constructed: the script's constructor already uses the manager, which looks the script up in this list
-            AddFoundScript(newScript);
-
-            try
-            {
-                if (newScript.TryLoadScriptConfig())
-                {
-                    if (!newScript.AreScriptConfigDependenciesPresent())
-                    {
-                        RemoveFoundScript(newScript);
-                        ReportMissingDependencies(newScript);
-                        return false;
-                    }
-
-                    if (newScript.AreScriptConfigIncompatibleModsPresent())
-                    {
-                        PromptAboutIncompatibleMods(newScript);
-                        return false;
-                    }
-                }
-
-                return ConstructNowOrLater(newScript);
-            }
-            catch
-            {
-                // Otherwise a script that never got constructed stays in the list, and loading it again reports "already loaded"
-                RemoveFoundScript(newScript);
-                throw;
-            }
-        }
-        /// <summary>Checks if the script was built against an older IVSDKDotNetWrapper, and tells the user when it was.</summary>
-        private static bool IsMadeForOlderWrapper(ScriptFileInfo scriptFileInfo, Assembly assembly)
-        {
-            AssemblyName referencedWrapperAssembly = assembly.GetReferencedAssemblies().FirstOrDefault(x => x.Name == "IVSDKDotNetWrapper");
-
-            // A script that does not reference the wrapper directly has no wrapper version to compare
-            if (referencedWrapperAssembly == null || referencedWrapperAssembly.Version >= CLR.CLRBridge.Version)
-                return false;
-
-            Logger.LogWarningEx("Script '{0}' did not get loaded because it was created with an older version of the IVSDKDotNetWrapper.dll ({1}) and the setting 'DoNotLoadLegacyScripts' is set to true." +
-                " The current version of the IVSDKDotNetWrapper.dll is: {2}", scriptFileInfo.FileName, referencedWrapperAssembly.Version, CLR.CLRBridge.Version);
-
-            UserNotices.Notify(NotificationType.Error, 6d,
-                string.Format("Script {0} did not get loaded.", scriptFileInfo.FileName),
-                "Check console for details.",
-                "COULD_NOT_LOAD_SCRIPT");
-
-            return true;
-        }
-        private static void ReportMissingDependencies(IVSDKDotNetFoundScript script)
-        {
-            string fileName = script.TheFileInfo.FileName;
-
-            StringBuilder sb = new StringBuilder("Could not load this script because it requires some dependencies which are not present in your main directory.");
-            sb.AppendLine(Environment.NewLine);
-            sb.AppendLine("Required Dependencies");
-            sb.AppendLine(string.Join(Environment.NewLine, script.Config.Dependencies));
-
-            UserNotices.Prompt(new UserPrompt() { Title = fileName, Text = sb.ToString() });
-
-            Logger.LogWarningEx("Could not load IV-SDK .NET script '{0}' because there are some required dependencies missing.", fileName);
-        }
-        /// <summary>Asks the user whether to load the script anyway. It stays in the active list, not constructed, until they answered.</summary>
-        private static void PromptAboutIncompatibleMods(IVSDKDotNetFoundScript script)
-        {
-            string fileName = script.TheFileInfo.FileName;
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("Not loading this script because you've some mods that are incompatible with this script.");
-            sb.Append("You can try to load this script anyway, but you might encounter some bugs or incompatibilities.");
-            sb.AppendLine(Environment.NewLine);
-            sb.AppendLine("Incompatible Modifications");
-            sb.AppendLine("- " + string.Join(", ", script.Config.IncompatibleMods));
-
-            UserNotices.Prompt(new UserPrompt()
-            {
-                Title = fileName,
-                Text = sb.ToString(),
-                Size = new System.Numerics.Vector2(600f, 0f),
-                AlternativeText = "Load anyway",
-                OnConfirm = () =>
-                {
-                    RemoveFoundScript(script);
-                    Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", fileName);
-                },
-                OnAlternative = () =>
-                {
-                    // The scripts can have been reloaded while the prompt was open
-                    if (script.RemovedFromManager)
-                        return;
-
-                    Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", fileName);
-                    ConstructNowOrLater(script);
-                }
-            });
-        }
-        /// <summary>Constructs the script if it allows that right now. Removes it from the active scripts when that fails.</summary>
-        /// <returns>False if the construction failed.</returns>
-        private static bool ConstructNowOrLater(IVSDKDotNetFoundScript script)
-        {
-            if (!script.CanScriptConstructInstantly())
-            {
-                Logger.LogEx("IV-SDK .NET script '{0}' will construct at a later point.", script.TheFileInfo.FileName);
-                return true;
-            }
-
-            if (script.ConstructScript())
-                return true;
-
-            RemoveFoundScript(script);
-            return false;
-        }
-        public static bool LoadAssembly(string path)
-        {
-            if (!wasInitialized)
-                return false;
-            if (string.IsNullOrWhiteSpace(path))
-                return false;
-
-            ScriptFileInfo scriptFileInfo = new ScriptFileInfo(path);
-
-            if (!scriptFileInfo.Parse())
-                return false;
-
-            // Check if script is already loaded
-            FoundScript foundScript = GetFoundScript(scriptFileInfo.FileNameWithoutExtension);
-
-            if (foundScript != null)
-            {
-                Logger.LogWarningEx("Not loading script '{0}' because it is already loaded.", scriptFileInfo.FileName);
-                return false;
-            }
-
-            // Try loading the assembly and get the script entry-point type from the loaded assembly
-            try
-            {
-                using (FileStream fs = scriptFileInfo.OpenStream())
-                {
-                    // Load the assembly into the domain
-                    Assembly assembly = Assembly.Load(Helper.GetByteArray(fs));
-
-                    // If script is a ScriptHookDotNet script then handle it differently
-                    if (scriptFileInfo.IsScriptHookDotNetScript)
-                    {
-                        if (CLR.CLRBridge.DisableScriptHookDotNetLoading)
-                        {
-                            UserNotices.Notify(NotificationType.Warning, 7d, "Could not load ScriptHookDotNet mod", "The IV-SDK .NET ScriptHookDotNet mod loader got disabled because the old ScriptHookDotNet is currently installed.", "SHDN_MOD_LOADING_IS_DISABLED");
-                            return false;
-                        }
-
-                        return HandleScriptHookDotNetAssemblyLoading(scriptFileInfo, assembly);
-                    }
-
-                    return HandleIVSDKDotNetAssemblyLoading(scriptFileInfo, assembly);
-                }
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                Logger.LogError("=======================================================================================");
-                Logger.LogErrorEx("A ReflectionTypeLoadException occured while trying to load script '{0}'!", scriptFileInfo.FileName);
-                Logger.LogErrorEx("Details: {0}", ex);
-
-                Exception[] exs = ex.LoaderExceptions;
-                for (int i = 0; i < exs.Length; i++)
-                {
-                    Exception e = exs[i];
-                    Logger.LogErrorEx("- LoaderException #{0}: {1}", i + 1, e);
-                }
-                Logger.LogError("=======================================================================================");
-
-#if DEBUG
-                // Throw on exception when manager is a debug build and a debugger is attached
-                if (Debugger.IsAttached)
-                    throw;
-#endif
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("=======================================================================================");
-                Logger.LogErrorEx("An exception occured while trying to load script '{0}'!", scriptFileInfo.FileName);
-                Logger.LogErrorEx("Details: {0}", ex);
-                Logger.LogError("=======================================================================================");
-
-#if DEBUG
-                // Throw on exception when manager is a debug build and a debugger is attached
-                if (Debugger.IsAttached)
-                    throw;
-#endif
-            }
-
-            return false;
+            return AbortScript(GetFoundScript(id), reason, showMessage, forceAbort);
         }
 
         public static bool SendScriptCommand(Guid sender, Guid toScript, string command, object[] parameters, out object result)
@@ -960,25 +489,32 @@ namespace Manager.Managers
         /// <summary>Raises ScriptCommandReceived on <paramref name="foundScript"/>; false when it is null, refused the command or threw.</summary>
         public static bool SendScriptCommand(Guid sender, FoundScript foundScript, string command, object[] parameters, out object result)
         {
-            if (foundScript != null)
-            {
-                try
-                {
-                    // Try send script command to target script
-                    if (foundScript.RaiseScriptCommandReceived(GetFoundScript(sender), command, parameters, out object res))
-                    {
-                        result = res;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    HandleScriptException(foundScript, "ScriptCommandReceived", ex);
-                }
-            }
+            bool wasHandled = false;
+            object commandResult = null;
 
-            result = null;
-            return false;
+            if (foundScript != null)
+                RaiseOn(foundScript, "ScriptCommandReceived", fs => wasHandled = fs.RaiseScriptCommandReceived(GetFoundScript(sender), command, parameters, out commandResult));
+
+            result = commandResult;
+            return wasHandled;
+        }
+
+        /// <summary>Runs the console command <paramref name="command"/> (lower case) of every script that registered it.</summary>
+        /// <returns>False when no script has this command.</returns>
+        public static bool ExecuteConsoleCommand(string command, string[] args)
+        {
+            bool wasFound = false;
+
+            ForEachActive(fs =>
+            {
+                if (!fs.ConsoleCommands.TryGetValue(command, out Action<string[]> action))
+                    return;
+
+                wasFound = true;
+                RaiseOn(fs, string.Format("ConsoleCommand '{0}'", command), x => action(args));
+            });
+
+            return wasFound;
         }
 
         #endregion
@@ -1077,7 +613,7 @@ namespace Manager.Managers
                 finally
                 {
                     // The script itself might've changed the style of ImGui so we need to reset it for the next script
-                    UIStyles.ResetImGuiStyle();
+                    ImGuiStyleReset.Apply();
                 }
             });
         }

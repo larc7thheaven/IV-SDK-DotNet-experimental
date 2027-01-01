@@ -2,122 +2,73 @@
 using System.Linq;
 using System.Reflection;
 
-
 namespace Manager.UI.ConsoleCommands
 {
-    internal class LocalConsoleCommand
+    /// <summary>A command of the Manager itself (not of a script): a static method with a <see cref="LocalCommandNameAttribute"/>.</summary>
+    internal sealed class LocalConsoleCommand
     {
 
         #region Variables
-        /// <summary>
-        /// All the possible names with which this command can be invoked.
-        /// </summary>
-        public string[] theNames;
-        /// <summary>
-        /// Describes what this command does.
-        /// </summary>
-        public string Description;
-        /// <summary>
-        /// Will be shown when the user wants to get help about a single command.
-        /// </summary>
-        public string[] DetailedDescription;
+        private readonly Action<string[]> action;
 
-        /// <summary>
-        /// The action that should be invoked when this command was called.
-        /// </summary>
-        private MethodInfo theMethod;
+        /// <summary>All names this command can be entered with, in lower case.</summary>
+        public string[] Names { get; }
+        public string Description { get; }
+        /// <summary>The lines "help" shows for this command. Null: only the description.</summary>
+        public string[] DetailedDescription { get; }
 
-        // Options
-        /// <summary>
-        /// Gets if this command can only be called once in-game.
-        /// </summary>
-        public bool CanOnlyBeCalledOnceInGame;
-        /// <summary>
-        /// Gets the amount of required arguments.
-        /// </summary>
-        public int RequiredArgumentsCount;
+        /// <summary>Only works while the player exists.</summary>
+        public bool RequiresInGame { get; }
+        public int RequiredArgumentsCount { get; }
 
-        // Suggestions
-        /// <summary>
-        /// Gets if this command has any suggestions.
-        /// </summary>
-        public bool HasSuggestions;
-        /// <summary>
-        /// The suggestions to show for this command.
-        /// </summary>
-        public string[] Suggestions;
-        /// <summary>
-        /// The dynamic suggestions to show for this command.
-        /// </summary>
-        public DynamicConsoleCommandSuggestions DynamicSuggestions;
+        public bool HasSuggestions { get; }
+        /// <summary>Fixed suggestions, used when there are no <see cref="DynamicSuggestions"/>.</summary>
+        public string[] Suggestions { get; }
+        public DynamicConsoleCommandSuggestions DynamicSuggestions { get; }
         #endregion
 
         #region Constructor
-        public LocalConsoleCommand(MethodInfo method)
+        private LocalConsoleCommand(MethodInfo method, LocalCommandNameAttribute names)
         {
-            theMethod = method;
-        }
-        #endregion
+            action = (Action<string[]>)Delegate.CreateDelegate(typeof(Action<string[]>), method);
+            Names = names.CommandNames;
 
-        #region Methods
-        public void Invoke(string[] args)
-        {
-            theMethod.Invoke(null, new object[1] { args });
-        }
+            LocalCommandDescAttribute description = method.GetCustomAttribute<LocalCommandDescAttribute>();
+            Description = description?.ShortDescription ?? string.Empty;
+            DetailedDescription = description?.DetailedDescription;
 
-        public void SetNameFromAttribute(LocalCommandNameAttribute attr, string[] setFromThisArray = null)
-        {
-            if (attr == null && setFromThisArray == null)
-                return;
-
-            theNames = attr != null ? attr.CommandNames : setFromThisArray;
-        }
-        public void SetDescriptionFromAttribute(LocalCommandDescAttribute attr, string setFromThisString = null)
-        {
-            if (attr == null && setFromThisString == null)
-                return;
-
-            Description = attr != null ? attr.ShortDescription : setFromThisString;
-
-            if (attr != null)
+            LocalCommandOptionsAttribute options = method.GetCustomAttribute<LocalCommandOptionsAttribute>();
+            if (options != null)
             {
-                DetailedDescription = attr.DetailedDescription;
+                RequiresInGame = options.RequiresInGame;
+                RequiredArgumentsCount = options.RequiredArgumentsCount;
+            }
+
+            LocalCommandSuggestionsAttribute suggestions = method.GetCustomAttribute<LocalCommandSuggestionsAttribute>();
+            if (suggestions != null)
+            {
+                HasSuggestions = true;
+                Suggestions = suggestions.Suggestions;
+                DynamicSuggestions = suggestions.DynamicSuggestions;
             }
         }
-        public void SetOptionsFromAttribute(LocalCommandOptionsAttribute attr)
-        {
-            if (attr == null)
-                return;
-
-            CanOnlyBeCalledOnceInGame = attr.CanOnlyBeCalledOnceInGame;
-            RequiredArgumentsCount = attr.RequiredArgumentsCount;
-        }
-        public void SetSuggestionsFromAttribute(LocalCommandSuggestionsAttribute attr)
-        {
-            if (attr == null)
-                return;
-
-            HasSuggestions = true;
-            Suggestions = attr.Suggestions;
-            DynamicSuggestions = attr.DynamicSuggestions;
-        }
         #endregion
 
-        #region Functions
-        public bool ContainsGivenCommandName(string name)
+        public void Invoke(string[] args)
         {
-            return theNames.Contains(name);
+            action(args);
         }
 
-        public string[] GetNames()
+        /// <summary>Finds the commands among the private static methods of <paramref name="type"/>, sorted by name.</summary>
+        public static LocalConsoleCommand[] FindIn(Type type)
         {
-            return theNames;
+            return type.GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+                .Select(method => new { method, names = method.GetCustomAttribute<LocalCommandNameAttribute>() })
+                .Where(x => x.names != null)
+                .Select(x => new LocalConsoleCommand(x.method, x.names))
+                .OrderBy(x => x.Names[0], StringComparer.Ordinal)
+                .ToArray();
         }
-        public string GetFirstName()
-        {
-            return theNames[0];
-        }
-        #endregion
 
     }
 }

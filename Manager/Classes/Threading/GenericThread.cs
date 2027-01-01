@@ -2,35 +2,24 @@
 
 namespace Manager.Classes.Threading
 {
+    /// <summary>A thread that runs an action each time it is allowed to tick.</summary>
     public class GenericThread : NetThread
     {
 
         #region Variables
-        private Action onTickAction;
-        private Action onStartupAction;
-        private Action onEndAction;
+        private readonly Action onTickAction;
         #endregion
 
         #region Constructor
-        public GenericThread(Action onTick, Action onStartup = null, Action onEnd = null) : base(ThreadType.GenericThread)
+        public GenericThread(Action onTick)
         {
             onTickAction = onTick;
-            onStartupAction = onStartup;
-            onEndAction = onEnd;
         }
         #endregion
 
-        public override void OnStartup()
-        {
-            onStartupAction?.Invoke();
-        }
         public override void OnTick()
         {
-            onTickAction?.Invoke();
-        }
-        public override void OnEnd()
-        {
-            onEndAction?.Invoke();
+            onTickAction();
         }
 
     }

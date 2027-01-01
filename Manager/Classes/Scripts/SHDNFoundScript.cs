@@ -2,19 +2,14 @@
 using System.Runtime.ExceptionServices;
 using System.Security;
 using System.Threading;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
-using Newtonsoft.Json;
-
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
-using IVSDKDotNet.Attributes;
 
 using Manager.Managers;
+using Manager.ScriptHookDotNet;
 
 namespace Manager.Classes.Scripts
 {
@@ -41,9 +36,9 @@ namespace Manager.Classes.Scripts
         }
 
         /// <summary>Called by the wrapper from the <see cref="GTA.Script"/> constructor with the new instance.</summary>
-        public void LateInitialize(object scriptObject)
+        public void LateInitialize(GTA.Script script)
         {
-            theScriptObject = scriptObject;
+            theScriptObject = script;
             CollectPublicFields();
         }
 
@@ -53,9 +48,7 @@ namespace Manager.Classes.Scripts
             if (Natives.IS_PAUSE_MENU_ACTIVE())
                 return;
 
-            // Always allow the thread to tick: it also constructs the script, so this runs before the script is ready
-            if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
-                thread.TickNow();
+            TickThread();
         }
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         public override void RaiseThreadedTick()
@@ -139,8 +132,14 @@ namespace Manager.Classes.Scripts
             if (ThreadID != -1)
                 return;
 
-            // Launch ScriptHookDotNet thread which will then also construct the script
-            ThreadID = ThreadManager.CreateScriptThread(this, true);
+            Threading.ScriptThread thread = new Threading.ScriptThread(this);
+
+            if (!ThreadManager.TryRegisterThread(thread, TheFileInfo.FileName))
+                return;
+
+            // Before the launch: the thread constructs the script, which can already wait in its constructor
+            ThreadID = thread.ThreadId;
+            thread.Launch();
         }
 
         public override bool CanScriptConstructInstantly()

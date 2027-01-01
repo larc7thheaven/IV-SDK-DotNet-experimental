@@ -1,121 +1,91 @@
 ﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
 namespace Manager.Managers
 {
+    /// <summary>Knows the mod files in the game folders, so that looking one up does not read the disk.</summary>
     internal static class FileCacheManager
     {
 
         #region Consts
-        private const string DEPENDENCY_FILTER = "*.dll";
-        private const string GENERAL_FILTER = "*.asi|*.dll";
-        private const string SCRIPTS_FILTER = "*.ivsdk.dll|*.net.dll|*.cs|*.vb";
-        // Directory.GetFiles patterns: without the '*' this only matched a file literally named ".asi", so the plugins and
-        // update folders were always cached empty and script dependency / incompatible mod checks never saw ASI mods there
-        private const string ASI_FILTER = "*.asi";
+        // Several patterns are separated by '|'
+        private const string DependencyFilter = "*.dll";
+        private const string GeneralFilter = "*.asi|*.dll";
+        private const string ScriptsFilter = "*.ivsdk.dll|*.net.dll|*.cs|*.vb";
+        private const string AsiFilter = "*.asi";
+
+        private const Folder WatchedFolders = Folder.Main | Folder.Scripts | Folder.IVSDKDotNet_Scripts;
+
         #endregion
 
         #region Variables
         private static bool wasInitialized;
 
-        private static string currDir;
-        private static string scriptsFolder;
-        private static string pluginsFolder;
-        private static string updateFolder;
-        private static string ivsdkdotnetBinFolder;
-        private static string ivsdkdotnetScriptsFolder;
-
-        private static ConcurrentDictionary<Folder, string[]> cachedFiles;
-        private static readonly ConcurrentDictionary<Folder, string[]> emptyCache = new ConcurrentDictionary<Folder, string[]>();
-
-        // Lookups can run before Init or after Shutdown (e.g. from AppDomain.AssemblyResolve); they then see an empty cache
-        private static ConcurrentDictionary<Folder, string[]> CurrentCache => cachedFiles ?? emptyCache;
-        private static FileSystemWatcher[] watchers;
-        #endregion
-
-        #region Events
-
-        // Public
-        public delegate void OnDirectoryChangedDelegate(WatcherChangeTypes eventType, EventArgs e);
-        public static event OnDirectoryChangedDelegate OnDirectoryChanged;
-
-        // Local
-        private static void FileManager_Created(object sender, FileSystemEventArgs e)
+        /// <summary>A cached folder. Only the ones whose files can change while the game runs have a watcher.</summary>
+        private sealed class CachedFolder
         {
-            RaiseChangedEvent(sender, WatcherChangeTypes.Created, e);
-        }
-        private static void FileManager_Deleted(object sender, FileSystemEventArgs e)
-        {
-            RaiseChangedEvent(sender, WatcherChangeTypes.Deleted, e);
-        }
-        private static void FileManager_Renamed(object sender, RenamedEventArgs e)
-        {
-            RaiseChangedEvent(sender, WatcherChangeTypes.Renamed, e);
+            public readonly Folder Id;
+            public readonly string Path;
+            public readonly string Filter;
+            public volatile string[] Files = Array.Empty<string>();
+            public FileSystemWatcher Watcher;
+
+            public CachedFolder(Folder id, string path, string filter)
+            {
+                Id = id;
+                Path = path;
+                Filter = filter;
+            }
         }
 
+        // In the order they are searched. Empty before Init and after Shutdown, when lookups can still happen (AppDomain.AssemblyResolve).
+        private static volatile CachedFolder[] folders = Array.Empty<CachedFolder>();
         #endregion
 
         #region Methods
+        /// <summary>Uses the folder of the game.</summary>
         public static void Init()
         {
-            if (wasInitialized)
-                return;
-
-            // Get current directory
+            string directory;
             try
             {
-                currDir = Path.GetDirectoryName(Environment.GetCommandLineArgs()[0]);
+                directory = Path.GetDirectoryName(Environment.GetCommandLineArgs()[0]);
             }
             catch (Exception ex)
             {
                 Logger.LogErrorEx("Failed to get current directory from command line for the FileCacheManager! Trying to use fallback path. Details: {0}", ex);
-                currDir = Environment.CurrentDirectory;
+                directory = Environment.CurrentDirectory;
             }
 
-            Logger.LogEx("The FileCacheManager was initialized for this directory: {0}", currDir);
-            Helper.WriteToDebugOutput(Priority.Default, "The FileCacheManager was initialized for this directory: {0}", currDir);
+            Init(directory);
+        }
+        public static void Init(string directory)
+        {
+            if (wasInitialized)
+                return;
 
-            // Construct paths
-            scriptsFolder =             Path.Combine(currDir, "scripts");
-            pluginsFolder =             Path.Combine(currDir, "plugins");
-            updateFolder =              Path.Combine(currDir, "update");
-            ivsdkdotnetBinFolder =      Path.Combine(currDir, "IVSDKDotNet", "bin");
-            ivsdkdotnetScriptsFolder =  Path.Combine(currDir, "IVSDKDotNet", "scripts");
+            Logger.LogEx("The FileCacheManager was initialized for this directory: {0}", directory);
 
-            // Store files from certain folders for later lookup
-            cachedFiles = new ConcurrentDictionary<Folder, string[]>();
-            cachedFiles.TryAdd(Folder.Main,                     Helper.GetFilesInDirectoryNoThrow(currDir,                  GENERAL_FILTER,     SearchOption.TopDirectoryOnly));
-            cachedFiles.TryAdd(Folder.Scripts,                  Helper.GetFilesInDirectoryNoThrow(scriptsFolder,            SCRIPTS_FILTER,     SearchOption.TopDirectoryOnly));
-            cachedFiles.TryAdd(Folder.Plugins,                  Helper.GetFilesInDirectoryNoThrow(pluginsFolder,            ASI_FILTER,         SearchOption.TopDirectoryOnly));
-            cachedFiles.TryAdd(Folder.Update,                   Helper.GetFilesInDirectoryNoThrow(updateFolder,             ASI_FILTER,         SearchOption.TopDirectoryOnly));
-            cachedFiles.TryAdd(Folder.IVSDKDotNet_bin,          Helper.GetFilesInDirectoryNoThrow(ivsdkdotnetBinFolder,     DEPENDENCY_FILTER,  SearchOption.TopDirectoryOnly));
-            cachedFiles.TryAdd(Folder.IVSDKDotNet_Scripts,      Helper.GetFilesInDirectoryNoThrow(ivsdkdotnetScriptsFolder, SCRIPTS_FILTER,     SearchOption.TopDirectoryOnly));
-
-            // Install file system watchers for directories whos files might change
-            watchers = new FileSystemWatcher[3]
+            CachedFolder[] newFolders =
             {
-                CreateWatcher(currDir),
-                CreateWatcher(scriptsFolder),
-                CreateWatcher(ivsdkdotnetScriptsFolder),
+                new CachedFolder(Folder.Main,                   directory,                                              GeneralFilter),
+                new CachedFolder(Folder.Scripts,                Path.Combine(directory, "scripts"),                     ScriptsFilter),
+                new CachedFolder(Folder.Plugins,                Path.Combine(directory, "plugins"),                     AsiFilter),
+                new CachedFolder(Folder.Update,                 Path.Combine(directory, "update"),                      AsiFilter),
+                new CachedFolder(Folder.IVSDKDotNet_Bin,        Path.Combine(directory, "IVSDKDotNet", "bin"),          DependencyFilter),
+                new CachedFolder(Folder.IVSDKDotNet_Scripts,    Path.Combine(directory, "IVSDKDotNet", "scripts"),      ScriptsFilter),
             };
 
-            for (int i = 0; i < watchers.Length; i++)
+            foreach (CachedFolder folder in newFolders)
             {
-                FileSystemWatcher watcher = watchers[i];
+                Refresh(folder);
 
-                if (watcher == null)
-                    continue;
-
-                watcher.Created += FileManager_Created;
-                watcher.Deleted += FileManager_Deleted;
-                watcher.Renamed += FileManager_Renamed;
-                watcher.EnableRaisingEvents = true;
+                if (WatchedFolders.HasFlag(folder.Id))
+                    StartWatching(folder);
             }
 
+            folders = newFolders;
             wasInitialized = true;
         }
         public static void Shutdown()
@@ -125,108 +95,71 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            if (watchers != null)
-            {
-                for (int i = 0; i < watchers.Length; i++)
-                {
-                    FileSystemWatcher watcher = watchers[i];
+            foreach (CachedFolder folder in folders)
+                folder.Watcher?.Dispose();
 
-                    if (watcher == null)
-                        continue;
-
-                    watcher.EnableRaisingEvents = false;
-                    watcher.Created -= FileManager_Created;
-                    watcher.Deleted -= FileManager_Deleted;
-                    watcher.Renamed -= FileManager_Renamed;
-                    watcher.Dispose();
-                }
-                watchers = null;
-            }
-            if (cachedFiles != null)
-            {
-                cachedFiles.Clear();
-                cachedFiles = null;
-            }
+            folders = Array.Empty<CachedFolder>();
         }
 
-        // Runs on a thread pool thread (FileSystemWatcher). An exception escaping from here ends the whole game process,
-        // so everything is caught and logged. Possible before: cachedFiles null (file event during Shutdown), a folder
-        // without a cached entry (SequenceEqual(null) threw), or an OnDirectoryChanged handler that throws.
-        private static void RaiseChangedEvent(object sender, WatcherChangeTypes eventType, EventArgs e)
+        private static void StartWatching(CachedFolder folder)
         {
             try
             {
-                FileSystemWatcher theWatcher = sender as FileSystemWatcher;
-                FileSystemEventArgs eventArgs = e as FileSystemEventArgs;
-                ConcurrentDictionary<Folder, string[]> cache = cachedFiles;
+                Directory.CreateDirectory(folder.Path); // a watcher needs an existing folder
 
-                if (theWatcher == null || cache == null)
-                    return;
+                FileSystemWatcher watcher = new FileSystemWatcher(folder.Path);
+                watcher.Created += (sender, e) => OnFolderChanged(folder, e);
+                watcher.Deleted += (sender, e) => OnFolderChanged(folder, e);
+                watcher.Renamed += (sender, e) => OnFolderChanged(folder, e);
+                watcher.EnableRaisingEvents = true;
 
-                Helper.WriteToDebugOutput(Priority.Default, "[FileSystemWatcher] Element '{0}' was '{1}' in path '{2}'.", eventArgs?.Name, eventType, theWatcher.Path);
-
-                // Update cached files
-                if (theWatcher.Path == currDir)
-                    RefreshCachedFolder(cache, Folder.Main, currDir, GENERAL_FILTER);
-                else if (theWatcher.Path == scriptsFolder)
-                    RefreshCachedFolder(cache, Folder.Scripts, scriptsFolder, SCRIPTS_FILTER);
-                else if (theWatcher.Path == ivsdkdotnetScriptsFolder)
-                    RefreshCachedFolder(cache, Folder.IVSDKDotNet_Scripts, ivsdkdotnetScriptsFolder, SCRIPTS_FILTER);
-
-                // Invoke event
-                OnDirectoryChanged?.Invoke(eventType, e);
+                folder.Watcher = watcher;
             }
             catch (Exception ex)
             {
-                Logger.LogErrorEx("[FileCacheManager] Could not update the file cache after a '{0}' change. Details: {1}", eventType, ex);
+                Logger.LogErrorEx("Could not watch the folder {0}. Files added to it are not found until the game is restarted. Details: {1}", folder.Path, ex);
             }
         }
-        private static void RefreshCachedFolder(ConcurrentDictionary<Folder, string[]> cache, Folder folder, string path, string filter)
-        {
-            // Get the new files in dir
-            string[] newFiles = Helper.GetFilesInDirectoryNoThrow(path, filter, SearchOption.TopDirectoryOnly) ?? Array.Empty<string>();
 
-            // Only update if the sequences are different (the latest scan always wins)
-            if (!cache.TryGetValue(folder, out string[] oldFiles) || oldFiles == null || !newFiles.SequenceEqual(oldFiles))
-                cache[folder] = newFiles;
+        // Runs on a thread pool thread. An exception escaping from here ends the whole game process, so everything is caught and logged.
+        private static void OnFolderChanged(CachedFolder folder, FileSystemEventArgs e)
+        {
+            try
+            {
+                Helper.WriteToDebugOutput(Priority.Default, "[FileSystemWatcher] Element '{0}' was '{1}' in path '{2}'.", e.Name, e.ChangeType, folder.Path);
+                Refresh(folder);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogErrorEx("[FileCacheManager] Could not update the file cache after a '{0}' change. Details: {1}", e.ChangeType, ex);
+            }
+        }
+        /// <summary>Reads the files of the folder again. When that fails, the files known so far stay.</summary>
+        private static void Refresh(CachedFolder folder)
+        {
+            try
+            {
+                folder.Files = folder.Filter.Split('|')
+                    .SelectMany(pattern => Directory.GetFiles(folder.Path, pattern, SearchOption.TopDirectoryOnly))
+                    .Distinct()
+                    .ToArray();
+            }
+            catch (DirectoryNotFoundException)
+            {
+                folder.Files = Array.Empty<string>(); // most games have no plugins or update folder
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarningEx("[FileCacheManager] Could not read the files of {0}; still using the {1} found earlier. Details: {2}", folder.Path, folder.Files.Length, ex.Message);
+            }
         }
         #endregion
 
         #region Functions
 
-        private static FileSystemWatcher CreateWatcher(string path)
-        {
-            try
-            {
-                if (!Directory.Exists(path))
-                {
-                    Helper.WriteToDebugOutput(Priority.Default, "Creating directory '{0}' for FileSystemWatcher because it did not exist yet.", path);
-                    Directory.CreateDirectory(path);
-                }
-
-                return new FileSystemWatcher(path);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("An error occured while creating a new FileSystemWatcher for the FileCacheManager!");
-                Logger.LogError("IV-SDK .NET might not be able to find script files or dependencies!");
-                Logger.LogErrorEx("Details: {0}", ex);
-            }
-
-            return null;
-        }
-
         public static string[] GetCachedFiles(Folder inFolder)
         {
-            if (!wasInitialized)
-                return Array.Empty<string>();
-
-            if (CurrentCache.TryGetValue(inFolder, out string[] files))
-            {
-                return files;
-            }
-
-            return Array.Empty<string>();
+            return folders.Where(x => inFolder.HasFlag(x.Id)).SelectMany(x => x.Files).ToArray();
         }
         /// <summary>
         /// True when <paramref name="path"/> is the file <paramref name="fileName"/> (a file name, or a relative path ending in one).
@@ -241,65 +174,15 @@ namespace Manager.Managers
             return boundary < 0 || path[boundary] == '\\' || path[boundary] == '/';
         }
 
-        public static string GetFullPathOfCachedFile(string fileName, Folder hasToBeInFolder = Folder.Any)
+        /// <returns>The full path, or null when none of the files in <paramref name="inFolder"/> has this name.</returns>
+        public static string GetFullPathOfCachedFile(string fileName, Folder inFolder = Folder.Any)
         {
-            foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
-            {
-                // Try to find file in cache
-                string str = item.Value.FirstOrDefault(x =>
-                {
-                    if (hasToBeInFolder == Folder.Any)
-                        return IsCachedFile(x, fileName);
-                    else
-                        return hasToBeInFolder.HasFlag(item.Key) && IsCachedFile(x, fileName);
-                });
-
-                if (str != null)
-                    return str;
-            }
-
-            return null;
+            return GetCachedFiles(inFolder).FirstOrDefault(x => IsCachedFile(x, fileName));
         }
-
-        public static bool IsFilePresent(Folder folderToLookInto, string fileName)
+        /// <param name="versionRequirement">See <see cref="VersionHelper.DoesFileMeetRequirement"/>. Null or empty: any version.</param>
+        public static bool IsFilePresent(string fileName, string versionRequirement = null, Folder inFolder = Folder.Any)
         {
-            if (folderToLookInto == Folder.Any)
-            {
-                foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
-                {
-                    if (item.Value.Any(x => IsCachedFile(x, fileName)))
-                        return true;
-                }
-            }
-            else
-            {
-                if (CurrentCache.TryGetValue(folderToLookInto, out string[] files))
-                {
-                    return files.Any(x => IsCachedFile(x, fileName));
-                }
-            }
-
-            return false;
-        }
-        public static bool IsFilePresentWithVersionCheck(Folder folderToLookInto, string fileName, string version)
-        {
-            if (folderToLookInto == Folder.Any)
-            {
-                foreach (KeyValuePair<Folder, string[]> item in CurrentCache)
-                {
-                    if (item.Value.Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards(x, version)))
-                        return true;
-                }
-            }
-            else
-            {
-                if (CurrentCache.TryGetValue(folderToLookInto, out string[] files))
-                {
-                    return files.Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards(x, version));
-                }
-            }
-
-            return false;
+            return GetCachedFiles(inFolder).Any(x => IsCachedFile(x, fileName) && VersionHelper.DoesFileMeetRequirement(x, versionRequirement));
         }
         #endregion
 

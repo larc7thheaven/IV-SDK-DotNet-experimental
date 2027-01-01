@@ -12,13 +12,6 @@ namespace Manager.Classes.Scripts
         public Guid IVLauncherWorkshopID;
         #endregion
 
-        #region Constructor
-        public ScriptDependencyInfo()
-        {
-            
-        }
-        #endregion
-
         public override string ToString()
         {
             return string.Concat(FileName, ", Version: ", SpecificVersion);

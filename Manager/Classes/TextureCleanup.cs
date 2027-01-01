@@ -2,7 +2,6 @@
 
 using IVSDKDotNet;
 
-using Manager.Classes.Tasks;
 using Manager.Managers;
 
 namespace Manager.Classes
@@ -22,16 +21,14 @@ namespace Manager.Classes
                 return;
 
             DelayedActionManager.StartDelayedAction(
-                Guid.NewGuid(),
                 string.Format("Releasing {0} texture(s) of {1}.", textures.Length, owner),
                 DateTime.UtcNow.AddSeconds(1),
-                Release,
-                textures);
+                () => Release(textures));
         }
 
-        private static void Release(DelayedAction action, object parameter)
+        private static void Release(IntPtr[] textures)
         {
-            foreach (IntPtr texture in (IntPtr[])parameter)
+            foreach (IntPtr texture in textures)
             {
                 // One reference is the script's own, which it may have released already, and one was held for the manager
                 while (ImGuiIV.IsTextureValid(texture))

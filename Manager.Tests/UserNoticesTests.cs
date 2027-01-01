@@ -14,7 +14,6 @@ namespace Manager.Tests
             UserNotices.NotificationRequested += handler;
             try
             {
-                DateTime before = DateTime.UtcNow;
                 UserNotices.Notify(NotificationType.Warning, 5d, "title", "desc", "tag", "details");
 
                 Assert.NotNull(seen);
@@ -23,7 +22,7 @@ namespace Manager.Tests
                 Assert.Equal("desc", seen.Description);
                 Assert.Equal("tag", seen.Tag);
                 Assert.Equal("details", seen.Details);
-                Assert.InRange(seen.ShowUntil, before.AddSeconds(5d), DateTime.UtcNow.AddSeconds(5d));
+                Assert.Equal(5d, seen.SecondsVisible);
             }
             finally
             {

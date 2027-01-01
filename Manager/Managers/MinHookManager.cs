@@ -45,7 +45,7 @@ namespace Manager.Managers
             {
                 ReleaseHooksOf(name);
 
-                int removed = Reflection.LocalHooking.RemoveAllHandlersOf(assembly);
+                int removed = Reflection.RemoveAllHandlersOf(assembly);
                 if (removed > 0)
                     Logger.LogDebugEx("Removed {0} hook handler(s) that {1} left behind.", removed, name);
             }
@@ -67,7 +67,7 @@ namespace Manager.Managers
 
             for (int i = 0; i < addresses.Length; i++)
             {
-                eMinHookStatus status = Reflection.LocalHooking.ReleaseHook(addresses[i]);
+                eMinHookStatus status = Reflection.ReleaseHook(addresses[i]);
                 Logger.LogDebugEx("Released hook {0} because {1} is no longer running. Result: {2}", addresses[i].ToString("X"), owner, status);
             }
         }

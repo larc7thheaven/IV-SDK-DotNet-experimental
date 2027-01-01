@@ -1,11 +1,9 @@
 ﻿using System;
 
-using Manager.Managers;
-
 using GTA;
 using bObject = GTA.@base.Object;
 
-namespace Manager.Classes.ScriptHookDotNet
+namespace Manager.ScriptHookDotNet
 {
     internal class CachedEntity
     {
@@ -14,7 +12,6 @@ namespace Manager.Classes.ScriptHookDotNet
         // Variables
         public Guid OwnerScriptID;
         public bObject TheEntity;
-        public RemoveReason RemovalReason;
 
         // Enums
         public enum RemoveReason
@@ -33,24 +30,19 @@ namespace Manager.Classes.ScriptHookDotNet
         #endregion
 
         /// <summary>
-        /// Checks if this cached entity can be removed from the cache either because it no longer exists, or because the "owner" script is no longer active.
+        /// Gets why this entity has to leave the cache, or null when it stays.
         /// </summary>
-        public bool CanBeRemoved()
+        /// <param name="isScriptAlive">Tells if the script with the given ID is still active.</param>
+        public RemoveReason? GetRemoveReason(Predicate<Guid> isScriptAlive)
         {
-            // If the OwnerScriptID is empty, that means the entity does not belong to a script
-            if (OwnerScriptID != Guid.Empty && !IsOwnerScriptAlive())
-            {
-                RemovalReason = RemoveReason.OwnerScriptNoLongerAlive;
-                return true;
-            }
+            // An empty OwnerScriptID means the entity does not belong to a script
+            if (OwnerScriptID != Guid.Empty && !isScriptAlive(OwnerScriptID))
+                return RemoveReason.OwnerScriptNoLongerAlive;
 
             if (!TheEntity.Exists())
-            {
-                RemovalReason = RemoveReason.NoLongerExists;
-                return true;
-            }
+                return RemoveReason.NoLongerExists;
 
-            return false;
+            return null;
         }
 
         /// <summary>
@@ -105,11 +97,6 @@ namespace Manager.Classes.ScriptHookDotNet
                     break;
 
             }
-        }
-
-        private bool IsOwnerScriptAlive()
-        {
-            return ScriptManager.GetFoundScript(OwnerScriptID) != null;
         }
 
     }

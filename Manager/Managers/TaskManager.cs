@@ -3,9 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-using IVSDKDotNet;
-
-using Manager.Classes.Scripts;
 using Manager.Classes.Tasks;
 
 namespace Manager.Managers
@@ -26,29 +23,28 @@ namespace Manager.Managers
         #endregion
 
         #region Starting
-        public static Guid StartManagerTimer(int interval, Action actionToExecute)
+        /// <param name="ownerId">The script that owns the task (see <see cref="CancelTasksOf"/>), or <see cref="Guid.Empty"/> for the Manager itself.</param>
+        /// <param name="continueWithAction">Gets the result of the task after it succeeded. Can be null.</param>
+        /// <param name="faultHandler">Gets the exception of a task that failed. Without one it is logged.</param>
+        /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
+        public static Guid StartTask(Guid ownerId, Func<object> funcToExecute, Action<object> continueWithAction, Action<Exception> faultHandler = null)
         {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.Empty, TaskUseCase.Timer, interval);
-            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Manager");
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, TaskUseCase.Custom, faultHandler: faultHandler);
+            return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction);
         }
-        /// <summary>Starts a task for <paramref name="script"/>; a fault goes through the script error handling.</summary>
-        public static Guid StartScriptTask(FoundScript script, Func<object> funcToExecute, Action<object> continueWithAction)
+        /// <summary>Starts a timer that runs <paramref name="actionToExecute"/> every <paramref name="interval"/> milliseconds until it is cancelled.</summary>
+        /// <inheritdoc cref="StartTask"/>
+        public static Guid StartTimer(Guid ownerId, int interval, Action actionToExecute, Action<Exception> faultHandler = null)
         {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), script.ID, TaskUseCase.Custom, faultHandler: ex => ScriptManager.HandleScriptException(script, "Task", ex));
-            return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction, "Script " + script.ID);
-        }
-        /// <summary>Starts a timer for <paramref name="script"/>; a fault goes through the script error handling.</summary>
-        public static Guid StartScriptTimer(FoundScript script, int interval, Action actionToExecute)
-        {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), script.ID, TaskUseCase.Timer, interval, ex => ScriptManager.HandleScriptException(script, "Timer", ex));
-            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null, "Script " + script.ID);
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, TaskUseCase.Timer, interval, faultHandler);
+            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null);
         }
 
         /// <summary>
         /// Starts <paramref name="task"/>, registers it as active, and disposes and unregisters it 5 seconds after it ended.
         /// </summary>
         /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
-        private static Guid StartTrackedTask(AdvancedTask task, TaskCreationOptions options, Func<object> work, Action<object> onCompleted, string owner)
+        private static Guid StartTrackedTask(AdvancedTask task, TaskCreationOptions options, Func<object> work, Action<object> onCompleted)
         {
             bool started = task.Start(options, work, (TaskData args) =>
             {
@@ -65,11 +61,9 @@ namespace Manager.Managers
                 }
 
                 DelayedActionManager.StartDelayedAction(
-                    args.Source.ID,
-                    string.Format("Getting rid of task {0} from {1}.", args.Source.ID, owner),
+                    string.Format("Getting rid of task {0} from {1}.", task.ID, task.OwnerID == Guid.Empty ? "the Manager" : "script " + task.OwnerID),
                     DateTime.UtcNow.AddSeconds(5),
-                    DisposeEndedTask,
-                    args.Source);
+                    () => DisposeEndedTask(task));
             });
 
             if (!started)
@@ -80,15 +74,8 @@ namespace Manager.Managers
 
             return task.ID;
         }
-        /// <summary>A <see cref="DelayedAction"/> callback: disposes the ended task and removes it from the active list.</summary>
-        private static void DisposeEndedTask(DelayedAction a, object obj)
+        private static void DisposeEndedTask(AdvancedTask task)
         {
-            if (!(obj is AdvancedTask task))
-            {
-                Logger.LogWarningEx("The task disposer expected an AdvancedTask but got {0}.", obj == null ? "null" : obj.GetType().FullName);
-                return;
-            }
-
             task.Dispose();
 
             lock (listLock)

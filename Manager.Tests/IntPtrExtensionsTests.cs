@@ -76,13 +76,7 @@ namespace Manager.Tests
         public void UnsupportedType_Throws()
         {
             Assert.Throws<NotSupportedException>(() => IntPtr.Zero.ToGeneric<decimal>());
-        }
-
-        [Fact]
-        public void ToPrimitive_RejectsNonPrimitiveStructs()
-        {
-            Assert.Throws<ArgumentException>(() => IntPtr.Zero.ToPrimitive<Vector3>());
-            Assert.Equal(9, new IntPtr(9).ToPrimitive<int>());
+            Assert.Throws<NotSupportedException>(() => IntPtr.Zero.ToGeneric<double>()); // does not fit into the result of a native
         }
     }
 }

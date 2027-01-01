@@ -26,8 +26,8 @@ namespace Manager.Classes.Tasks
     public class AdvancedTask : IDisposable
     {
         #region Variables and Properties
-        private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
-        private Task _task;
+        private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+        private Task task;
 
         public bool IsDisposed { get; private set; }
 
@@ -41,18 +41,18 @@ namespace Manager.Classes.Tasks
         /// </summary>
         public Action<Exception> FaultHandler { get; }
 
-        private int _timerInterval;
+        private int timerInterval;
         /// <summary>Milliseconds between two timer ticks, at least 1. Can be changed while the timer runs.</summary>
         public int TimerInterval
         {
-            get => _timerInterval;
-            // 0 kept a processor core busy, -1 waited forever, everything below made the wait throw
-            set => _timerInterval = Math.Max(1, value);
+            get => timerInterval;
+            // The wait between two ticks needs a positive time
+            set => timerInterval = Math.Max(1, value);
         }
         public bool PauseTimer { get; set; }
 
         /// <summary>The running task (including its continuation), or null when not started or disposed.</summary>
-        public Task Task => IsDisposed ? null : _task;
+        public Task Task => IsDisposed ? null : task;
         #endregion
 
         #region Constructor
@@ -74,14 +74,14 @@ namespace Manager.Classes.Tasks
 
             IsDisposed = true;
 
-            if (!_cancellation.IsCancellationRequested)
-                _cancellation.Cancel();
-            _cancellation.Dispose();
+            if (!cancellation.IsCancellationRequested)
+                cancellation.Cancel();
+            cancellation.Dispose();
 
             // Task.Dispose throws for a task that has not completed yet
-            if (_task != null && _task.IsCompleted)
-                _task.Dispose();
-            _task = null;
+            if (task != null && task.IsCompleted)
+                task.Dispose();
+            task = null;
         }
         #endregion
 
@@ -110,12 +110,13 @@ namespace Manager.Classes.Tasks
             if (IsDisposed)
                 return false;
 
-            _cancellation.Cancel();
+            cancellation.Cancel();
             return true;
         }
+        /// <returns>True also for a disposed task, because disposing it cancels it.</returns>
         public bool IsCancellationRequested()
         {
-            return !IsDisposed && _cancellation.IsCancellationRequested;
+            return IsDisposed || cancellation.IsCancellationRequested;
         }
 
         /// <summary>
@@ -128,7 +129,7 @@ namespace Manager.Classes.Tasks
 
             try
             {
-                return _cancellation.Token.WaitHandle.WaitOne(millisecondsTimeout);
+                return cancellation.Token.WaitHandle.WaitOne(millisecondsTimeout);
             }
             catch (ObjectDisposedException)
             {
@@ -146,10 +147,10 @@ namespace Manager.Classes.Tasks
         /// <returns>True if the task got started, otherwise false.</returns>
         public bool Start(TaskCreationOptions options, Func<object> func, Action<TaskData> continueWithAction)
         {
-            if (IsDisposed || _task != null)
+            if (IsDisposed || task != null)
                 return false;
 
-            _task = Task.Factory.StartNew(func, _cancellation.Token, options, TaskScheduler.Default).ContinueWith(t =>
+            task = Task.Factory.StartNew(func, cancellation.Token, options, TaskScheduler.Default).ContinueWith(t =>
             {
                 if (t.IsFaulted)
                     ReportFault(t.Exception.InnerException);
@@ -170,26 +171,16 @@ namespace Manager.Classes.Tasks
         }
         #endregion
 
-        // - - - STATIC STUFF - - -
-
-        // Timer
+        /// <summary>The function of a timer: runs <paramref name="actionToExecute"/> until the task is cancelled.</summary>
         public static object TimerStatic(AdvancedTask advancedTask, Action actionToExecute)
         {
             try
             {
-                while (!advancedTask.IsDisposed && !advancedTask.IsCancellationRequested())
+                while (!advancedTask.IsCancellationRequested())
                 {
-                    // Check if timer is paused
-                    if (advancedTask.PauseTimer)
-                    {
-                        advancedTask.Wait(advancedTask.TimerInterval);
-                        continue;
-                    }
+                    if (!advancedTask.PauseTimer)
+                        actionToExecute?.Invoke();
 
-                    // Execute target action
-                    actionToExecute?.Invoke();
-
-                    // Sleep
                     advancedTask.Wait(advancedTask.TimerInterval);
                 }
             }

@@ -162,7 +162,7 @@ namespace Manager.Tests
 
             Assert.True(task.IsDisposed);
             Assert.False(task.RequestCancellation());
-            Assert.False(task.IsCancellationRequested());
+            Assert.True(task.IsCancellationRequested()); // a loop that checks this must end
             Assert.False(task.Wait(10));
         }
 

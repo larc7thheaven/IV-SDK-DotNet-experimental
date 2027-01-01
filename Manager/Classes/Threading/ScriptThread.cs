@@ -2,15 +2,16 @@
 
 namespace Manager.Classes.Threading
 {
+    /// <summary>The own thread of a script: constructs it and then raises its tick each time the main thread allows one.</summary>
     public class ScriptThread : NetThread
     {
 
         #region Variables
-        public SHDNFoundScript OwnerScript;
+        public readonly FoundScript OwnerScript;
         #endregion
 
         #region Constructor
-        public ScriptThread(SHDNFoundScript owner) : base(ThreadType.ScriptThread)
+        public ScriptThread(FoundScript owner)
         {
             OwnerScript = owner;
         }
@@ -24,11 +25,6 @@ namespace Manager.Classes.Threading
         public override void OnTick()
         {
             OwnerScript.RaiseThreadedTick();
-        }
-
-        public override void OnEnd()
-        {
-
         }
 
     }

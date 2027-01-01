@@ -2,15 +2,11 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Numerics;
 using System.Reflection;
-
-using IVSDKDotNet;
 
 namespace Manager
 {
-    /// <summary>Debug output and small stream, resource and file-listing helpers.</summary>
+    /// <summary>Debug output and small stream and resource helpers.</summary>
     internal static class Helper
     {
 
@@ -44,76 +40,13 @@ namespace Manager
         }
         public static string GetContentOfEmbeddedResource(Assembly assembly, string resourceName)
         {
-            string fullResourceName = assembly.GetManifestResourceNames().Where(str => str.EndsWith(resourceName, StringComparison.Ordinal)).FirstOrDefault();
+            string fullResourceName = assembly.GetManifestResourceNames().FirstOrDefault(str => str.EndsWith(resourceName, StringComparison.Ordinal));
 
-            if (string.IsNullOrEmpty(fullResourceName))
+            if (fullResourceName == null)
                 return string.Empty;
 
-            // Get the target resource stream
-            Stream stream = assembly.GetManifestResourceStream(fullResourceName);
-
-            if (stream == null)
-                return string.Empty;
-
-            // Read the target resource
-            using (StreamReader reader = new StreamReader(stream))
-            {
-                string result = reader.ReadToEnd();
-                stream.Dispose();
-                return result;
-            }
-        }
-
-        // The Directory.GetFiles function does not normally support multiple wildcards, so here's a helper function whichs adds support for it
-        public static string[] GetFilesInDirectoryNoThrow(string path, string searchPattern, SearchOption searchOption, bool retrieveFileNameOnly = false)
-        {
-            try
-            {
-                string[] files = null;
-
-                // Check if searchPattern has multiple wildcasts
-                if (!searchPattern.Contains("|"))
-                {
-                    files = Directory.GetFiles(path, searchPattern, searchOption);
-                }
-                else
-                {
-                    string[] wildcasts = searchPattern.Split('|');
-
-                    for (int i = 0; i < wildcasts.Length; i++)
-                    {
-                        string wildcast = wildcasts[i];
-
-                        if (i == 0)
-                        {
-                            // Initialize and populate the array
-                            files = Directory.GetFiles(path, wildcast, searchOption);
-                        }
-                        else
-                        {
-                            // Append to the array
-                            files = files.Concat(Directory.GetFiles(path, wildcast, searchOption)).ToArray();
-                        }
-                    }
-                }
-
-                if (retrieveFileNameOnly)
-                {
-                    // Only get the file name
-                    for (int i = 0; i < files.Length; i++)
-                    {
-                        files[i] = Path.GetFileName(files[i]);
-                    }
-                }
-
-                return files;
-            }
-            catch (Exception ex)
-            {
-                WriteToDebugOutput(Priority.Default, "Failed to get files in directory {0}! Details: {1}", path, ex);
-            }
-
-            return Array.Empty<string>();
+            using (StreamReader reader = new StreamReader(assembly.GetManifestResourceStream(fullResourceName)))
+                return reader.ReadToEnd();
         }
         #endregion
 

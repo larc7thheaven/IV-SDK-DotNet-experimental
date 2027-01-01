@@ -7,29 +7,11 @@ using IVSDKDotNet.Enums;
 
 using Manager.Classes;
 using Manager.Managers;
-using Manager.Classes.Tasks;
 
 namespace Manager.UI
 {
-    public struct NotificationContent
-    {
-        #region Variables
-        public string Title;
-        public string Description;
-        public string AdditionalContent;
-        #endregion
-
-        #region Constructor
-        public NotificationContent(string title, string desc, string additionalContent)
-        {
-            Title = title;
-            Description = desc;
-            AdditionalContent = additionalContent;
-        }
-        #endregion
-    }
-
-    public static class NotificationUI
+    /// <summary>Draws the notifications in the corner of the screen.</summary>
+    internal static class NotificationUI
     {
 
         #region Variables
@@ -40,33 +22,20 @@ namespace Manager.UI
         #endregion
 
         #region Classes
-        public class NotificationItem
+        private sealed class NotificationItem
         {
-            #region Variables
-            public NotificationType Type;
-            public string Title;
-            public string Description;
-            public string AdditionalContent;
-            public string Tag;
-
-            public bool CanBeRemoved;
+            public readonly UserNotice Notice;
+            public readonly DateTime RemoveAtUtc;
 
             // Animation stuff
-            public bool FadeIn;
+            public bool FadeIn = true;
             public float Alpha;
-            #endregion
 
-            #region Constructor
-            public NotificationItem(NotificationType type, string title, string description, string additionalContent, string tag)
+            public NotificationItem(UserNotice notice)
             {
-                Type = type;
-                Title = title;
-                Description = description;
-                AdditionalContent = additionalContent;
-                Tag = tag;
-                FadeIn = true;
+                Notice = notice;
+                RemoveAtUtc = DateTime.UtcNow.AddSeconds(notice.SecondsVisible);
             }
-            #endregion
         }
         #endregion
 
@@ -79,74 +48,34 @@ namespace Manager.UI
         public static void Shutdown()
         {
             lock (itemsLock)
-            {
-                if (items != null)
-                {
-                    items.Clear();
-                    items = null;
-                }
-            }
+                items = null;
         }
         #endregion
 
         #region Functions
-        public static bool ShowNotificationEx(NotificationType type, DateTime showTime, NotificationContent content, string tag)
+        /// <summary>Shows <paramref name="notice"/>, instead of an older one with the same tag.</summary>
+        public static void Show(UserNotice notice)
         {
-            if (!Config.ShowNotifications)
-                return false;
+            if (!Config.ShowNotifications || string.IsNullOrEmpty(notice.Title))
+                return;
 
-            if (!string.IsNullOrEmpty(tag))
-            {
-                if (DoesNotificationExistsWithTag(tag))
-                    return false;
-            }
+            NotificationItem item = new NotificationItem(notice);
 
-            if (string.IsNullOrEmpty(content.Title))
-                return false;
-
-            // Add notification to list
-            NotificationItem item = new NotificationItem(type, content.Title, content.Description, content.AdditionalContent, tag);
             lock (itemsLock)
             {
                 if (items == null) // Not initialized or already shut down
-                    return false;
-
-                items.Add(item);
-            }
-
-            // Start delayed action to remove the notification item
-            DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Removing notification", showTime, (DelayedAction dA, object obj) =>
-            {
-                if (CLR.CLRBridge.IsShuttingDown)
                     return;
 
-                ((NotificationItem)obj).CanBeRemoved = true;
-            }, item);
-
-            return true;
-        }
-        public static bool ShowNotification(NotificationType type, DateTime showTime, string title, string description, string tag)
-        {
-            return ShowNotificationEx(type, showTime, new NotificationContent(title, description, null), tag);
-        }
-
-        private static bool DoesNotificationExistsWithTag(string tag)
-        {
-            lock (itemsLock)
-            {
-                if (items == null)
-                    return false;
-
-                for (int i = 0; i < items.Count; i++)
+                int existing = string.IsNullOrEmpty(notice.Tag) ? -1 : items.FindIndex(x => x.Notice.Tag == notice.Tag);
+                if (existing == -1)
                 {
-                    // Untagged notifications are skipped (the original returned false here, so a tagged error shown after
-                    // any untagged notification was never recognised as a duplicate and stacked up)
-                    if (items[i].Tag == tag)
-                        return true;
+                    items.Add(item);
+                    return;
                 }
-            }
 
-            return false;
+                item.Alpha = items[existing].Alpha; // already visible: do not fade in again
+                items[existing] = item;
+            }
         }
 
         private static Vector3 GetColorFromNotificationType(NotificationType type)
@@ -179,7 +108,7 @@ namespace Manager.UI
                 if (items == null)
                     return;
 
-                items.RemoveAll(x => x.CanBeRemoved);
+                items.RemoveAll(x => DateTime.UtcNow >= x.RemoveAtUtc);
 
                 if (items.Count == 0)
                     return;
@@ -197,7 +126,7 @@ namespace Manager.UI
                 // Fading
                 if (item.FadeIn)
                 {
-                    if (!(item.Alpha >= 0.9f))
+                    if (item.Alpha < 0.9f)
                     {
                         if (IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero)
                             item.Alpha += 1.8f * IVTimer.TimeStep;
@@ -212,7 +141,7 @@ namespace Manager.UI
                 
                 // Color stuff
                 Vector4 originalTextColor = ImGuiIV.GetStyle().Colors[(int)eImGuiCol.Text];
-                Vector3 notificationTypeColor = GetColorFromNotificationType(item.Type);
+                Vector3 notificationTypeColor = GetColorFromNotificationType(item.Notice.Type);
 
                 ImGuiIV.PushStyleColor(eImGuiCol.Text,      new Vector4(originalTextColor.X, originalTextColor.Y, originalTextColor.Z, item.Alpha));
                 ImGuiIV.PushStyleColor(eImGuiCol.Border,    new Vector4(notificationTypeColor, item.Alpha));
@@ -226,18 +155,15 @@ namespace Manager.UI
                 {
                     ImGuiIV.Begin(string.Format("##IVSDKDotNetNotification_{0}", i), ref open, eImGuiWindowFlags.NoDecoration | eImGuiWindowFlags.NoInputs | eImGuiWindowFlags.NoNavFocus | eImGuiWindowFlags.NoFocusOnAppearing, eImGuiWindowFlagsEx.NoMouseEnable);
 
-                    // Title
-                    ImGuiIV.Text(ImText.ForFormatted(item.Title));
+                    ImGuiIV.Text(ImText.ForFormatted(item.Notice.Title));
 
                     ImGuiIV.Separator();
                     ImGuiIV.Spacing();
 
-                    // Description
-                    ImGuiIV.Text(ImText.ForFormatted(item.Description));
+                    ImGuiIV.Text(ImText.ForFormatted(item.Notice.Description));
 
-                    // Additional Content
-                    if (!string.IsNullOrEmpty(item.AdditionalContent))
-                        ImGuiIV.Text(ImText.ForFormatted(item.AdditionalContent));
+                    if (!string.IsNullOrEmpty(item.Notice.Details))
+                        ImGuiIV.Text(ImText.ForFormatted(item.Notice.Details));
 
                     ImGuiIV.Dummy();
 

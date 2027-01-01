@@ -1,21 +1,15 @@
-﻿using IVSDKDotNet;
-using IVSDKDotNet.Enums;
-using IVSDKDotNet.Native;
-using Manager.Classes;
-using Manager.Classes.Scripts;
-using Manager.Managers;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Windows.Forms;
+
+using IVSDKDotNet;
+using IVSDKDotNet.Enums;
+
+using Manager.Classes;
+using Manager.Managers;
 using Manager.UI.ConsoleCommands;
 
 namespace Manager.UI
@@ -24,9 +18,10 @@ namespace Manager.UI
     {
 
         #region Variables
-        private static List<LocalConsoleCommand> localConsoleCommands;
+        /// <summary>The commands of the Manager itself. Empty after the shutdown, which a script can still outlive for a moment.</summary>
+        internal static LocalConsoleCommand[] LocalCommands { get; private set; } = Array.Empty<LocalConsoleCommand>();
 
-        private static string[] autoCompleteCommands;
+        private static string[] localCommandNames = Array.Empty<string>();
         private static string lastConsoleCommand;
 
         // Suggestions Popup
@@ -58,53 +53,15 @@ namespace Manager.UI
         {
             input = string.Empty;
 
-            localConsoleCommands = new List<LocalConsoleCommand>();
-            RegisterDefaultCommands();
+            LocalCommands = LocalConsoleCommand.FindIn(typeof(DefaultCommands));
+            localCommandNames = LocalCommands.SelectMany(x => x.Names).ToArray();
         }
         public static void Shutdown()
         {
             Close();
 
-            if (localConsoleCommands != null)
-            {
-                localConsoleCommands.Clear();
-                localConsoleCommands = null;
-            }
-        }
-
-        private static void RegisterDefaultCommands()
-        {
-            // Get all the methods of this class and check their attributes
-            MethodInfo[] methods = typeof(ConsoleUI).GetMethods(BindingFlags.NonPublic | BindingFlags.Static);
-
-            for (int i = 0; i < methods.Length; i++)
-            {
-                MethodInfo method = methods[i];
-
-                // Get the names attribute of the method
-                LocalCommandNameAttribute namesAttribute = method.GetCustomAttribute<LocalCommandNameAttribute>();
-
-                // If this it null then this method is not supposed to be a console command
-                if (namesAttribute == null)
-                    continue;
-
-                // Create command
-                LocalConsoleCommand command = new LocalConsoleCommand(method);
-
-                command.SetNameFromAttribute(namesAttribute);
-                command.SetDescriptionFromAttribute(method.GetCustomAttribute<LocalCommandDescAttribute>());
-                command.SetOptionsFromAttribute(method.GetCustomAttribute<LocalCommandOptionsAttribute>());
-                command.SetSuggestionsFromAttribute(method.GetCustomAttribute<LocalCommandSuggestionsAttribute>());
-
-                // Register the command
-                localConsoleCommands.Add(command);
-            }
-
-            // Sort commands by name
-            localConsoleCommands.Sort((a, b) => string.CompareOrdinal(a.GetFirstName(), b.GetFirstName()));
-
-            // Build array of commands for auto complete
-            autoCompleteCommands = localConsoleCommands.SelectMany(x => x.GetNames()).ToArray();
+            LocalCommands = Array.Empty<LocalConsoleCommand>();
+            localCommandNames = Array.Empty<string>();
         }
 
         public static void ToggleConsole()
@@ -179,54 +136,23 @@ namespace Manager.UI
         }
         private static bool ShowSuggestedCommands(string command) // Returns true if the popup should be closed
         {
-            string[] autoCompleteCommandsFiltered = autoCompleteCommands.Where(x => x.Contains(command)).ToArray();
+            string[] names = localCommandNames.Where(x => x.Contains(command)).ToArray();
 
-            if (autoCompleteCommandsFiltered.Length == 0)
+            if (names.Length == 0)
                 return true;
 
-            ClampSelectionIndex(autoCompleteCommandsFiltered.Length);
-
-            // Navigate through suggestions list
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_UpArrow, false))
-            {
-                if (selectionIndex <= 0)
-                {
-                    selectionIndex = autoCompleteCommandsFiltered.Length - 1;
-                }
-                else
-                {
-                    selectionIndex--;
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_DownArrow, false))
-            {
-                if (selectionIndex >= autoCompleteCommandsFiltered.Length - 1)
-                {
-                    selectionIndex = 0;
-                }
-                else
-                {
-                    selectionIndex++;
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab))
-            {
-                ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                wasOpened = true;
-                clearSelection = true;
-
-                input = autoCompleteCommandsFiltered[selectionIndex];
-            }
+            if (NavigateSuggestions(names.Length))
+                input = names[selectionIndex];
 
             // Add filtered commands to suggestions list
-            for (int i = 0; i < autoCompleteCommandsFiltered.Length; i++)
+            for (int i = 0; i < names.Length; i++)
             {
-                if (ImGuiIV.Selectable(autoCompleteCommandsFiltered[i], selectionIndex == i))
-                    input = autoCompleteCommandsFiltered[i];
+                if (ImGuiIV.Selectable(names[i], selectionIndex == i))
+                    input = names[i];
 
                 // Show the description of the command when hovering over this item
                 if (ImGuiIV.IsItemHovered())
-                    ImGuiIV.SetTooltip(ImText.ForFormatted(GetLocalConsoleCommand(autoCompleteCommandsFiltered[i]).Description));
+                    ImGuiIV.SetTooltip(ImText.ForFormatted(GetLocalConsoleCommand(names[i]).Description));
 
             }
 
@@ -250,7 +176,7 @@ namespace Manager.UI
                     suggestions = ScriptManager.GetEntryPointNameOfActiveScripts();
                     break;
                 case DynamicConsoleCommandSuggestions.ConsoleCommands:
-                    suggestions = autoCompleteCommands;
+                    suggestions = localCommandNames;
                     break;
                 default:
                     suggestions = localConsoleCommand.Suggestions;
@@ -260,40 +186,9 @@ namespace Manager.UI
             if (suggestions == null || suggestions.Length == 0)
                 return true;
 
-            ClampSelectionIndex(suggestions.Length);
-
-            // Navigate through suggestions list
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_UpArrow, false))
-            {
-                if (selectionIndex <= 0)
-                {
-                    selectionIndex = suggestions.Length - 1;
-                }
-                else
-                {
-                    selectionIndex--;
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_DownArrow, false))
-            {
-                if (selectionIndex >= suggestions.Length - 1)
-                {
-                    selectionIndex = 0;
-                }
-                else
-                {
-                    selectionIndex++;
-                }
-            }
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab))
-            {
-                ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                wasOpened = true;
-                clearSelection = true;
-
+            if (NavigateSuggestions(suggestions.Length))
                 input = CompleteArgument(command, arg0, suggestions[selectionIndex]);
-            }
-            
+
             // Add suggestions to suggestions list
             for (int i = 0; i < suggestions.Length; i++)
             {
@@ -308,16 +203,34 @@ namespace Manager.UI
         #region Functions
         /// <summary>
         /// The input can change without the selection being reset (Delete, Insert, clicking a suggestion) and the active
-        /// scripts list can shrink, so the selection may point past the list; Tab then indexed out of range inside the frame.
+        /// scripts list can shrink, so the selection may point past the list.
         /// </summary>
         private static void ClampSelectionIndex(int count)
         {
             if (selectionIndex < 0 || selectionIndex >= count)
                 selectionIndex = 0;
         }
+        /// <summary>Moves the selection with the arrow keys.</summary>
+        /// <returns>True if the selected suggestion was accepted with Tab.</returns>
+        private static bool NavigateSuggestions(int count)
+        {
+            ClampSelectionIndex(count);
+
+            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_UpArrow, false))
+                selectionIndex = (selectionIndex + count - 1) % count;
+            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_DownArrow, false))
+                selectionIndex = (selectionIndex + 1) % count;
+
+            if (!ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Tab))
+                return false;
+
+            ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
+            wasOpened = true;
+            clearSelection = true;
+            return true;
+        }
         /// <summary>
         /// Replaces the argument being typed (the last word of the input) with <paramref name="suggestion"/>.
-        /// Replace(arg0, ...) used to change every occurrence, also inside the command name ("abort a" became "bbort ...").
         /// </summary>
         private static string CompleteArgument(string command, string arg0, string suggestion)
         {
@@ -331,48 +244,12 @@ namespace Manager.UI
             return input.Substring(0, argStart) + suggestion;
         }
 
-        /// <summary>
-        /// Runs <paramref name="access"/> on a thread the clipboard can be used from. It throws when another program keeps the clipboard open;
-        /// the exception is passed on to the caller, because an unhandled one on the new thread would close the game.
-        /// </summary>
-        private static string UseClipboard(Func<string> access)
-        {
-            string result = null;
-            Exception error = null;
-
-            Thread thread = new Thread(() =>
-            {
-                try
-                {
-                    result = access();
-                }
-                catch (Exception ex)
-                {
-                    error = ex;
-                }
-            });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
-
-            if (error != null)
-                throw new InvalidOperationException(error.Message, error);
-
-            return result;
-        }
-
-        /// <summary>Always with a decimal point, like the output of "saveplayerpos", and with an optional comma after the number.</summary>
-        private static bool TryParseCoordinate(string text, out float value)
-        {
-            return float.TryParse(text.TrimEnd(','), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-        }
-
         public static bool ExecuteCommand(string input)
         {
             if (string.IsNullOrWhiteSpace(input))
                 return false;
 
-            // Parse input (trimmed: leading spaces made the command name empty)
+            // Trimmed, because leading spaces would make the command name empty
             string[] args = Regex.Split(input.Trim(), @"\s+");
             string command = args[0].ToLowerInvariant();
 
@@ -382,7 +259,7 @@ namespace Manager.UI
             args = args.Skip(1).ToArray();
 
             // Raise event and let subscribers know. Commands run inside the console's ImGui window (or from a script):
-            // an exception must not escape from here, it left the ImGui frame half built.
+            // an exception must not escape from here, it would leave the ImGui frame half built.
             try
             {
                 OnConsoleCommand?.Invoke(command, args);
@@ -398,18 +275,15 @@ namespace Manager.UI
             if (localCommand != null)
             {
                 // Check if command can be executed
-                if (localCommand.CanOnlyBeCalledOnceInGame && IVPlayerInfo.FindThePlayerPed() == UIntPtr.Zero)
+                if (localCommand.RequiresInGame && IVPlayerInfo.FindThePlayerPed() == UIntPtr.Zero)
                 {
                     Logger.LogWarning("Cannot execute this command when not in-game yet.");
                     return false;
                 }
-                if (localCommand.RequiredArgumentsCount != 0)
+                if (args.Length < localCommand.RequiredArgumentsCount)
                 {
-                    if (args.Length < localCommand.RequiredArgumentsCount)
-                    {
-                        Logger.LogWarningEx("Cannot execute this command because it requires {0} argument(s) and you only passed in {1}.", localCommand.RequiredArgumentsCount, args.Length);
-                        return false;
-                    }
+                    Logger.LogWarningEx("Cannot execute this command because it requires {0} argument(s) and you only passed in {1}.", localCommand.RequiredArgumentsCount, args.Length);
+                    return false;
                 }
 
                 // Execute local command
@@ -419,46 +293,25 @@ namespace Manager.UI
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogErrorEx("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex.InnerException ?? ex);
+                    Logger.LogErrorEx("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex);
                 }
                 return true;
             }
 
-            // Command is not a local command, go through each registered script commands
-            // TODO: This can be made better
-            // Iterate a snapshot: a command may abort or reload scripts while this loop runs
-            FoundScript[] activeScripts = ScriptManager.GetActiveScriptsSnapshot();
-            for (int i = 0; i < activeScripts.Length; i++)
-            {
-                FoundScript x = activeScripts[i];
-                if (x.RemovedFromManager)
-                    continue;
+            if (ScriptManager.ExecuteConsoleCommand(command, args))
+                return true;
 
-                // Execute script command
-                if (x.ConsoleCommands.TryGetValue(command, out Action<string[]> cmd))
-                {
-                    try
-                    {
-                        cmd?.Invoke(args);
-                    }
-                    catch (Exception ex)
-                    {
-                        ScriptManager.HandleScriptException(x, string.Format("ConsoleCommand '{0}'", command), ex);
-                    }
-                }
-            }
-
-            return true;
+            Logger.LogDebugEx("There is no command with the name '{0}'.", command);
+            return false;
         }
         public static string GetLastConsoleCommand()
         {
             return lastConsoleCommand;
         }
 
-        private static LocalConsoleCommand GetLocalConsoleCommand(string command)
+        internal static LocalConsoleCommand GetLocalConsoleCommand(string command)
         {
-            // Null after the shutdown, which a script can still outlive for a moment
-            return localConsoleCommands?.FirstOrDefault(x => x.ContainsGivenCommandName(command));
+            return LocalCommands.FirstOrDefault(x => x.Names.Contains(command));
         }
         private static Color GetColorFromConsoleLogStyle(int alpha, eConsoleLogStyle style)
         {
@@ -476,304 +329,6 @@ namespace Manager.UI
                 case eConsoleLogStyle.Error: return Color.FromArgb(alpha, 205, 0, 0);
             }
             return Color.FromArgb(alpha, 255, 255, 255);
-        }
-        #endregion
-
-        #region Commands
-        [LocalCommandName("help")]
-        [LocalCommandDesc("Lists all commands with brief descriptions, or shows detailed info for a specific command.")]
-        [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ConsoleCommands)]
-        private static void HelpCommand(string[] args)
-        {
-            if (args.Length != 0) // Show description of a single command
-            {
-                string command = args[0].ToLowerInvariant();
-                
-                // Try to find the command
-                LocalConsoleCommand localConsoleCommand = GetLocalConsoleCommand(command);
-
-                if (localConsoleCommand == null)
-                {
-                    Logger.LogWarningEx("Could not find command with the name '{0}'.", command);
-                    return;
-                }
-
-                if (localConsoleCommand.CanOnlyBeCalledOnceInGame)
-                    Logger.LogWarning("Note that this command can only be called once in-game!");
-
-                if (localConsoleCommand.DetailedDescription != null)
-                {
-                    for (int i = 0; i < localConsoleCommand.DetailedDescription.Length; i++)
-                    {
-                        string desc = localConsoleCommand.DetailedDescription[i];
-
-                        // To avoid needing to populate the array with the same string as the short description,
-                        // we can simply use this wildcard which will tell us to use the short description.
-                        if (desc == "*")
-                            desc = localConsoleCommand.Description;
-
-                        Logger.Log(desc);
-                    }
-                }
-                else
-                {
-                    Logger.Log(localConsoleCommand.Description);
-                }
-            }
-            else // Show all commands
-            {
-                Logger.LogWarning("======================== COMMANDS ========================");
-                Logger.LogWarningEx("There are currently {0} local commands available.", localConsoleCommands.Count);
-
-                for (int i = 0; i < localConsoleCommands.Count; i++)
-                {
-                    LocalConsoleCommand command = localConsoleCommands[i];
-                    Logger.LogEx("{0} - {1}", string.Join(", ", command.GetNames()), command.Description);
-                }
-
-                Logger.LogWarning("==========================================================");
-            }
-        }
-
-        [LocalCommandName("clear")]
-        [LocalCommandDesc("Clears the console.")]
-        private static void ClearCommand(string[] args)
-        {
-            Clear();
-        }
-
-        [LocalCommandName("forceflush")]
-        [LocalCommandDesc("Forces the console output to be written to the log file.")]
-        private static void ForceFlush(string[] args)
-        {
-            Logger.ForceFlush();
-        }
-
-        [LocalCommandName("checkforupdates")]
-        [LocalCommandDesc("Checks if there is an update available for IV-SDK .NET.")]
-        private static void CheckForUpdatesCommand(string[] args)
-        {
-            Main.Instance.UpdateChecker.CheckForUpdates(false);
-        }
-
-        [LocalCommandName("autosave")]
-        [LocalCommandDesc("Performs an instant autosave.")]
-        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
-        private static void Autosave(string[] args)
-        {
-            ThreadManager.AddToMainThreadQueue(() => Natives.DO_AUTO_SAVE());
-        }
-
-        [LocalCommandName("save")]
-        [LocalCommandDesc("Opens the save menu.")]
-        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
-        private static void Save(string[] args)
-        {
-            ThreadManager.AddToMainThreadQueue(() => Natives.ACTIVATE_SAVE_MENU());
-        }
-
-        [LocalCommandName("saveplayerpos")]
-        [LocalCommandDesc("Saves the current position and heading of the player.")]
-        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
-        private static void SavePlayerPosCommand(string[] args)
-        {
-            try
-            {
-                Natives.GET_CHAR_COORDINATES(Main.Instance.PlayerPedHandle, out Vector3 playerPos);
-                Natives.GET_CHAR_HEADING(Main.Instance.PlayerPedHandle, out float playerHeading);
-
-                string str = string.Format("X: {0}, Y: {1}, Z: {2}, H: {3}",
-                    playerPos.X.ToString(CultureInfo.InvariantCulture),      // 0
-                    playerPos.Y.ToString(CultureInfo.InvariantCulture),      // 1
-                    playerPos.Z.ToString(CultureInfo.InvariantCulture),      // 2
-                    playerHeading.ToString(CultureInfo.InvariantCulture));   // 3
-
-                UseClipboard(() => { Clipboard.SetText(str); return str; });
-
-                Logger.Log("Current player position and heading should've been saved to clipboard!");
-            }
-            catch (Exception ex)
-            {
-                Logger.LogErrorEx("An error occured while trying to save player position and heading to clipboard! Details: {0}", ex.ToString());
-            }
-        }
-
-        [LocalCommandName("testlongtext")]
-        [LocalCommandDesc("Shows a text that is longer than its game label, to check that long mod messages are not cut off.")]
-        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true)]
-        private static void TestLongTextCommand(string[] args)
-        {
-            ThreadManager.AddToMainThreadQueue(() =>
-            {
-                // The label mods such as LibertyTweaks write their messages to
-                const string label = "PLACEHOLDER_1";
-                const string text = "This is a test of a long mod message. The game only has room for a short text here. " +
-                    "You can read all of it when the last two words are: THE END";
-
-                if (!Natives.DOES_TEXT_LABEL_EXIST(label))
-                    Logger.LogEx("Long text test: the game texts have no label {0}, this tests a missing label.", label);
-
-                string original = IVText.TheIVText.Get(label);
-                IVText.TheIVText.ReplaceTextOfTextLabel(label, text);
-
-                string lookedUp = IVText.TheIVText.Get(label);
-                if (lookedUp == text)
-                    Logger.LogEx("Long text test: OK. The label had {0} characters, the game now gets all {1}. The help box should end with THE END.", original.Length, text.Length);
-                else
-                    Logger.LogErrorEx("Long text test: FAILED. The game gets {0} of {1} characters: {2}", lookedUp.Length, text.Length, lookedUp);
-
-                Natives.PRINT_HELP(label);
-
-                // Put the original text back, unless a mod has written another one meanwhile
-                DelayedActionManager.StartDelayedAction(Guid.NewGuid(), "Ending long text test", DateTime.UtcNow.AddSeconds(15d), (action, parameter) =>
-                {
-                    ThreadManager.AddToMainThreadQueue(() =>
-                    {
-                        if (IVText.TheIVText.Get(label) == lookedUp)
-                            IVText.TheIVText.ReplaceTextOfTextLabel(label, original);
-                    });
-                }, null);
-            });
-        }
-
-        [LocalCommandName("abortscripts")]
-        [LocalCommandDesc("Aborts all currently running scripts.")]
-        private static void AbortScriptsCommand(string[] args)
-        {
-            ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Console, true));
-        }
-
-        [LocalCommandName("abortscript")]
-        [LocalCommandDesc("Aborts a single script.", new string[] { "*", "Example usage: abortscript MyScript.ivsdk.dll" })]
-        [LocalCommandOptions(requiredArgumentsCount: 1)]
-        [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ActiveScripts)]
-        private static void AbortScriptCommand(string[] args)
-        {
-            string scriptName = string.Join(" ", args); // file names can contain spaces
-            ThreadManager.QueueScriptControl(() =>
-            {
-                FoundScript fs = ScriptManager.GetFoundScript(scriptName);
-
-                if (fs != null)
-                    ScriptManager.AbortScript(AbortReason.Console, fs, true);
-                else
-                    Logger.LogWarningEx("Could not find script {0}. Script might already be aborted.", scriptName);
-            });
-        }
-
-        [LocalCommandName("reloadscripts")]
-        [LocalCommandDesc("Reloads all scripts.")]
-        private static void ReloadScriptsCommand(string[] args)
-        {
-            ThreadManager.QueueScriptControl(ScriptManager.LoadAllScripts);
-        }
-
-        [LocalCommandName("loadscript")]
-        [LocalCommandDesc("Loads a single script.", new string[] { "*", "Example usage: loadscript MyScript.ivsdk.dll" })]
-        [LocalCommandOptions(requiredArgumentsCount: 1)]
-        private static void LoadScriptCommand(string[] args)
-        {
-            // File names can contain spaces, which split them into several arguments
-            string scriptName = string.Join(" ", args);
-            ThreadManager.QueueScriptControl(() => ScriptManager.LoadScript(scriptName));
-        }
-
-        [LocalCommandName("startapi")]
-        [LocalCommandDesc("Starts the IV-SDK .NET Manager API.")]
-        private static void StartAPICommand(string[] args)
-        {
-            Main.Instance.ConnectionManager.Start(true);
-        }
-
-        [LocalCommandName("stopapi")]
-        [LocalCommandDesc("Stops the IV-SDK .NET Manager API.")]
-        private static void StopAPICommand(string[] args)
-        {
-            Main.Instance.ConnectionManager.Stop();
-        }
-
-        [LocalCommandName("manager", "mgr")]
-        [LocalCommandDesc("Toggles the manager window of IV-SDK .NET.")]
-        private static void ToggleManagerWindowCommand(string[] args)
-        {
-            ManagerUI.IsConfigUIOpened = !ManagerUI.IsConfigUIOpened;
-        }
-
-        [LocalCommandName("publicfields", "pf")]
-        [LocalCommandDesc("Toggles the public fields window of a script.", new string[] { "*", "Example usage: publicfields MyScript.ivsdk.dll" })]
-        [LocalCommandOptions(requiredArgumentsCount: 1)]
-        [LocalCommandSuggestions(dynamicSuggestions: DynamicConsoleCommandSuggestions.ActiveScripts)]
-        private static void TogglePublicFieldsWindow(string[] args)
-        {
-            string scriptName = string.Join(" ", args); // file names can contain spaces
-
-            FoundScript foundScript = ScriptManager.GetFoundScript(scriptName);
-
-            if (foundScript == null)
-            {
-                Logger.LogWarning("Could not find script by that name. Usage: publicfields MyScript.Main (actual name) OR publicfields MyScript/MyScript.ivsdk.dll (file name)");
-                return;
-            }
-
-            if (!foundScript.WasConstructed())
-                return;
-
-            // Toggle window
-            foundScript.PublicFieldsWindowOpen = !foundScript.PublicFieldsWindowOpen;
-        }
-
-        [LocalCommandName("teleport", "tp")]
-        [LocalCommandDesc("Teleports the player to the given coordinates.", new string[] { "*", "Example usage: teleport X, Y, Z" })]
-        [LocalCommandOptions(canOnlyBeCalledOnceInGame: true, requiredArgumentsCount: 3)]
-        private static void TeleportCommand(string[] args)
-        {
-            // 0 = X
-            // 1 = Y
-            // 2 = Z
-            bool res1 = TryParseCoordinate(args[0], out float x);
-            bool res2 = TryParseCoordinate(args[1], out float y);
-            bool res3 = TryParseCoordinate(args[2], out float z);
-
-            if (!res1 || !res2 || !res3)
-            {
-                Logger.LogWarning("Teleport usage: teleport X Y Z");
-                return;
-            }
-
-            // Teleport
-            ThreadManager.AddToMainThreadQueue(() =>
-            {
-                IVPed player = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-                if (player == null) // gone since the command was entered
-                    return;
-
-                player.Teleport(new Vector3(x, y, z), false, true);
-                Logger.LogEx("Teleported the player to location X: {0}, Y: {1}, Z: {2}", x, y, z);
-            });
-        }
-
-        [LocalCommandName("docs")]
-        [LocalCommandDesc("Opens the official IV-SDK .NET GitHub Documentation in your default webbrowser.")]
-        private static void DocsCommand(string[] args)
-        {
-            WebPagePrompt.OpenWebPage(new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md"));
-        }
-
-        [LocalCommandName("quit", "exit", "close")]
-        [LocalCommandDesc("Closes the game.")]
-        private static void QuitCommand(string[] args)
-        {
-            Process p = Main.Instance.GTAIVProcess;
-
-            if (p == null)
-            {
-                Logger.LogWarning("Could not close GTA IV. GTAIVProcess is null.");
-                return;
-            }
-
-            CLR.CLRBridge.ForceShutdown();
-            Thread.Sleep(1000);
-            p.Kill();
         }
         #endregion
 
@@ -877,7 +432,7 @@ namespace Manager.UI
                 string clipboardText = null;
                 try
                 {
-                    clipboardText = UseClipboard(Clipboard.GetText);
+                    clipboardText = ClipboardText.Get();
                 }
                 catch (Exception ex)
                 {

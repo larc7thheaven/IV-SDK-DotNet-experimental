@@ -1,76 +1,44 @@
-﻿using System;
-using System.Numerics;
+﻿using System.Numerics;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
+using Manager.Managers;
+
 namespace Manager.UI
 {
-    public class ImPopup
+    /// <summary>Draws a <see cref="UserPrompt"/> in the middle of the screen.</summary>
+    internal sealed class ImPopup
     {
 
-        #region Variables
-        private string title;
-        private string description;
-        private Vector2 windowSize;
-        private bool autoResizeWindow;
-        private bool centerInMiddleOfScreen;
-        private string buttonOneText;
-        private string buttonTwoText;
-        private Action buttonOneAction;
-        private Action buttonTwoAction;
-        #endregion
+        private readonly UserPrompt prompt;
+        private readonly string description;
 
-        #region Constructor
-        public ImPopup(string title, string desc, Vector2 size, bool centerInMiddleOfScreen, string btnOneText, string btnTwoText, Action btnOneAct, Action btnTwoAct)
+        public ImPopup(UserPrompt prompt)
         {
-            this.title = title;
-            description = ImText.ForFormatted(desc); // drawn with ImGuiIV.Text
-            windowSize = size;
-            autoResizeWindow = false;
-            this.centerInMiddleOfScreen = centerInMiddleOfScreen;
-            buttonOneText = btnOneText;
-            buttonTwoText = btnTwoText;
-            buttonOneAction = btnOneAct;
-            buttonTwoAction = btnTwoAct;
+            this.prompt = prompt;
+            description = ImText.ForFormatted(prompt.Text); // drawn with ImGuiIV.Text
         }
-        public ImPopup(string title, string desc, bool centerInMiddleOfScreen, string btnOneText, string btnTwoText, Action btnOneAct, Action btnTwoAct)
-        {
-            this.title = title;
-            description = ImText.ForFormatted(desc); // drawn with ImGuiIV.Text
-            autoResizeWindow = true;
-            this.centerInMiddleOfScreen = centerInMiddleOfScreen;
-            buttonOneText = btnOneText;
-            buttonTwoText = btnTwoText;
-            buttonOneAction = btnOneAct;
-            buttonTwoAction = btnTwoAct;
-        }
-        #endregion
 
         public void Open()
         {
-            ImGuiIV.OpenPopup(title);
+            ImGuiIV.OpenPopup(prompt.Title);
         }
 
-        /// <summary>
-        /// Displays the popup dialog.
-        /// </summary>
-        /// <returns><see langword="true"/> if the popup dialog is open and visible. <see langword="false"/> if the dialog is closed and can be removed.</returns>
+        /// <returns>False once the popup is closed and can be removed.</returns>
         public bool Show()
         {
-            bool result = ImGuiIV.CreateSimplePopupDialog(title,
+            return ImGuiIV.CreateSimplePopupDialog(prompt.Title,
                 description,
-                autoResizeWindow ? Vector2.Zero : windowSize,
-                autoResizeWindow ? eImGuiWindowFlags.AlwaysAutoResize : eImGuiWindowFlags.None,
-                centerInMiddleOfScreen,
-                buttonOneText != null,
-                buttonTwoText != null,
-                buttonOneText,
-                buttonTwoText,
-                buttonOneAction,
-                buttonTwoAction);
-
-            return result;
+                prompt.Size,
+                prompt.Size == Vector2.Zero ? eImGuiWindowFlags.AlwaysAutoResize : eImGuiWindowFlags.None,
+                true,
+                prompt.ConfirmText != null,
+                prompt.AlternativeText != null,
+                prompt.ConfirmText,
+                prompt.AlternativeText,
+                prompt.OnConfirm,
+                prompt.OnAlternative);
         }
 
     }

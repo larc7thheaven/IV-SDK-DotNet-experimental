@@ -34,25 +34,38 @@ namespace Manager.Tests
         }
 
         [Theory]
-        [InlineData(">=1.5", FileVersionWildcards.LargerOrEqual)]
-        [InlineData("<=1.5", FileVersionWildcards.LowerOrEqual)]
-        [InlineData(">1.5", FileVersionWildcards.Larger)]
-        [InlineData("<1.5", FileVersionWildcards.Lower)]
-        [InlineData("==1.5", FileVersionWildcards.Equal)]
-        [InlineData("=1.5", FileVersionWildcards.Equal)]
-        [InlineData("1.5", FileVersionWildcards.None)]
-        [InlineData("", FileVersionWildcards.None)]
-        [InlineData(null, FileVersionWildcards.None)]
-        public void GetWildcardsFromVersion_ReadsThePrefix(string version, FileVersionWildcards expected)
+        [InlineData("1.5", "1.5", true)]
+        [InlineData("1.6", "1.5", false)]
+        [InlineData("1.5.0.0", "=1.5", true)]
+        [InlineData("1.5", "==1.5", true)]
+        [InlineData("1.5", ">1.5", false)]
+        [InlineData("1.10", ">1.9", true)]
+        [InlineData("1.5", ">=1.5", true)]
+        [InlineData("1.4", ">= 1.5", false)]
+        [InlineData("1.4", "<1.5", true)]
+        [InlineData("1.5", "<1.5", false)]
+        [InlineData("1.5", "<=1.5", true)]
+        [InlineData("1.5", "  <= 1.5 ", true)]
+        [InlineData("1.6", "<=1.5", false)]
+        public void MeetsRequirement_UsesTheOperatorInFront(string version, string requirement, bool expected)
         {
-            Assert.Equal(expected, VersionHelper.GetWildcardsFromVersion(version));
+            Assert.Equal(expected, VersionHelper.MeetsRequirement(version, requirement));
         }
 
         [Fact]
-        public void DoesFileVersionMatch_NoRequirementOrMissingFile_IsTrue()
+        public void DoesFileMeetRequirement_ReadsTheVersionOfTheFile()
         {
-            Assert.True(VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards("does-not-exist.dll", ">=1.0"));
-            Assert.True(VersionHelper.DoesFileVersionMatchGivenVersionWithWildcards(typeof(VersionHelperTests).Assembly.Location, "  "));
+            string file = typeof(FactAttribute).Assembly.Location;
+
+            Assert.True(VersionHelper.DoesFileMeetRequirement(file, ">=2.0"));
+            Assert.False(VersionHelper.DoesFileMeetRequirement(file, ">=99.0"));
+        }
+
+        [Fact]
+        public void DoesFileMeetRequirement_NoRequirementOrMissingFile_IsTrue()
+        {
+            Assert.True(VersionHelper.DoesFileMeetRequirement("does-not-exist.dll", ">=1.0"));
+            Assert.True(VersionHelper.DoesFileMeetRequirement(typeof(VersionHelperTests).Assembly.Location, "  "));
         }
 
     }

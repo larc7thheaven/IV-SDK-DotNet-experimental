@@ -7,12 +7,12 @@ namespace Manager.Managers
     internal sealed class UserNotice
     {
         public NotificationType Type;
-        public DateTime ShowUntil;
+        public double SecondsVisible;
         public string Title;
         public string Description;
         /// <summary>Extra text (for example a possible solution), or null.</summary>
         public string Details;
-        /// <summary>Notifications with the same tag replace each other; null for none.</summary>
+        /// <summary>A newer notification replaces the visible one with the same tag; null for none.</summary>
         public string Tag;
     }
 
@@ -44,7 +44,7 @@ namespace Manager.Managers
             NotificationRequested?.Invoke(new UserNotice()
             {
                 Type = type,
-                ShowUntil = DateTime.UtcNow.AddSeconds(secondsVisible),
+                SecondsVisible = secondsVisible,
                 Title = title,
                 Description = description,
                 Details = details,

@@ -20,10 +20,6 @@ namespace Manager.Classes.Remote
             ScriptID = scriptId;
             IVLauncherWorkshopID = ivLauncherWorkshopID;
         }
-        internal RunningScriptInfo()
-        {
-            
-        }
         #endregion
 
     }

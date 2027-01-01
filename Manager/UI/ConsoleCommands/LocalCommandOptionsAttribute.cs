@@ -6,14 +6,14 @@ namespace Manager.UI.ConsoleCommands
     {
 
         #region Variables
-        public bool CanOnlyBeCalledOnceInGame;
+        public bool RequiresInGame;
         public int RequiredArgumentsCount;
         #endregion
 
         #region Constructor
-        public LocalCommandOptionsAttribute(bool canOnlyBeCalledOnceInGame = false, int requiredArgumentsCount = 0)
+        public LocalCommandOptionsAttribute(bool requiresInGame = false, int requiredArgumentsCount = 0)
         {
-            CanOnlyBeCalledOnceInGame = canOnlyBeCalledOnceInGame;
+            RequiresInGame = requiresInGame;
             RequiredArgumentsCount = requiredArgumentsCount;
         }
         #endregion

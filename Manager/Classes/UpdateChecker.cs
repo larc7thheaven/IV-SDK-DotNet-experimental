@@ -3,104 +3,61 @@ using System.Net;
 
 namespace Manager.Classes
 {
+    /// <summary>Downloads the version number of the latest release and compares it with the running one.</summary>
     public class UpdateChecker
     {
 
         #region Variables
-        private WebClient webClient;
+        private readonly WebClient webClient;
+        private readonly string currentVersion;
+        private readonly string versionDownloadURL;
         private bool silentCheck;
-
-        private string currentVersion;
-        private string versionDownloadURL;
         #endregion
 
         #region Structs
-        public struct VersionCheckInfo
+        public readonly struct VersionCheckInfo
         {
-            #region Properties
-            public bool NewVersionAvailable { get; private set; }
-            public bool IsSilentCheck { get; private set; }
-            public string NewVersion { get; private set; }
-            public string CurrentVersion { get; private set; }
-            #endregion
+            /// <summary>The newer version, or null when there is none.</summary>
+            public string NewVersion { get; }
+            public bool NewVersionAvailable => NewVersion != null;
+            public bool IsSilentCheck { get; }
 
-            #region Constructor
-            public VersionCheckInfo(bool newVerAvailable, bool isSilentCheck, string newVersion, string currentVersion)
+            public VersionCheckInfo(string newVersion, bool isSilentCheck)
             {
-                NewVersionAvailable = newVerAvailable;
-                IsSilentCheck = isSilentCheck;
                 NewVersion = newVersion;
-                CurrentVersion = currentVersion;
-            }
-            #endregion
-
-            #region Methods
-            public void UpdateInfos(bool newVerAvailable, bool isSilentCheck, string newVersion, string currentVersion)
-            {
-                NewVersionAvailable = newVerAvailable;
                 IsSilentCheck = isSilentCheck;
-                NewVersion = newVersion;
-                CurrentVersion = currentVersion;
             }
-            #endregion
         }
         #endregion
 
         #region Events
-        public delegate void VersionCheckCompletedDelegate(VersionCheckInfo result);
-        public event VersionCheckCompletedDelegate VersionCheckCompleted;
-
-        public delegate void VersionCheckFailedDelegate(Exception e);
-        public event VersionCheckFailedDelegate VersionCheckFailed;
+        public event Action<VersionCheckInfo> VersionCheckCompleted;
+        public event Action<Exception> VersionCheckFailed;
         #endregion
 
         #region Constructor
-        public UpdateChecker(string _currentVersion, string _versionDownloadURL)
+        public UpdateChecker(string currentVersion, string versionDownloadURL)
         {
+            this.currentVersion = currentVersion;
+            this.versionDownloadURL = versionDownloadURL;
+
             webClient = new WebClient();
             webClient.DownloadStringCompleted += WebClient_DownloadStringCompleted;
-            currentVersion = _currentVersion;
-            versionDownloadURL = _versionDownloadURL;
         }
         #endregion
 
         #region Methods
         private void WebClient_DownloadStringCompleted(object sender, DownloadStringCompletedEventArgs e)
         {
-            try
-            {
-                if (e.Error == null)
-                {
-                    if (!e.Cancelled)
-                    {
-
-                        VersionCheckInfo vci = new VersionCheckInfo();
-
-                        string latestVersion = e.Result.Trim();
-
-                        if (VersionHelper.CompareVersions(currentVersion, latestVersion) < 0) // Update available
-                            vci.UpdateInfos(true, silentCheck, latestVersion, currentVersion);
-                        else // No update available
-                            vci.UpdateInfos(false, silentCheck, string.Empty, currentVersion);
-
-                        VersionCheckCompleted?.Invoke(vci);
-
-                    }
-                    else
-                    {
-                        VersionCheckFailed?.Invoke(new Exception("An unknown error occurred while receiving version info."));
-                    }
-                }
-                else
-                {
-                    VersionCheckFailed?.Invoke(e.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                VersionCheckFailed?.Invoke(ex);
-            }
+            if (e.Error != null)
+                VersionCheckFailed?.Invoke(e.Error);
+            else if (e.Cancelled)
+                VersionCheckFailed?.Invoke(new OperationCanceledException("The download of the version info was cancelled."));
+            else
+                VersionCheckCompleted?.Invoke(Compare(currentVersion, e.Result, silentCheck));
         }
+
+        /// <param name="silent">Passed on to <see cref="VersionCheckCompleted"/>: the user did not ask for this check.</param>
         public void CheckForUpdates(bool silent)
         {
             try
@@ -112,8 +69,20 @@ namespace Manager.Classes
             }
             catch (Exception ex)
             {
+                // For example while another check is still running
                 VersionCheckFailed?.Invoke(ex);
             }
+        }
+        #endregion
+
+        #region Functions
+        /// <param name="downloadedVersion">The content of the version file.</param>
+        public static VersionCheckInfo Compare(string currentVersion, string downloadedVersion, bool isSilentCheck)
+        {
+            string latestVersion = downloadedVersion.Trim();
+            bool isNewer = VersionHelper.CompareVersions(currentVersion, latestVersion) < 0;
+
+            return new VersionCheckInfo(isNewer ? latestVersion : null, isSilentCheck);
         }
         #endregion
 

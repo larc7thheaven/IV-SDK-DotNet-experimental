@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using Manager.Managers;
+using Manager.NativeCalls;
 using Xunit;
 
 namespace Manager.Tests

@@ -15,7 +15,7 @@ namespace Manager.Classes.Scripts
         FoundScript FindScript(Guid id);
 
         /// <summary>A newly constructed script got an ID that another active script already uses.</summary>
-        void HandleScriptIdConflict(ScriptType scriptType, object script, string fullName);
+        void HandleScriptIdConflict(IVSDKDotNet.Script script, string fullName);
 
         /// <summary>A script finished constructing (IV-SDK .NET scripts) and is now loaded.</summary>
         void OnScriptLoaded(Guid id);

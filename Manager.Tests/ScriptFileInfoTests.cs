@@ -71,7 +71,7 @@ namespace Manager.Tests
             Assert.True(info.DoesStringMatchWithAnyFileName("MyMod"));
             Assert.True(info.DoesStringMatchWithAnyFileName("MyMod.ivsdk.dll"));
             Assert.False(info.DoesStringMatchWithAnyFileName("mymod"));
-            Assert.True(info.DoesStringMatchWithAnyFileName("mymod", makeLowercase: true));
+            Assert.True(info.DoesStringMatchWithAnyFileName("mymod", ignoreCase: true));
             Assert.True(info.DoesStringMatchWithAnyFileName("Mod", relaxedComparison: true));
             Assert.False(info.DoesStringMatchWithAnyFileName(null));
         }

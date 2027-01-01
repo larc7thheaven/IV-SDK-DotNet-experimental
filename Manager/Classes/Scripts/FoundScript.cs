@@ -3,17 +3,11 @@ using System.Runtime.ExceptionServices;
 using System.Security;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-using Newtonsoft.Json;
-
 using IVSDKDotNet;
-using IVSDKDotNet.Native;
-using IVSDKDotNet.Attributes;
 
 using Manager.Managers;
 
@@ -48,13 +42,10 @@ namespace Manager.Classes.Scripts
         // Lists. Scripts register from their own thread, the console and UI read them on the render thread and an abort
         // clears them from whichever thread aborts, so they are concurrent (Textures: lock it, or use the helpers below).
         public ConcurrentDictionary<string, Action<string[]>> ConsoleCommands;
-        public ConcurrentDictionary<string, BoundPhoneNumber> BoundPhoneNumbers;
+        public ConcurrentDictionary<string, Action> BoundPhoneNumbers;
 
         // Direct3D9
         public List<IntPtr> Textures;
-
-        // Manager
-        public bool PublicFieldsWindowOpen;
 
         // Thread
         public int ThreadID = -1;
@@ -87,7 +78,7 @@ namespace Manager.Classes.Scripts
 
             // Lists
             ConsoleCommands = new ConcurrentDictionary<string, Action<string[]>>();
-            BoundPhoneNumbers = new ConcurrentDictionary<string, BoundPhoneNumber>();
+            BoundPhoneNumbers = new ConcurrentDictionary<string, Action>();
             Textures = new List<IntPtr>(8);
         }
         #endregion
@@ -137,8 +128,8 @@ namespace Manager.Classes.Scripts
                 return;
 
             // Numbers are stored cleaned (see AddPhoneNumber), so look the dialed one up the same way
-            if (BoundPhoneNumbers.TryGetValue(IVSDKDotNet.Helper.CleanPhoneNumber(number), out BoundPhoneNumber num))
-                num.DialedAction?.Invoke();
+            if (BoundPhoneNumbers.TryGetValue(IVSDKDotNet.Helper.CleanPhoneNumber(number), out Action dialedAction))
+                dialedAction();
         }
         public void RaiseKeyDown(object sender, KeyEventArgs e)
         {
@@ -195,8 +186,6 @@ namespace Manager.Classes.Scripts
             // also at the same time; only the first one does the work
             if (Interlocked.Exchange(ref abortStarted, 1) != 0)
                 return true;
-
-            PublicFieldsWindowOpen = false;
 
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
             Stop();
@@ -268,6 +257,27 @@ namespace Manager.Classes.Scripts
 
         /// <summary>Starts the script's own thread. Only ScriptHookDotNet scripts have one (for now).</summary>
         public virtual void CreateAndLaunchThread() { }
+
+        /// <summary>Lets the script's own thread tick, if it has one. The thread also constructs the script, so this works before the script is ready.</summary>
+        /// <param name="maximumStartupWait">How many milliseconds to wait for a thread that is still starting.</param>
+        public void TickThread(int maximumStartupWait = int.MaxValue)
+        {
+            if (ThreadManager.TryGetThread(ThreadID, out Threading.NetThread thread))
+                thread.TickNow(maximumStartupWait: maximumStartupWait);
+        }
+
+        /// <summary>Starts a task that is cancelled when this script is aborted; a fault in it goes through the script error handling.</summary>
+        /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
+        public Guid StartTask(Func<object> funcToExecute, Action<object> continueWithAction)
+        {
+            return TaskManager.StartTask(ID, funcToExecute, continueWithAction, ex => Host.HandleScriptFault(this, "Task", ex, false));
+        }
+        /// <summary>Like <see cref="StartTask"/>, but runs <paramref name="actionToExecute"/> again and again.</summary>
+        /// <param name="interval">In milliseconds.</param>
+        public Guid StartTimer(int interval, Action actionToExecute)
+        {
+            return TaskManager.StartTimer(ID, interval, actionToExecute, ex => Host.HandleScriptFault(this, "Timer", ex, false));
+        }
 
         public void Wait(int milliseconds)
         {
@@ -345,7 +355,7 @@ namespace Manager.Classes.Scripts
         }
 
         /// <summary>
-        /// Gets if this script can construct instantly the moment it was loaded by <see cref="ScriptManager.LoadAssembly(string)"/>.
+        /// Gets if this script can construct instantly the moment it was loaded by <see cref="ScriptLoader.LoadAssembly(string)"/>.
         /// <para>ScriptHookDotNet scripts always return <see langword="false"/>: their thread constructs them.</para>
         /// </summary>
         public virtual bool CanScriptConstructInstantly()
@@ -418,7 +428,7 @@ namespace Manager.Classes.Scripts
         {
             string cleanedNumber = IVSDKDotNet.Helper.CleanPhoneNumber(number);
 
-            return BoundPhoneNumbers.TryAdd(cleanedNumber, new BoundPhoneNumber(cleanedNumber, a));
+            return BoundPhoneNumbers.TryAdd(cleanedNumber, a);
         }
         public bool RemovePhoneNumber(string number)
         {

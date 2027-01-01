@@ -7,10 +7,10 @@ using GTA;
 using GTAObject = GTA.Object;
 using bObject = GTA.@base.Object;
 
-using Manager.Classes.ScriptHookDotNet;
+using Manager.Classes.Scripts;
 using Manager.Extensions;
 
-namespace Manager.Managers
+namespace Manager.ScriptHookDotNet
 {
     internal static class SHDNContentCacheManager
     {
@@ -51,20 +51,9 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            if (cachedEntities != null) // was '== null': threw NullReferenceException or never cleared the cache
-            {
-                cachedEntities.Clear();
-                cachedEntities = null;
-            }
-            if (cachedPlayers != null)
-            {
-                cachedPlayers.Clear();
-                cachedPlayers = null;
-            }
-            if (deleteQueue != null)
-            {
-                deleteQueue = null;
-            }
+            cachedEntities.Clear();
+            cachedPlayers.Clear();
+            deleteQueue = new ConcurrentQueue<Action>();
         }
 
         /// <param name="playerPedHandle">The player's ped this frame; queued deletes skip it.</param>
@@ -78,11 +67,7 @@ namespace Manager.Managers
             currentPlayerVehicleHandle = playerVehicleHandle;
 
             // Process delete queue (only what was queued before this call; one failing delete must not stop the rest)
-            ConcurrentQueue<Action> queue = deleteQueue;
-            if (queue == null) // Shutdown ran meanwhile
-                return;
-
-            queue.DrainPending(deleteAction => deleteAction.Invoke(), ex => LogProcessError("deleting a cached entity", ex));
+            deleteQueue.DrainPending(deleteAction => deleteAction.Invoke(), ex => LogProcessError("deleting a cached entity", ex));
 
             if (blockCacheProcessing)
                 return;
@@ -94,19 +79,15 @@ namespace Manager.Managers
             // Remove all non existing entities
             foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
             {
-                if (!entry.Value.CanBeRemoved())
+                CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(id => FoundScript.Host.FindScript(id) != null);
+                if (reason == null)
                     continue;
 
                 bObject obj = entry.Value.TheEntity;
 
-                // Add to delete queue
-                deleteQueue.Enqueue(() =>
-                {
-                    if (cachedEntities.TryRemove(entry.Key, out CachedEntity ent))
-                        ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
-                });
+                QueueEntityRemoval(entry.Key);
 
-                Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Type: {1}, UID: {2}) will be removed from cache! Reason: {3}", obj.GetType().Name, obj.Type, obj.UID, entry.Value.RemovalReason);
+                Helper.WriteToDebugOutput(Priority.Default, "Cached {0} (Type: {1}, UID: {2}) will be removed from cache! Reason: {3}", obj.GetType().Name, obj.Type, obj.UID, reason);
             }
 
             // Update active players and remove inactive players
@@ -122,11 +103,7 @@ namespace Manager.Managers
                 if (IVSDKDotNet.IVPlayerInfo.IsPlayerActive(entry.Key))
                     continue;
 
-                // Add to delete queue
-                deleteQueue.Enqueue(() =>
-                {
-                    cachedPlayers.TryRemove(entry.Key, out Player player);
-                });
+                QueuePlayerRemoval(entry.Key);
 
                 Helper.WriteToDebugOutput(Priority.Default, "Cached Player (ID: {0}) will be removed from cache! Reason: Inactive", entry.Key);
             }
@@ -135,7 +112,6 @@ namespace Manager.Managers
             }
             catch (Exception ex)
 		    {
-                // Was swallowed without a trace
                 LogProcessError("processing the cache", ex);
             }
 #endif
@@ -155,40 +131,28 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ConcurrentQueue<Action> deleteQueue = SHDNContentCacheManager.deleteQueue;
-            if (deleteQueue == null) // Shutdown ran meanwhile
-                return;
-
             blockCacheProcessing = true;
 
-            // Delete cached entities
-            if (cachedEntities != null)
-            {
-                foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
-                {
-                    // Add to delete queue
-                    deleteQueue.Enqueue(() =>
-                    {
-                        if (cachedEntities.TryRemove(entry.Key, out CachedEntity ent))
-                            ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
-                    });
-                }
-            }
-
-            // Delete cached players
-            if (cachedPlayers != null)
-            {
-                foreach (KeyValuePair<int, Player> entry in cachedPlayers)
-                {
-                    // Add to delete queue
-                    deleteQueue.Enqueue(() =>
-                    {
-                        cachedPlayers.TryRemove(entry.Key, out Player player);
-                    });
-                }
-            }
+            foreach (long key in cachedEntities.Keys)
+                QueueEntityRemoval(key);
+            foreach (int id in cachedPlayers.Keys)
+                QueuePlayerRemoval(id);
 
             blockCacheProcessing = false;
+        }
+
+        // The removals wait for the next Process call, because deleting an entity needs the main thread
+        private static void QueueEntityRemoval(long key)
+        {
+            deleteQueue.Enqueue(() =>
+            {
+                if (cachedEntities.TryRemove(key, out CachedEntity ent))
+                    ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
+            });
+        }
+        private static void QueuePlayerRemoval(int id)
+        {
+            deleteQueue.Enqueue(() => cachedPlayers.TryRemove(id, out Player _));
         }
 
         public static void AddEntity(Guid ownerScript, object obj)
@@ -214,7 +178,6 @@ namespace Manager.Managers
         /// <summary>
         /// Removes the cached entities with this handle. ScriptHookDotNet passes only the handle here (RemovePed(x) and so on),
         /// so an entity of another type with the same handle number is removed as well; it is recreated on its next lookup.
-        /// The key used to be the handle itself, which never matched a cache key (so nothing was removed) or removed an unrelated entity.
         /// </summary>
         public static void RemoveEntity(int handle)
         {
@@ -284,11 +247,8 @@ namespace Manager.Managers
             if (id < 0)
                 return;
 
-            if (cachedPlayers.ContainsKey(id))
-            {
-                if (cachedPlayers.TryRemove(id, out Player player))
-                    Helper.WriteToDebugOutput(Priority.Default, "Manually removed Player (ID: {0}) from the cache!", player.ID);
-            }
+            if (cachedPlayers.TryRemove(id, out Player player))
+                Helper.WriteToDebugOutput(Priority.Default, "Manually removed Player (ID: {0}) from the cache!", player.ID);
         }
         public static void RemovePlayer(object obj)
         {
@@ -347,8 +307,7 @@ namespace Manager.Managers
 
             long lookupKey = MakeKey(requestedType, handle);
 
-            // Try return entity from cache. The key holds the type, so a cached entity always has the requested type
-            // (the old hashed key could collide across types, and the lookup then returned null).
+            // The key holds the type, so a cached entity always has the requested type
             if (cachedEntities.TryGetValue(lookupKey, out CachedEntity ent))
                 return ent.TheEntity;
 

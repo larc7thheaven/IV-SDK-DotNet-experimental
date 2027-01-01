@@ -16,8 +16,6 @@ namespace Manager.Tests
             public int Ends;
             public Action TickAction;
 
-            public CountingThread() : base(ThreadType.GenericThread) { }
-
             public override void OnStartup() => Interlocked.Increment(ref Startups);
             public override void OnTick()
             {
@@ -44,7 +42,6 @@ namespace Manager.Tests
             Assert.True(thread.IsThreadAlive);
             Assert.False(thread.IsInLoop);
             Assert.Equal("NULL", thread.ThreadName);
-            Assert.Equal(ThreadType.GenericThread, thread.Type);
             thread.Dispose();
         }
 
@@ -169,8 +166,6 @@ namespace Manager.Tests
             public readonly ManualResetEvent Finish = new ManualResetEvent(false);
             public int Ticks;
 
-            public SlowStartThread() : base(ThreadType.GenericThread) { }
-
             public override void OnStartup() => Finish.WaitOne();
             public override void OnTick() => Interlocked.Increment(ref Ticks);
         }
@@ -242,6 +237,23 @@ namespace Manager.Tests
             thread.Dispose();
 
             Assert.True(underlying.Join(Timeout));
+        }
+
+        [Fact]
+        public void GenericThread_RunsItsActionOnEachTick()
+        {
+            int ticks = 0;
+            GenericThread thread = new GenericThread(() => Interlocked.Increment(ref ticks));
+            thread.Launch();
+            Assert.True(SpinWait.SpinUntil(() => thread.IsInLoop, Timeout)); // a thread that is not there yet skips the tick
+
+            thread.TickNow();
+            thread.TickNow();
+            Assert.Equal(2, ticks);
+
+            thread.TryShutdown();
+            thread.TickNow();
+            thread.Dispose();
         }
     }
 }

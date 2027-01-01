@@ -3,28 +3,10 @@
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes;
-
 namespace Manager.UI
 {
     internal static class UIStyles
     {
-
-        public static void ResetImGuiStyle()
-        {
-            string selectedImGuiStyle = Config.ImGuiStyle.ToLowerInvariant();
-
-            if (selectedImGuiStyle == "dark")
-                ImGuiIV.StyleColorsDark();
-            else if (selectedImGuiStyle == "classic")
-                ImGuiIV.StyleColorsClassic();
-            else if (selectedImGuiStyle == "light")
-                ImGuiIV.StyleColorsLight();
-            else
-                ImGuiIV.StyleColorsDark();
-
-            ImGuiIV.StyleLayoutDefault();
-        }
 
         public static void SetImGuiPurpleStyle()
         {

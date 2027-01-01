@@ -4,36 +4,44 @@ using System.IO;
 
 namespace Manager
 {
+    /// <summary>How a version requirement such as '>= 1.5' compares.</summary>
+    internal enum VersionComparison
+    {
+        Equal,
+        Larger,
+        LargerOrEqual,
+        Lower,
+        LowerOrEqual
+    }
+
     /// <summary>Version comparison for file versions, dependency requirements ('>= 1.5') and the update check.</summary>
     internal static class VersionHelper
     {
 
-        public static bool DoesFileVersionMatchGivenVersionWithWildcards(string filePath, string version)
+        /// <summary>Checks the file version of <paramref name="filePath"/>. True when there is no requirement or no such file.</summary>
+        /// <param name="requirement">A version with an optional '=', '==', '&gt;', '&gt;=', '&lt;' or '&lt;=' in front.</param>
+        public static bool DoesFileMeetRequirement(string filePath, string requirement)
         {
-            if (string.IsNullOrWhiteSpace(version))
-                return true;
-            if (!File.Exists(filePath))
+            if (string.IsNullOrWhiteSpace(requirement) || !File.Exists(filePath))
                 return true;
 
-            // Get wildcard type
-            FileVersionWildcards wildcards = GetWildcardsFromVersion(version);
+            return MeetsRequirement(FileVersionInfo.GetVersionInfo(filePath).FileVersion, requirement);
+        }
+        public static bool MeetsRequirement(string version, string requirement)
+        {
+            int comparison = CompareVersions(version, requirement.Trim().TrimStart('=', '<', '>'));
 
-            // Remove the wildcards from the string
-            version = version.Replace("=", "").Replace(">", "").Replace("<", "").Trim();
-
-            int comparison = CompareVersions(FileVersionInfo.GetVersionInfo(filePath).FileVersion, version);
-
-            switch (wildcards)
+            switch (GetComparison(requirement))
             {
-                case FileVersionWildcards.Larger:
+                case VersionComparison.Larger:
                     return comparison > 0;
-                case FileVersionWildcards.LargerOrEqual:
+                case VersionComparison.LargerOrEqual:
                     return comparison >= 0;
-                case FileVersionWildcards.Lower:
+                case VersionComparison.Lower:
                     return comparison < 0;
-                case FileVersionWildcards.LowerOrEqual:
+                case VersionComparison.LowerOrEqual:
                     return comparison <= 0;
-                default: // None, Equal
+                default:
                     return comparison == 0;
             }
         }
@@ -81,29 +89,18 @@ namespace Manager
             }
             return numbers;
         }
-        public static FileVersionWildcards GetWildcardsFromVersion(string version)
+        private static VersionComparison GetComparison(string requirement)
         {
-            if (string.IsNullOrWhiteSpace(version))
-                return FileVersionWildcards.None;
-            if (version.Length < 2)
-                return FileVersionWildcards.None;
+            requirement = requirement.Trim();
+            string operators = requirement.Substring(0, requirement.Length - requirement.TrimStart('=', '<', '>').Length);
 
-            string firstTwoChars = new string(new char[] { version[0], version[1] });
+            bool orEqual = operators.Contains("=");
+            if (operators.Contains("<"))
+                return orEqual ? VersionComparison.LowerOrEqual : VersionComparison.Lower;
+            if (operators.Contains(">"))
+                return orEqual ? VersionComparison.LargerOrEqual : VersionComparison.Larger;
 
-            if (firstTwoChars.Contains("<") && firstTwoChars.Contains("="))
-                return FileVersionWildcards.LowerOrEqual;
-            if (firstTwoChars.Contains(">") && firstTwoChars.Contains("="))
-                return FileVersionWildcards.LargerOrEqual;
-
-            if (firstTwoChars.Contains("<"))
-                return FileVersionWildcards.Lower;
-            if (firstTwoChars.Contains(">"))
-                return FileVersionWildcards.Larger;
-
-            if (firstTwoChars.Contains("=") || firstTwoChars.Contains("=="))
-                return FileVersionWildcards.Equal;
-
-            return FileVersionWildcards.None;
+            return VersionComparison.Equal;
         }
 
     }

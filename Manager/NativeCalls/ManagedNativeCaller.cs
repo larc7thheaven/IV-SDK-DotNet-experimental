@@ -7,17 +7,17 @@ using System.Runtime.InteropServices;
 using IVSDKDotNet.Native;
 
 using Manager.Extensions;
+using Manager.Managers;
 
-namespace Manager.Managers
+namespace Manager.NativeCalls
 {
     /// <summary>
     /// The Manager side of <c>FunctionV2.Call</c> (the wrapper forwards to it through <c>Main.CallNativeUsingManagedNativeCaller</c>).
     /// The wrapper's older <c>Function.Call</c> stays separate: it is what old scripts and the remote API use, and it can return an untyped
     /// result, which <see cref="Extensions.IntPtrExtensions.ToGeneric{T}"/> cannot.
-    /// Calls game natives by hash or name. Every failure throws: <see cref="IVSDKDotNet.Exceptions.NativeNotFoundException"/>
-    /// for unknown names, and the original exception for failed calls, so script callers see it through the usual script error handling.
+    /// A failed call throws the original exception, so script callers see it through the usual script error handling.
     /// </summary>
-    public static class ManagedNativeCaller
+    internal static class ManagedNativeCaller
     {
 
         #region Variables
@@ -30,28 +30,22 @@ namespace Manager.Managers
             string fileName = Path.Combine(CLR.CLRBridge.IVSDKDotNetDataPath, "natives.txt");
 
             // Like the other managers, a failed init is logged and the manager keeps running: calls by hash still work,
-            // calls by name throw NativeNotFoundException.
+            // the name lookup finds nothing.
             if (!File.Exists(fileName))
             {
                 Logger.LogErrorEx("Could not find {0}, so natives cannot be called by name. Make sure you installed IV-SDK .NET properly.", fileName);
                 return;
             }
 
-            nativeNameToHash = NativeListParser.Parse(File.ReadAllLines(fileName),
-                (lineNumber, line) => Logger.LogWarningEx("natives.txt line {0} is not a valid NAME=0xHASH entry: {1}", lineNumber, line));
-        }
-
-        public static void Call(uint hash, params NativeArg[] args)
-        {
-            Call<uint>(hash, args);
-        }
-        public static void Call(eNativeHash hash, params NativeArg[] args)
-        {
-            Call<uint>((uint)hash, args);
-        }
-        public static void Call(string name, params NativeArg[] args)
-        {
-            Call<uint>(name, args);
+            try
+            {
+                nativeNameToHash = NativeListParser.Parse(File.ReadAllLines(fileName),
+                    (lineNumber, line) => Logger.LogWarningEx("natives.txt line {0} is not a valid NAME=0xHASH entry: {1}", lineNumber, line));
+            }
+            catch (Exception ex)
+            {
+                Logger.LogErrorEx("Could not read {0}, so natives cannot be called by name. Details: {1}", fileName, ex);
+            }
         }
         #endregion
 
@@ -169,18 +163,6 @@ namespace Manager.Managers
             // For example Vector4, which NativeArg converts from but the native context cannot push
             throw new NotSupportedException(string.Format("Native arguments of type {0} are not supported.", arg.Type));
         }
-        public static T Call<T>(eNativeHash hash, params NativeArg[] args)
-        {
-            return Call<T>((uint)hash, args);
-        }
-        public static T Call<T>(string name, params NativeArg[] args)
-        {
-            if (name == null || !nativeNameToHash.TryGetValue(name, out uint hash))
-                throw new IVSDKDotNet.Exceptions.NativeNotFoundException(name);
-
-            return Call<T>(hash, args);
-        }
-
         public static bool TryGetNativeHashFromString(string name, out uint hash)
         {
             if (name == null)

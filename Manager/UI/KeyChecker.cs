@@ -1,7 +1,7 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 
 using Manager.Classes;
+using Manager.Managers;
 
 namespace Manager.UI
 {
@@ -11,42 +11,23 @@ namespace Manager.UI
     internal static class KeyChecker
     {
 
-        private static bool CheckIsKeyPressed(string keyString, KeyEventArgs e)
-        {
-            return HotkeyParser.IsMatch(keyString, e.Modifiers, e.KeyCode);
-        }
-
         public static void CheckAll(KeyEventArgs e)
         {
-            CheckSwitchCursorKeyPressed(e);
-            CheckOpenManagerWindowKeyPressed(e);
-            CheckOpenConsoleKeyPressed(e);
-            CheckReloadScriptsKeyPressed(e);
-        }
-
-        public static void CheckSwitchCursorKeyPressed(KeyEventArgs e)
-        {
-
-            if (CheckIsKeyPressed(Config.SwitchCursorKey, e))
+            if (IsPressed(Config.SwitchCursorKey, e))
                 Main.Instance.SwitchImGuiForceCursorProperty = true;
-        }
-        public static void CheckOpenManagerWindowKeyPressed(KeyEventArgs e)
-        {
-            if (CheckIsKeyPressed(Config.OpenManagerWindowKey, e))
+            if (IsPressed(Config.OpenManagerWindowKey, e))
                 ManagerUI.IsConfigUIOpened = !ManagerUI.IsConfigUIOpened;
-        }
-        public static void CheckOpenConsoleKeyPressed(KeyEventArgs e)
-        {
-            if (CheckIsKeyPressed(Config.OpenConsoleKey, e))
+            if (IsPressed(Config.OpenConsoleKey, e))
                 ConsoleUI.ToggleConsole();
-        }
-        public static void CheckReloadScriptsKeyPressed(KeyEventArgs e)
-        {
-            if (CheckIsKeyPressed(Config.ReloadScriptsKey, e))
+            if (IsPressed(Config.ReloadScriptsKey, e))
             {
-                Main.Instance.LoadScripts();
-                NotificationUI.ShowNotification(NotificationType.Info, DateTime.UtcNow.AddSeconds(3.5d), "Scripts reloaded", "All scripts were reloaded by hotkey.", "RELOADED_SCRIPTS_BY_HOTKEY");
+                ScriptLoader.LoadAllScripts();
+                UserNotices.Notify(NotificationType.Info, 3.5d, "Scripts reloaded", "All scripts were reloaded by hotkey.", "RELOADED_SCRIPTS_BY_HOTKEY");
             }
+        }
+        private static bool IsPressed(string hotkey, KeyEventArgs e)
+        {
+            return HotkeyParser.IsMatch(hotkey, e.Modifiers, e.KeyCode);
         }
 
     }

@@ -7,6 +7,8 @@ namespace Manager.Extensions
     public static class IntPtrExtensions
     {
 
+        /// <summary>Reads the 32-bit result of a native as <typeparamref name="T"/>: the value itself, or what it points to for vectors and strings.</summary>
+        /// <exception cref="NotSupportedException">No native returns this type (for example double, which does not fit).</exception>
         public static T ToGeneric<T>(this IntPtr ptr)
         {
             // Perform conversion based on the type of T
@@ -25,10 +27,6 @@ namespace Manager.Extensions
             else if (typeof(T) == typeof(char))
             {
                 return (T)(object)(char)ptr.ToInt32();
-            }
-            else if (typeof(T) == typeof(double))
-            {
-                return (T)(object)BitConverter.ToDouble(BitConverter.GetBytes(ptr.ToInt64()), 0);
             }
             else if (typeof(T) == typeof(float))
             {
@@ -66,14 +64,6 @@ namespace Manager.Extensions
             {
                 throw new NotSupportedException(string.Format("Type {0} is not supported.", typeof(T)));
             }
-        }
-        public static T ToPrimitive<T>(this IntPtr ptr) where T : struct
-        {
-            // Ensure that T is a primitive type
-            if (!typeof(T).IsPrimitive)
-                throw new ArgumentException("T must be a primitive type");
-
-            return ToGeneric<T>(ptr);
         }
 
     }

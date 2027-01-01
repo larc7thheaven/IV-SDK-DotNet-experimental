@@ -9,7 +9,7 @@ using Manager.Managers;
 
 namespace Manager.Classes.Plugins
 {
-    public class FoundPlugin
+    internal class FoundPlugin
     {
         #region Variables and Properties
         // Script stuff
@@ -195,12 +195,13 @@ namespace Manager.Classes.Plugins
                 Logger.LogErrorEx("Plugin {0} threw in Uninitialize; it is unloaded anyway. Details: {1}", pluginName, ex);
             }
 
-            // Log
             if (showMessage)
             {
                 switch (reason)
                 {
                     case AbortReason.Manual:
+                    case AbortReason.Console:
+                    case AbortReason.API:
                         Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", pluginName);
                         break;
                     case AbortReason.Script:
@@ -254,16 +255,8 @@ namespace Manager.Classes.Plugins
             if (ThePluginInstance == null)
                 return true;
 
-            if (!forceAbort)
-            {
-                if (!ThePluginInstance.ForceNoAbort)
-                    return true;
-
-                // Only allow abort when manager wants to
-                return reason == AbortReason.Manager;
-            }
-
-            return true;
+            // Only the manager itself may unload a ForceNoAbort plugin
+            return forceAbort || !ThePluginInstance.ForceNoAbort || reason == AbortReason.Manager;
         }
         #endregion
     }

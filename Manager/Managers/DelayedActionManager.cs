@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 
-using Manager.Classes;
 using Manager.Classes.Tasks;
 
 namespace Manager.Managers
@@ -27,13 +26,7 @@ namespace Manager.Managers
         public static void Shutdown()
         {
             lock (listLock)
-            {
-                if (delayedActions != null)
-                {
-                    delayedActions.Clear();
-                    delayedActions = null;
-                }
-            }
+                delayedActions = null;
         }
 
         // Should normally be called from the main thread but we call it from the render thread for now
@@ -52,7 +45,7 @@ namespace Manager.Managers
                 {
                     DelayedAction dA = delayedActions[i];
 
-                    if (dtNow >= dA.ExecuteIn)
+                    if (dtNow >= dA.ExecuteAtUtc)
                     {
                         delayedActions.RemoveAt(i);
                         dueActions.Add(dA);
@@ -66,29 +59,27 @@ namespace Manager.Managers
                 DelayedAction dA = dueActions[i];
                 try
                 {
-                    if (dA.ActionToExecute != null)
-                    {
-                        if (!string.IsNullOrEmpty(dA.Purpose))
-                            Logger.LogDebugEx("Delayed Action triggered. Purpose: {0}", dA.Purpose);
-                        dA.ActionToExecute.Invoke(dA, dA.Parameter);
-                    }
+                    Logger.LogDebugEx("Delayed Action triggered. Purpose: {0}", dA.Purpose);
+                    dA.ActionToExecute();
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogErrorEx("An error occured while executing delayed action. DA Purpose: {0}, Details: {1}", dA.Purpose, ex.ToString());
+                    Logger.LogErrorEx("An error occured while executing delayed action. DA Purpose: {0}, Details: {1}", dA.Purpose, ex);
                 }
             }
             dueActions.Clear();
         }
 
-        public static void StartDelayedAction(Guid id, string purpose, DateTime executeIn, Action<DelayedAction, object> actionToExecute, object parameter)
+        /// <summary>Runs <paramref name="action"/> on the render thread once the time <paramref name="executeAtUtc"/> is reached.</summary>
+        /// <param name="purpose">Only used for logging.</param>
+        public static void StartDelayedAction(string purpose, DateTime executeAtUtc, Action action)
         {
             lock (listLock)
             {
                 if (delayedActions == null) // Shutdown ran meanwhile (for example a task that ended while the game closes)
                     return;
 
-                delayedActions.Add(new DelayedAction(id, purpose, executeIn, actionToExecute, parameter));
+                delayedActions.Add(new DelayedAction(purpose, executeAtUtc, action));
             }
         }
 

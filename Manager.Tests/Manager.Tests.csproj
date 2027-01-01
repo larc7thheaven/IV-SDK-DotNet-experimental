@@ -12,22 +12,43 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Manager\Enums.cs" Link="Linked\Enums.cs" />
-    <Compile Include="..\Manager\VersionHelper.cs" Link="Linked\VersionHelper.cs" />
-    <Compile Include="..\Manager\UI\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
-    <Compile Include="..\Manager\Managers\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
-    <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
-    <Compile Include="..\Manager\JsonHelper.cs" Link="Linked\JsonHelper.cs" />
-    <Compile Include="..\Manager\Extensions\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
-    <Compile Include="..\Manager\Managers\UserNotices.cs" Link="Linked\UserNotices.cs" />
-    <Compile Include="..\Manager\Managers\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />
+    <Compile Include="..\Manager\AbortReason.cs" Link="Linked\AbortReason.cs" />
+    <Compile Include="..\Manager\Classes\Config.cs" Link="Linked\Config.cs" />
+    <Compile Include="..\Manager\Classes\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
+    <Compile Include="..\Manager\Classes\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />
+    <Compile Include="..\Manager\Classes\Remote\ApiAccess.cs" Link="Linked\ApiAccess.cs" />
+    <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
+    <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
+    <Compile Include="..\Manager\Classes\Scripts\ScriptType.cs" Link="Linked\ScriptType.cs" />
+    <Compile Include="..\Manager\Classes\SnapshotList.cs" Link="Linked\SnapshotList.cs" />
+    <Compile Include="..\Manager\Classes\SupportersDownload.cs" Link="Linked\SupportersDownload.cs" />
     <Compile Include="..\Manager\Classes\Tasks\AdvancedTask.cs" Link="Linked\AdvancedTask.cs" />
     <Compile Include="..\Manager\Classes\Tasks\DelayedAction.cs" Link="Linked\DelayedAction.cs" />
-    <Compile Include="..\Manager\Classes\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
+    <Compile Include="..\Manager\Classes\Tasks\TaskUseCase.cs" Link="Linked\TaskUseCase.cs" />
     <Compile Include="..\Manager\Classes\Threading\Dispatcher.cs" Link="Linked\Dispatcher.cs" />
-    <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
+    <Compile Include="..\Manager\Classes\Threading\GenericThread.cs" Link="Linked\GenericThread.cs" />
+    <Compile Include="..\Manager\Classes\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
+    <Compile Include="..\Manager\Classes\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
+    <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
+    <Compile Include="..\Manager\Extensions\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
+    <Compile Include="..\Manager\Managers\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />
+    <Compile Include="..\Manager\Managers\FileCacheManager.cs" Link="Linked\FileCacheManager.cs" />
+    <Compile Include="..\Manager\Managers\Folder.cs" Link="Linked\Folder.cs" />
+    <Compile Include="..\Manager\Managers\TaskManager.cs" Link="Linked\TaskManager.cs" />
+    <Compile Include="..\Manager\Managers\UserNotices.cs" Link="Linked\UserNotices.cs" />
+    <Compile Include="..\Manager\NativeCalls\NativeListParser.cs" Link="Linked\NativeListParser.cs" />
+    <Compile Include="..\Manager\NotificationType.cs" Link="Linked\NotificationType.cs" />
+    <Compile Include="..\Manager\Priority.cs" Link="Linked\Priority.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\DynamicConsoleCommandSuggestions.cs" Link="Linked\DynamicConsoleCommandSuggestions.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\LocalCommandDescAttribute.cs" Link="Linked\LocalCommandDescAttribute.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\LocalCommandNameAttribute.cs" Link="Linked\LocalCommandNameAttribute.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\LocalCommandOptionsAttribute.cs" Link="Linked\LocalCommandOptionsAttribute.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\LocalCommandSuggestionsAttribute.cs" Link="Linked\LocalCommandSuggestionsAttribute.cs" />
+    <Compile Include="..\Manager\UI\ConsoleCommands\LocalConsoleCommand.cs" Link="Linked\LocalConsoleCommand.cs" />
+    <Compile Include="..\Manager\UI\HotkeyParser.cs" Link="Linked\HotkeyParser.cs" />
     <Compile Include="..\Manager\UI\ImText.cs" Link="Linked\ImText.cs" />
-    <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
+    <Compile Include="..\Manager\UI\ManagerTabs\LoadTimeText.cs" Link="Linked\LoadTimeText.cs" />
+    <Compile Include="..\Manager\VersionHelper.cs" Link="Linked\VersionHelper.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,34 +1,28 @@
-﻿using IVSDKDotNet;
-using IVSDKDotNet.Manager;
-using Manager.Classes;
-using Manager.UI;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Security;
+
+using IVSDKDotNet;
+using IVSDKDotNet.Manager;
+
+using Manager.Classes;
 using Manager.Classes.Plugins;
 
 namespace Manager.Managers
 {
-    public static class PluginManager
+    internal static class PluginManager
     {
 
         #region Variables
         private static bool wasInitialized;
 
-        // Lists
-        private static List<FoundPlugin> activePlugins;
-
-        // Copy-on-write snapshot of activePlugins for raising events: a plugin that throws gets unloaded (removed from the
-        // list) while the event loop runs, and the UI can unload plugins from the render thread. Changes to activePlugins
-        // happen under activePluginsLockObj and rebuild the snapshot (RebuildSnapshot).
-        private static volatile FoundPlugin[] activePluginsSnapshot = new FoundPlugin[0];
-        
-        // Other
-        private static readonly object activePluginsLockObj = new object();
-        public static DateTime LastPluginLoadTime;
+        private static readonly SnapshotList<FoundPlugin> activePlugins = new SnapshotList<FoundPlugin>();
+        public static DateTime LastPluginLoadTime { get; private set; }
         #endregion
 
         #region Methods
@@ -38,12 +32,7 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            lock (activePluginsLockObj)
-            {
-                activePlugins = new List<FoundPlugin>();
-                RebuildSnapshot();
-            }
-
+            activePlugins.Open();
             wasInitialized = true;
         }
         public static void Shutdown()
@@ -53,22 +42,20 @@ namespace Manager.Managers
 
             wasInitialized = false;
 
-            lock (activePluginsLockObj)
-            {
-                if (activePlugins != null)
-                {
-                    activePlugins.Clear();
-                    activePlugins = null;
-                }
-                RebuildSnapshot();
-            }
+            activePlugins.Close();
+        }
+
+        private static void ThrowIfNotInitialized(string caller)
+        {
+            if (!wasInitialized)
+                throw new InvalidOperationException("PluginManager." + caller + " was called before PluginManager.Init() or after PluginManager.Shutdown().");
         }
 
         // Load stuff
         public static void LoadPlugins()
         {
-            if (!wasInitialized)
-                return;
+            ThrowIfNotInitialized(nameof(LoadPlugins));
+
             if (!Config.AllowPluginLoading)
             {
                 Logger.Log("Not loading plugins because plugin loading is disabled (AllowPluginLoading).");
@@ -90,16 +77,15 @@ namespace Manager.Managers
             for (int i = 0; i < pluginFiles.Length; i++)
                 LoadAssembly(pluginFiles[i]);
 
-            // Log
-            Logger.LogEx("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePluginsSnapshot.Length);
+            Logger.LogEx("Finished loading {0} IV-SDK .NET Manager Plugin(s).", activePlugins.Snapshot.Length);
 
             LastPluginLoadTime = DateTime.Now;
         }
 
         public static bool LoadAssembly(string path)
         {
-            if (!wasInitialized)
-                return false;
+            ThrowIfNotInitialized(nameof(LoadAssembly));
+
             if (string.IsNullOrWhiteSpace(path))
                 return false;
             if (!Config.AllowPluginLoading)
@@ -108,98 +94,49 @@ namespace Manager.Managers
                 return false;
             }
 
-            // Get file name without extension from given path
+            // MyPlugin.plug.dll -> MyPlugin
             string fileName = Path.GetFileNameWithoutExtension(path);
-
-            // Only at the end: "my.plugin.plug" became "myin"
             const string suffix = ".plug";
             if (fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                 fileName = fileName.Substring(0, fileName.Length - suffix.Length);
 
-            // Check if plugin is already loaded
-            FoundPlugin foundPlugin = GetFoundPlugin(fileName);
-
-            if (foundPlugin != null)
+            if (GetFoundPlugin(fileName) != null)
             {
                 Logger.LogWarningEx("Not loading IV-SDK .NET Manager Plugin '{0}' because it is already loaded.", fileName);
                 return false;
             }
 
-            // Try loading the plugin
             try
             {
-                using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read))
+                Assembly assembly = Assembly.Load(File.ReadAllBytes(path)); // from memory, so the file can be replaced while the game runs
+                Type entryPoint = assembly.GetTypes().FirstOrDefault(x => x.IsSubclassOf(typeof(ManagerPlugin)));
+
+                if (entryPoint == null)
                 {
-                    // Get byte array from file stream
-                    byte[] fileByteArray = Helper.GetByteArray(fs);
-
-                    // Load the assembly into the domain
-                    Assembly assembly = Assembly.Load(fileByteArray);
-
-                    // Get the first class that inherites from the ManagerPlugin class
-                    Type scriptType = assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(ManagerPlugin))).FirstOrDefault();
-
-                    // Could not find any classes that inherit the ManagerPlugin class
-                    if (scriptType == null)
-                    {
-                        Logger.LogWarningEx("Could not load IV-SDK .NET Manager Plugin '{0}' because the entry-point for the Plugin could not be found.", fileName);
-                        return false;
-                    }
-
-                    // Log
-                    Logger.LogEx("Found IV-SDK .NET Plugin: {0}", scriptType.FullName);
-
-                    // Create new instance of type for assembly
-                    ManagerPlugin plugin = (ManagerPlugin)assembly.CreateInstance(scriptType.FullName);
-
-                    if (plugin == null)
-                    {
-                        Logger.LogWarningEx("An unknown error occured while trying to create new instance of IV-SDK .NET Manager Plugin '{0}'.", fileName);
-                        return false;
-                    }
-
-                    // Check for plugin resource folder
-                    string resourceFolderPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetPluginsPath, fileName);
-                    if (Directory.Exists(resourceFolderPath))
-                        plugin.PluginResourceFolder = resourceFolderPath;
-
-                    // Add plugin to activePlugins list.
-                    lock (activePluginsLockObj)
-                    {
-                        activePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, scriptType));
-                        RebuildSnapshot();
-                    }
-
-                    return true;
-                }
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                Exception[] exs = ex.LoaderExceptions;
-                for (int i = 0; i < exs.Length; i++)
-                {
-                    Exception e = exs[i];
-                    Logger.LogErrorEx("A ReflectionTypeLoadException occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, e);
+                    Logger.LogWarningEx("Could not load IV-SDK .NET Manager Plugin '{0}' because the entry-point for the Plugin could not be found.", fileName);
+                    return false;
                 }
 
-#if DEBUG
-                // Throw on exception when manager is a debug build and a debugger is attached
-                if (Debugger.IsAttached)
-                    throw;
-#endif
+                Logger.LogEx("Found IV-SDK .NET Plugin: {0}", entryPoint.FullName);
+
+                ManagerPlugin plugin = (ManagerPlugin)assembly.CreateInstance(entryPoint.FullName);
+
+                string resourceFolderPath = Path.Combine(CLR.CLRBridge.IVSDKDotNetPluginsPath, fileName);
+                if (Directory.Exists(resourceFolderPath))
+                    plugin.PluginResourceFolder = resourceFolderPath;
+
+                return activePlugins.Add(new FoundPlugin(fileName, path, assembly, plugin, entryPoint));
             }
             catch (Exception ex)
             {
-                Logger.LogErrorEx("An exception occured while trying to load IV-SDK .NET Manager Plugin '{0}'. Details: {1}", fileName, ex);
+                AssemblyLoadErrors.Log("IV-SDK .NET Manager Plugin", fileName, ex);
 
 #if DEBUG
-                // Throw on exception when manager is a debug build and a debugger is attached
                 if (Debugger.IsAttached)
                     throw;
 #endif
+                return false;
             }
-
-            return false;
         }
 
         // Unload stuff
@@ -207,7 +144,7 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return;
-            if (activePluginsSnapshot.Length == 0)
+            if (activePlugins.Snapshot.Length == 0)
             {
                 if (showMessage)
                     Logger.Log("There are no plugins to unload.");
@@ -215,8 +152,8 @@ namespace Manager.Managers
                 return;
             }
 
-            // Same rule as everywhere else: ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
-            FoundPlugin[] toUnload = activePluginsSnapshot.Where(x => x.CanBeAborted(reason, false)).ToArray();
+            // ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
+            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeAborted(reason, false)).ToArray();
             HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>();
 
             for (int i = 0; i < toUnload.Length; i++)
@@ -225,14 +162,7 @@ namespace Manager.Managers
                     unloaded.Add(toUnload[i]);
             }
 
-            lock (activePluginsLockObj)
-            {
-                if (activePlugins == null) // Shutdown ran meanwhile
-                    return;
-
-                activePlugins.RemoveAll(unloaded.Contains);
-                RebuildSnapshot();
-            }
+            activePlugins.RemoveWhere(unloaded.Contains);
 
             // Force garbage collection
             GC.Collect();
@@ -241,7 +171,7 @@ namespace Manager.Managers
         }
 
         // Other
-        public static void HandlePluginException(FoundPlugin target, string eventErrorOccuredIn, Exception ex, bool isInternalEvent = false, double notifySecondsVisible = 6.0d)
+        public static void HandlePluginException(FoundPlugin target, string eventErrorOccuredIn, Exception ex)
         {
             if (!wasInitialized)
                 return;
@@ -255,47 +185,39 @@ namespace Manager.Managers
             // Show and Log the error
             UserNotices.Notify(
                 NotificationType.Error,
-                notifySecondsVisible,
+                6d,
                 string.Format("An error occured in IV-SDK .NET Manager Plugin {0} {1}.", pluginName, eventErrorOccuredIn),
                 ex.Message,
                 string.Format("ERROR_IN_PLUGIN_{0}", pluginName));
 
             Logger.LogErrorEx("An error occured while processing '{0}' event for IV-SDK .NET Manager Plugin '{1}'. Unloading Plugin. Details: {2}", eventErrorOccuredIn, pluginName, ex);
 
-            // Unload plugin
-            UnloadPlugin(AbortReason.Manager, target, true);
+            UnloadPlugin(target, AbortReason.Manager, showMessage: true);
         }
 
         #endregion
 
         #region Functions
-        // Must be called with activePluginsLockObj held
-        private static void RebuildSnapshot()
-        {
-            activePluginsSnapshot = activePlugins == null ? new FoundPlugin[0] : activePlugins.ToArray();
-        }
-
         /// <summary>
         /// Runs the action for every loaded plugin, iterating a snapshot: plugins unloaded meanwhile (also by the action,
         /// through HandlePluginException) do not break the loop. Unloaded plugins are stopped, so their Raise* calls return.
         /// </summary>
         private static void ForEachPlugin(Action<FoundPlugin> action)
         {
-            FoundPlugin[] arr = activePluginsSnapshot;
-            for (int i = 0; i < arr.Length; i++)
-                action(arr[i]);
+            foreach (FoundPlugin plugin in activePlugins.Snapshot)
+                action(plugin);
         }
 
         internal static FoundPlugin[] GetActivePluginsSnapshot()
         {
-            return activePluginsSnapshot;
+            return activePlugins.Snapshot;
         }
         public static int GetActivePluginsCount()
         {
             if (!wasInitialized)
                 return 0;
 
-            return activePluginsSnapshot.Length;
+            return activePlugins.Snapshot.Length;
         }
 
         public static FoundPlugin GetFoundPlugin(string name)
@@ -305,9 +227,8 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            // Ordinal: ToLower() depends on the system culture (Turkish 'I' -> dotless 'ı' did not match)
             // A plugin that is being unloaded is still in the snapshot while its EntryPoint is already null
-            return activePluginsSnapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
+            return activePlugins.Snapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(x.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase));
         }
         public static FoundPlugin GetFoundPlugin(Guid id)
@@ -318,34 +239,24 @@ namespace Manager.Managers
             if (id == Guid.Empty)
                 return null;
 
-            return activePluginsSnapshot.FirstOrDefault(x => x.ID == id);
+            return activePlugins.Snapshot.FirstOrDefault(x => x.ID == id);
         }
 
-        public static bool UnloadPlugin(AbortReason reason, FoundPlugin plugin, bool showMessage, bool forceAbort = false)
+        public static bool UnloadPlugin(FoundPlugin plugin, AbortReason reason, bool showMessage, bool forceAbort = false)
         {
-            if (!wasInitialized)
-               return false;
+            if (!wasInitialized || plugin == null)
+                return false;
 
-            if (plugin != null)
-            {
-                if (showMessage)
-                    Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
+            if (showMessage)
+                Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
 
-                // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
-                if (!plugin.Abort(reason, showMessage, forceAbort))
-                    return false;
+            // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
+            if (!plugin.Abort(reason, showMessage, forceAbort))
+                return false;
 
-                bool result;
-                lock (activePluginsLockObj)
-                {
-                    result = activePlugins != null && activePlugins.Remove(plugin);
-                    RebuildSnapshot();
-                }
-                GC.Collect();
-                return result;
-            }
-
-            return false;
+            bool wasActive = activePlugins.Remove(plugin);
+            GC.Collect();
+            return wasActive;
         }
 
         public static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
@@ -363,25 +274,17 @@ namespace Manager.Managers
         /// </summary>
         private static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, FoundPlugin target, string command, object[] parameters, out object result)
         {
+            bool wasHandled = false;
+            object commandResult = null;
+
             if (target != null)
             {
-                try
-                {
-                    FoundPlugin senderPlugin = isSenderAPlugin ? GetFoundPlugin(sender) : null;
-                    if (target.RaisePluginCommandReceived(senderPlugin, command, parameters, out object res))
-                    {
-                        result = res;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(target, "PluginCommandReceived", ex);
-                }
+                FoundPlugin senderPlugin = isSenderAPlugin ? GetFoundPlugin(sender) : null;
+                RaiseOn(target, "PluginCommandReceived", x => wasHandled = x.RaisePluginCommandReceived(senderPlugin, command, parameters, out commandResult));
             }
 
-            result = null;
-            return false;
+            result = commandResult;
+            return wasHandled;
         }
         #endregion
 
@@ -395,17 +298,19 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            ForEachPlugin(x =>
+            ForEachPlugin(x => RaiseOn(x, eventName, raise));
+        }
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
+        private static void RaiseOn(FoundPlugin plugin, string eventName, Action<FoundPlugin> raise)
+        {
+            try
             {
-                try
-                {
-                    raise(x);
-                }
-                catch (Exception ex)
-                {
-                    HandlePluginException(x, eventName, ex);
-                }
-            });
+                raise(plugin);
+            }
+            catch (Exception ex)
+            {
+                HandlePluginException(plugin, eventName, ex);
+            }
         }
 
         public static void RaiseTick()
@@ -436,25 +341,14 @@ namespace Manager.Managers
                 finally
                 {
                     // The plugin itself might've changed the style of ImGui so we need to reset it for the next plugin
-                    UIStyles.ResetImGuiStyle();
+                    ImGuiStyleReset.Apply();
                 }
             });
         }
         public static void RaiseOnImGuiManagerRenderingEvent(FoundPlugin plugin, IntPtr devicePtr)
         {
-            if (!wasInitialized)
-                return;
-            if (plugin == null)
-                return;
-
-            try
-            {
-                plugin.RaiseOnImGuiManagerRendering(devicePtr);
-            }
-            catch (Exception ex)
-            {
-                HandlePluginException(plugin, "OnImGuiManagerRendering", ex);
-            }
+            if (wasInitialized && plugin != null)
+                RaiseOn(plugin, "OnImGuiManagerRendering", x => x.RaiseOnImGuiManagerRendering(devicePtr));
         }
 
         public static void RaiseOnShutdown()

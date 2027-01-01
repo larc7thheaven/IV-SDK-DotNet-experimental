@@ -18,12 +18,11 @@ namespace Manager.Classes.Threading
         // Written by the thread itself and read by the main thread (TickNow, the dispatcher)
         private volatile bool wasDisposed;
         private volatile bool isInLoop;
-        private volatile bool isThreadAbleToTick;
+        private volatile bool isTicking;
         private volatile bool isCurrentlyWaiting;
         private volatile bool blockWait;
         private DateTime expectShutdownAt;
         private DateTime waitUntil;
-        private ThreadType type;
 
         // Thread stuff
         private Thread theThread;
@@ -67,10 +66,11 @@ namespace Manager.Classes.Threading
             get => isInLoop;
             private set => isInLoop = value;
         }
-        public bool IsThreadAbleToTick
+        /// <summary>Gets if the thread is running right now, either its tick or its startup. Otherwise it is parked until the next <see cref="TickNow"/>.</summary>
+        public bool IsTicking
         {
-            get => isThreadAbleToTick;
-            private set => isThreadAbleToTick = value;
+            get => isTicking;
+            private set => isTicking = value;
         }
 
         public bool IsCurrentlyWaiting
@@ -141,15 +141,6 @@ namespace Manager.Classes.Threading
         }
 
         /// <summary>
-        /// Gets the type of this thread.
-        /// </summary>
-        public ThreadType Type
-        {
-            get => type;
-            private set => type = value;
-        }
-
-        /// <summary>
         /// Gets the state of the underlaying thread.
         /// </summary>
         public ThreadState ThreadState
@@ -170,12 +161,11 @@ namespace Manager.Classes.Threading
         private DateTime constructionDeadline;
 
         #region Constructor
-        public NetThread(ThreadType type)
+        protected NetThread()
         {
             IsInLoop = false;
-            IsThreadAbleToTick = false;
+            IsTicking = false;
             waitUntil = DateTime.MinValue;
-            Type = type;
 
             theThread = new Thread(new ThreadStart(ThreadEntryPoint));
             theThread.IsBackground = true;
@@ -271,10 +261,7 @@ namespace Manager.Classes.Threading
                 threadStopFlag.Dispose();
                 threadStopFlag = null;
             }
-            if (dispatcher != null)
-            {
-                dispatcher = null;
-            }
+            dispatcher = null;
             if (cancellationTokenSource != null)
             {
                 cancellationTokenSource.Dispose();
@@ -295,7 +282,7 @@ namespace Manager.Classes.Threading
             if (BlockWait)
                 return;
 
-            IsThreadAbleToTick = false;
+            IsTicking = false;
             IsCurrentlyWaiting = true;
 
             if (ms <= 0)
@@ -313,7 +300,7 @@ namespace Manager.Classes.Threading
             while (DateTime.UtcNow < waitUntil);
 
             IsCurrentlyWaiting = false;
-            IsThreadAbleToTick = true;
+            IsTicking = true;
         }
 
         /// <summary>
@@ -326,7 +313,7 @@ namespace Manager.Classes.Threading
         {
             if (!IsInLoop)
                 return;
-            if (IsThreadAbleToTick)
+            if (IsTicking)
                 return;
 
             ThreadContinue(waitForEnd, maximumStartupWait);
@@ -350,7 +337,7 @@ namespace Manager.Classes.Threading
         {
             Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) begins.", ThreadId, ThreadName);
             IsInLoop = true;
-            IsThreadAbleToTick = false;
+            IsTicking = false;
         }
         private void ThreadContinue(bool waitForEnd, int maximumStartupWait)
         {
@@ -388,7 +375,7 @@ namespace Manager.Classes.Threading
         }
         private void ThreadWaitForContinue()
         {
-            IsThreadAbleToTick = false;
+            IsTicking = false;
 
             AutoResetEvent runFlag = threadRunFlag;
             ManualResetEvent stopFlag = threadStopFlag;
@@ -407,12 +394,12 @@ namespace Manager.Classes.Threading
                 // The flags were disposed while this thread waited, which happens when the thread is shut down
             }
 
-            IsThreadAbleToTick = true;
+            IsTicking = true;
         }
         private void ThreadEnd()
         {
             Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) ends.", ThreadId, ThreadName);
-            IsThreadAbleToTick = false;
+            IsTicking = false;
             IsInLoop = false;
 
             // Runs outside the entry point's try: an exception here would end the whole process.

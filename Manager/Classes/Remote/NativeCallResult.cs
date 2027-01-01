@@ -14,10 +14,6 @@
             Result = result;
             Arguments = args;
         }
-        internal NativeCallResult()
-        {
-            
-        }
         #endregion
 
     }

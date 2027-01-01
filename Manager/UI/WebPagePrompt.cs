@@ -34,6 +34,10 @@ namespace Manager.UI
             ImGuiIV.CreateSimplePopupDialog(name, string.Format("This link takes you to {1} ({2}).{0}Do you want to go there?", Environment.NewLine, uri.Host, uri), true, true, true, "Yes", "No", () => OpenWebPage(uri), null);
         }
 
+        public static void OpenDocumentation()
+        {
+            OpenWebPage(new Uri("https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md"));
+        }
         public static void OpenWebPage(Uri uri)
         {
             try

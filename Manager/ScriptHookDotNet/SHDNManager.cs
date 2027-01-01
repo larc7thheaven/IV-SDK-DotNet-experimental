@@ -9,18 +9,18 @@ using Manager.Extensions;
 
 using static IVSDKDotNet.Native.Natives;
 
-namespace Manager.Managers
+namespace Manager.ScriptHookDotNet
 {
     internal static class SHDNManager
     {
 
         #region Variables
         private static bool wasInitialized;
-        private static bool bindingReported;
+        private static bool bindingChecked;
 
         /// <summary>
         /// False when the ScriptHookDotNet.dll in use lacks members the Manager was compiled against
-        /// (see <see cref="ReportScriptHookDotNetBinding"/>).
+        /// (see <see cref="CheckScriptHookDotNetBinding"/>).
         /// </summary>
         public static bool ScriptHookDotNetHasExpectedMembers { get; private set; } = true;
 
@@ -33,10 +33,9 @@ namespace Manager.Managers
         public static bool NativeCallLoggingEnabled;
 
         // Message
-        private static string[] NEW_LINE_CHARS = new string[] { "\r\n", "\r", "\n" };
+        private static readonly string[] newLines = new string[] { "\r\n", "\r", "\n" };
         private static string theStringToShow;
         private static DateTime messageShowUntil;
-        private static bool canShowMessage;
 
         // Other
         // The ScriptHookDotNet script whose event is running right now on this thread, indexed by ScriptEvent.
@@ -68,11 +67,7 @@ namespace Manager.Managers
                 return;
 
             wasInitialized = false;
-
-            if (fontsToBeCreated != null)
-            {
-                fontsToBeCreated = null;
-            }
+            fontsToBeCreated = null;
         }
 
         // Processes all the things for ScriptHookDotNet
@@ -158,34 +153,12 @@ namespace Manager.Managers
         {
             if (!wasInitialized)
                 return;
-            if (string.IsNullOrWhiteSpace(theStringToShow))
+            if (DateTime.UtcNow >= messageShowUntil || string.IsNullOrWhiteSpace(theStringToShow))
                 return;
-
-            string str = theStringToShow;
-
-            if (!canShowMessage)
-            {
-                if (DateTime.UtcNow < messageShowUntil)
-                {
-                    canShowMessage = true;
-                }
-                else
-                {
-                    return;
-                }
-            }
-            else
-            {
-                if (DateTime.UtcNow > messageShowUntil)
-                {
-                    canShowMessage = false;
-                    return;
-                }
-            }
 
             // One drawn line per text line, wrapped every 99 characters
             List<string> lines = new List<string>();
-            foreach (string line in str.Split(NEW_LINE_CHARS, StringSplitOptions.None))
+            foreach (string line in theStringToShow.Split(newLines, StringSplitOptions.None))
             {
                 string rest = line;
                 while (rest.Length > 99)
@@ -206,40 +179,29 @@ namespace Manager.Managers
         #endregion
 
         #region Functions
-        public static bool LoadIncludedScriptHookDotNetAssembly()
+        public static void LoadIncludedScriptHookDotNetAssembly()
         {
             string path = CLR.CLRBridge.IVSDKDotNetBinaryPath + "\\ScriptHookDotNet.dll";
             try
             {
-                Assembly a = Assembly.UnsafeLoadFrom(path);
-
-                if (a != null)
-                {
-                    Logger.LogDebug("Loaded included ScriptHookDotNet.dll assembly");
-                    TryReportScriptHookDotNetBinding(path);
-                    return true;
-                }
+                Assembly.UnsafeLoadFrom(path);
+                Logger.LogDebug("Loaded included ScriptHookDotNet.dll assembly");
             }
             catch (Exception ex)
             {
-#if DEBUG
-                Helper.WriteToDebugOutput(Priority.High, "FAILED TO LOAD INCLUDED ScriptHookDotNet.dll ASSEMBLY! Details: {0}", ex);
                 Helper.BreakInDebugger();
-#else
                 Logger.LogError("! ! ! Failed to load included ScriptHookDotNet.dll! Make sure it's inside the 'IVSDKDotNet -> bin' directory! Game might crash.");
                 Logger.LogErrorEx("Additional Details: {0}", ex);
-#endif
             }
 
-            // Without the included one, .NET may still find another ScriptHookDotNet.dll: report which one
-            TryReportScriptHookDotNetBinding(path);
-            return false;
+            // Even then .NET may use another ScriptHookDotNet.dll
+            TryCheckScriptHookDotNetBinding(path);
         }
-        private static void TryReportScriptHookDotNetBinding(string includedPath)
+        private static void TryCheckScriptHookDotNetBinding(string includedPath)
         {
             try
             {
-                ReportScriptHookDotNetBinding(includedPath);
+                CheckScriptHookDotNetBinding(includedPath);
             }
             catch (Exception ex)
             {
@@ -249,16 +211,17 @@ namespace Manager.Managers
             }
         }
         /// <summary>
-        /// Logs which ScriptHookDotNet.dll the Manager is really using. The Manager is compiled against the one in
+        /// Logs which ScriptHookDotNet.dll the Manager is really using and sets <see cref="ScriptHookDotNetHasExpectedMembers"/>, which
+        /// decides if ScriptHookDotNet scripts are run. The Manager is compiled against the one in
         /// IVSDKDotNet\bin, but .NET looks in the game folder first: another ScriptHookDotNet.dll there (e.g. the
         /// original ScriptHookDotNet) is used instead, and every Manager call into a member it lacks then throws
         /// MissingMethodException (for example 'GTA.HandleType GTA.base.Object.get_Type()').
         /// </summary>
-        private static void ReportScriptHookDotNetBinding(string includedPath)
+        private static void CheckScriptHookDotNetBinding(string includedPath)
         {
-            if (bindingReported)
+            if (bindingChecked)
                 return;
-            bindingReported = true;
+            bindingChecked = true;
 
             try
             {

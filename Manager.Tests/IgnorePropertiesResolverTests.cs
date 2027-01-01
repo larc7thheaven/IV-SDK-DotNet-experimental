@@ -1,9 +1,10 @@
-﻿using Newtonsoft.Json;
+﻿using Manager.Classes;
+using Newtonsoft.Json;
 using Xunit;
 
 namespace Manager.Tests
 {
-    public class JsonHelperTests
+    public class IgnorePropertiesResolverTests
     {
         private class Sample
         {
@@ -13,11 +14,11 @@ namespace Manager.Tests
         }
 
         [Fact]
-        public void IgnorePropertiesResolver_SkipsOnlyTheNamedMembers()
+        public void SkipsOnlyTheNamedMembers()
         {
             JsonSerializerSettings settings = new JsonSerializerSettings()
             {
-                ContractResolver = new JsonHelper.IgnorePropertiesResolver(new[] { "Secret" })
+                ContractResolver = new IgnorePropertiesResolver(new[] { "Secret" })
             };
 
             string json = JsonConvert.SerializeObject(new Sample(), settings);
@@ -26,11 +27,11 @@ namespace Manager.Tests
         }
 
         [Fact]
-        public void IgnorePropertiesResolver_WithNoNames_SerializesEverything()
+        public void WithNoNames_SerializesEverything()
         {
             JsonSerializerSettings settings = new JsonSerializerSettings()
             {
-                ContractResolver = new JsonHelper.IgnorePropertiesResolver(new string[0])
+                ContractResolver = new IgnorePropertiesResolver(new string[0])
             };
 
             Assert.Contains("\"Secret\":5", JsonConvert.SerializeObject(new Sample(), settings));

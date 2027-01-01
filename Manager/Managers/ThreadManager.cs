@@ -7,7 +7,6 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Internal;
 
-using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
 using Manager.Extensions;
 
@@ -65,29 +64,17 @@ namespace Manager.Managers
             wasInitialized = false;
             mainThreadId = -1;
 
-            if (threads != null)
+            // Forcefully abort all threads that were not asked to end yet. The others are background threads that wait:
+            // they end together with the game.
+            foreach (NetThread thread in threads.Values)
             {
-                foreach (KeyValuePair<int, NetThread> entry in threads)
-                {
-                    // Manager needs to shutdown, forcefully abort all threads that were not asked to end yet. The others
-                    // are background threads that wait: they end together with the game.
-                    if (entry.Value.IsRunning)
-                        entry.Value.ForceShutdown();
-                }
+                if (thread.IsRunning)
+                    thread.ForceShutdown();
+            }
 
-                threads.Clear();
-                threads = null;
-            }
-            if (temporaryThreadTlsContextStorage != null)
-            {
-                temporaryThreadTlsContextStorage.Clear();
-                temporaryThreadTlsContextStorage = null;
-            }
-            if (gameThreadDataStorage != null)
-            {
-                gameThreadDataStorage.Clear();
-                gameThreadDataStorage = null;
-            }
+            threads = null;
+            temporaryThreadTlsContextStorage = null;
+            gameThreadDataStorage = null;
             mainThreadActionQueue = null;
             scriptControlQueue = null;
         }
@@ -179,22 +166,6 @@ namespace Manager.Managers
                 return;
 
             mainThreadActionQueue.Enqueue(a);
-        }
-
-        /// <summary>
-        /// Forces all registered script threads to tick.
-        /// </summary>
-        public static void ForceAllScriptThreadsToTick()
-        {
-            if (!wasInitialized)
-                return;
-
-            foreach (KeyValuePair<int, NetThread> pairs in threads)
-            {
-                // A short wait: the caller shows the progress and processes window messages in between
-                if (pairs.Value.Type == ThreadType.ScriptThread)
-                    pairs.Value.TickNow(maximumStartupWait: 50);
-            }
         }
 
         public static void ForceWaitWhileProcessingWindowMessages(TimeSpan waitTime)
@@ -386,72 +357,26 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Creates a new script thread, adds it to the global threads list and returns the ID of the new thread.
+        /// Takes over a thread that was not launched yet. <see cref="ProcessMainThread"/> removes and disposes it once it ended.
         /// </summary>
-        /// <param name="fs">The script this thread should be created for.</param>
-        /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
-        /// <returns>The ID of the new thread. -1 if given script is null or the thread could not be added.</returns>
+        /// <param name="name">Only used for debugging purposes.</param>
+        /// <returns>False if the thread could not be added. It is disposed then.</returns>
         /// <exception cref="InvalidOperationException">The manager is not initialized.</exception>
-        public static int CreateScriptThread(SHDNFoundScript fs, bool launchThread = false)
+        public static bool TryRegisterThread(NetThread thread, string name)
         {
-            ThrowIfNotInitialized(nameof(CreateScriptThread));
-            if (fs == null)
-                return -1;
+            ThrowIfNotInitialized(nameof(TryRegisterThread));
 
-            // Create thread
-            ScriptThread thread = new ScriptThread(fs);
-
-            // Try adding thread to the global list
             if (!threads.TryAdd(thread.ThreadId, thread))
             {
-                Helper.WriteToDebugOutput(Priority.High, "Failed to add new script thread {0} to global threads list for script {1}. There is already a thread with this ID.", thread.ThreadId, fs.TheFileInfo.FileName);
+                Helper.WriteToDebugOutput(Priority.High, "Failed to register thread {0} ({1}). There is already a thread with this ID.", thread.ThreadId, name);
                 thread.Dispose();
-                thread = null;
-                return -1;
+                return false;
             }
 
-            thread.SetThreadName(fs.TheFileInfo.FileName);
+            thread.SetThreadName(name);
 
-            Helper.WriteToDebugOutput(Priority.Default, "Added new script thread {0} to global threads list for script {1}.", thread.ThreadId, fs.TheFileInfo.FileName);
-
-            if (launchThread)
-                thread.Launch();
-
-            // Return ID of the newly created thread
-            return thread.ThreadId;
-        }
-
-        /// <summary>
-        /// Creates a new generic thread and adds it to the global threads list.
-        /// </summary>
-        /// <param name="launchThread">Sets if the thread should be launched after it got created.</param>
-        /// <returns>The thread if successful. Otherwise, <see langword="null"/>.</returns>
-        /// <exception cref="InvalidOperationException">The manager is not initialized.</exception>
-        public static GenericThread CreateGenericThread(Action onTick, Action onStartup = null, Action onEnd = null, string threadName = null, bool launchThread = false)
-        {
-            ThrowIfNotInitialized(nameof(CreateGenericThread));
-
-            // Create thread
-            GenericThread thread = new GenericThread(onTick, onStartup, onEnd);
-
-            // Try adding thread to the global list
-            if (!threads.TryAdd(thread.ThreadId, thread))
-            {
-                Helper.WriteToDebugOutput(Priority.High, "Failed to add new generic thread {0} to global threads list for IV-SDK .NET. There is already a thread with this ID.", thread.ThreadId);
-                thread.Dispose();
-                thread = null;
-                return null;
-            }
-
-            thread.SetThreadName(threadName);
-
-            Helper.WriteToDebugOutput(Priority.Default, "Added new generic thread {0} to global threads list for IV-SDK .NET.", thread.ThreadId);
-
-            if (launchThread)
-                thread.Launch();
-
-            // Return the thread
-            return thread;
+            Helper.WriteToDebugOutput(Priority.Default, "Registered thread {0} ({1}).", thread.ThreadId, name);
+            return true;
         }
 
         /// <summary>
@@ -475,7 +400,6 @@ namespace Manager.Managers
 
             return threads.TryGetValue(threadId, out thread);
         }
-
 
 
         /// <summary>

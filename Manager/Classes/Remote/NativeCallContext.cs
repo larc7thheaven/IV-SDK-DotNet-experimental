@@ -11,12 +11,5 @@ namespace Manager.Classes.Remote
         public Type[] ArgumentTypes;
         #endregion
 
-        #region Constructor
-        internal NativeCallContext()
-        {
-
-        }
-        #endregion
-
     }
 }
