@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
+using IVSDKDotNet.Enums;
 using IVSDKDotNet.Native;
 using static IVSDKDotNet.Native.Natives;
 
@@ -14,9 +15,9 @@ namespace Manager.Classes.Remote
     internal sealed class GameApiHost : IApiHost
     {
 
-        public void ReloadScripts()
+        public bool ReloadScripts()
         {
-            ScriptLoader.LoadAllScripts();
+            return ScriptLoader.ReloadAllScripts();
         }
         public LoadScriptResult LoadScript(string fileName)
         {
@@ -28,7 +29,7 @@ namespace Manager.Classes.Remote
             if (script == null)
                 return ScriptRequestResult.NotFound;
 
-            return ScriptManager.AbortScript(script, AbortReason.API, true) ? ScriptRequestResult.Done : ScriptRequestResult.Failed;
+            return ScriptManager.AbortScript(script, AbortReason.API, true, forceAbort: true) ? ScriptRequestResult.Done : ScriptRequestResult.Failed;
         }
 
         public int GetActiveScriptsCount()
@@ -73,7 +74,7 @@ namespace Manager.Classes.Remote
             info.IsLANSession = NETWORK_GET_LAN_SESSION();
             info.IsThisMachineTheServer = IS_THIS_MACHINE_THE_SERVER();
             info.PlayerCount = GET_NUMBER_OF_PLAYERS();
-            info.GameMode = (IVGameMode)NETWORK_GET_GAME_MODE();
+            info.GameMode = (eGameMode)NETWORK_GET_GAME_MODE();
             info.MaxPlayerCount = NETWORK_GET_MAX_SLOTS();
             info.Team = GET_PLAYER_TEAM((int)playerId);
             info.ServerName = NETWORK_GET_SERVER_NAME();

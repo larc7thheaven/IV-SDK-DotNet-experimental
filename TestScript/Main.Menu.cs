@@ -150,87 +150,17 @@ namespace TestScript
         {
             ImGuiIV.Begin("Script Test Window", ref MainMenuOpen, eImGuiWindowFlags.None);
 
-            ImGuiIV.DragFloat("radius", ref spinnerRadius, 0.1f);
-            ImGuiIV.DragInt("bars", ref spinnerBars, 0.1f);
-            ImGuiIV.SpinnerFluid("testspinner", spinnerRadius, Color.White, 2f, spinnerBars);
-            ImGuiIV.Knob("testknob", ref knobValue, 0f, 10f);
-
-            ImGuiIV.InputText("Enter sound name to add to sound task list", ref soundNameInput);
-            if (ImGuiIV.Button("Add to task list"))
-            {
-                soundNames.Add(soundNameInput);
-            }
-            ImGuiIV.SameLine();
-            if (ImGuiIV.Button("Clear task list"))
-            {
-                soundNames.Clear();
-            }
-            ImGuiIV.TextUnformatted("Sounds in task list: {0}", soundNames.Count);
-
-            if (ImGuiIV.Button("Play sounds from task list in order"))
-            {
-                for (int i = 0; i < soundNames.Count; i++)
-                {
-                    string soundName = soundNames[i];
-
-                    TheDelayedCaller.Add(TimeSpan.FromSeconds((i + 1) * 0.1d), "Main", () =>
-                    {
-                        PLAY_SOUND_FRONTEND(-1, soundName);
-                    });
-                }
-            }
-
             ImGuiIV.CheckBox("Test ImGui Window Open", ref ImGuiTestOpen);
             ImGuiIV.CheckBox("Enable Test ImGui Drawing", ref EnableTestImGuiDraw);
-
-
-            ImGuiIV.Text("LastCheckpointId: {0}", checkPointId);
-
-            if (ImGuiIV.Button("Create checkpoint"))
-            {
-                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-                checkPointId = CREATE_CHECKPOINT(0, playerPedNEW.Matrix.Pos.X, playerPedNEW.Matrix.Pos.Y, playerPedNEW.Matrix.Pos.Z, 0f, 0f, 0f, 1f);
-            }
-            if (ImGuiIV.Button("set position for explosion"))
-            {
-                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-                ExplosionPos = playerPedNEW.Matrix.Pos;
-            }
-            ImGuiIV.Combo("explosion type", ref ExplosionType, ExplosionTypeNames);
-            ImGuiIV.DragFloat("explosion range", ref ExplosionRange);
-            if (ImGuiIV.Button("spawn explosion"))
-            {
-                NativeWorld.AddExplosion(ExplosionPos, (eExplosion)ExplosionType, ExplosionRange);
-            }
-
-            if (ImGuiIV.Button("spawn fire"))
-            {
-                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
-                scriptFire.Add(START_SCRIPT_FIRE(NativeWorld.GetGroundPosition(playerPedNEW.Matrix.Pos), 25, 3));
-            }
-            if (ImGuiIV.Button("despawn all fires"))
-            {
-                for (int i = 0; i < scriptFire.Count; i++)
-                {
-                    REMOVE_SCRIPT_FIRE(scriptFire[i]);
-                }
-                scriptFire.Clear();
-            }
 
             ImGuiIV.Dummy(new Vector2(0f, 10f));
 
             if (ImGuiIV.BeginTabBar("##TestTabBar"))
             {
-                if (ImGuiIV.BeginTabItem("Other"))
-                {
-                    GET_GAME_TIMER(out uint timer);
-
-                    ImGuiIV.Text("GameTimer: {0}", timer);
-                    ImGuiIV.Text("FrameCount: {0}", GET_FRAME_COUNT());
-
-                    ImGuiIV.EndTabItem();
-                }
-
+                OtherTab();
+                WidgetsTab();
+                SoundTasksTab();
+                EffectsTab();
                 IVGameTab();
                 IVRestartTab();
                 IVStreamingTab();
@@ -258,6 +188,102 @@ namespace TestScript
             }
 
             ImGuiIV.End();
+        }
+        private void OtherTab()
+        {
+            if (!ImGuiIV.BeginTabItem("Other"))
+                return;
+
+            GET_GAME_TIMER(out uint timer);
+            ImGuiIV.Text("GameTimer: {0}", timer);
+            ImGuiIV.Text("FrameCount: {0}", GET_FRAME_COUNT());
+
+            ImGuiIV.EndTabItem();
+        }
+        private void WidgetsTab()
+        {
+            if (!ImGuiIV.BeginTabItem("Widgets"))
+                return;
+
+            ImGuiIV.DragFloat("radius", ref spinnerRadius, 0.1f);
+            ImGuiIV.DragInt("bars", ref spinnerBars, 0.1f);
+            ImGuiIV.SpinnerFluid("testspinner", spinnerRadius, Color.White, 2f, spinnerBars);
+            ImGuiIV.Knob("testknob", ref knobValue, 0f, 10f);
+
+            ImGuiIV.EndTabItem();
+        }
+        private void SoundTasksTab()
+        {
+            if (!ImGuiIV.BeginTabItem("Sound tasks"))
+                return;
+
+            ImGuiIV.InputText("Enter sound name to add to sound task list", ref soundNameInput);
+            if (ImGuiIV.Button("Add to task list"))
+            {
+                soundNames.Add(soundNameInput);
+            }
+            ImGuiIV.SameLine();
+            if (ImGuiIV.Button("Clear task list"))
+            {
+                soundNames.Clear();
+            }
+            ImGuiIV.TextUnformatted("Sounds in task list: {0}", soundNames.Count);
+
+            if (ImGuiIV.Button("Play sounds from task list in order"))
+            {
+                for (int i = 0; i < soundNames.Count; i++)
+                {
+                    string soundName = soundNames[i];
+
+                    TheDelayedCaller.Add(TimeSpan.FromSeconds((i + 1) * 0.1d), "Main", () =>
+                    {
+                        PLAY_SOUND_FRONTEND(-1, soundName);
+                    });
+                }
+            }
+
+            ImGuiIV.EndTabItem();
+        }
+        private void EffectsTab()
+        {
+            if (!ImGuiIV.BeginTabItem("Checkpoint, explosion, fire"))
+                return;
+
+            ImGuiIV.Text("LastCheckpointId: {0}", checkPointId);
+
+            if (ImGuiIV.Button("Create checkpoint"))
+            {
+                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
+                checkPointId = CREATE_CHECKPOINT(0, playerPedNEW.Matrix.Pos.X, playerPedNEW.Matrix.Pos.Y, playerPedNEW.Matrix.Pos.Z, 0f, 0f, 0f, 1f);
+            }
+
+            if (ImGuiIV.Button("set position for explosion"))
+            {
+                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
+                ExplosionPos = playerPedNEW.Matrix.Pos;
+            }
+            ImGuiIV.Combo("explosion type", ref ExplosionType, ExplosionTypeNames);
+            ImGuiIV.DragFloat("explosion range", ref ExplosionRange);
+            if (ImGuiIV.Button("spawn explosion"))
+            {
+                NativeWorld.AddExplosion(ExplosionPos, (eExplosion)ExplosionType, ExplosionRange);
+            }
+
+            if (ImGuiIV.Button("spawn fire"))
+            {
+                IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
+                scriptFire.Add(START_SCRIPT_FIRE(NativeWorld.GetGroundPosition(playerPedNEW.Matrix.Pos), 25, 3));
+            }
+            if (ImGuiIV.Button("despawn all fires"))
+            {
+                for (int i = 0; i < scriptFire.Count; i++)
+                {
+                    REMOVE_SCRIPT_FIRE(scriptFire[i]);
+                }
+                scriptFire.Clear();
+            }
+
+            ImGuiIV.EndTabItem();
         }
 
         #region Editors
@@ -569,56 +595,8 @@ namespace TestScript
 
             ImGuiIV.Text("PTR: {0}", info.GetUIntPtr().ToUInt32().ToString("X"));
 
-            ImGuiIV.Text("State: {0}", info.State);
-            ImGuiIV.Text("_f180: {0}", info._f180);
-            ImGuiIV.Text("_f184: {0}", info._f184);
-            ImGuiIV.Text("_f188: {0}", info._f188);
-            ImGuiIV.Text("_f18C: {0}", info._f18C);
-            ImGuiIV.Text("_f190: {0}", info._f190);
-            ImGuiIV.Text("_f194: {0}", info._f194);
-            ImGuiIV.Text("_f198: {0}", info._f198);
-            ImGuiIV.Text("_f19C: {0}", info._f19C);
-            ImGuiIV.Text("_f1A0: {0}", info._f1A0);
-            ImGuiIV.Text("PhoneType: {0}", info.PhoneType);
-            ImGuiIV.Text("_f1A8: {0}", info._f1A8);
-            ImGuiIV.Text("_f1AC: {0}", info._f1AC);
-            ImGuiIV.Text("_f1B0: {0}", info._f1B0);
-            ImGuiIV.Text("_f1B4: {0}", info._f1B4);
-            ImGuiIV.Text("_f1B8: {0}", info._f1B8);
-            ImGuiIV.Text("_f1BC: {0}", info._f1BC);
-            ImGuiIV.Text("_f1C0: {0}", info._f1C0);
-            ImGuiIV.Text("_f1C4: {0}", info._f1C4);
-            ImGuiIV.Text("_f1C8: {0}", info._f1C8);
-            ImGuiIV.Text("_f1CC: {0}", info._f1CC);
-            ImGuiIV.Text("_f1D0: {0}", info._f1D0);
-            ImGuiIV.Text("_f1D4: {0}", info._f1D4);
-            ImGuiIV.Text("_f1D8: {0}", info._f1D8);
-            ImGuiIV.Text("_f1DC: {0}", info._f1DC);
-            ImGuiIV.Text("_f1E0: {0}", info._f1E0);
-            ImGuiIV.Text("DisablePhone: {0}", info.DisablePhone);
-            ImGuiIV.Text("RingtoneID: {0}", info.RingtoneID);
-            ImGuiIV.Text("Ringtype: {0}", info.Ringtype);
-            ImGuiIV.Text("_f1F0: {0}", info._f1F0);
-            ImGuiIV.Text("_f1F4: {0}", info._f1F4);
-            ImGuiIV.Text("_f1F8: {0}", info._f1F8);
-            ImGuiIV.Text("_f208: {0}", info._f208);
-            ImGuiIV.Text("_f213: {0}", info._f213);
-            ImGuiIV.Text("_f214: {0}", info._f214);
-            ImGuiIV.Text("_f218: {0}", info._f218);
-            ImGuiIV.Text("_f221: {0}", info._f221);
-            ImGuiIV.Text("_f222: {0}", info._f222);
-            ImGuiIV.Text("_f223: {0}", info._f223);
-            ImGuiIV.Text("_f224: {0}", info._f224);
-            ImGuiIV.Text("_f228: {0}", info._f228);
-            ImGuiIV.Text("_f230: {0}", info._f230);
-            ImGuiIV.Text("_f232: {0}", info._f232);
-            ImGuiIV.Text("_f234: {0}", info._f234);
-            ImGuiIV.Text("_f23C: {0}", info._f23C);
-            ImGuiIV.Text("_f240: {0}", info._f240);
-            ImGuiIV.Text("_f244: {0}", info._f244);
-            ImGuiIV.Text("_f248: {0}", info._f248);
-            ImGuiIV.Text("_f24C: {0}", info._f24C);
-            ImGuiIV.Text("SleepMode: {0}", info.SleepMode);
+            foreach (PropertyInfo property in typeof(IVPhoneInfo).GetProperties(BindingFlags.Instance | BindingFlags.Public))
+                ImGuiIV.Text("{0}: {1}", property.Name, property.GetValue(info));
 
             ImGuiIV.EndTabItem();
         }

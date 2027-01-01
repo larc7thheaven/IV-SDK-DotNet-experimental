@@ -9,9 +9,9 @@ using Xunit;
 namespace Manager.Tests
 {
     [Collection("DelayedActionManager")] // static
-    public class TextureCleanupTests : IDisposable
+    public class ScriptTexturesTests : IDisposable
     {
-        public TextureCleanupTests()
+        public ScriptTexturesTests()
         {
             DelayedActionManager.Init();
         }
@@ -28,7 +28,7 @@ namespace Manager.Tests
             ImGuiIV.TextureReferences[stillHeldByScript] = 2;
             ImGuiIV.TextureReferences[releasedByScript] = 1;
 
-            TextureCleanup.ReleaseLater(new[] { stillHeldByScript, releasedByScript }, "test");
+            ScriptTextures.ReleaseLater(new[] { stillHeldByScript, releasedByScript }, "test");
 
             DelayedActionManager.Process();
             Assert.Equal(2, ImGuiIV.TextureReferences[stillHeldByScript]);
@@ -44,7 +44,7 @@ namespace Manager.Tests
         [Fact]
         public void NoTextures_QueueNothing()
         {
-            TextureCleanup.ReleaseLater(new IntPtr[0], "test");
+            ScriptTextures.ReleaseLater(new IntPtr[0], "test");
 
             Assert.Equal(0, DelayedActionManager.GetDelayedActionsCount());
         }

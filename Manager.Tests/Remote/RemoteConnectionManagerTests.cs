@@ -50,12 +50,17 @@ namespace Manager.Tests
 
         #region Requests
         [Fact]
-        public void ReloadScripts_RunsAndAnswersTrue()
+        public void ReloadScripts_RunsAndAnswersWithTheResult()
         {
             Message answer = Ask(RemoteMessageID.Manager_ReloadScriptsRequest, RemoteMessageID.Manager_ReloadScriptsResponse);
 
             Assert.True(answer.GetBool());
             Assert.Equal(1, host.Reloads);
+
+            host.ReloadWorks = false;
+            Message failure = AskReload();
+            Assert.False(failure.GetBool());
+            Assert.Equal(1, failure.GetByte());
         }
 
         [Fact]
@@ -312,6 +317,7 @@ namespace Manager.Tests
             public bool Fails;
             public int Calls;
             public int Reloads;
+            public bool ReloadWorks = true;
             public string LastScript;
             public object[] LastArguments;
             public LoadScriptResult LoadResult;
@@ -324,10 +330,11 @@ namespace Manager.Tests
                     throw new InvalidOperationException("This host always fails.");
             }
 
-            public void ReloadScripts()
+            public bool ReloadScripts()
             {
                 Called();
                 Reloads++;
+                return ReloadWorks;
             }
             public LoadScriptResult LoadScript(string fileName)
             {

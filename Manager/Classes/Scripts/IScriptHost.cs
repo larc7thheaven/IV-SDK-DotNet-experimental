@@ -4,7 +4,8 @@ namespace Manager.Classes.Scripts
 {
     /// <summary>
     /// What a <see cref="FoundScript"/> needs from the component that owns the scripts (ScriptManager), so the script types
-    /// do not reference the manager that creates and drives them.
+    /// do not reference the manager that creates and drives them. They do use the managers below it directly, such as
+    /// ThreadManager and TaskManager, which know nothing about scripts.
     /// </summary>
     internal interface IScriptHost
     {

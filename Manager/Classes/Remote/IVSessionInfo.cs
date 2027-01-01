@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 
+using IVSDKDotNet.Enums;
+
 namespace Manager.Classes.Remote
 {
     public class IVSessionInfo
@@ -10,7 +12,7 @@ namespace Manager.Classes.Remote
         public bool IsNetworkSessionStarted;
         public bool IsLANSession;
         public bool IsThisMachineTheServer;
-        public IVGameMode GameMode;
+        public eGameMode GameMode;
         public List<string> Players;
 
         public uint PlayerCount;

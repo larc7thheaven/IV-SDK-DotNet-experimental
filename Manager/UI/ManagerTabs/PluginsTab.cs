@@ -29,14 +29,14 @@ namespace Manager.UI.ManagerTabs
 
             if (ImGuiIV.Button("Reload all plugins", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(PluginManager.LoadPlugins);
+                MainThreadQueues.QueueScriptControl(PluginManager.ReloadPlugins);
             }
 
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
 
             if (ImGuiIV.Button("Unload all plugins", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => PluginManager.UnloadPlugins(AbortReason.Manual, true));
+                MainThreadQueues.QueueScriptControl(() => PluginManager.UnloadPlugins(AbortReason.Manual, true));
             }
 
             ImGuiIV.Spacing(3);
@@ -85,9 +85,9 @@ namespace Manager.UI.ManagerTabs
                 return;
 
             if (ImGuiIV.Selectable("Unload this Plugin"))
-                ThreadManager.QueueScriptControl(() => TryUnload(plugin));
+                MainThreadQueues.QueueScriptControl(() => TryUnload(plugin));
             if (ImGuiIV.Selectable("Reload this Plugin"))
-                ThreadManager.QueueScriptControl(() => Reload(plugin));
+                MainThreadQueues.QueueScriptControl(() => Reload(plugin));
             if (ImGuiIV.Selectable("Close popup"))
                 ImGuiIV.CloseCurrentPopup();
 
@@ -100,7 +100,7 @@ namespace Manager.UI.ManagerTabs
 
             if (!plugin.CanBeUnloaded(forceUnload: false))
             {
-                UserNotices.Notify(NotificationType.Info, 5d, string.Format("Plugin {0} cannot be unloaded.", plugin.GetEntryPointName() ?? plugin.FileName), "The Plugin is set to only allow unloads if it creates an error, or when all plugins are reloaded.", "PLUGIN_CANNOT_BE_UNLOADED");
+                UserNotices.Notify(NotificationType.Info, 5d, string.Format("Plugin {0} cannot be unloaded.", plugin.GetEntryPointName()), "The Plugin is set to only allow unloads if it creates an error, or when all plugins are reloaded.", "PLUGIN_CANNOT_BE_UNLOADED");
                 return false;
             }
 
@@ -108,12 +108,8 @@ namespace Manager.UI.ManagerTabs
         }
         private static void Reload(FoundPlugin plugin)
         {
-            // The unload clears both
-            string fullPath = plugin.FullPath;
-            string name = plugin.GetEntryPointName() ?? plugin.FileName;
-
-            if (TryUnload(plugin) && !PluginManager.LoadAssembly(fullPath))
-                Logger.LogWarningEx("Failed to reload Plugin '{0}'!", name);
+            if (TryUnload(plugin) && !PluginManager.LoadAssembly(plugin.FullPath))
+                Logger.LogWarningEx("Failed to reload Plugin '{0}'!", plugin.GetEntryPointName());
         }
 
     }

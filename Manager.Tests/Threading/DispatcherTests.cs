@@ -32,10 +32,10 @@ namespace Manager.Tests
             }));
             thread.TickNow();
 
-            Assert.Equal(thread.ThreadId, ranOn);
+            Assert.Equal(thread.ThreadID, ranOn);
             Assert.Equal(0, ticksWhenRan);
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             thread.Dispose();
         }
@@ -55,7 +55,7 @@ namespace Manager.Tests
             thread.TickNow();
             Assert.Equal(2, ticks);
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             thread.Dispose();
         }

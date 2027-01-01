@@ -314,9 +314,9 @@ namespace TestScript
             TheDelayedCaller.Process();
 
             UpdatePlayerState();
-            TickAnimationMirror();
-            TickDeathScreen();
 
+            if (ExperimentAnimationMirror) TickAnimationMirror();
+            if (ExperimentDeathScreen) TickDeathScreen();
             if (ExperimentHudDebugSubtitles) TickHudDebugSubtitles();
             if (ExperimentPedPoolLogging) TickPedPoolLogging();
             if (ExperimentNetworkSessionTakeover) TickNetworkSessionTakeover();
@@ -342,7 +342,7 @@ namespace TestScript
             GET_CHAR_COORDINATES(playerChar, out PlayerPos);
         }
 
-        /// <summary>Mirrors the player's current animations onto a test ped; K (re)spawns that ped.</summary>
+        /// <summary>Mirrors the player's current animations onto a test ped; <see cref="KeySpawnMirrorPed"/> (re)spawns that ped.</summary>
         private void TickAnimationMirror()
         {
             // Proof of concept for syncing animations in a multiplayer mod.
@@ -370,7 +370,7 @@ namespace TestScript
                 }
             }
 
-            if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
+            if (ImGuiIV.IsKeyPressed(KeySpawnMirrorPed, false))
             {
                 // Replace the previous mirror ped instead of leaking one per key press.
                 if (mirrorPedHandle != 0 && DOES_CHAR_EXIST(mirrorPedHandle))
@@ -396,6 +396,8 @@ namespace TestScript
             }
         }
 
+        private static readonly Color[] PassengerMarkerColors = { Color.Red, Color.Green, Color.Blue }; // front left, back right, back left
+
         private void Main_ProcessAutomobile(UIntPtr vehPtr)
         {
             processVehicleThreadId = Thread.CurrentThread.ManagedThreadId;
@@ -403,35 +405,14 @@ namespace TestScript
             if (!ExperimentPassengerSeatMarkers)
                 return;
 
-            IVVehicle veh = IVVehicle.FromUIntPtr(vehPtr);
+            UIntPtr[] passengers = IVVehicle.FromUIntPtr(vehPtr)?.Passengers;
+            if (passengers == null)
+                return;
 
-            if (veh != null)
+            for (int i = 0; i < PassengerMarkerColors.Length; i++)
             {
-                //veh.Alpha = 180; // Sets the alpha property of each vehicle in the world to 180.
-
-                UIntPtr[] pass = veh.Passengers;
-
-                if (pass == null)
-                    return;
-
-                if (pass[0] != UIntPtr.Zero) // Front Left
-                {
-                    IVPed passFL = IVPed.FromUIntPtr(pass[0]);
-                    Vector3 pos = passFL.Matrix.Pos;
-                    DRAW_CHECKPOINT(pos, 1f, Color.Red);
-                }
-                if (pass[1] != UIntPtr.Zero) // Back Right
-                {
-                    IVPed passBR = IVPed.FromUIntPtr(pass[1]);
-                    Vector3 pos = passBR.Matrix.Pos;
-                    DRAW_CHECKPOINT(pos, 1f, Color.Green);
-                }
-                if (pass[2] != UIntPtr.Zero) // Back Left
-                {
-                    IVPed passBL = IVPed.FromUIntPtr(pass[2]);
-                    Vector3 pos = passBL.Matrix.Pos;
-                    DRAW_CHECKPOINT(pos, 1f, Color.Blue);
-                }
+                if (passengers[i] != UIntPtr.Zero)
+                    DRAW_CHECKPOINT(IVPed.FromUIntPtr(passengers[i]).Matrix.Pos, 1f, PassengerMarkerColors[i]);
             }
         }
         private void Main_ProcessCamera(object sender, EventArgs e)

@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Manager.UI
+namespace Manager.UI.ImGuiHelpers
 {
     /// <summary>
     /// Text access to the clipboard, on a thread it can be used from. Throws <see cref="InvalidOperationException"/> when it fails, for example

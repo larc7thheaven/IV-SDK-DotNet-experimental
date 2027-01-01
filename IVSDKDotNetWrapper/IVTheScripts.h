@@ -143,6 +143,10 @@ namespace IVSDKDotNet
 		static void SetDummyThread();
 		static void RestorePreviousThread();
 
+		// The index of a global variable is at most 65535. All of these throw an ArgumentOutOfRangeException for any other.
+
+		/// <summary>Returns the value of the global variable, not its address. It stays that way for existing scripts.</summary>
+		[ObsoleteAttribute("This returns the value, not the address. Use GetGlobalInteger.")]
 		static uint32_t GetGlobalAddress(int index);
 
 		static int GetGlobalInteger(int index);

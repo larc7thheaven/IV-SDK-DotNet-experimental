@@ -43,7 +43,7 @@ namespace Manager.UI
 
                 // Unnecessary, but i do like the user to atleast see the text once so they know the scripts are currently constructing
                 // Also they get to hear the loading music which is nice (even tho it kicks in relatively late, but i deffo dont want to wait just for the music to begin)
-                ThreadManager.ForceWaitWhileProcessingWindowMessages(TimeSpan.FromSeconds(3d));
+                WaitWhileProcessingWindowMessages(TimeSpan.FromSeconds(3d));
 
                 // Launching the script threads will start to construct all scripts that have not been constructed yet
                 ScriptManager.CreateAndLaunchAllScriptThreads();
@@ -88,6 +88,18 @@ namespace Manager.UI
                 if (shownLoadingText != null)
                     IVText.TheIVText.ReplaceTextOfTextLabel(LoadingTextHash, originalText);
             }
+        }
+
+        private static void WaitWhileProcessingWindowMessages(TimeSpan waitTime)
+        {
+            DateTime waitUntil = DateTime.UtcNow.Add(waitTime);
+
+            do
+            {
+                IVGrcWindow.ProcessWindowMessage();
+                Thread.Sleep(1);
+            }
+            while (DateTime.UtcNow < waitUntil);
         }
     }
 }

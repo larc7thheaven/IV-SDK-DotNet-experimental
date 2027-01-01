@@ -127,6 +127,8 @@ namespace IVSDKDotNet
 
 	public:
 		static void Initialise();
+		/// <summary>Not implemented: always throws.</summary>
+		[ObsoleteAttribute("Not implemented: always throws a NotImplementedException.")]
 		static void AddAnimAssocDefinition(int id, String^ pName, String^ pFile, uint32_t numAnims, array<String^>^ pAnimNames, UIntPtr pAnimDescs, int unk1, int unk2, int unk3, bool unk4);
 	};
 }

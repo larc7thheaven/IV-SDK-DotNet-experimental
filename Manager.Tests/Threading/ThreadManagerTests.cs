@@ -89,48 +89,12 @@ namespace Manager.Tests
         }
         #endregion
 
-        #region Queues
-        [Fact]
-        public void QueuedActions_RunInOrderAndOneThatThrowsIsSkipped()
-        {
-            List<int> ran = new List<int>();
-            ThreadManager.AddToMainThreadQueue(() => ran.Add(1));
-            ThreadManager.AddToMainThreadQueue(() => throw new InvalidOperationException("action"));
-            ThreadManager.AddToMainThreadQueue(() => ran.Add(2));
-            ThreadManager.QueueScriptControl(() => ran.Add(3));
-            Assert.Equal(3, ThreadManager.GetMainThreadActionQueueCount());
-
-            ThreadManager.ProcessMainThread();
-            Assert.Equal(new[] { 1, 2 }, ran);
-
-            ThreadManager.ProcessScriptControlQueue();
-            Assert.Equal(new[] { 1, 2, 3 }, ran);
-        }
-
-        [Fact]
-        public void ActionQueuedByAnAction_RunsInTheNextFrame()
-        {
-            int runs = 0;
-            void Again()
-            {
-                runs++;
-                ThreadManager.AddToMainThreadQueue(Again);
-            }
-            ThreadManager.AddToMainThreadQueue(Again);
-
-            ThreadManager.ProcessMainThread();
-            Assert.Equal(1, runs);
-            ThreadManager.ProcessMainThread();
-            Assert.Equal(2, runs);
-        }
-        #endregion
-
         #region Threads
         [Fact]
         public void RegisteredThread_IsFoundUntilItEnded()
         {
             NetThread thread = Register();
-            int id = thread.ThreadId;
+            int id = thread.ThreadID;
             Assert.True(ThreadManager.TryGetThread(id, out NetThread found));
             Assert.Same(thread, found);
             Assert.False(ThreadManager.TryGetThread(-1, out _));
@@ -139,7 +103,7 @@ namespace Manager.Tests
             Assert.Single(ThreadManager.GetActiveThreads());
 
             thread.Launch();
-            Assert.True(ThreadManager.TryShutdownThread(id));
+            Assert.True(ThreadManager.RequestShutdownOfThread(id));
             Assert.True(SpinWait.SpinUntil(() =>
             {
                 ThreadManager.ProcessMainThread();
@@ -147,7 +111,7 @@ namespace Manager.Tests
             }, 5000));
 
             Assert.True(thread.WasDisposed);
-            Assert.False(ThreadManager.TryShutdownThread(id));
+            Assert.False(ThreadManager.RequestShutdownOfThread(id));
             Assert.False(ThreadManager.WaitInThread(id, 1));
         }
 
@@ -160,12 +124,9 @@ namespace Manager.Tests
                 Assert.Throws<InvalidOperationException>(() => ThreadManager.TryRegisterThread(thread, "Test"));
 
             ThreadManager.ProcessMainThread();
-            ThreadManager.ProcessScriptControlQueue();
-            ThreadManager.AddToMainThreadQueue(() => { });
             ThreadManager.StoreGameThreadData(GameThread.MainThread);
             Assert.Empty(ThreadManager.GetActiveThreads());
             Assert.Empty(ThreadManager.GetDataOfGameThreads());
-            Assert.Equal(0, ThreadManager.GetMainThreadActionQueueCount());
             Assert.False(ThreadManager.IsMainThreadKnown());
         }
         #endregion

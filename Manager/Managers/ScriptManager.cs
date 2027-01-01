@@ -24,8 +24,6 @@ namespace Manager.Managers
         private static readonly object abortLock = new object();
         private static readonly SnapshotList<FoundScript> activeScripts = new SnapshotList<FoundScript>(onRemoved: x => x.RemovedFromManager = true);
 
-        // Textures registered for a script name that matched no active script; released when all scripts are aborted
-        private static readonly List<IntPtr> unownedTextures = new List<IntPtr>();
         #endregion
 
         #region Methods
@@ -149,9 +147,8 @@ namespace Manager.Managers
 
                 PluginManager.RaiseOnAfterScriptsAbort();
 
-                // Get rid of registered textures that couldn't be assigned to any script
                 if (onlyType == null)
-                    DestroyUnownedTextures();
+                    ScriptTextures.ReleaseUnowned();
 
                 if (onlyType == null || onlyType == ScriptType.ScriptHookDotNet)
                     SHDNContentCacheManager.ForceRemoveAll();
@@ -169,8 +166,7 @@ namespace Manager.Managers
             // Stop script so it doesn't raise any events anymore
             target.Stop();
 
-            // EntryPoint is null once an abort finished (the script may fault again from an event that was already queued)
-            string scriptName = target.GetEntryPointName() ?? target.TheFileInfo.FileName;
+            string scriptName = target.GetEntryPointName();
 
             string possibleSolution = GetPossibleSolution(ex);
 
@@ -328,56 +324,6 @@ namespace Manager.Managers
             return foundScript != null && foundScript.IsReady();
         }
 
-        /// <summary>Registers a Direct3D9 texture for the script <paramref name="forScript"/>, which releases it when it is aborted.</summary>
-        public static void RegisterScriptTexture(string forScript, IntPtr ptr)
-        {
-            // The wrapper passes the name of the assembly, which stays the same when the file is renamed
-            FoundScript fs = activeScripts.Snapshot.LastOrDefault(x => x.ScriptAssembly != null && MinHookManager.GetOwnerName(x.ScriptAssembly) == forScript)
-                ?? GetFoundScript(forScript);
-
-            // Direct3D reuses the addresses of released textures: an entry of an earlier texture would release this new one
-            lock (unownedTextures)
-                unownedTextures.Remove(ptr);
-            foreach (FoundScript other in activeScripts.Snapshot)
-            {
-                if (other != fs)
-                    other.RemoveTexture(ptr);
-            }
-
-            // A plugin keeps running when the scripts are reloaded, and so do its textures
-            if (fs == null && PluginManager.GetActivePluginsSnapshot().Any(x => x.TheAssembly is Assembly plugin && MinHookManager.GetOwnerName(plugin) == forScript))
-                return;
-
-            if (fs == null)
-            {
-                Logger.LogDebug("Could not find script to assign texture to! Adding to global texture list.");
-                lock (unownedTextures)
-                    unownedTextures.Add(ptr);
-                return;
-            }
-
-            string scriptName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
-
-            if (!fs.AddTexture(ptr))
-            {
-                Logger.LogDebugEx("Texture {0} is already registered for script {1}.", ptr, scriptName);
-                return;
-            }
-
-            Logger.LogDebugEx("Registered texture {0} for script {1}.", ptr, scriptName);
-        }
-        private static void DestroyUnownedTextures()
-        {
-            IntPtr[] textures;
-            lock (unownedTextures)
-            {
-                textures = unownedTextures.ToArray();
-                unownedTextures.Clear();
-            }
-
-            TextureCleanup.ReleaseLater(textures, "no particular script");
-        }
-
         /// <returns>The script, or null when no active script has this name.</returns>
         public static FoundScript GetFoundScript(string name)
         {
@@ -436,13 +382,15 @@ namespace Manager.Managers
                 return false;
 
             if (showMessage)
-                Logger.LogEx("Aborting script {0}...", script.GetEntryPointName() ?? script.TheFileInfo.FileName);
+                Logger.LogEx("Aborting script {0}...", script.GetEntryPointName());
 
             // A script that refuses (ForceNoAbort) keeps running, so it must stay in the list too
             if (!script.Abort(reason, showMessage, forceAbort))
                 return false;
 
             bool wasActive = RemoveFoundScript(script);
+            // Without waiting for finalizers, as the passes over all scripts do: a fault aborts a script on the thread it happened on,
+            // for which the main thread can be waiting
             GC.Collect();
             return wasActive;
         }

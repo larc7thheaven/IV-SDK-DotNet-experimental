@@ -37,13 +37,14 @@ namespace TestScript
 
         private CGame_showLoadscreenDelegate hookedShowLoadscreenFunc;
         private CGame_showLoadscreenDelegate originalShowLoadscreenFunc;
-        public void CGame_showLoadscreenHook(bool a1, bool a2, bool a3)
+        public void ShowLoadscreenHook(bool a1, bool a2, bool a3)
         {
             IVGame.Console.PrintWarningEx("CGame_showLoadscreen - a1: {0}, a2: {1}, a3: {2}", a1, a2, a3);
             originalShowLoadscreenFunc(a1, a2, a3);
         }
 
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+        [return: MarshalAs(UnmanagedType.I1)] // the default is a BOOL of 4 bytes
         public unsafe delegate bool CEpisodes_IsEpisodeAvailableDelegate(void* pThis, int episodeId);
         private CEpisodes_IsEpisodeAvailableDelegate hookedIsEpisodeAvailableFunc;
         private CEpisodes_IsEpisodeAvailableDelegate originalIsEpisodeAvailableFunc;
@@ -53,10 +54,11 @@ namespace TestScript
         }
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        [return: MarshalAs(UnmanagedType.I1)] // the default is a BOOL of 4 bytes
         public unsafe delegate bool ShowMessageDelegate([MarshalAs(UnmanagedType.LPStr)] string msg, char a2, int a3);
         private ShowMessageDelegate hookedShowMessageFunc;
         private ShowMessageDelegate originalShowMessageFunc;
-        public unsafe bool HookedShowMessage(string msg, char a2, int a3)
+        public unsafe bool ShowMessageHook(string msg, char a2, int a3)
         {
             IVGame.Console.PrintWarningEx("showing message: {0}", msg);
 
@@ -67,6 +69,7 @@ namespace TestScript
         }
 
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+        [return: MarshalAs(UnmanagedType.I1)] // the default is a BOOL of 4 bytes
         public unsafe delegate bool audSpeechAudioEntity_playSpeechDelegate(
             void* pThis,
             [MarshalAs(UnmanagedType.LPStr)] string speechGXT,
@@ -82,7 +85,7 @@ namespace TestScript
 
         private static audSpeechAudioEntity_playSpeechDelegate hookedPlaySpeechFunc;
         private static audSpeechAudioEntity_playSpeechDelegate originalPlaySpeechFunc;
-        public static unsafe bool playSpeechHook(
+        public static unsafe bool PlaySpeechHook(
             void* pThis,
             string speechGXT,
             bool a3,
@@ -127,10 +130,10 @@ namespace TestScript
                 return;
             }
 
-            CreateHook(0x438AD0, hookedPlaySpeechFunc = playSpeechHook, out originalPlaySpeechFunc);
-            CreateHook(0xA2CB0, hookedShowLoadscreenFunc = CGame_showLoadscreenHook, out originalShowLoadscreenFunc);
+            CreateHook(0x438AD0, hookedPlaySpeechFunc = PlaySpeechHook, out originalPlaySpeechFunc);
+            CreateHook(0xA2CB0, hookedShowLoadscreenFunc = ShowLoadscreenHook, out originalShowLoadscreenFunc);
             CreateHook(0x490970, hookedIsEpisodeAvailableFunc = IsEpisodeAvailableHook, out originalIsEpisodeAvailableFunc);
-            CreateHook(0x469160, hookedShowMessageFunc = HookedShowMessage, out originalShowMessageFunc);
+            CreateHook(0x469160, hookedShowMessageFunc = ShowMessageHook, out originalShowMessageFunc);
         }
         /// <param name="detour">Keep it in a field: the game calls it for as long as the hook exists.</param>
         private static void CreateHook<T>(uint offset, T detour, out T original) where T : Delegate

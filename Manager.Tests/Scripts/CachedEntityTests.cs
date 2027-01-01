@@ -36,7 +36,7 @@ namespace Manager.Tests
         {
             Ped ped = new Ped(handle);
 
-            new CachedEntity(owner, ped).TryDelete(playerPedHandle: 2, playerVehicleHandle: 3);
+            new CachedEntity(owner, ped).DeleteOrRelease(playerPedHandle: 2, playerVehicleHandle: 3);
 
             Assert.Equal(expected, ped.WasGivenBack);
             Assert.False(ped.WasDeleted);
@@ -49,7 +49,7 @@ namespace Manager.Tests
         {
             Vehicle vehicle = new Vehicle(handle);
 
-            new CachedEntity(owner, vehicle).TryDelete(playerPedHandle: 2, playerVehicleHandle: 3);
+            new CachedEntity(owner, vehicle).DeleteOrRelease(playerPedHandle: 2, playerVehicleHandle: 3);
 
             Assert.Equal(expected, vehicle.WasGivenBack);
         }
@@ -60,8 +60,8 @@ namespace Manager.Tests
             Blip blip = new Blip(1);
             Blip missing = new Blip(2) { IsInWorld = false };
 
-            new CachedEntity(owner, blip).TryDelete(0, 0);
-            new CachedEntity(owner, missing).TryDelete(0, 0);
+            new CachedEntity(owner, blip).DeleteOrRelease(0, 0);
+            new CachedEntity(owner, missing).DeleteOrRelease(0, 0);
 
             Assert.True(blip.WasDeleted);
             Assert.False(missing.WasDeleted);

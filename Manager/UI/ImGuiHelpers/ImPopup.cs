@@ -5,7 +5,7 @@ using IVSDKDotNet.Enums;
 
 using Manager.Managers;
 
-namespace Manager.UI
+namespace Manager.UI.ImGuiHelpers
 {
     /// <summary>Draws a <see cref="UserPrompt"/> in the middle of the screen.</summary>
     internal sealed class ImPopup

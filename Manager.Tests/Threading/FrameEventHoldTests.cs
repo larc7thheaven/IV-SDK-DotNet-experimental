@@ -20,8 +20,8 @@ namespace Manager.Tests
         [Fact]
         public void BeforeTheFirstTick_NothingIsHeld()
         {
+            Assert.False(hold.UpdateAndCheckHold());
             Assert.False(hold.ShouldHold());
-            Assert.False(hold.ShouldHoldOnOtherThread());
         }
 
         [Fact]
@@ -32,13 +32,13 @@ namespace Manager.Tests
             hold.OnScriptsTicked();
             hold.OnScriptsTicked();
             hold.OnScriptsTicked();
-            Assert.True(hold.ShouldHold());
+            Assert.True(hold.UpdateAndCheckHold());
 
             player = 0x102;
             hold.OnScriptsTicked();
-            Assert.True(hold.ShouldHold());
+            Assert.True(hold.UpdateAndCheckHold());
             hold.OnScriptsTicked();
-            Assert.False(hold.ShouldHold());
+            Assert.False(hold.UpdateAndCheckHold());
         }
 
         [Fact]
@@ -49,11 +49,11 @@ namespace Manager.Tests
 
             now = now.AddSeconds(59);
             hold.OnScriptsTicked();
-            Assert.True(hold.ShouldHold());
+            Assert.True(hold.UpdateAndCheckHold());
 
             now = now.AddSeconds(2);
             hold.OnScriptsTicked();
-            Assert.False(hold.ShouldHold());
+            Assert.False(hold.UpdateAndCheckHold());
         }
 
         [Fact]
@@ -62,13 +62,13 @@ namespace Manager.Tests
             hold.OnScriptsTicked();
             player = 0x202;
 
-            Assert.True(hold.ShouldHoldOnOtherThread());
             Assert.True(hold.ShouldHold());
+            Assert.True(hold.UpdateAndCheckHold());
 
             hold.OnScriptsTicked();
-            Assert.True(hold.ShouldHold());
+            Assert.True(hold.UpdateAndCheckHold());
             hold.OnScriptsTicked();
-            Assert.False(hold.ShouldHold());
+            Assert.False(hold.UpdateAndCheckHold());
         }
 
         [Fact]
@@ -76,10 +76,10 @@ namespace Manager.Tests
         {
             hold.OnScriptsTicked();
             player = 0x202;
-            Assert.True(hold.ShouldHoldOnOtherThread());
+            Assert.True(hold.ShouldHold());
 
             player = 0x101; // no hold was started, so nothing is left of it
-            Assert.False(hold.ShouldHoldOnOtherThread());
+            Assert.False(hold.ShouldHold());
         }
 
         [Fact]
@@ -89,7 +89,7 @@ namespace Manager.Tests
             previousPedExists = true;
             player = 0x202;
 
-            Assert.False(hold.ShouldHold());
+            Assert.False(hold.UpdateAndCheckHold());
         }
     }
 }

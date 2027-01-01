@@ -77,9 +77,11 @@
     <Compile Include="UI\Input\KeyChecker.cs" />
     <Compile Include="Managers\ConsoleCommandManager.cs" />
     <Compile Include="Classes\PerFrameErrorLog.cs" />
-    <Compile Include="Classes\DependencyResolver.cs" />
+    <Compile Include="Managers\DependencyResolver.cs" />
     <Compile Include="UI\UpdateNotices.cs" />
     <Compile Include="Classes\Config.cs" />
+    <Compile Include="Classes\Setting.cs" />
+    <Compile Include="Managers\MainThreadQueues.cs" />
     <Compile Include="Classes\Game\GameState.cs" />
     <Compile Include="Classes\ImGuiTheme.cs" />
     <Compile Include="UI\ScriptLoadingScreen.cs" />
@@ -135,7 +137,6 @@
     <Compile Include="Classes\ImGuiStyleReset.cs" />
     <Compile Include="Classes\Game\PlayerPedHandle.cs" />
     <Compile Include="Classes\Remote\ApiAccess.cs" />
-    <Compile Include="Classes\Remote\IVGameMode.cs" />
     <Compile Include="Classes\Remote\RemoteMessageID.cs" />
     <Compile Include="Classes\Scripts\LoadScriptResult.cs" />
     <Compile Include="Classes\Scripts\ScriptType.cs" />
@@ -195,7 +196,7 @@
     <Compile Include="Riptide\Utils\Helper.cs" />
     <Compile Include="Riptide\Utils\PriorityQueue.cs" />
     <Compile Include="Riptide\Utils\RiptideLogger.cs" />
-    <Compile Include="Classes\Scripts\TextureCleanup.cs" />
+    <Compile Include="Managers\ScriptTextures.cs" />
     <Compile Include="Classes\Downloads\UpdateChecker.cs" />
     <Compile Include="UI\ImGuiHelpers\UIStyles.cs" />
   </ItemGroup>

@@ -11,6 +11,7 @@ using IVSDKDotNet.Enums;
 using Manager.Classes;
 using Manager.Classes.ConsoleCommands;
 using Manager.Managers;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI
 {
@@ -234,7 +235,7 @@ namespace Manager.UI
                 case eConsoleLogStyle.Error: return Color.FromArgb(205, 0, 0);
             }
 
-            bool isBackgroundLight = ImGuiStyleReset.GetConfiguredTheme() == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole;
+            bool isBackgroundLight = Config.Theme == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole;
             return isBackgroundLight ? Color.Black : Color.White;
         }
         #endregion

@@ -17,6 +17,8 @@ namespace IVSDKDotNet
 				CAudioZones::m_NumSpheres = value;
 			}
 		}
+		/// <summary>Not implemented: always throws.</summary>
+		[ObsoleteAttribute("Not implemented: always throws a NotImplementedException.")]
 		static property int32_t ActiveSpheres
 		{
 		public:
@@ -54,6 +56,8 @@ namespace IVSDKDotNet
 				CAudioZones::m_NumBoxes = value;
 			}
 		}
+		/// <summary>Not implemented: always throws.</summary>
+		[ObsoleteAttribute("Not implemented: always throws a NotImplementedException.")]
 		static property int32_t ActiveBoxes
 		{
 		public:

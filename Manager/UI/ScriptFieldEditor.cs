@@ -11,6 +11,7 @@ using IVSDKDotNet.Attributes;
 using IVSDKDotNet.Enums;
 
 using Manager.Classes.Scripts;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI
 {
@@ -149,7 +150,7 @@ namespace Manager.UI
 
             return null;
         }
-        private static bool GetAttribute<T>(FieldInfo field, out T attribute) where T : Attribute
+        private static bool TryGetAttribute<T>(FieldInfo field, out T attribute) where T : Attribute
         {
             attribute = field.GetCustomAttribute<T>();
             return attribute != null;
@@ -250,17 +251,17 @@ namespace Manager.UI
         /// </summary>
         public static void Draw(FoundScript foundScript, FieldInfo info)
         {
-            if (GetAttribute(info, out HideInInspectorAttribute hideAttribute))
+            if (TryGetAttribute(info, out HideInInspectorAttribute hideAttribute))
                 return;
 
-            if (GetAttribute(info, out SeparatorAttribute separatorAttribute))
+            if (TryGetAttribute(info, out SeparatorAttribute separatorAttribute))
             {
                 if (string.IsNullOrWhiteSpace(separatorAttribute.Text))
                     ImGuiIV.Separator();
                 else
                     ImGuiIV.SeparatorText(separatorAttribute.Text);
             }
-            if (GetAttribute(info, out SpaceAttribute spaceAttribute))
+            if (TryGetAttribute(info, out SpaceAttribute spaceAttribute))
                 ImGuiIV.Dummy(new Vector2(0f, spaceAttribute.Height));
 
             Editor editor = GetEditor(info.FieldType);
@@ -270,14 +271,14 @@ namespace Manager.UI
             ImGuiIV.Text(ImText.ForFormatted(info.Name));
 
             // A const field cannot be written (SetValue throws), so it is always shown read-only
-            bool readOnly = info.IsLiteral || GetAttribute(info, out ReadOnlyInInspectorAttribute readOnlyAttribute);
+            bool readOnly = info.IsLiteral || TryGetAttribute(info, out ReadOnlyInInspectorAttribute readOnlyAttribute);
             if (readOnly)
                 ImGuiIV.BeginDisabled();
 
-            float speed = GetAttribute(info, out SpeedAttribute speedAttribute) ? speedAttribute.Speed : 1f;
+            float speed = TryGetAttribute(info, out SpeedAttribute speedAttribute) ? speedAttribute.Speed : 1f;
             float min = 0f;
             float max = 0f;
-            if (GetAttribute(info, out RangeAttribute rangeAttribute))
+            if (TryGetAttribute(info, out RangeAttribute rangeAttribute))
             {
                 min = rangeAttribute.Minimum;
                 max = rangeAttribute.Maximum;
@@ -305,7 +306,7 @@ namespace Manager.UI
             ImGuiIV.SetItemTooltip(string.Format("This field is a {0}.", info.FieldType.Name));
 
             // Lets the script author document the field in the manager
-            if (GetAttribute(info, out HelpMarkerAttribute helpMarker))
+            if (TryGetAttribute(info, out HelpMarkerAttribute helpMarker))
             {
                 ImGuiIV.SameLine();
                 ImGuiIV.HelpMarker(helpMarker.Text);

@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace Manager
+namespace Manager.Classes
 {
     /// <summary>How a version requirement such as '>= 1.5' compares.</summary>
     internal enum VersionComparison

@@ -7,23 +7,21 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Manager;
 
-using Manager.Managers;
-
 namespace Manager.Classes.Plugins
 {
     internal class FoundPlugin
     {
         #region Variables and Properties
-        public string FileName;
-        public string FullPath;
-        public bool HasOnFirstD3D9FrameEventBeenRaised;
+        public readonly string FileName;
+        public readonly string FullPath;
+        public readonly Assembly TheAssembly;
+        public readonly Type EntryPoint;
 
-        public Assembly TheAssembly;
-        public ManagerPlugin ThePluginInstance;
+        /// <summary>Null once the plugin was unloaded.</summary>
+        public ManagerPlugin ThePluginInstance { get; private set; }
 
-        public Type EntryPoint;
-
-        public volatile bool Running;
+        private bool wasOnFirstD3D9FrameRaised;
+        private volatile bool running;
 
         // 1 once an unload of this plugin started; a second (concurrent or later) unload then does nothing
         private int unloadStarted;
@@ -32,10 +30,8 @@ namespace Manager.Classes.Plugins
         {
             get
             {
-                if (ThePluginInstance == null)
-                    return Guid.Empty;
-
-                return ThePluginInstance.ID;
+                // Read once: another thread can unload the plugin meanwhile
+                return ThePluginInstance?.ID ?? Guid.Empty;
             }
         }
         #endregion
@@ -49,7 +45,7 @@ namespace Manager.Classes.Plugins
             ThePluginInstance = pluginInstance;
             EntryPoint = entryPoint;
 
-            Running = true;
+            running = true;
         }
         #endregion
 
@@ -58,11 +54,11 @@ namespace Manager.Classes.Plugins
         public void RaiseOnImGuiGlobalRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             // Raise on first D3D9 frame event
-            if (!HasOnFirstD3D9FrameEventBeenRaised)
+            if (!wasOnFirstD3D9FrameRaised)
             {
                 ThePluginInstance.RaiseOnFirstD3D9Frame(devicePtr);
 
-                HasOnFirstD3D9FrameEventBeenRaised = true;
+                wasOnFirstD3D9FrameRaised = true;
             }
 
             ThePluginInstance.RaiseOnImGuiGlobalRendering(devicePtr, ctx);
@@ -75,11 +71,11 @@ namespace Manager.Classes.Plugins
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         public bool Unload(AbortReason reason, bool showMessage, bool forceUnload = false)
         {
-            string pluginName = GetEntryPointName() ?? FileName;
+            string pluginName = GetEntryPointName();
 
             if (!CanBeUnloaded(forceUnload))
             {
-                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to ForceNoAbort.", pluginName);
+                Logger.LogWarningEx("Plugin {0} was not unloaded, because it does not allow that (ForceNoAbort).", pluginName);
                 return false;
             }
 
@@ -119,24 +115,18 @@ namespace Manager.Classes.Plugins
                 }
             }
 
-            MinHookManager.DetachAssembly(TheAssembly);
-
-            FileName = null;
-            FullPath = null;
-            TheAssembly = null;
             ThePluginInstance = null;
-            EntryPoint = null;
             return true;
         }
         public void Stop()
         {
-            Running = false;
+            running = false;
         }
 
-        /// <summary>The entry point's full name, or null once the plugin was unloaded.</summary>
+        /// <summary>The full name of the plugin class.</summary>
         public string GetEntryPointName()
         {
-            return EntryPoint?.FullName;
+            return EntryPoint.FullName;
         }
         #endregion
 
@@ -144,7 +134,7 @@ namespace Manager.Classes.Plugins
         /// <summary>Gets if the plugin gets events: it does until a fault or an unload stops it.</summary>
         public bool IsReady()
         {
-            return Running;
+            return running;
         }
 
         /// <summary>See <see cref="ManagerPlugin.AllowReceiveCommandsFromScripts"/>.</summary>

@@ -2,9 +2,7 @@
 using System.IO;
 using System.Reflection;
 
-using Manager.Managers;
-
-namespace Manager.Classes
+namespace Manager.Managers
 {
     /// <summary>Finds the assemblies scripts and plugins need in the folders the <see cref="FileCacheManager"/> knows.</summary>
     internal static class DependencyResolver

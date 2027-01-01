@@ -12,7 +12,7 @@ namespace Manager.Tests
     [Collection("Managers")] // scripts and the phone are static
     public sealed class PhoneNumberWatcherTests : IDisposable
     {
-        private readonly PhoneNumberWatcher watcher = new PhoneNumberWatcher();
+        private readonly PhoneNumberWatcher watcher = new PhoneNumberWatcher(ScriptManager.RaiseBoundPhoneNumberAction);
         private readonly IVPhoneInfo phone = new IVPhoneInfo() { CurrentNumberInput = "5550100" };
         private int calls;
 

@@ -24,7 +24,7 @@ namespace Manager.Tests
             Directory.CreateDirectory(folder);
             CLR.CLRBridge.IVSDKDotNetPluginsPath = folder;
             Config.AllowPluginLoading = true;
-            Config.ImGuiStyle = "light";
+            Config.Theme = ImGuiTheme.Light;
             PluginManager.Init();
         }
         public void Dispose()
@@ -119,7 +119,7 @@ namespace Manager.Tests
             File.WriteAllText(file, string.Empty);
             CLR.CLRBridge.IVSDKDotNetPluginsPath = file;
 
-            PluginManager.LoadPlugins();
+            PluginManager.ReloadPlugins();
 
             Assert.True(Logger.Contains("No plugins are loaded, because the folder " + file));
             Assert.Equal(0, PluginManager.GetActivePluginsCount());
@@ -156,7 +156,7 @@ namespace Manager.Tests
 
             Assert.Equal(new[] { "Uninitialize" }, instance.Events);
             Assert.Equal(Guid.Empty, plugin.ID);
-            Assert.Null(plugin.GetEntryPointName());
+            Assert.Null(plugin.ThePluginInstance);
             Assert.Null(PluginManager.GetFoundPlugin(nameof(FirstPlugin)));
             Assert.Null(PluginManager.GetFoundPlugin(Guid.Empty));
         }
@@ -180,7 +180,7 @@ namespace Manager.Tests
             File.WriteAllText(Path.Combine(folder, "A" + id + ".plug.dll"), "no assembly");
             File.Copy(typeof(FactAttribute).Assembly.Location, Path.Combine(folder, "B" + id + ".plug.dll"));
 
-            PluginManager.LoadPlugins();
+            PluginManager.ReloadPlugins();
 
             Assert.Equal(0, PluginManager.GetActivePluginsCount());
             Assert.True(Logger.Contains("load IV-SDK .NET Manager Plugin 'A" + id + "'!"));
@@ -192,7 +192,7 @@ namespace Manager.Tests
         {
             Config.AllowPluginLoading = false;
 
-            PluginManager.LoadPlugins();
+            PluginManager.ReloadPlugins();
             Assert.False(PluginManager.LoadAssembly(Path.Combine(folder, "Any.plug.dll")));
         }
 

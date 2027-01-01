@@ -59,7 +59,7 @@ namespace Manager.Tests
             thread.TickNow();
             Assert.Equal(2, thread.Ticks);
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             Assert.True(SpinWait.SpinUntil(() => !thread.IsInLoop, Timeout));
             Assert.Equal(1, thread.Ends);
@@ -87,7 +87,7 @@ namespace Manager.Tests
             CountingThread thread = LaunchAndWaitForLoop();
             thread.Launch();
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             thread.Dispose();
         }
@@ -97,7 +97,7 @@ namespace Manager.Tests
         {
             CountingThread thread = LaunchAndWaitForLoop();
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
 
             Assert.True(SpinWait.SpinUntil(() => !thread.IsInLoop, Timeout));
@@ -111,7 +111,7 @@ namespace Manager.Tests
         {
             CountingThread thread = new CountingThread();
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.Launch();
 
             Assert.False(thread.IsThreadAlive);
@@ -143,7 +143,7 @@ namespace Manager.Tests
             thread.TickNow();
             Assert.Equal(1, thread.Ticks);
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             thread.Dispose();
         }
@@ -156,7 +156,7 @@ namespace Manager.Tests
             thread.Launch();
             Assert.True(SpinWait.SpinUntil(() => thread.IsInLoop, Timeout));
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.ForceShutdown();
 
             Assert.True(SpinWait.SpinUntil(() => !thread.IsThreadAlive, Timeout));
@@ -174,10 +174,10 @@ namespace Manager.Tests
             Assert.True(thread.WasDisposed);
             Assert.False(thread.IsRunning);
             Assert.False(thread.IsThreadAlive);
-            Assert.Equal(0, thread.ThreadId);
+            Assert.Equal(0, thread.ThreadID);
             Assert.Equal("NULL", thread.ThreadName);
             thread.SetThreadName("ignored");
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.ForceShutdown();
             thread.Launch();
         }
@@ -209,7 +209,7 @@ namespace Manager.Tests
             thread.TickNow();
             Assert.Equal(2, ticks);
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             thread.TickNow();
             thread.Dispose();
         }

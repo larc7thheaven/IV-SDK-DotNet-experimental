@@ -8,6 +8,7 @@ using IVSDKDotNet.Internal;
 
 using Manager.Classes.Downloads;
 using Manager.ScriptHookDotNet;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ManagerTabs
 {

@@ -115,7 +115,7 @@ namespace Manager.Tests
             if (whileDrawing)
             {
                 instance.Drawing = fail;
-                script.RaiseOnImGuiRendering(IntPtr.Zero, default(ImGuiIV_DrawingContext));
+                ScriptManager.RaiseOnImGuiRendering(IntPtr.Zero, default(ImGuiIV_DrawingContext));
             }
             else
             {

@@ -14,7 +14,8 @@ namespace Manager.Classes.Remote
     /// <summary>What API requests can do with the scripts and the game. Nothing in here checks a permission: that is done for each request in the table of the <see cref="RemoteConnectionManager"/>.</summary>
     internal interface IApiHost
     {
-        void ReloadScripts();
+        /// <returns>False if a script could not be loaded.</returns>
+        bool ReloadScripts();
         /// <summary>Only finds files inside the script folders.</summary>
         LoadScriptResult LoadScript(string fileName);
         ScriptRequestResult AbortScript(string name);

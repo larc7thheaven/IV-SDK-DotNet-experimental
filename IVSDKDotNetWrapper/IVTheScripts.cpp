@@ -9,8 +9,11 @@ namespace IVSDKDotNet
     // Address of a global variable, or nullptr when the game has not allocated its globals yet
     static uint32_t* FindGlobal(int index)
     {
+        if (index < 0 || index > 65535)
+            throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
+
         uint32_t* globals = CTheScripts::m_aGlobalVariables;
-        return globals && index >= 0 ? &globals[index] : nullptr;
+        return globals ? &globals[index] : nullptr;
     }
 
     // - - - Constructor - - -
@@ -89,9 +92,6 @@ namespace IVSDKDotNet
 
     uint32_t IVTheScripts::GetGlobalAddress(int index)
     {
-        if (index < 0 || index > 65535)
-            throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
-
         uint32_t* addr = FindGlobal(index);
         NULLPTR_CHECK_WITH_RETURN(addr, 0);
 
@@ -119,26 +119,18 @@ namespace IVSDKDotNet
 
     void IVTheScripts::SetGlobal(int index, int value)
     {
-        if (index < 0 || index > 65535)
-            throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
-
         uint32_t* addr = FindGlobal(index);
         NULLPTR_CHECK(addr);
         *(int*)addr = value;
     }
     void IVTheScripts::SetGlobal(int index, float value)
     {
-        if (index < 0 || index > 65535)
-            throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
-
         uint32_t* addr = FindGlobal(index);
         NULLPTR_CHECK(addr);
         *(float*)addr = value;
     }
     bool IVTheScripts::SetGlobal(int index, String^ value)
     {
-        if (index < 0 || index > 65535)
-            throw gcnew System::ArgumentOutOfRangeException("index", index, "The index must be 0 or greater, and below or equal 65535!");
         if (String::IsNullOrWhiteSpace(value))
             throw gcnew System::ArgumentNullException("value");
 

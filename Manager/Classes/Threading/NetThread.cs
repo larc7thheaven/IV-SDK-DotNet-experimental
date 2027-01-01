@@ -95,7 +95,7 @@ namespace Manager.Classes.Threading
         /// <summary>
         /// Gets the unique ID of this managed thread.
         /// </summary>
-        public int ThreadId
+        public int ThreadID
         {
             get
             {
@@ -190,9 +190,9 @@ namespace Manager.Classes.Threading
         }
 
         /// <summary>
-        /// Tries to safely shut this thread down.
+        /// Asks this thread to end, which it does once it continues.
         /// </summary>
-        public void TryShutdown()
+        public void RequestShutdown()
         {
             CancellationTokenSource cts = cancellationTokenSource;
             if (cts == null || WasShutdownRequested || !IsThreadAlive)
@@ -329,7 +329,7 @@ namespace Manager.Classes.Threading
 
         private void ThreadBegin()
         {
-            Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) begins.", ThreadId, ThreadName);
+            Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) begins.", ThreadID, ThreadName);
             IsInLoop = true;
             IsTicking = false;
         }
@@ -392,7 +392,7 @@ namespace Manager.Classes.Threading
         }
         private void ThreadEnd()
         {
-            Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) ends.", ThreadId, ThreadName);
+            Helper.WriteToDebugOutput(Priority.Default, "Thread {0} ({1}) ends.", ThreadID, ThreadName);
             IsTicking = false;
             IsInLoop = false;
 
@@ -457,7 +457,7 @@ namespace Manager.Classes.Threading
             catch (Exception ex)
             {
                 Helper.WriteToDebugOutput(Priority.High, "Exception caught in NetThread entry point! Details: {0}", ex);
-                Logger.LogErrorEx("Thread {0} ({1}) stopped because of an unhandled exception. Details: {2}", ThreadId, ThreadName, ex);
+                Logger.LogErrorEx("Thread {0} ({1}) stopped because of an unhandled exception. Details: {2}", ThreadID, ThreadName, ex);
             }
             finally
             {

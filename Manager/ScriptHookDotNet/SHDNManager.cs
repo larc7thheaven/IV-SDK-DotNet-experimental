@@ -197,13 +197,13 @@ namespace Manager.ScriptHookDotNet
             }
 
             // Even then .NET may use another ScriptHookDotNet.dll
-            TryCheckScriptHookDotNetBinding(path);
+            CheckScriptHookDotNetBinding(path);
         }
-        private static void TryCheckScriptHookDotNetBinding(string includedPath)
+        private static void CheckScriptHookDotNetBinding(string includedPath)
         {
             try
             {
-                CheckScriptHookDotNetBinding(includedPath);
+                InspectBoundAssembly(includedPath);
             }
             catch (Exception ex)
             {
@@ -217,7 +217,7 @@ namespace Manager.ScriptHookDotNet
         /// original ScriptHookDotNet) is used instead, and every Manager call into a member it lacks then throws
         /// MissingMethodException (for example 'GTA.HandleType GTA.base.Object.get_Type()').
         /// </summary>
-        private static void CheckScriptHookDotNetBinding(string includedPath)
+        private static void InspectBoundAssembly(string includedPath)
         {
             Assembly used = typeof(GTA.Script).Assembly; // binds the Manager's own reference
 

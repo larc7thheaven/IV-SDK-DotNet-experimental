@@ -35,14 +35,15 @@
     <Compile Include="..\Manager\ScriptHookDotNet\SHDNContentCacheManager.cs" Link="Linked\SHDNContentCacheManager.cs" />
     <Compile Include="..\Manager\ScriptHookDotNet\CachedEntity.cs" Link="Linked\CachedEntity.cs" />
     <Compile Include="..\Manager\Classes\Game\PhoneNumberWatcher.cs" Link="Linked\PhoneNumberWatcher.cs" />
-    <Compile Include="..\Manager\Classes\DependencyResolver.cs" Link="Linked\DependencyResolver.cs" />
+    <Compile Include="..\Manager\Managers\DependencyResolver.cs" Link="Linked\DependencyResolver.cs" />
     <Compile Include="..\Manager\Classes\Config.cs" Link="Linked\Config.cs" />
+    <Compile Include="..\Manager\Classes\Setting.cs" Link="Linked\Setting.cs" />
+    <Compile Include="..\Manager\Managers\MainThreadQueues.cs" Link="Linked\MainThreadQueues.cs" />
     <Compile Include="..\Manager\Classes\Game\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
     <Compile Include="..\Manager\Classes\Scripts\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiAccess.cs" Link="Linked\ApiAccess.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
     <Compile Include="..\Manager\Classes\Remote\IApiHost.cs" Link="Linked\IApiHost.cs" />
-    <Compile Include="..\Manager\Classes\Remote\IVGameMode.cs" Link="Linked\IVGameMode.cs" />
     <Compile Include="..\Manager\Classes\Remote\IVSessionInfo.cs" Link="Linked\IVSessionInfo.cs" />
     <Compile Include="..\Manager\Classes\Remote\ManagerApiPreferences.cs" Link="Linked\ManagerApiPreferences.cs" />
     <Compile Include="..\Manager\Classes\Remote\NativeCallContext.cs" Link="Linked\NativeCallContext.cs" />
@@ -52,7 +53,7 @@
     <Compile Include="..\Manager\Classes\Scripts\LoadScriptResult.cs" Link="Linked\LoadScriptResult.cs" />
     <Compile Include="..\Manager\Classes\Scripts\FoundScript.cs" Link="Linked\FoundScript.cs" />
     <Compile Include="..\Manager\Classes\Scripts\IScriptHost.cs" Link="Linked\IScriptHost.cs" />
-    <Compile Include="..\Manager\Classes\Scripts\TextureCleanup.cs" Link="Linked\TextureCleanup.cs" />
+    <Compile Include="..\Manager\Managers\ScriptTextures.cs" Link="Linked\ScriptTextures.cs" />
     <Compile Include="..\Manager\Classes\Remote\RemoteConnectionManager.cs" Link="Linked\RemoteConnectionManager.cs" />
     <Compile Include="..\Manager\Riptide\**\*.cs" LinkBase="Linked\Riptide" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptJson.cs" Link="Linked\ScriptJson.cs" />

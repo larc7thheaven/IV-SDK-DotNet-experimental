@@ -22,6 +22,14 @@ namespace TestScript
     public partial class Main
     {
         [Separator("Tick experiments (off by default)")]
+        // Keys of the experiments. Only the network experiments share some of theirs (J to N): use one of those at a time.
+        private const eImGuiKey KeySpawnMirrorPed = eImGuiKey.ImGuiKey_P;
+        private const eImGuiKey KeyAnnounceBusStop = eImGuiKey.ImGuiKey_I;
+        private const eImGuiKey KeyLogPedPool = eImGuiKey.ImGuiKey_Y;
+        private const eImGuiKey KeyDelayedCallerDemo = eImGuiKey.ImGuiKey_T;
+
+        public bool ExperimentAnimationMirror;
+        public bool ExperimentDeathScreen;
         public bool ExperimentHudDebugSubtitles;
         public bool ExperimentPedPoolLogging;
         public bool ExperimentNetworkSessionTakeover;
@@ -118,7 +126,7 @@ namespace TestScript
         /// <summary>N prints the handle of every ped in the pool to the console.</summary>
         private void TickPedPoolLogging()
         {
-            if (!ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_N, false))
+            if (!ImGuiIV.IsKeyPressed(KeyLogPedPool, false))
                 return;
 
             // log peds
@@ -491,7 +499,7 @@ namespace TestScript
         /// <summary>K plays a GPS bong and speaks a bus stop announcement with the street name.</summary>
         private void TickBusStopAnnouncement()
         {
-            if (!ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
+            if (!ImGuiIV.IsKeyPressed(KeyAnnounceBusStop, false))
                 return;
 
             if (limousine != 0)
@@ -783,7 +791,7 @@ namespace TestScript
         /// <summary>N queues a subtitle that shows three seconds later.</summary>
         private void TickDelayedCallerDemo()
         {
-            if (!ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_N, false))
+            if (!ImGuiIV.IsKeyPressed(KeyDelayedCallerDemo, false))
                 return;
 
             TheDelayedCaller.Add(TimeSpan.FromSeconds(3), "Main", () =>

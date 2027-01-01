@@ -50,9 +50,10 @@ namespace Manager.Managers
                 throw new InvalidOperationException("PluginManager." + caller + " was called before PluginManager.Init() or after PluginManager.Shutdown().");
         }
 
-        public static void LoadPlugins()
+        /// <summary>Replaces the active plugins with the ones in the plugins folder.</summary>
+        public static void ReloadPlugins()
         {
-            ThrowIfNotInitialized(nameof(LoadPlugins));
+            ThrowIfNotInitialized(nameof(ReloadPlugins));
 
             if (!Config.AllowPluginLoading)
             {
@@ -166,6 +167,9 @@ namespace Manager.Managers
 
             activePlugins.RemoveWhere(unloaded.Contains);
 
+            foreach (FoundPlugin plugin in unloaded)
+                MinHookManager.DetachAssembly(plugin.TheAssembly);
+
             Helper.CollectAbortedObjects();
         }
 
@@ -178,8 +182,7 @@ namespace Manager.Managers
             // Stop plugin so it doesn't raise any events anymore
             target.Stop();
 
-            // EntryPoint is null once the plugin was unloaded (it may fault again from an event that was already running)
-            string pluginName = target.GetEntryPointName() ?? target.FileName ?? "UNKNOWN";
+            string pluginName = target.GetEntryPointName();
 
             // Show and Log the error
             UserNotices.Notify(
@@ -223,7 +226,6 @@ namespace Manager.Managers
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            // A plugin that is being unloaded is still in the snapshot while its EntryPoint is already null
             return activePlugins.Snapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(x.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase));
         }
@@ -243,15 +245,18 @@ namespace Manager.Managers
                 return false;
 
             if (showMessage)
-                Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
+                Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName());
 
             // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
             if (!plugin.Unload(reason, showMessage, forceUnload))
                 return false;
 
-            bool wasActive = activePlugins.Remove(plugin);
-            GC.Collect();
-            return wasActive;
+            if (!activePlugins.Remove(plugin))
+                return false;
+
+            MinHookManager.DetachAssembly(plugin.TheAssembly);
+            GC.Collect(); // without waiting for finalizers: see ScriptManager.AbortScript
+            return true;
         }
 
         public static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
@@ -276,7 +281,7 @@ namespace Manager.Managers
 
             if (target != null && senderPlugin == null && !target.AllowsCommandsFromScripts)
             {
-                Logger.LogWarningEx("Plugin {0} did not get the command '{1}': it does not accept commands from scripts (AllowReceiveCommandsFromScripts).", target.GetEntryPointName() ?? target.FileName, command);
+                Logger.LogWarningEx("Plugin {0} did not get the command '{1}': it does not accept commands from scripts (AllowReceiveCommandsFromScripts).", target.GetEntryPointName(), command);
             }
             else if (target != null)
             {

@@ -47,7 +47,7 @@ namespace Manager.Classes.Scripts
 
         public override void RaiseTick()
         {
-            if (Natives.IS_PAUSE_MENU_ACTIVE())
+            if (IsPaused || Natives.IS_PAUSE_MENU_ACTIVE())
                 return;
 
             TickThread();
@@ -104,7 +104,7 @@ namespace Manager.Classes.Scripts
             // ScriptHookDotNet script commands have no return value
             return null;
         }
-        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // so the finally also runs for an AccessViolationException
         protected override void OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             if (Natives.IS_PAUSE_MENU_ACTIVE() || Natives.IS_SCREEN_FADING_OUT() || Natives.IS_SCREEN_FADED_OUT())
@@ -118,10 +118,6 @@ namespace Manager.Classes.Scripts
             {
                 script.DoPerFrameDrawing(ctx);
                 script.DoPerFrameScriptDrawing();
-            }
-            catch (Exception ex)
-            {
-                Host.HandleScriptFault(this, "PerFrameDrawing", ex, false);
             }
             finally
             {
@@ -142,7 +138,7 @@ namespace Manager.Classes.Scripts
                 return;
 
             // Before the launch: the thread constructs the script, which can already wait in its constructor
-            ThreadID = thread.ThreadId;
+            ThreadID = thread.ThreadID;
             thread.Launch();
         }
 

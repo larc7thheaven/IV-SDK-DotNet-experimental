@@ -16,6 +16,8 @@ using Manager.Classes.Threading;
 using Manager.Managers;
 using Manager.NativeCalls;
 using Manager.ScriptHookDotNet;
+using Manager.UI.ImGuiHelpers;
+using Manager.UI.Input;
 using Manager.UI;
 using Manager.UI.ConsoleCommands;
 using Manager.UI.ManagerTabs;
@@ -49,7 +51,7 @@ namespace Manager
         private bool isFirstFrame = true;
         private readonly PerFrameErrorLog shdnProcessErrors = new PerFrameErrorLog();
         private bool wasFocusPauseLogged;
-        private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher();
+        private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher(ScriptManager.RaiseBoundPhoneNumberAction);
         private readonly FrameEventHold frameEventHold = new FrameEventHold(PlayerPedHandle.Get, PlayerPedHandle.Exists);
         #endregion
 
@@ -61,8 +63,15 @@ namespace Manager
             // Before everything else: the plugins load right after this constructor and need the settings
             Config.ApplySettings(CLR.CLRBridge.Settings);
 
-            // UI
+            // The update check and the supporters list. .NET may default to older protocols, which their hosts refuse.
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            updateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
+            connectionManager = new RemoteConnectionManager(new GameApiHost());
+
+            // UI. The objects the commands use come before the commands.
             NotificationUI.Init();
+            AboutTab.Init(updateChecker, supporters);
+            DefaultCommands.Init(updateChecker, connectionManager);
 
             ConsoleCommandManager.Init(typeof(DefaultCommands), () => IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero);
             ConsoleUI.Init();
@@ -78,7 +87,6 @@ namespace Manager
             DelayedActionManager.Init();
             FileCacheManager.Init();
             PluginManager.Init();
-            connectionManager = new RemoteConnectionManager(new GameApiHost());
             ScriptManager.Init();
             ThreadManager.Init();
 
@@ -98,7 +106,7 @@ namespace Manager
                 // Always give the thread its own context back, also when drawing throws
                 try
                 {
-                    if (!frameEventHold.ShouldHoldOnOtherThread())
+                    if (!frameEventHold.ShouldHold())
                         ScriptManager.RaiseOnImGuiRendering(RAGE.GetDirect3DDevice9(), globalDrawCtx);
                 }
                 finally
@@ -110,15 +118,9 @@ namespace Manager
             ThreadManager.TryRegisterThread(drawThread, "IV-SDK .NET Draw Thread");
             drawThread.Launch();
 
-            // The update check and the supporters list. .NET may default to older protocols, which their hosts refuse.
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            updateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
             UpdateNotices.ShowResultsOf(updateChecker);
 
             GameState.Init();
-
-            AboutTab.Init(updateChecker, supporters);
-            DefaultCommands.Init(updateChecker, connectionManager);
 
             AnniversaryEvents.Init();
 
@@ -149,6 +151,7 @@ namespace Manager
             if (isShuttingDown)
                 return;
             
+            MainThreadQueues.ProcessActions();
             ThreadManager.ProcessMainThread();
 
             if (ArePausedBecauseUnfocused())
@@ -215,7 +218,7 @@ namespace Manager
         {
             if (ArePausedBecauseUnfocused())
                 return;
-            if (frameEventHold.ShouldHoldOnOtherThread())
+            if (frameEventHold.ShouldHold())
                 return;
 
             ScriptManager.RaiseDrawing();
@@ -224,7 +227,7 @@ namespace Manager
         {
             if (ArePausedBecauseUnfocused())
                 return;
-            if (frameEventHold.ShouldHold())
+            if (frameEventHold.UpdateAndCheckHold())
                 return;
 
             ScriptManager.RaiseProcessCamera();
@@ -233,7 +236,7 @@ namespace Manager
         {
             if (ArePausedBecauseUnfocused())
                 return;
-            if (frameEventHold.ShouldHold())
+            if (frameEventHold.UpdateAndCheckHold())
                 return;
 
             ScriptManager.RaiseProcessAutomobile(vehPtr);
@@ -243,7 +246,7 @@ namespace Manager
             ThreadManager.StoreGameThreadData(GameThread.MainThread);
 
             connectionManager.Update();
-            ThreadManager.ProcessScriptControlQueue();
+            MainThreadQueues.ProcessScriptControl();
 
             if (ArePausedBecauseUnfocused())
                 return;
@@ -260,7 +263,7 @@ namespace Manager
             if (keyWatchDog != null)
                 keyWatchDog.Process();
 
-            if (!frameEventHold.ShouldHold())
+            if (!frameEventHold.UpdateAndCheckHold())
                 ScriptManager.RaiseProcessPad(padPtr);
         }
         public override void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -308,10 +311,10 @@ namespace Manager
             frameEventHold.BeginForLoading();
 
             if (Config.ReloadScriptsOnReload)
-                ScriptLoader.LoadIVSDKDotNetScripts();
+                ScriptLoader.ReloadIVSDKDotNetScripts();
 
             // ScriptHookDotNet scripts need to be reloaded
-            ScriptLoader.LoadSHDNScripts();
+            ScriptLoader.ReloadSHDNScripts();
 
             ScriptManager.RaiseIngameStartup();
         }
@@ -327,7 +330,7 @@ namespace Manager
                 return;
 
             // KeyUp is not held back, so no key stays held in a script
-            if (frameEventHold.ShouldHold())
+            if (frameEventHold.UpdateAndCheckHold())
                 return;
 
             ScriptManager.RaiseKeyDown(sender, e);
@@ -355,7 +358,7 @@ namespace Manager
 
             if (!Config.DisableScriptLoadOnStartup)
             {
-                ScriptLoader.LoadAllScripts();
+                ScriptLoader.ReloadAllScripts();
             }
 
             allowDrawing = true;
@@ -396,6 +399,7 @@ namespace Manager
             RunShutdownStep(PluginManager.Shutdown);
             RunShutdownStep(SHDNContentCacheManager.Shutdown);
             RunShutdownStep(SHDNManager.Shutdown);
+            RunShutdownStep(MainThreadQueues.Clear);
             RunShutdownStep(ThreadManager.Shutdown);
 
             Logger.LogDebug("Manager finished its shutting down process!");
@@ -417,7 +421,7 @@ namespace Manager
         #region Script Stuff
         public override void LoadScripts()
         {
-            ScriptLoader.LoadAllScripts();
+            ScriptLoader.ReloadAllScripts();
         }
 
         public override bool AbortScript(Guid id)
@@ -476,14 +480,24 @@ namespace Manager
             return ScriptManager.SendScriptCommand(sender, toScript, command, parameters, out result);
         }
 
+        /// <summary>The script that wants to do <paramref name="what"/>. Logs when it is not known, which is the case while its constructor runs.</summary>
+        private static FoundScript GetCallingScript(Guid id, string what)
+        {
+            FoundScript script = ScriptManager.GetFoundScript(id);
+            if (script == null)
+                Logger.LogWarningEx("A script could not {0}: the script with the ID {1} is not active. A script can only do this from its Initialized event on, not in its constructor.", what, id);
+
+            return script;
+        }
+
         public override Guid StartNewTask(Guid forScript, Func<object> funcToExecute, Action<object> continueWithAction)
         {
-            FoundScript s = ScriptManager.GetFoundScript(forScript);
+            FoundScript s = GetCallingScript(forScript, "start a task");
             return s == null ? Guid.Empty : s.StartTask(funcToExecute, continueWithAction);
         }
         public override Guid StartNewTimer(Guid forScript, int interval, Action actionToExecute)
         {
-            FoundScript s = ScriptManager.GetFoundScript(forScript);
+            FoundScript s = GetCallingScript(forScript, "start a timer");
             return s == null ? Guid.Empty : s.StartTimer(interval, actionToExecute);
         }
         #endregion
@@ -491,7 +505,7 @@ namespace Manager
         #region Plugin
         public override void LoadPlugins()
         {
-            PluginManager.LoadPlugins();
+            PluginManager.ReloadPlugins();
         }
 
         public override bool SendPluginCommand(bool isSenderAPlugin, Guid sender, Guid toPlugin, string command, object[] parameters, out object result)
@@ -509,7 +523,7 @@ namespace Manager
         // Texture stuff
         public override void Direct3D9_RegisterScriptTexture(string forScript, IntPtr ptr)
         {
-            ScriptManager.RegisterScriptTexture(forScript, ptr);
+            ScriptTextures.Register(forScript, ptr);
         }
 
         #endregion
@@ -542,13 +556,13 @@ namespace Manager
 
         public override bool RegisterConsoleCommand(Guid fromScript, string name, Action<string[]> actionToExecute)
         {
-            FoundScript fs = ScriptManager.GetFoundScript(fromScript);
+            FoundScript fs = GetCallingScript(fromScript, "register a console command");
 
             return fs != null && fs.AddConsoleCommand(name, actionToExecute);
         }
-        public override bool ExecuteConsoleCommand(string name)
+        public override bool ExecuteConsoleCommand(string input)
         {
-            return ConsoleCommandManager.Execute(name);
+            return ConsoleCommandManager.Execute(input);
         }
 
         public override string GetLastConsoleCommand()
@@ -567,7 +581,7 @@ namespace Manager
             if (string.IsNullOrWhiteSpace(number) || dialedAction == null)
                 return false;
 
-            FoundScript fs = ScriptManager.GetFoundScript(forScript);
+            FoundScript fs = GetCallingScript(forScript, "register a phone number");
             return fs != null && fs.AddPhoneNumber(number, dialedAction);
         }
         public override bool UnregisterPhoneNumber(Guid fromScript, string number)
@@ -626,8 +640,10 @@ namespace Manager
             return null;
         }
 
-        // Dispatches the native call to the main thread to be invoked there
-        // If the current thread is already the main thread, the native will get invoked directly
+        /// <summary>
+        /// Invokes the native on the calling thread with the TLS context of the main thread, which natives need. Before the main
+        /// thread is known the native is not invoked at all: its result stays 0, and ThreadManager logs that once.
+        /// </summary>
         public override void DispatchNativeCall(uint hash, UIntPtr contextPointer)
         {
             int callerThreadId = ThreadManager.GetCurrentThreadID();
@@ -646,7 +662,7 @@ namespace Manager
         }
         public override bool IsThisThreadTheScriptRenderThread(int threadId)
         {
-            return threadId == drawThread.ThreadId;
+            return threadId == drawThread.ThreadID;
         }  
 
         public override void ThreadManager_StoreCurrentThreadTlsContext()

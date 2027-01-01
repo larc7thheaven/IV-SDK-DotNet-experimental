@@ -1,15 +1,23 @@
-﻿using IVSDKDotNet;
-using IVSDKDotNet.Enums;
+﻿using System;
 
-using Manager.Managers;
+using IVSDKDotNet;
+using IVSDKDotNet.Enums;
 
 namespace Manager.Classes.Game
 {
     /// <summary>Tells scripts when the player called a number the game does not know: it may be one that a script registered.</summary>
     internal class PhoneNumberWatcher
     {
+        private readonly Action<string> onCall;
+
         // The phone stays in the busy state for several frames
         private bool wasCallReported;
+
+        /// <param name="onCall">Gets the number the player called.</param>
+        public PhoneNumberWatcher(Action<string> onCall)
+        {
+            this.onCall = onCall;
+        }
 
         public void Process()
         {
@@ -25,7 +33,7 @@ namespace Manager.Classes.Game
             }
             else if (state == ePhoneState.CalledNumberBusy && !wasCallReported)
             {
-                ScriptManager.RaiseBoundPhoneNumberAction(phone.CurrentNumberInput);
+                onCall(phone.CurrentNumberInput);
                 wasCallReported = true;
             }
         }

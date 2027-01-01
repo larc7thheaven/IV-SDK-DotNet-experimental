@@ -12,6 +12,7 @@ using Manager.Classes.Game;
 using Manager.Classes.Threading;
 using Manager.Managers;
 using Manager.ScriptHookDotNet;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ManagerTabs
 {
@@ -62,16 +63,16 @@ namespace Manager.UI.ManagerTabs
             {
                 NetThread thread = activeThreads[i];
 
-                if (ImGuiIV.TreeNode(string.Format("Thread #{0} - {1}", thread.ThreadId, thread.ThreadName)))
+                if (ImGuiIV.TreeNode(string.Format("Thread #{0} - {1}", thread.ThreadID, thread.ThreadName)))
                 {
                     if (ImGuiIV.Button("Try shutdown (Request cancellation)"))
                     {
-                        thread.TryShutdown();
+                        thread.RequestShutdown();
                     }
 
                     ImGuiIV.Spacing(2);
                     ImGuiIV.TextDisabled("Details");
-                    ImGuiIV.TextUnformatted("ID: {0}", thread.ThreadId);
+                    ImGuiIV.TextUnformatted("ID: {0}", thread.ThreadID);
                     ImGuiIV.TextUnformatted("Name: {0}", thread.ThreadName);
                     ImGuiIV.TextUnformatted("Type: {0}", thread.GetType().Name);
 
@@ -106,7 +107,7 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.Spacing();
             ImGuiIV.SeparatorText("Lists");
             ImGuiIV.TextUnformatted("Active Scripts: {0}", ScriptManager.GetActiveScriptsCount());
-            ImGuiIV.TextUnformatted("Action Queue: {0}", ThreadManager.GetMainThreadActionQueueCount());
+            ImGuiIV.TextUnformatted("Action Queue: {0}", MainThreadQueues.PendingActionCount);
             ImGuiIV.TextUnformatted("Active Tasks: {0}", TaskManager.GetActiveTasksCount());
             ImGuiIV.TextUnformatted("Delayed Actions: {0}", DelayedActionManager.GetDelayedActionsCount());
 

@@ -107,6 +107,8 @@ namespace IVSDKDotNet
 			{
 				return NativeArg(Vector3::typeid, value);
 			}
+			/// <summary>No native takes a Vector4, so a call with one always threw.</summary>
+			[ObsoleteAttribute("Natives cannot take a Vector4. Use a Vector3 or a Quaternion.", true)]
 			static operator NativeArg (Vector4 value)
 			{
 				return NativeArg(Vector4::typeid, value);

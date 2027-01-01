@@ -300,7 +300,8 @@ namespace Manager.Classes.Scripts
             }
             catch (Exception ex)
             {
-                Logger.LogErrorEx("Failed to read script config of script {0}! Details: {1}", TheFileInfo.FileName, ex);
+                // The script itself can still work, so it is not refused because of this
+                Logger.LogErrorEx("Failed to read script config of script {0}! It is loaded without checking its dependencies and incompatible mods. Details: {1}", TheFileInfo.FileName, ex);
             }
 
             return false;

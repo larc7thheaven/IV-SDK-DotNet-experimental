@@ -41,7 +41,7 @@ namespace Manager.Tests
         {
             Assert.True(Register());
 
-            ScriptLoader.LoadIVSDKDotNetScripts();
+            Assert.False(ScriptLoader.ReloadIVSDKDotNetScripts());
 
             Assert.Equal(0, ScriptManager.GetActiveScriptsCount());
             Assert.True(Logger.Contains("Finished loading 0 IV-SDK .NET script(s)."));
@@ -52,7 +52,7 @@ namespace Manager.Tests
         {
             FileCacheManager.Shutdown();
 
-            Assert.Throws<InvalidOperationException>(() => ScriptLoader.LoadIVSDKDotNetScripts());
+            Assert.Throws<InvalidOperationException>(() => ScriptLoader.ReloadIVSDKDotNetScripts());
         }
         #endregion
 
@@ -93,10 +93,13 @@ namespace Manager.Tests
             Assert.False(Register());
             Assert.Null(Script); // waits for the answer
             prompts.Single().OnConfirm();
+            Assert.Equal(1, ScriptManager.GetActiveScriptsCount()); // the answer comes from another thread
+            MainThreadQueues.ProcessScriptControl();
             Assert.Equal(0, ScriptManager.GetActiveScriptsCount());
 
             Assert.False(Register());
             prompts.Last().OnAlternative();
+            MainThreadQueues.ProcessScriptControl();
             Assert.Equal(new[] { "Initialized" }, Script.Events);
         }
 
@@ -108,6 +111,7 @@ namespace Manager.Tests
 
             ScriptManager.AbortScripts(null, AbortReason.Manager);
             prompts.Single().OnAlternative();
+            MainThreadQueues.ProcessScriptControl();
 
             Assert.Equal(0, ScriptManager.GetActiveScriptsCount());
         }

@@ -10,8 +10,8 @@ namespace Manager.ScriptHookDotNet
 
         #region Variables and Enums
         // Variables
-        public Guid OwnerScriptID;
-        public bObject TheEntity;
+        public readonly Guid OwnerScriptID;
+        public readonly bObject TheEntity;
 
         // Enums
         public enum RemoveReason
@@ -48,7 +48,7 @@ namespace Manager.ScriptHookDotNet
         /// <summary>
         /// Tries to delete the entity from the world. The player's ped and vehicle are never deleted.
         /// </summary>
-        public void TryDelete(int playerPedHandle, int playerVehicleHandle)
+        public void DeleteOrRelease(int playerPedHandle, int playerVehicleHandle)
         {
             if (!TheEntity.Exists())
                 return;

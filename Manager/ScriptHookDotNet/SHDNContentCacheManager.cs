@@ -131,7 +131,7 @@ namespace Manager.ScriptHookDotNet
             deleteQueue.Enqueue(() =>
             {
                 if (cachedEntities.TryRemove(key, out CachedEntity ent))
-                    ent.TryDelete(currentPlayerPedHandle, currentPlayerVehicleHandle);
+                    ent.DeleteOrRelease(currentPlayerPedHandle, currentPlayerVehicleHandle);
             });
         }
         private static void QueuePlayerRemoval(int id)

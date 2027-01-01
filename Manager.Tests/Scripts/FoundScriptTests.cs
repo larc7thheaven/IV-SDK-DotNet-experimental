@@ -69,7 +69,7 @@ namespace Manager.Tests
         public void ScriptAbortedWhileItsConstructorRuns_IsDisposedAndNeverStarts()
         {
             NetThread thread = RegisteredThread();
-            TestedScript script = new TestedScript { ThreadID = thread.ThreadId };
+            TestedScript script = new TestedScript { ThreadID = thread.ThreadID };
             script.InConstructor = () => Assert.True(script.Abort(AbortReason.Manager, false));
 
             Assert.False(script.ConstructScript());
@@ -97,7 +97,7 @@ namespace Manager.Tests
             TestedScript script = ConstructedScript();
             Guid id = script.ID;
             NetThread thread = RegisteredThread();
-            script.ThreadID = thread.ThreadId;
+            script.ThreadID = thread.ThreadID;
             script.AddConsoleCommand("Test", args => { });
             script.AddPhoneNumber("555-01", () => { });
 

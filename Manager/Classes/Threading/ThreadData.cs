@@ -6,8 +6,8 @@ namespace Manager.Classes.Threading
     {
 
         #region Variables
-        public int ThreadID;
-        public UIntPtr TlsContext;
+        public readonly int ThreadID;
+        public UIntPtr TlsContext { get; private set; }
         #endregion
 
         #region Constructor

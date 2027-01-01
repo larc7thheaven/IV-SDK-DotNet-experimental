@@ -22,29 +22,35 @@ namespace Manager.Managers
         public static DateTime LastLoadTime { get; private set; }
 
         #region Loading
-        public static void LoadAllScripts()
+        /// <summary>Replaces all active scripts with the ones in the script folders.</summary>
+        /// <returns>False if a script file could not be loaded.</returns>
+        public static bool ReloadAllScripts()
         {
-            ScriptManager.ThrowIfNotInitialized(nameof(LoadAllScripts));
+            ScriptManager.ThrowIfNotInitialized(nameof(ReloadAllScripts));
 
             Helper.WriteToDebugOutput(Priority.Default, "- - - About to load both IV-SDK .NET and ScriptHookDotNet scripts... - - -");
 
-            LoadIVSDKDotNetScripts();
-            LoadSHDNScripts();
+            bool isIVSDKDotNetComplete = ReloadIVSDKDotNetScripts();
+            bool isSHDNComplete = ReloadSHDNScripts();
+            return isIVSDKDotNetComplete && isSHDNComplete;
         }
-        public static void LoadIVSDKDotNetScripts()
+        /// <inheritdoc cref="ReloadAllScripts"/>
+        public static bool ReloadIVSDKDotNetScripts()
         {
-            LoadScriptsFrom(Folder.IVSDKDotNet_Scripts, ScriptType.IVSDKDotNet, "IV-SDK .NET");
+            return LoadScriptsFrom(Folder.IVSDKDotNet_Scripts, ScriptType.IVSDKDotNet, "IV-SDK .NET");
         }
-        public static void LoadSHDNScripts()
+        /// <returns>False if a script file could not be loaded. Having them turned off is no failure.</returns>
+        public static bool ReloadSHDNScripts()
         {
             if (!AreSHDNScriptsAllowed())
-                return;
+                return true;
 
             InitSHDNManagers();
-            LoadScriptsFrom(Folder.Scripts, ScriptType.ScriptHookDotNet, "ScriptHookDotNet");
+            return LoadScriptsFrom(Folder.Scripts, ScriptType.ScriptHookDotNet, "ScriptHookDotNet");
         }
         /// <summary>Replaces the active scripts of <paramref name="type"/> with the ones in <paramref name="folder"/>.</summary>
-        private static void LoadScriptsFrom(Folder folder, ScriptType type, string typeName)
+        /// <returns>False if one of the files could not be loaded.</returns>
+        private static bool LoadScriptsFrom(Folder folder, ScriptType type, string typeName)
         {
             ScriptManager.ThrowIfNotInitialized(nameof(LoadScriptsFrom));
             FileCacheManager.ThrowIfNotInitialized(nameof(LoadScriptsFrom));
@@ -53,14 +59,13 @@ namespace Manager.Managers
 
             ScriptManager.AbortScripts(type, AbortReason.Manager);
 
-            int count = FileCacheManager.GetCachedFiles(folder)
-                .OrderBy(x => Path.GetFileName(x))
-                .ToArray()
-                .Count(LoadAssembly);
+            string[] files = FileCacheManager.GetCachedFiles(folder).OrderBy(x => Path.GetFileName(x)).ToArray();
+            int count = files.Count(LoadAssembly);
 
             Logger.LogEx("Finished loading {0} {1} script(s).", count, typeName);
 
             LastLoadTime = DateTime.Now;
+            return count == files.Length;
         }
 
         /// <summary>
@@ -286,12 +291,13 @@ namespace Manager.Managers
                 Text = sb.ToString(),
                 Size = new System.Numerics.Vector2(600f, 0f),
                 AlternativeText = "Load anyway",
-                OnConfirm = () =>
+                // The answer comes from the render thread
+                OnConfirm = () => MainThreadQueues.QueueScriptControl(() =>
                 {
                     ScriptManager.RemoveFoundScript(script);
                     Logger.LogWarningEx("Not loading IV-SDK .NET script '{0}' because you've some mods that are incompatible with this script.", fileName);
-                },
-                OnAlternative = () =>
+                }),
+                OnAlternative = () => MainThreadQueues.QueueScriptControl(() =>
                 {
                     // The scripts can have been reloaded while the prompt was open
                     if (script.RemovedFromManager)
@@ -299,7 +305,7 @@ namespace Manager.Managers
 
                     Logger.LogWarningEx("User decided to load IV-SDK .NET script '{0}' anyway, even tho they have incompatible mods installed.", fileName);
                     ConstructNowOrLater(script);
-                }
+                })
             });
         }
         /// <summary>Constructs the script if it allows that right now. Removes it from the active scripts when that fails.</summary>

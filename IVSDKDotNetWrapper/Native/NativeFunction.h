@@ -8,6 +8,7 @@ namespace IVSDKDotNet
 		/// This class gives you the possiblity to manually call native functions by their name.
 		/// This works by using reflection to find the method by its name and then calling it.
 		/// Disadvantage of this is that you can only call functions which actually exist in the Natives class.
+		/// <para>A call with a wrong number of arguments logs a warning and returns the default value, while FunctionV2 throws for a wrong argument.</para>
 		/// <para>New scripts should use FunctionV2. This class stays for existing scripts and for calls whose argument types are not known when the script is compiled.</para>
 		/// </summary>
 		public ref class Function
@@ -57,12 +58,44 @@ namespace IVSDKDotNet
 		public ref class FunctionV2
 		{
 		public:
+			/// <summary>
+			/// Calls a native function by its hash.
+			/// </summary>
+			/// <param name="hash">The hash of the native function to call.</param>
+			/// <param name="args">The arguments of the native function.</param>
+			/// <exception cref="InvalidOperationException">An argument could not be passed to the native, for example because there are too many.</exception>
+			/// <exception cref="NotSupportedException">The type of an argument or of the result is not supported.</exception>
+			/// <typeparam name="T">The return type of the native.</typeparam>
+			/// <returns>The result of the native, or the default value before the first frame of the game, when natives cannot be called yet.</returns>
 			generic <typename T>
 			static T Call(uint32_t hash, ...array<NativeArg>^ args);
+			/// <summary>
+			/// Calls a native function by its hash.
+			/// </summary>
+			/// <param name="hash">The hash of the native function to call.</param>
+			/// <param name="args">The arguments of the native function.</param>
+			/// <exception cref="InvalidOperationException">An argument could not be passed to the native, for example because there are too many.</exception>
+			/// <exception cref="NotSupportedException">The type of an argument or of the result is not supported.</exception>
 			static void Call(uint32_t hash, ...array<NativeArg>^ args);
 
+			/// <summary>
+			/// Calls a native function by its hash.
+			/// </summary>
+			/// <param name="hash">The hash of the native function to call.</param>
+			/// <param name="args">The arguments of the native function.</param>
+			/// <exception cref="InvalidOperationException">An argument could not be passed to the native, for example because there are too many.</exception>
+			/// <exception cref="NotSupportedException">The type of an argument or of the result is not supported.</exception>
+			/// <typeparam name="T">The return type of the native.</typeparam>
+			/// <returns>The result of the native, or the default value before the first frame of the game, when natives cannot be called yet.</returns>
 			generic <typename T>
 			static T Call(eNativeHash hash, ...array<NativeArg>^ args);
+			/// <summary>
+			/// Calls a native function by its hash.
+			/// </summary>
+			/// <param name="hash">The hash of the native function to call.</param>
+			/// <param name="args">The arguments of the native function.</param>
+			/// <exception cref="InvalidOperationException">An argument could not be passed to the native, for example because there are too many.</exception>
+			/// <exception cref="NotSupportedException">The type of an argument or of the result is not supported.</exception>
 			static void Call(eNativeHash hash, ...array<NativeArg>^ args);
 
 		};

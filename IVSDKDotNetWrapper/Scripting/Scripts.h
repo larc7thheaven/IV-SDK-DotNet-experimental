@@ -471,6 +471,7 @@ namespace IVSDKDotNet
 
 		/// <summary>
 		/// Registers a new console command that you can execute by its name in the IV-SDK .NET console.
+		/// <para>Like every registration, tasks and timers, this works from the Initialized event on, not in the constructor of the script.</para>
 		/// </summary>
 		/// <param name="name">The name of this command (Name is not case sensitive).</param>
 		/// <param name="actionToExecute">The action that should be executed if the command gets executed.</param>
@@ -479,8 +480,9 @@ namespace IVSDKDotNet
 
 		/// <summary>
 		/// Registers a phone number.
+		/// <para>Like every registration, tasks and timers, this works from the Initialized event on, not in the constructor of the script.</para>
 		/// </summary>
-		/// <param name="number">The phone number to unregister.</param>
+		/// <param name="number">The phone number to register.</param>
 		/// <param name="dialingAction">The action that will be executed when this number was dialed.</param>
 		/// <returns>True if the number got registered. Otherwise false.</returns>
 		bool RegisterPhoneNumber(String^ number, Action^ dialingAction);
@@ -526,7 +528,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Allows you to check if the script you are checking for is running.
 		/// </summary>
-		/// <param name="id">The name of the script you want to check for.</param>
+		/// <param name="id">The id of the script you want to check for.</param>
 		/// <returns>True if the script is running. Otherwise, false.</returns>
 		bool IsScriptRunning(Guid id);
 		/// <summary>

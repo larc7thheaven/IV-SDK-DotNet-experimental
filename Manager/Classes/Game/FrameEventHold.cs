@@ -86,7 +86,7 @@ namespace Manager.Classes.Game
 
         #region Functions
         /// <summary>For events of the game's main thread. Starts a hold when the player ped changed since the last Tick.</summary>
-        public bool ShouldHold()
+        public bool UpdateAndCheckHold()
         {
             if (isHolding)
                 return true;
@@ -104,8 +104,8 @@ namespace Manager.Classes.Game
 
             return true;
         }
-        /// <summary>For events of other threads. Only reads, a hold is started by the events of the main thread.</summary>
-        public bool ShouldHoldOnOtherThread()
+        /// <summary>For events of other threads. Only reads: the events of the main thread start a hold.</summary>
+        public bool ShouldHold()
         {
             return isHolding || IsChanged(getPlayerPedHandle());
         }

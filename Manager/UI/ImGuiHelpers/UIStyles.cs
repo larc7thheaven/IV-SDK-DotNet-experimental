@@ -3,7 +3,7 @@
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-namespace Manager.UI
+namespace Manager.UI.ImGuiHelpers
 {
     internal static class UIStyles
     {

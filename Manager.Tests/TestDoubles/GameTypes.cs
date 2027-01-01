@@ -105,6 +105,12 @@ namespace IVSDKDotNet.Enums
         CallingNumber = 1005,
         CalledNumberBusy = 1007
     }
+
+    public enum eGameMode
+    {
+        GAME_MODE_SINGLE_PLAYER = -1,
+        GAME_MODE_DEATHMATCH = 0
+    }
 }
 
 namespace IVSDKDotNet.Attributes

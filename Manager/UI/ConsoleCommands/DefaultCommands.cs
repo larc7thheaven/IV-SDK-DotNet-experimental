@@ -13,11 +13,12 @@ using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
 using Manager.Classes.ConsoleCommands;
 using Manager.Managers;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ConsoleCommands
 {
     /// <summary>
-    /// The commands of the Manager itself. <see cref="ConsoleUI"/> finds them by their attributes.
+    /// The commands of the Manager itself. <see cref="ConsoleCommandManager.Init"/> finds them by their attributes.
     /// They run on the render thread, or on the thread of the script that executes them.
     /// </summary>
     internal static class DefaultCommands
@@ -109,7 +110,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandOptions(requiresInGame: true)]
         private static void AutosaveCommand(string[] args)
         {
-            ThreadManager.AddToMainThreadQueue(() => Natives.DO_AUTO_SAVE());
+            MainThreadQueues.QueueAction(() => Natives.DO_AUTO_SAVE());
         }
 
         [LocalCommandName("save")]
@@ -117,7 +118,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandOptions(requiresInGame: true)]
         private static void SaveCommand(string[] args)
         {
-            ThreadManager.AddToMainThreadQueue(() => Natives.ACTIVATE_SAVE_MENU());
+            MainThreadQueues.QueueAction(() => Natives.ACTIVATE_SAVE_MENU());
         }
 
         [LocalCommandName("saveplayerpos")]
@@ -151,7 +152,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandOptions(requiresInGame: true)]
         private static void TestLongTextCommand(string[] args)
         {
-            ThreadManager.AddToMainThreadQueue(() =>
+            MainThreadQueues.QueueAction(() =>
             {
                 // The label mods such as LibertyTweaks write their messages to
                 const string label = "PLACEHOLDER_1";
@@ -175,7 +176,7 @@ namespace Manager.UI.ConsoleCommands
                 // Put the original text back, unless a mod has written another one meanwhile
                 DelayedActionManager.StartDelayedAction("Ending long text test", DateTime.UtcNow.AddSeconds(15d), () =>
                 {
-                    ThreadManager.AddToMainThreadQueue(() =>
+                    MainThreadQueues.QueueAction(() =>
                     {
                         if (IVText.TheIVText.Get(label) == lookedUp)
                             IVText.TheIVText.ReplaceTextOfTextLabel(label, original);
@@ -188,7 +189,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Aborts all currently running scripts.")]
         private static void AbortScriptsCommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Console, true));
+            MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Console, true));
         }
 
         [LocalCommandName("abortscript")]
@@ -198,12 +199,12 @@ namespace Manager.UI.ConsoleCommands
         private static void AbortScriptCommand(string[] args)
         {
             string scriptName = string.Join(" ", args); // file names can contain spaces
-            ThreadManager.QueueScriptControl(() =>
+            MainThreadQueues.QueueScriptControl(() =>
             {
                 FoundScript fs = ScriptManager.GetFoundScript(scriptName);
 
                 if (fs != null)
-                    ScriptManager.AbortScript(fs, AbortReason.Console, true);
+                    ScriptManager.AbortScript(fs, AbortReason.Console, true, forceAbort: true);
                 else
                     Logger.LogWarningEx("Could not find script {0}. Script might already be aborted.", scriptName);
             });
@@ -213,7 +214,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Reloads all scripts.")]
         private static void ReloadScriptsCommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(ScriptLoader.LoadAllScripts);
+            MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadAllScripts());
         }
 
         [LocalCommandName("loadscript")]
@@ -223,21 +224,21 @@ namespace Manager.UI.ConsoleCommands
         {
             // File names can contain spaces, which split them into several arguments
             string scriptName = string.Join(" ", args);
-            ThreadManager.QueueScriptControl(() => ScriptLoader.LoadScript(scriptName));
+            MainThreadQueues.QueueScriptControl(() => ScriptLoader.LoadScript(scriptName));
         }
 
         [LocalCommandName("startapi")]
         [LocalCommandDesc("Starts the IV-SDK .NET Manager API.")]
         private static void StartAPICommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(() => connectionManager.Start(true));
+            MainThreadQueues.QueueScriptControl(() => connectionManager.Start(true));
         }
 
         [LocalCommandName("stopapi")]
         [LocalCommandDesc("Stops the IV-SDK .NET Manager API.")]
         private static void StopAPICommand(string[] args)
         {
-            ThreadManager.QueueScriptControl(connectionManager.Stop);
+            MainThreadQueues.QueueScriptControl(connectionManager.Stop);
         }
 
         [LocalCommandName("manager", "mgr")]
@@ -280,7 +281,7 @@ namespace Manager.UI.ConsoleCommands
                 return;
             }
 
-            ThreadManager.AddToMainThreadQueue(() =>
+            MainThreadQueues.QueueAction(() =>
             {
                 IVPed player = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
                 if (player == null) // gone since the command was entered

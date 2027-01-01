@@ -25,13 +25,13 @@ namespace Manager.Classes.Scripts
 
         #region Variables and Properties
         // Script stuff
-        public ScriptFileInfo TheFileInfo;
+        public readonly ScriptFileInfo TheFileInfo;
 
         // Assembly stuff
         protected readonly Assembly theAssembly;
         /// <summary>The loaded script file. ScriptHookDotNet scripts of the same file share it; a reload loads a new one.</summary>
         public Assembly ScriptAssembly => theAssembly;
-        public Type EntryPoint;
+        public readonly Type EntryPoint;
         protected object theScriptObject;
         private bool wasConstructed;
 
@@ -51,7 +51,11 @@ namespace Manager.Classes.Scripts
         public int ThreadID = -1;
 
         // Other
-        public volatile bool Running;
+        private volatile bool running;
+        /// <summary>False once a fault or an abort stopped the script, which is for good.</summary>
+        public bool Running => running;
+        /// <summary>The user paused the script: it gets no events until it is resumed.</summary>
+        public volatile bool IsPaused;
 
         // 1 once an abort of this script started; a second (concurrent or later) abort then does nothing
         private int abortStarted;
@@ -180,16 +184,16 @@ namespace Manager.Classes.Scripts
             if (isStillConstructing)
             {
                 if (ThreadID != -1)
-                    ThreadManager.TryShutdownThread(ThreadID);
+                    ThreadManager.RequestShutdownOfThread(ThreadID);
 
                 return true;
             }
 
-            string scriptName = GetEntryPointName() ?? TheFileInfo.FileName;
+            string scriptName = GetEntryPointName();
 
             if (!CanBeAborted(forceAbort))
             {
-                Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", scriptName);
+                Logger.LogWarningEx("Script {0} was not aborted, because it does not allow that (ForceNoAbort).", scriptName);
                 return false;
             }
 
@@ -202,7 +206,7 @@ namespace Manager.Classes.Scripts
             Stop();
 
             if (ThreadID != -1)
-                ThreadManager.TryShutdownThread(ThreadID);
+                ThreadManager.RequestShutdownOfThread(ThreadID);
 
             TaskManager.CancelTasksOf(ID);
 
@@ -241,7 +245,6 @@ namespace Manager.Classes.Scripts
             RunAbortStep(scriptName, "notifying plugins", () => Host.OnScriptAborted(id));
             RunAbortStep(scriptName, "Dispose", DisposeScript);
 
-            EntryPoint = null;
             return true;
         }
         /// <summary>Gets if an abort of this script started (it may still be running on another thread).</summary>
@@ -263,7 +266,7 @@ namespace Manager.Classes.Scripts
         }
         public void Stop()
         {
-            Running = false;
+            running = false;
         }
 
         /// <summary>Starts the script's own thread. Only ScriptHookDotNet scripts have one (for now).</summary>
@@ -292,7 +295,8 @@ namespace Manager.Classes.Scripts
 
         public void Wait(int milliseconds)
         {
-            if (!IsReady())
+            // Also while the script is paused: without the wait, its loops would go on without a break
+            if (!WasConstructed() || !Running)
                 return;
 
             ThreadManager.WaitInThread(ThreadID, milliseconds);
@@ -333,7 +337,7 @@ namespace Manager.Classes.Scripts
                 Textures.Clear();
             }
 
-            TextureCleanup.ReleaseLater(textures, "script " + (GetEntryPointName() ?? TheFileInfo.FileName));
+            ScriptTextures.ReleaseLater(textures, "script " + GetEntryPointName());
         }
         #endregion
 
@@ -350,8 +354,7 @@ namespace Manager.Classes.Scripts
         }
         public string GetEntryPointName()
         {
-            // An abort on another thread can clear the field at any time, so it is only read once
-            return EntryPoint?.FullName;
+            return EntryPoint.FullName;
         }
 
         /// <summary>
@@ -391,7 +394,7 @@ namespace Manager.Classes.Scripts
             {
                 if (!WasAbortStarted())
                 {
-                    Running = true;
+                    running = true;
                     wasConstructed = true;
                 }
             }
@@ -423,10 +426,10 @@ namespace Manager.Classes.Scripts
             Host.HandleScriptFault(this, string.Empty, ex, true);
         }
 
-        /// <summary>Gets if the script gets events: it is constructed, and no fault or abort stopped it.</summary>
+        /// <summary>Gets if the script gets events: it is constructed, not paused, and no fault or abort stopped it.</summary>
         public virtual bool IsReady()
         {
-            return WasConstructed() && Running;
+            return WasConstructed() && Running && !IsPaused;
         }
 
         /// <summary>False when the script set ForceNoAbort and <paramref name="forceAbort"/> does not override it.</summary>

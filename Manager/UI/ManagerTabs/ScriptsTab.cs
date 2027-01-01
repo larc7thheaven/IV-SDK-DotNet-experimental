@@ -8,6 +8,7 @@ using IVSDKDotNet.Enums;
 
 using Manager.Classes.Scripts;
 using Manager.Managers;
+using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ManagerTabs
 {
@@ -24,7 +25,7 @@ namespace Manager.UI.ManagerTabs
 
         private static bool PassesScriptFilter(FoundScript fs)
         {
-            // Being aborted (on another thread): about to leave the list, and its EntryPoint goes away
+            // Being aborted (on another thread): about to leave the list
             if (fs.WasAbortStarted())
                 return false;
 
@@ -37,8 +38,7 @@ namespace Manager.UI.ManagerTabs
             if (string.IsNullOrWhiteSpace(scriptNameFilter))
                 return true;
 
-            string entryPointName = fs.GetEntryPointName();
-            return (entryPointName != null && entryPointName.IndexOf(scriptNameFilter, StringComparison.OrdinalIgnoreCase) != -1)
+            return fs.GetEntryPointName().IndexOf(scriptNameFilter, StringComparison.OrdinalIgnoreCase) != -1
                 || fs.TheFileInfo.DoesStringMatchWithAnyFileName(scriptNameFilter, true, true);
         }
 
@@ -109,7 +109,7 @@ namespace Manager.UI.ManagerTabs
 
             if (ImGuiIV.Button("Abort this script", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() =>
+                MainThreadQueues.QueueScriptControl(() =>
                 {
                     if (!fs.RemovedFromManager) // clicked twice, or it stopped meanwhile
                         ScriptManager.AbortScript(fs, AbortReason.Manual, false, forceAbort: true);
@@ -119,13 +119,13 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.SameLine();
             if (ImGuiIV.Button("Reload this script", new Vector2(170f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() =>
+                MainThreadQueues.QueueScriptControl(() =>
                 {
                     if (fs.RemovedFromManager) // clicked twice, or it stopped meanwhile
                         return;
 
                     string fullPath = fs.TheFileInfo.FullPath;
-                    string actualName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
+                    string actualName = fs.GetEntryPointName();
 
                     if (!ScriptManager.AbortScript(fs, AbortReason.Manual, true, forceAbort: true))
                         Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
@@ -137,8 +137,8 @@ namespace Manager.UI.ManagerTabs
             if (constructed)
             {
                 ImGuiIV.SameLine();
-                if (ImGuiIV.Button(fs.Running ? "Pause this script" : "Resume this script", new Vector2(170f, 0f)))
-                    fs.Running = !fs.Running;
+                if (ImGuiIV.Button(fs.IsPaused ? "Resume this script" : "Pause this script", new Vector2(170f, 0f)))
+                    fs.IsPaused = !fs.IsPaused;
             }
         }
 
@@ -153,7 +153,7 @@ namespace Manager.UI.ManagerTabs
 
             DrawDetail("Type", fs.ScriptType);
             DrawDetail("ID", fs.ID);
-            DrawDetail("Actual Name", fs.GetEntryPointName() ?? "-");
+            DrawDetail("Actual Name", fs.GetEntryPointName());
             DrawDetail("File Name", fs.TheFileInfo.FileName);
             DrawDetail("Path", fs.TheFileInfo.FullPath);
             ImGuiIV.SetItemTooltip(ImText.ForFormatted(fs.TheFileInfo.FullPath));
@@ -164,6 +164,7 @@ namespace Manager.UI.ManagerTabs
             DrawDetail("Was Constructed", fs.WasConstructed());
             DrawDetail("Is Ready", fs.IsReady());
             DrawDetail("Is Running", fs.Running);
+            DrawDetail("Is Paused", fs.IsPaused);
 
             ImGuiIV.EndTable();
         }
@@ -236,7 +237,7 @@ namespace Manager.UI.ManagerTabs
 
             if (ImGuiIV.Button("Abort all Scripts", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manual));
+                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manual));
             }
 
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
@@ -245,20 +246,20 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
             if (ImGuiIV.Button("Abort all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual));
+                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual));
             }
 
             ImGuiIV.SameLine();
             if (ImGuiIV.Button("Abort all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manual));
+                MainThreadQueues.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manual));
             }
 
             ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Horizontal);
 
             if (ImGuiIV.Button("Reload all Scripts", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(ScriptLoader.LoadAllScripts);
+                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadAllScripts());
             }
 
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
@@ -267,13 +268,13 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
             if (ImGuiIV.Button("Reload all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
             {
-                ThreadManager.QueueScriptControl(ScriptLoader.LoadIVSDKDotNetScripts);
+                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadIVSDKDotNetScripts());
             }
 
             ImGuiIV.SameLine();
             if (ImGuiIV.Button("Reload all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
             {
-                ThreadManager.QueueScriptControl(ScriptLoader.LoadSHDNScripts);
+                MainThreadQueues.QueueScriptControl(() => ScriptLoader.ReloadSHDNScripts());
             }
 
             ImGuiIV.Spacing(3);

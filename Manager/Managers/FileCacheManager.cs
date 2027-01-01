@@ -2,6 +2,8 @@
 using System.IO;
 using System.Linq;
 
+using Manager.Classes;
+
 namespace Manager.Managers
 {
     /// <summary>Knows the mod files in the game folders, so that looking one up does not read the disk.</summary>

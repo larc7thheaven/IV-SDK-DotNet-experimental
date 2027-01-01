@@ -1,4 +1,4 @@
-﻿namespace Manager.UI
+﻿namespace Manager.UI.ImGuiHelpers
 {
     /// <summary>
     /// The ImGuiIV text functions run String.Format on their text even without arguments, and most of them then hand the result

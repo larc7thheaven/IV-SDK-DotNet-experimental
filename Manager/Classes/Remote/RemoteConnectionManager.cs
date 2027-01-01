@@ -155,7 +155,7 @@ namespace Manager.Classes.Remote
             }
             catch (Exception ex)
             {
-                Logger.LogErrorEx("[RemoteConnectionManager] Error while handling message {0}! Details: {1}", e.MessageId, ex);
+                Logger.LogErrorEx("[RemoteConnectionManager] Error while handling message {0} of '{1}'! Details: {2}", e.MessageId, GetConnectionName(e.FromConnection), ex);
 
                 // Without an answer the client would wait for this response forever
                 SendErrorResponse(e.FromConnection, (RemoteMessageID)e.MessageId, ex);
@@ -272,18 +272,22 @@ namespace Manager.Classes.Remote
 
         private void HandleReloadScripts(Connection client)
         {
-            host.ReloadScripts();
-            Logger.LogEx("API client '{0}' reloaded all scripts.", GetConnectionName(client));
+            Logger.LogEx("API client '{0}' reloads all scripts.", GetConnectionName(client));
 
-            SendBool(client, RemoteMessageID.Manager_ReloadScriptsResponse, true);
+            if (host.ReloadScripts())
+                SendBool(client, RemoteMessageID.Manager_ReloadScriptsResponse, true);
+            else
+                SendFailure(client, RemoteMessageID.Manager_ReloadScriptsResponse, ReloadScriptsErrorFailed,
+                    new InvalidOperationException("At least one script could not be loaded. More details are in the IV-SDK .NET log."));
         }
 
         private void HandleLoadScript(Connection client, string scriptFileName)
         {
+            Logger.LogEx("API client '{0}' loads script {1}.", GetConnectionName(client), scriptFileName);
+
             switch (host.LoadScript(scriptFileName))
             {
                 case LoadScriptResult.Loaded:
-                    Logger.LogEx("API client '{0}' loaded script {1}.", GetConnectionName(client), scriptFileName);
                     SendBool(client, RemoteMessageID.Manager_LoadScriptResponse, true);
                     break;
                 case LoadScriptResult.AlreadyLoaded:
@@ -302,10 +306,11 @@ namespace Manager.Classes.Remote
 
         private void HandleAbortScript(Connection client, string scriptName)
         {
+            Logger.LogEx("API client '{0}' aborts script {1}.", GetConnectionName(client), scriptName);
+
             switch (host.AbortScript(scriptName))
             {
                 case ScriptRequestResult.Done:
-                    Logger.LogEx("API client '{0}' aborted script {1}.", GetConnectionName(client), scriptName);
                     SendBool(client, RemoteMessageID.Manager_AbortScriptResponse, true);
                     break;
                 case ScriptRequestResult.NotFound:

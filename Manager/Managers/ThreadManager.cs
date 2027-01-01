@@ -8,7 +8,6 @@ using IVSDKDotNet;
 using IVSDKDotNet.Internal;
 
 using Manager.Classes.Threading;
-using Manager.Extensions;
 
 namespace Manager.Managers
 {
@@ -16,17 +15,16 @@ namespace Manager.Managers
     {
 
         #region Variables
-        private static bool wasInitialized;
+        private static volatile bool wasInitialized;
 
-        private static ConcurrentDictionary<int, NetThread> threads;
-        private static ConcurrentDictionary<int, UIntPtr> temporaryThreadTlsContextStorage;
-        private static ConcurrentDictionary<GameThread, ThreadData> gameThreadDataStorage;
+        // Never null: other threads can still ask for something while Shutdown runs
+        private static readonly ConcurrentDictionary<int, NetThread> threads = new ConcurrentDictionary<int, NetThread>();
+        private static readonly ConcurrentDictionary<int, UIntPtr> temporaryThreadTlsContextStorage = new ConcurrentDictionary<int, UIntPtr>();
+        private static readonly ConcurrentDictionary<GameThread, ThreadData> gameThreadDataStorage = new ConcurrentDictionary<GameThread, ThreadData>(1, (int)GameThread.COUNT);
 
         // Managed ID of the game's main thread, cached because it is checked for every native call (-1 = unknown)
         private static volatile int mainThreadId = -1;
 
-        private static ConcurrentQueue<Action> mainThreadActionQueue;
-        private static ConcurrentQueue<Action> scriptControlQueue;
         private static volatile bool wasUnknownMainThreadLogged;
         #endregion
 
@@ -47,13 +45,6 @@ namespace Manager.Managers
             if (wasInitialized)
                 return;
 
-            threads = new ConcurrentDictionary<int, NetThread>();
-            temporaryThreadTlsContextStorage = new ConcurrentDictionary<int, UIntPtr>();
-            gameThreadDataStorage = new ConcurrentDictionary<GameThread, ThreadData>(1, (int)GameThread.COUNT);
-
-            mainThreadActionQueue = new ConcurrentQueue<Action>();
-            scriptControlQueue = new ConcurrentQueue<Action>();
-
             wasInitialized = true;
         }
         public static void Shutdown()
@@ -72,11 +63,9 @@ namespace Manager.Managers
                     thread.ForceShutdown();
             }
 
-            threads = null;
-            temporaryThreadTlsContextStorage = null;
-            gameThreadDataStorage = null;
-            mainThreadActionQueue = null;
-            scriptControlQueue = null;
+            threads.Clear();
+            temporaryThreadTlsContextStorage.Clear();
+            gameThreadDataStorage.Clear();
         }
 
         // NEEDS TO BE CALLED FROM THE MAIN THREAD!
@@ -85,10 +74,6 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            // Process the main thread queue
-            DrainActionQueue(mainThreadActionQueue, "main thread");
-
-            // Process threads
             DateTime dtNow = DateTime.UtcNow;
             foreach (KeyValuePair<int, NetThread> entry in threads)
             {
@@ -122,62 +107,6 @@ namespace Manager.Managers
                         Logger.LogWarningEx("Thread {0} ({1}) could not be stopped. It stays in memory until the game is closed.", entry.Key, t.ThreadName);
                 }
             }
-        }
-
-        /// <summary>
-        /// Runs the actions that were queued before this call. Actions queued meanwhile (also by an action itself, for
-        /// example to retry next frame) run on the next call, so the loop always ends. An action that throws is logged
-        /// and does not stop the others or reach the game.
-        /// </summary>
-        private static void DrainActionQueue(ConcurrentQueue<Action> queue, string queueName)
-        {
-            queue.DrainPending(a => a?.Invoke(),
-                ex => Logger.LogErrorEx("[ThreadManager] An action in the {0} queue threw an exception and was skipped: {1}", queueName, ex));
-        }
-
-        /// <summary>
-        /// Queues loading, aborting or reloading of scripts and plugins. The console and the manager window run on the render
-        /// thread: done right there, a script could be taken apart while the main thread is in the middle of its Tick.
-        /// Runs with the pad event of the main thread, like the reload hotkey, so it also works in menus where scripts do not tick.
-        /// </summary>
-        public static void QueueScriptControl(Action a)
-        {
-            if (!wasInitialized)
-                return;
-
-            scriptControlQueue.Enqueue(a);
-        }
-        // NEEDS TO BE CALLED FROM THE MAIN THREAD!
-        public static void ProcessScriptControlQueue()
-        {
-            if (!wasInitialized)
-                return;
-
-            DrainActionQueue(scriptControlQueue, "script control");
-        }
-
-        /// <summary>
-        /// Adds something to the main thread queue.
-        /// </summary>
-        /// <param name="a">The action to execute on the main thread.</param>
-        public static void AddToMainThreadQueue(Action a)
-        {
-            if (!wasInitialized)
-                return;
-
-            mainThreadActionQueue.Enqueue(a);
-        }
-
-        public static void ForceWaitWhileProcessingWindowMessages(TimeSpan waitTime)
-        {
-            DateTime waitUntil = DateTime.UtcNow.Add(waitTime);
-
-            do
-            {
-                IVGrcWindow.ProcessWindowMessage();
-                Thread.Sleep(1);
-            }
-            while (DateTime.UtcNow < waitUntil);
         }
 
         // - - - GAME THREAD STUFF - - -
@@ -312,14 +241,6 @@ namespace Manager.Managers
             return gameThreadDataStorage.ToArray();
         }
 
-        public static int GetMainThreadActionQueueCount()
-        {
-            if (!wasInitialized)
-                return 0;
-
-            return mainThreadActionQueue.Count;
-        }
-
         /// <summary>Null if nothing was stored for this thread yet.</summary>
         public static ThreadData GetGameThreadData(GameThread thread)
         {
@@ -356,16 +277,16 @@ namespace Manager.Managers
         {
             ThrowIfNotInitialized(nameof(TryRegisterThread));
 
-            if (!threads.TryAdd(thread.ThreadId, thread))
+            if (!threads.TryAdd(thread.ThreadID, thread))
             {
-                Helper.WriteToDebugOutput(Priority.High, "Failed to register thread {0} ({1}). There is already a thread with this ID.", thread.ThreadId, name);
+                Helper.WriteToDebugOutput(Priority.High, "Failed to register thread {0} ({1}). There is already a thread with this ID.", thread.ThreadID, name);
                 thread.Dispose();
                 return false;
             }
 
             thread.SetThreadName(name);
 
-            Helper.WriteToDebugOutput(Priority.Default, "Registered thread {0} ({1}).", thread.ThreadId, name);
+            Helper.WriteToDebugOutput(Priority.Default, "Registered thread {0} ({1}).", thread.ThreadID, name);
             return true;
         }
 
@@ -395,13 +316,14 @@ namespace Manager.Managers
             return true;
         }
 
+        /// <summary>Asks the thread to end. <see cref="ProcessMainThread"/> forces it to when it does not in time.</summary>
         /// <returns>False if there is no thread with this ID.</returns>
-        public static bool TryShutdownThread(int threadId)
+        public static bool RequestShutdownOfThread(int threadId)
         {
             if (!TryGetThread(threadId, out NetThread thread))
                 return false;
 
-            thread.TryShutdown();
+            thread.RequestShutdown();
             return true;
         }
 

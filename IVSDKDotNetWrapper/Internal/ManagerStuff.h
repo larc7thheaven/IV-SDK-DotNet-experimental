@@ -30,7 +30,7 @@ namespace IVSDKDotNet
 			virtual bool IsConsoleOpen()					abstract;
 
 			virtual bool RegisterConsoleCommand(Guid fromScript, String^ name, Action<array<String^>^>^ actionToExecute) abstract;
-			virtual bool ExecuteConsoleCommand(String^ name) abstract;
+			virtual bool ExecuteConsoleCommand(String^ input) abstract;
 
 			virtual String^ GetLastConsoleCommand() abstract;
 			virtual void ResetLastConsoleCommand() abstract;
@@ -420,7 +420,8 @@ namespace IVSDKDotNet
 			}
 
 			/// <summary>
-			/// Gets raised when the Manager is about to abort all scripts.
+			/// Gets raised when the Manager is about to abort scripts: all of them or only those of one type, so reloading all scripts raises it twice.
+			/// <para>The IDs are those of the scripts concerned. Scripts that force no abort can be missing.</para>
 			/// </summary>
 			event OnBeforeScriptsReloadDelegate^ OnBeforeScriptsAbort;
 			void RaiseOnBeforeScriptsAbort(array<Guid>^ ids)
@@ -429,7 +430,7 @@ namespace IVSDKDotNet
 			}
 
 			/// <summary>
-			/// Gets raised when the Manager aborted all scripts.
+			/// Gets raised after the scripts given to OnBeforeScriptsAbort were aborted.
 			/// </summary>
 			event OnAfterScriptsAbortDelegate^ OnAfterScriptsAbort;
 			void RaiseOnAfterScriptsAbort()

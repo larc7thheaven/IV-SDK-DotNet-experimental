@@ -107,11 +107,11 @@ namespace IVSDKDotNet
 			static bool RegisterCommand(Script^ addFor, String^ name, Action<array<String^>^>^ actionToExecute);
 
 			/// <summary>
-			/// Executes a command registered in the IV-SDK .NET console by its name.
+			/// Executes a line as if it was entered in the IV-SDK .NET console.
 			/// </summary>
-			/// <param name="name">The name of this command.</param>
-			/// <returns>True if the command got registered. False if the command does not exists, or if the given name is null or whitespace.</returns>
-			static bool ExecuteCommand(String^ name);
+			/// <param name="input">The name of the command, followed by its arguments if it has some.</param>
+			/// <returns>True if the command was found. False if there is no such command, or if the line is null or whitespace.</returns>
+			static bool ExecuteCommand(String^ input);
 		};
 
 	public:

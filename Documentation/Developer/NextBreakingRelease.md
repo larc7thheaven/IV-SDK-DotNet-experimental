@@ -36,15 +36,17 @@ Until then the old form stays, and new code should not copy it.
 - `IVShadows.AddSceneLight`: `texHash` before `txdSlot`, like in the game and in the hook.
 - `ManagerScript.SendPluginCommand`: without `isSenderAPlugin`. The Manager can look up what the sender is.
 - `ManagerScript.Direct3D9_RegisterScriptTexture`: the `Assembly` that created the texture instead of its name.
+- `ManagerScript.MinHook_RegisterHook`: the same for the creator of a hook.
 
 ## Obsolete members
 
 These have a replacement, which the compiler names, and can be removed: `IVKeyEventArgs.Modifieres`, `eGarageType.GRAGE_TYPE_*`,
 `DoesScriptExists`, `DoesSectionExists`, `DoesKeyExists`, `Helper.IsKeyPressedAsync`, `IVPool.GetAt` and `GetIndex`,
-`MemoryAccess.GetValue`, `IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
+`MemoryAccess.GetValue`, `IVTheScripts.GetGlobalAddress`, the conversion of `Vector4` to `NativeArg`, `IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
 
 ## Members without a use
 
+- `IVAudioZones.ActiveSpheres` and `ActiveBoxes`, `IVAnimManager.AddAnimAssocDefinition`: always throw.
 - The setters of `IVCamera.TheIVCamera`, `IVAudRadioAudioEntity.TheRadioAudioEntity`, `IVPickups.PickupTypes` and the static properties of
   `IVAudEngine`: do nothing.
 - `IVVehicle.GetVehicleLightsStatus`: gives no result.

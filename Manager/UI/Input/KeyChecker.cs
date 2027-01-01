@@ -5,7 +5,7 @@ using IVSDKDotNet;
 using Manager.Classes;
 using Manager.Managers;
 
-namespace Manager.UI
+namespace Manager.UI.Input
 {
     /// <summary>
     /// Runs the Manager's hotkeys (ini settings like "Control+F10") on each key press.
@@ -23,7 +23,7 @@ namespace Manager.UI
                 ConsoleUI.ToggleConsole();
             if (IsPressed(Config.ReloadScriptsKey, e))
             {
-                ScriptLoader.LoadAllScripts();
+                ScriptLoader.ReloadAllScripts();
                 UserNotices.Notify(NotificationType.Info, 3.5d, "Scripts reloaded", "All scripts were reloaded by hotkey.", "RELOADED_SCRIPTS_BY_HOTKEY");
             }
         }
