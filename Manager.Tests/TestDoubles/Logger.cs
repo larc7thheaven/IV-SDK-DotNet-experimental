@@ -7,6 +7,7 @@ public static class Logger
     public static readonly ConcurrentQueue<string> Messages = new ConcurrentQueue<string>();
 
     public static void Log(string text) => Messages.Enqueue("INFO " + text);
+    public static void LogDebug(string text) => Messages.Enqueue("DEBUG " + text);
     public static void LogWarning(string text) => Messages.Enqueue("WARNING " + text);
     public static void LogError(string text) => Messages.Enqueue("ERROR " + text);
     public static void LogEx(string format, params object[] args) => Messages.Enqueue("INFO " + string.Format(format, args));

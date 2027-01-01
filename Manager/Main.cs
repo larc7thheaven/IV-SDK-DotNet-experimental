@@ -17,6 +17,7 @@ using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
 
 using Manager.Classes;
+using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
 using Manager.Extensions;
@@ -37,7 +38,7 @@ namespace Manager
         private readonly ConcurrentQueue<ImPopup> pendingPopups = new ConcurrentQueue<ImPopup>(); // added from any thread, shown on the render thread
 
         // Managers
-        public RemoteConnectionManager ConnectionManager { get; private set; }
+        internal RemoteConnectionManager ConnectionManager { get; private set; }
 
         // Hooks
         private KeyWatchDog keyWatchDog;
@@ -161,7 +162,7 @@ namespace Manager
             DelayedActionManager.Init();
             FileCacheManager.Init();
             PluginManager.Init();
-            ConnectionManager = new RemoteConnectionManager();
+            ConnectionManager = new RemoteConnectionManager(new GameApiHost());
             ScriptManager.Init();
             ThreadManager.Init();
 

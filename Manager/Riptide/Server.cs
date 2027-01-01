@@ -555,7 +555,7 @@ namespace Riptide
 
             if (messageHandlers.TryGetValue(messageId, out MessageHandler messageHandler))
                 messageHandler(fromConnection.Id, message);
-            else
+            else if (messageHandlers.Count != 0) // Without any handler method, the event above is used instead
                 RiptideLogger.Log(LogType.Warning, LogName, $"No message handler method found for message ID {messageId}!");
         }
 

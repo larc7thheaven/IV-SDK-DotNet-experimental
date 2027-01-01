@@ -18,6 +18,17 @@
     <Compile Include="..\Manager\Classes\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiAccess.cs" Link="Linked\ApiAccess.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
+    <Compile Include="..\Manager\Classes\Remote\IApiHost.cs" Link="Linked\IApiHost.cs" />
+    <Compile Include="..\Manager\Classes\Remote\IVGameMode.cs" Link="Linked\IVGameMode.cs" />
+    <Compile Include="..\Manager\Classes\Remote\IVSessionInfo.cs" Link="Linked\IVSessionInfo.cs" />
+    <Compile Include="..\Manager\Classes\Remote\ManagerApiPreferences.cs" Link="Linked\ManagerApiPreferences.cs" />
+    <Compile Include="..\Manager\Classes\Remote\NativeCallContext.cs" Link="Linked\NativeCallContext.cs" />
+    <Compile Include="..\Manager\Classes\Remote\NativeCallResult.cs" Link="Linked\NativeCallResult.cs" />
+    <Compile Include="..\Manager\Classes\Remote\RemoteMessageID.cs" Link="Linked\RemoteMessageID.cs" />
+    <Compile Include="..\Manager\Classes\Remote\RunningScriptInfo.cs" Link="Linked\RunningScriptInfo.cs" />
+    <Compile Include="..\Manager\Classes\Scripts\LoadScriptResult.cs" Link="Linked\LoadScriptResult.cs" />
+    <Compile Include="..\Manager\Managers\RemoteConnectionManager.cs" Link="Linked\RemoteConnectionManager.cs" />
+    <Compile Include="..\Manager\Riptide\**\*.cs" LinkBase="Linked\Riptide" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptType.cs" Link="Linked\ScriptType.cs" />
     <Compile Include="..\Manager\Classes\SnapshotList.cs" Link="Linked\SnapshotList.cs" />

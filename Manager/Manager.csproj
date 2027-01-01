@@ -83,6 +83,8 @@
     <Compile Include="Classes\Scripts\IVSDKDotNetFoundScript.cs" />
     <Compile Include="Classes\Scripts\SHDNFoundScript.cs" />
     <Compile Include="Classes\Remote\ApiPayload.cs" />
+    <Compile Include="Classes\Remote\GameApiHost.cs" />
+    <Compile Include="Classes\Remote\IApiHost.cs" />
     <Compile Include="Classes\Remote\IVSessionInfo.cs" />
     <Compile Include="Classes\Remote\ManagerApiPreferences.cs" />
     <Compile Include="Classes\Remote\NativeCallContext.cs" />
