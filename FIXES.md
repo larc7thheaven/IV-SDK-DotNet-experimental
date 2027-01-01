@@ -33,6 +33,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   none set. A placeholder script thread is now set around those events.
 - **A fault inside any game hook took down the game.** Every hook callback now runs inside a native crash guard that
   logs the fault.
+- **A script aborted from two threads at once** (an error in it during a reload, for example) could throw a
+  `NullReferenceException`.
 - **Scripts aborted or added during an event** threw `InvalidOperationException` into the game. Events now iterate a
   snapshot of the script list.
 - **An action that re-queues itself froze the frame.** Per-frame queues only run the actions queued before the call, and

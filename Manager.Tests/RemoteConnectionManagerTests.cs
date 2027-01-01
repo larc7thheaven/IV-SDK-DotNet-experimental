@@ -19,7 +19,7 @@ namespace Manager.Tests
 {
     // A real client talks to the real server over UDP on this machine. Only the game and the scripts are replaced.
     [Collection("Config")] // the settings are static
-    public sealed class RemoteApiTests : IDisposable
+    public sealed class RemoteConnectionManagerTests : IDisposable
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -28,7 +28,7 @@ namespace Manager.Tests
         private readonly Client client = NewClient();
         private readonly List<KeyValuePair<RemoteMessageID, Message>> answers = new List<KeyValuePair<RemoteMessageID, Message>>();
 
-        public RemoteApiTests()
+        public RemoteConnectionManagerTests()
         {
             Config.ApplySettings(new SettingsFile());
             Config.AllowRemoteConnections = true;

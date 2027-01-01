@@ -921,6 +921,56 @@ namespace TestScript
                 ImGuiIV.EndTabItem();
             }
         }
+        /// <summary>A checkbox for every flag, which changes it in the game.</summary>
+        /// <param name="flags">One of the flag objects of a ped or vehicle.</param>
+        private static void DrawFlags(string title, object flags)
+        {
+            if (!ImGuiIV.TreeNode(title))
+                return;
+
+            foreach (PropertyInfo flag in flags.GetType().GetProperties())
+            {
+                if (flag.PropertyType != typeof(bool))
+                    continue;
+
+                bool value = (bool)flag.GetValue(flags);
+                if (ImGuiIV.CheckBox(flag.Name, ref value))
+                    flag.SetValue(flags, value);
+            }
+
+            ImGuiIV.TreePop();
+        }
+        private static void DrawPedTasks(IVPed ped)
+        {
+            if (!ImGuiIV.TreeNode("Tasks"))
+                return;
+
+            IVPedTasks tasks = ped.PedIntelligence.Tasks;
+            DrawTaskNodes("Movement", tasks.MovementTasks);
+            DrawTaskNodes("Secondary", tasks.SecondaryTasks);
+            DrawTaskNodes("Primary", tasks.PrimaryTasks);
+
+            ImGuiIV.TreePop();
+        }
+        private static void DrawTaskNodes(string kind, IVTask[] tasks)
+        {
+            if (!ImGuiIV.TreeNode(kind + "Tasks"))
+                return;
+
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                IVTask task = tasks[i];
+
+                if (task == null || !ImGuiIV.TreeNode(string.Format("{0} Task #{1}", kind, i)))
+                    continue;
+
+                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
+                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
+                ImGuiIV.TreePop();
+            }
+
+            ImGuiIV.TreePop();
+        }
         private static void DrawTasks(string title, IVTask[] tasks)
         {
             ImGuiIV.SeparatorText(title);
@@ -944,220 +994,12 @@ namespace TestScript
             {
                 ImGuiIV.Text("PTR: {0}", playerPedPtr.ToUInt32().ToString("X"));
 
-                if (ImGuiIV.TreeNode("PedFlags"))
-                {
-                    bool _f0 = playerPed.PedFlags._f0;      ImGuiIV.CheckBox("_f0", ref _f0);       playerPed.PedFlags._f0 = _f0;
-                    bool _f1 = playerPed.PedFlags._f1;      ImGuiIV.CheckBox("_f1", ref _f1);       playerPed.PedFlags._f1 = _f1;
-                    bool NoHeadshots = playerPed.PedFlags.NoHeadshots;      ImGuiIV.CheckBox("NoHeadshots", ref NoHeadshots);       playerPed.PedFlags.NoHeadshots = NoHeadshots;
-                    bool _f3 = playerPed.PedFlags._f3;      ImGuiIV.CheckBox("_f3", ref _f3);       playerPed.PedFlags._f3 = _f3;
-                    bool _f4 = playerPed.PedFlags._f4;      ImGuiIV.CheckBox("_f4", ref _f4);       playerPed.PedFlags._f4 = _f4;
-                    bool _f5 = playerPed.PedFlags._f5;      ImGuiIV.CheckBox("_f5", ref _f5);       playerPed.PedFlags._f5 = _f5;
-                    bool _f6 = playerPed.PedFlags._f6;      ImGuiIV.CheckBox("_f6", ref _f6);       playerPed.PedFlags._f6 = _f6;
-                    bool _f7 = playerPed.PedFlags._f7;      ImGuiIV.CheckBox("_f7", ref _f7);       playerPed.PedFlags._f7 = _f7;
-                    bool _f8 = playerPed.PedFlags._f8;      ImGuiIV.CheckBox("_f8", ref _f8);       playerPed.PedFlags._f8 = _f8;
-                    bool _f9 = playerPed.PedFlags._f9;      ImGuiIV.CheckBox("_f9", ref _f9);       playerPed.PedFlags._f9 = _f9;
-                    bool _fa = playerPed.PedFlags._fa;      ImGuiIV.CheckBox("_fa", ref _fa);       playerPed.PedFlags._fa = _fa;
-                    bool _fb = playerPed.PedFlags._fb;      ImGuiIV.CheckBox("_fb", ref _fb);       playerPed.PedFlags._fb = _fb;
-                    bool _fc = playerPed.PedFlags._fc;      ImGuiIV.CheckBox("_fc", ref _fc);       playerPed.PedFlags._fc = _fc;
-                    bool _fd = playerPed.PedFlags._fd;      ImGuiIV.CheckBox("_fd", ref _fd);       playerPed.PedFlags._fd = _fd;
-                    bool _fe = playerPed.PedFlags._fe;      ImGuiIV.CheckBox("_fe", ref _fe);       playerPed.PedFlags._fe = _fe;
-                    bool _ff = playerPed.PedFlags._ff;      ImGuiIV.CheckBox("_ff", ref _ff);       playerPed.PedFlags._ff = _ff;
-                    bool _f10 = playerPed.PedFlags._f10;    ImGuiIV.CheckBox("_f10", ref _f10);     playerPed.PedFlags._f10 = _f10;
-                    bool _f11 = playerPed.PedFlags._f11;    ImGuiIV.CheckBox("_f11", ref _f11);     playerPed.PedFlags._f11 = _f11;
-                    bool _f12 = playerPed.PedFlags._f12;    ImGuiIV.CheckBox("_f12", ref _f12);     playerPed.PedFlags._f12 = _f12;
-                    bool _f13 = playerPed.PedFlags._f13;    ImGuiIV.CheckBox("_f13", ref _f13);     playerPed.PedFlags._f13 = _f13;
-                    bool IsBleeding = playerPed.PedFlags.IsBleeding;    ImGuiIV.CheckBox("IsBleeding", ref IsBleeding);     playerPed.PedFlags.IsBleeding = IsBleeding;
-                    bool _f15 = playerPed.PedFlags._f15;    ImGuiIV.CheckBox("_f15", ref _f15);     playerPed.PedFlags._f15 = _f15;
-                    bool _f16 = playerPed.PedFlags._f16;    ImGuiIV.CheckBox("_f16", ref _f16);     playerPed.PedFlags._f16 = _f16;
-                    bool _f17 = playerPed.PedFlags._f17;    ImGuiIV.CheckBox("_f17", ref _f17);     playerPed.PedFlags._f17 = _f17;
-                    bool _f18 = playerPed.PedFlags._f18;    ImGuiIV.CheckBox("_f18", ref _f18);     playerPed.PedFlags._f18 = _f18;
-                    bool _f19 = playerPed.PedFlags._f19;    ImGuiIV.CheckBox("_f19", ref _f19);     playerPed.PedFlags._f19 = _f19;
-                    bool _f1a = playerPed.PedFlags._f1a;    ImGuiIV.CheckBox("_f1a", ref _f1a);     playerPed.PedFlags._f1a = _f1a;
-                    bool _f1b = playerPed.PedFlags._f1b;    ImGuiIV.CheckBox("_f1b", ref _f1b);     playerPed.PedFlags._f1b = _f1b;
-                    bool _f1c = playerPed.PedFlags._f1c;    ImGuiIV.CheckBox("_f1c", ref _f1c);     playerPed.PedFlags._f1c = _f1c;
-                    bool _f1d = playerPed.PedFlags._f1d;    ImGuiIV.CheckBox("_f1d", ref _f1d);     playerPed.PedFlags._f1d = _f1d;
-                    bool _f1e = playerPed.PedFlags._f1e;    ImGuiIV.CheckBox("_f1e", ref _f1e);     playerPed.PedFlags._f1e = _f1e;
-                    bool _f1f = playerPed.PedFlags._f1f;    ImGuiIV.CheckBox("_f1f", ref _f1f);     playerPed.PedFlags._f1f = _f1f;
+                DrawFlags("PedFlags", playerPed.PedFlags);
+                DrawFlags("PedFlags2", playerPed.PedFlags2);
+                DrawFlags("PedFlags3", playerPed.PedFlags3);
+                DrawFlags("PedFlags4", playerPed.PedFlags4);
 
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags2"))
-                {
-                    bool _f0 = playerPed.PedFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); playerPed.PedFlags2._f0 = _f0;
-                    bool _f1 = playerPed.PedFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); playerPed.PedFlags2._f1 = _f1;
-                    bool _f2 = playerPed.PedFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); playerPed.PedFlags2._f2 = _f2;
-                    bool IsWantedByPolice = playerPed.PedFlags2.IsWantedByPolice; ImGuiIV.CheckBox("IsWantedByPolice", ref IsWantedByPolice); playerPed.PedFlags2.IsWantedByPolice = IsWantedByPolice;
-                    bool _f4 = playerPed.PedFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); playerPed.PedFlags2._f4 = _f4;
-                    bool IsDruggedUp = playerPed.PedFlags2.IsDruggedUp; ImGuiIV.CheckBox("IsDruggedUp", ref IsDruggedUp); playerPed.PedFlags2.IsDruggedUp = IsDruggedUp;
-                    bool _f6 = playerPed.PedFlags2._f6; ImGuiIV.CheckBox("_f6", ref _f6); playerPed.PedFlags2._f6 = _f6;
-                    bool _f7 = playerPed.PedFlags2._f7; ImGuiIV.CheckBox("_f7", ref _f7); playerPed.PedFlags2._f7 = _f7;
-                    bool _f8 = playerPed.PedFlags2.WillFlyThroughWindscreen; ImGuiIV.CheckBox("WillFlyThroughWindscreen", ref _f8); playerPed.PedFlags2.WillFlyThroughWindscreen = _f8;
-                    bool _f9 = playerPed.PedFlags2._f9; ImGuiIV.CheckBox("_f9", ref _f9); playerPed.PedFlags2._f9 = _f9;
-                    bool _fa = playerPed.PedFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); playerPed.PedFlags2._fa = _fa;
-                    bool _fb = playerPed.PedFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); playerPed.PedFlags2._fb = _fb;
-                    bool _fc = playerPed.PedFlags2._fc; ImGuiIV.CheckBox("_fc", ref _fc); playerPed.PedFlags2._fc = _fc;
-                    bool _fd = playerPed.PedFlags2._fd; ImGuiIV.CheckBox("_fd", ref _fd); playerPed.PedFlags2._fd = _fd;
-                    bool _fe = playerPed.PedFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); playerPed.PedFlags2._fe = _fe;
-                    bool _ff = playerPed.PedFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); playerPed.PedFlags2._ff = _ff;
-                    bool _f10 = playerPed.PedFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); playerPed.PedFlags2._f10 = _f10;
-                    bool _f11 = playerPed.PedFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); playerPed.PedFlags2._f11 = _f11;
-                    bool _f12 = playerPed.PedFlags2._f12; ImGuiIV.CheckBox("_f12", ref _f12); playerPed.PedFlags2._f12 = _f12;
-                    bool _f13 = playerPed.PedFlags2.IsEnemy; ImGuiIV.CheckBox("IsEnemy", ref _f13); playerPed.PedFlags2.IsEnemy = _f13;
-                    bool _f14 = playerPed.PedFlags2._f14; ImGuiIV.CheckBox("_f14", ref _f14); playerPed.PedFlags2._f14 = _f14;
-                    bool _f15 = playerPed.PedFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); playerPed.PedFlags2._f15 = _f15;
-                    bool _f16 = playerPed.PedFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); playerPed.PedFlags2._f16 = _f16;
-                    bool _f17 = playerPed.PedFlags2._f17; ImGuiIV.CheckBox("_f17", ref _f17); playerPed.PedFlags2._f17 = _f17;
-                    bool _f18 = playerPed.PedFlags2._f18; ImGuiIV.CheckBox("_f18", ref _f18); playerPed.PedFlags2._f18 = _f18;
-                    bool _f19 = playerPed.PedFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); playerPed.PedFlags2._f19 = _f19;
-                    bool _f1a = playerPed.PedFlags2._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); playerPed.PedFlags2._f1a = _f1a;
-                    bool _f1b = playerPed.PedFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); playerPed.PedFlags2._f1b = _f1b;
-                    bool _f1c = playerPed.PedFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); playerPed.PedFlags2._f1c = _f1c;
-                    bool _f1d = playerPed.PedFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); playerPed.PedFlags2._f1d = _f1d;
-                    bool _f1e = playerPed.PedFlags2._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); playerPed.PedFlags2._f1e = _f1e;
-                    bool _f1f = playerPed.PedFlags2._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); playerPed.PedFlags2._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags3"))
-                {
-                    bool _f0 = playerPed.PedFlags3._f0; ImGuiIV.CheckBox("_f0", ref _f0); playerPed.PedFlags3._f0 = _f0;
-                    bool _f1 = playerPed.PedFlags3._f1; ImGuiIV.CheckBox("_f1", ref _f1); playerPed.PedFlags3._f1 = _f1;
-                    bool _f2 = playerPed.PedFlags3._f2; ImGuiIV.CheckBox("_f2", ref _f2); playerPed.PedFlags3._f2 = _f2;
-                    bool _f3 = playerPed.PedFlags3.InCar; ImGuiIV.CheckBox("InCar", ref _f3); playerPed.PedFlags3.InCar = _f3;
-                    bool _f4 = playerPed.PedFlags3._f4; ImGuiIV.CheckBox("_f4", ref _f4); playerPed.PedFlags3._f4 = _f4;
-                    bool _f5 = playerPed.PedFlags3._f5; ImGuiIV.CheckBox("_f5", ref _f5); playerPed.PedFlags3._f5 = _f5;
-                    bool _f6 = playerPed.PedFlags3._f6; ImGuiIV.CheckBox("_f6", ref _f6); playerPed.PedFlags3._f6 = _f6;
-                    bool _f7 = playerPed.PedFlags3._f7; ImGuiIV.CheckBox("_f7", ref _f7); playerPed.PedFlags3._f7 = _f7;
-                    bool _f8 = playerPed.PedFlags3._f8; ImGuiIV.CheckBox("_f8", ref _f8); playerPed.PedFlags3._f8 = _f8;
-                    bool _f9 = playerPed.PedFlags3._f9; ImGuiIV.CheckBox("_f9", ref _f9); playerPed.PedFlags3._f9 = _f9;
-                    bool _fa = playerPed.PedFlags3._fa; ImGuiIV.CheckBox("_fa", ref _fa); playerPed.PedFlags3._fa = _fa;
-                    bool _fb = playerPed.PedFlags3._fb; ImGuiIV.CheckBox("_fb", ref _fb); playerPed.PedFlags3._fb = _fb;
-                    bool _fc = playerPed.PedFlags3._fc; ImGuiIV.CheckBox("_fc", ref _fc); playerPed.PedFlags3._fc = _fc;
-                    bool _fd = playerPed.PedFlags3.InAir; ImGuiIV.CheckBox("InAir", ref _fd); playerPed.PedFlags3.InAir = _fd;
-                    bool _fe = playerPed.PedFlags3._fe; ImGuiIV.CheckBox("_fe", ref _fe); playerPed.PedFlags3._fe = _fe;
-                    bool _ff = playerPed.PedFlags3._ff; ImGuiIV.CheckBox("_ff", ref _ff); playerPed.PedFlags3._ff = _ff;
-                    bool _f10 = playerPed.PedFlags3._f10; ImGuiIV.CheckBox("_f10", ref _f10); playerPed.PedFlags3._f10 = _f10;
-                    bool _f11 = playerPed.PedFlags3._f11; ImGuiIV.CheckBox("_f11", ref _f11); playerPed.PedFlags3._f11 = _f11;
-                    bool _f12 = playerPed.PedFlags3._f12; ImGuiIV.CheckBox("_f12", ref _f12); playerPed.PedFlags3._f12 = _f12;
-                    bool _f13 = playerPed.PedFlags3._f13; ImGuiIV.CheckBox("_f13", ref _f13); playerPed.PedFlags3._f13 = _f13;
-                    bool _f14 = playerPed.PedFlags3._f14; ImGuiIV.CheckBox("_f14", ref _f14); playerPed.PedFlags3._f14 = _f14;
-                    bool _f15 = playerPed.PedFlags3._f15; ImGuiIV.CheckBox("_f15", ref _f15); playerPed.PedFlags3._f15 = _f15;
-                    bool _f16 = playerPed.PedFlags3._f16; ImGuiIV.CheckBox("_f16", ref _f16); playerPed.PedFlags3._f16 = _f16;
-                    bool _f17 = playerPed.PedFlags3._f17; ImGuiIV.CheckBox("_f17", ref _f17); playerPed.PedFlags3._f17 = _f17;
-                    bool _f18 = playerPed.PedFlags3._f18; ImGuiIV.CheckBox("_f18", ref _f18); playerPed.PedFlags3._f18 = _f18;
-                    bool _f19 = playerPed.PedFlags3._f19; ImGuiIV.CheckBox("_f19", ref _f19); playerPed.PedFlags3._f19 = _f19;
-                    bool _f1a = playerPed.PedFlags3._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); playerPed.PedFlags3._f1a = _f1a;
-                    bool _f1b = playerPed.PedFlags3._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); playerPed.PedFlags3._f1b = _f1b;
-                    bool _f1c = playerPed.PedFlags3._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); playerPed.PedFlags3._f1c = _f1c;
-                    bool _f1d = playerPed.PedFlags3._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); playerPed.PedFlags3._f1d = _f1d;
-                    bool _f1e = playerPed.PedFlags3._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); playerPed.PedFlags3._f1e = _f1e;
-                    bool _f1f = playerPed.PedFlags3._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); playerPed.PedFlags3._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags4"))
-                {
-                    bool IsDrunk = playerPed.PedFlags4.IsDrunk; ImGuiIV.CheckBox("IsDrunk", ref IsDrunk); playerPed.PedFlags4.IsDrunk = IsDrunk;
-                    bool _f1 = playerPed.PedFlags4._f1; ImGuiIV.CheckBox("_f1", ref _f1); playerPed.PedFlags4._f1 = _f1;
-                    bool _f2 = playerPed.PedFlags4._f2; ImGuiIV.CheckBox("_f2", ref _f2); playerPed.PedFlags4._f2 = _f2;
-                    bool _f3 = playerPed.PedFlags4._f3; ImGuiIV.CheckBox("_f3", ref _f3); playerPed.PedFlags4._f3 = _f3;
-                    bool _f4 = playerPed.PedFlags4._f4; ImGuiIV.CheckBox("_f4", ref _f4); playerPed.PedFlags4._f4 = _f4;
-                    bool _f5 = playerPed.PedFlags4._f5; ImGuiIV.CheckBox("_f5", ref _f5); playerPed.PedFlags4._f5 = _f5;
-                    bool _f6 = playerPed.PedFlags4._f6; ImGuiIV.CheckBox("_f6", ref _f6); playerPed.PedFlags4._f6 = _f6;
-                    bool _f7 = playerPed.PedFlags4._f7; ImGuiIV.CheckBox("_f7", ref _f7); playerPed.PedFlags4._f7 = _f7;
-                    bool _f8 = playerPed.PedFlags4._f8; ImGuiIV.CheckBox("_f8", ref _f8); playerPed.PedFlags4._f8 = _f8;
-                    bool _f9 = playerPed.PedFlags4._f9; ImGuiIV.CheckBox("_f9", ref _f9); playerPed.PedFlags4._f9 = _f9;
-                    bool _fa = playerPed.PedFlags4._fa; ImGuiIV.CheckBox("_fa", ref _fa); playerPed.PedFlags4._fa = _fa;
-                    bool _fb = playerPed.PedFlags4._fb; ImGuiIV.CheckBox("_fb", ref _fb); playerPed.PedFlags4._fb = _fb;
-                    bool _fc = playerPed.PedFlags4._fc; ImGuiIV.CheckBox("_fc", ref _fc); playerPed.PedFlags4._fc = _fc;
-                    bool _fd = playerPed.PedFlags4._fd; ImGuiIV.CheckBox("_fd", ref _fd); playerPed.PedFlags4._fd = _fd;
-                    bool _fe = playerPed.PedFlags4._fe; ImGuiIV.CheckBox("_fe", ref _fe); playerPed.PedFlags4._fe = _fe;
-                    bool _ff = playerPed.PedFlags4._ff; ImGuiIV.CheckBox("_ff", ref _ff); playerPed.PedFlags4._ff = _ff;
-                    bool _f10 = playerPed.PedFlags4._f10; ImGuiIV.CheckBox("_f10", ref _f10); playerPed.PedFlags4._f10 = _f10;
-                    bool _f11 = playerPed.PedFlags4._f11; ImGuiIV.CheckBox("_f11", ref _f11); playerPed.PedFlags4._f11 = _f11;
-                    bool _f12 = playerPed.PedFlags4._f12; ImGuiIV.CheckBox("_f12", ref _f12); playerPed.PedFlags4._f12 = _f12;
-                    bool _f13 = playerPed.PedFlags4._f13; ImGuiIV.CheckBox("_f13", ref _f13); playerPed.PedFlags4._f13 = _f13;
-                    bool _f14 = playerPed.PedFlags4._f14; ImGuiIV.CheckBox("_f14", ref _f14); playerPed.PedFlags4._f14 = _f14;
-                    bool _f15 = playerPed.PedFlags4._f15; ImGuiIV.CheckBox("_f15", ref _f15); playerPed.PedFlags4._f15 = _f15;
-                    bool _f16 = playerPed.PedFlags4._f16; ImGuiIV.CheckBox("_f16", ref _f16); playerPed.PedFlags4._f16 = _f16;
-                    bool _f17 = playerPed.PedFlags4._f17; ImGuiIV.CheckBox("_f17", ref _f17); playerPed.PedFlags4._f17 = _f17;
-                    bool _f18 = playerPed.PedFlags4._f18; ImGuiIV.CheckBox("_f18", ref _f18); playerPed.PedFlags4._f18 = _f18;
-                    bool _f19 = playerPed.PedFlags4._f19; ImGuiIV.CheckBox("_f19", ref _f19); playerPed.PedFlags4._f19 = _f19;
-                    bool _f1a = playerPed.PedFlags4._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); playerPed.PedFlags4._f1a = _f1a;
-                    bool _f1b = playerPed.PedFlags4._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); playerPed.PedFlags4._f1b = _f1b;
-                    bool _f1c = playerPed.PedFlags4._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); playerPed.PedFlags4._f1c = _f1c;
-                    bool _f1d = playerPed.PedFlags4._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); playerPed.PedFlags4._f1d = _f1d;
-                    bool _f1e = playerPed.PedFlags4._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); playerPed.PedFlags4._f1e = _f1e;
-                    bool _f1f = playerPed.PedFlags4._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); playerPed.PedFlags4._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-
-                if (ImGuiIV.TreeNode("Tasks"))
-                {
-                    if (ImGuiIV.TreeNode("MovementTasks"))
-                    {
-                        IVTask[] tasks = playerPed.PedIntelligence.Tasks.MovementTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Movement Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-                    if (ImGuiIV.TreeNode("SecondaryTasks"))
-                    {
-                        IVTask[] tasks = playerPed.PedIntelligence.Tasks.SecondaryTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Secondary Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-                    if (ImGuiIV.TreeNode("PrimaryTasks"))
-                    {
-                        IVTask[] tasks = playerPed.PedIntelligence.Tasks.PrimaryTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Primary Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    ImGuiIV.TreePop();
-                }
+                DrawPedTasks(playerPed);
 
                 ImGuiIV.EndTabItem();
             }
@@ -1183,152 +1025,10 @@ namespace TestScript
 
                 ImGuiIV.Spacing();
 
-                if (ImGuiIV.TreeNode("VehicleFlags"))
-                {
-                    bool _f0 = veh.VehicleFlags._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags._f0 = _f0;
-                    bool _f1 = veh.VehicleFlags._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags._f1 = _f1;
-                    bool _f2 = veh.VehicleFlags._f2; ImGuiIV.CheckBox("_f2", ref _f2); veh.VehicleFlags._f2 = _f2;
-                    bool EngineOn = veh.VehicleFlags.EngineOn; ImGuiIV.CheckBox("EngineOn", ref EngineOn); veh.VehicleFlags.EngineOn = EngineOn;
-                    bool EngineStarting = veh.VehicleFlags.EngineStarting; ImGuiIV.CheckBox("EngineStarting", ref EngineStarting); veh.VehicleFlags.EngineStarting = EngineStarting;
-                    bool _f5 = veh.VehicleFlags._f5; ImGuiIV.CheckBox("_f5", ref _f5); veh.VehicleFlags._f5 = _f5;
-                    bool _f6 = veh.VehicleFlags._f6; ImGuiIV.CheckBox("_f6", ref _f6); veh.VehicleFlags._f6 = _f6;
-                    bool IsHandbrakeOn = veh.VehicleFlags.IsHandbrakeOn; ImGuiIV.CheckBox("IsHandbrakeOn", ref IsHandbrakeOn); veh.VehicleFlags.IsHandbrakeOn = IsHandbrakeOn;
-                    bool LightsOn = veh.VehicleFlags.LightsOn; ImGuiIV.CheckBox("LightsOn", ref LightsOn); veh.VehicleFlags.LightsOn = LightsOn;
-                    bool Freebies = veh.VehicleFlags.Freebies; ImGuiIV.CheckBox("Freebies", ref Freebies); veh.VehicleFlags.Freebies = Freebies;
-                    bool _fa = veh.VehicleFlags._fa; ImGuiIV.CheckBox("_fa", ref _fa); veh.VehicleFlags._fa = _fa;
-                    bool _fb = veh.VehicleFlags._fb; ImGuiIV.CheckBox("_fb", ref _fb); veh.VehicleFlags._fb = _fb;
-                    bool BigVehicle = veh.VehicleFlags.BigVehicle; ImGuiIV.CheckBox("BigVehicle", ref BigVehicle); veh.VehicleFlags.BigVehicle = BigVehicle;
-                    bool _fd = veh.VehicleFlags._fd; ImGuiIV.CheckBox("_fd", ref _fd); veh.VehicleFlags._fd = _fd;
-                    bool _fe = veh.VehicleFlags._fe; ImGuiIV.CheckBox("_fe", ref _fe); veh.VehicleFlags._fe = _fe;
-                    bool _ff = veh.VehicleFlags._ff; ImGuiIV.CheckBox("_ff", ref _ff); veh.VehicleFlags._ff = _ff;
-                    bool TakesLessDamage = veh.VehicleFlags.TakesLessDamage; ImGuiIV.CheckBox("TakesLessDamage", ref TakesLessDamage); veh.VehicleFlags.TakesLessDamage = TakesLessDamage;
-                    bool HasBeenOwnedByPlayer = veh.VehicleFlags.HasBeenOwnedByPlayer; ImGuiIV.CheckBox("HasBeenOwnedByPlayer", ref HasBeenOwnedByPlayer); veh.VehicleFlags.HasBeenOwnedByPlayer = HasBeenOwnedByPlayer;
-                    bool NeedsToBeHotWired = veh.VehicleFlags.NeedsToBeHotWired; ImGuiIV.CheckBox("NeedsToBeHotWired", ref NeedsToBeHotWired); veh.VehicleFlags.NeedsToBeHotWired = NeedsToBeHotWired;
-                    bool _f14 = veh.VehicleFlags._f14; ImGuiIV.CheckBox("_f14", ref _f14); veh.VehicleFlags._f14 = _f14;
-                    bool _f15 = veh.VehicleFlags._f15; ImGuiIV.CheckBox("_f15", ref _f15); veh.VehicleFlags._f15 = _f15;
-                    bool _f16 = veh.VehicleFlags._f16; ImGuiIV.CheckBox("_f16", ref _f16); veh.VehicleFlags._f16 = _f16;
-                    bool _f17 = veh.VehicleFlags._f17; ImGuiIV.CheckBox("_f17", ref _f17); veh.VehicleFlags._f17 = _f17;
-                    bool _f18 = veh.VehicleFlags._f18; ImGuiIV.CheckBox("_f18", ref _f18); veh.VehicleFlags._f18 = _f18;
-                    bool PartOfConvoy = veh.VehicleFlags.PartOfConvoy; ImGuiIV.CheckBox("PartOfConvoy", ref PartOfConvoy); veh.VehicleFlags.PartOfConvoy = PartOfConvoy;
-                    bool HeliStabiliser = veh.VehicleFlags.HeliStabiliser; ImGuiIV.CheckBox("HeliStabiliser", ref HeliStabiliser); veh.VehicleFlags.HeliStabiliser = HeliStabiliser;
-                    bool _f1b = veh.VehicleFlags._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); veh.VehicleFlags._f1b = _f1b;
-                    bool IsDead = veh.VehicleFlags.IsDead; ImGuiIV.CheckBox("IsDead", ref IsDead); veh.VehicleFlags.IsDead = IsDead;
-                    bool CanBurstTyres = veh.VehicleFlags.CanBurstTyres; ImGuiIV.CheckBox("CanBurstTyres", ref CanBurstTyres); veh.VehicleFlags.CanBurstTyres = CanBurstTyres;
-                    bool _f1d = veh.VehicleFlags._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); veh.VehicleFlags._f1d = _f1d;
-                    bool _f1e = veh.VehicleFlags._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); veh.VehicleFlags._f1e = _f1e;
-                    bool _f1f = veh.VehicleFlags._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); veh.VehicleFlags._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("VehicleFlags2"))
-                {
-                    bool _f0 = veh.VehicleFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags2._f0 = _f0;
-                    bool _f1 = veh.VehicleFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags2._f1 = _f1;
-                    bool _f2 = veh.VehicleFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); veh.VehicleFlags2._f2 = _f2;
-                    bool _f3 = veh.VehicleFlags2._f3; ImGuiIV.CheckBox("_f3", ref _f3); veh.VehicleFlags2._f3 = _f3;
-                    bool _f4 = veh.VehicleFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); veh.VehicleFlags2._f4 = _f4;
-                    bool AlwaysCreateSkids = veh.VehicleFlags2.AlwaysCreateSkids; ImGuiIV.CheckBox("AlwaysCreateSkids", ref AlwaysCreateSkids); veh.VehicleFlags2.AlwaysCreateSkids = AlwaysCreateSkids;
-                    bool CanBeTargetted = veh.VehicleFlags2.CanBeTargetted; ImGuiIV.CheckBox("CanBeTargetted", ref CanBeTargetted); veh.VehicleFlags2.CanBeTargetted = CanBeTargetted;
-                    bool CanBeTargetedByHSmmissile = veh.VehicleFlags2.CanBeTargetedByHSmmissile; ImGuiIV.CheckBox("CanBeTargetedByHSmmissile", ref CanBeTargetedByHSmmissile); veh.VehicleFlags2.CanBeTargetedByHSmmissile = CanBeTargetedByHSmmissile;
-                    bool LongLight = veh.VehicleFlags2.LongLight; ImGuiIV.CheckBox("LongLight", ref LongLight); veh.VehicleFlags2.LongLight = LongLight;
-                    bool _fa = veh.VehicleFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); veh.VehicleFlags2._fa = _fa;
-                    bool _fb = veh.VehicleFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); veh.VehicleFlags2._fb = _fb;
-                    bool SirenSwitchedOn = veh.VehicleFlags2.SirenSwitchedOn; ImGuiIV.CheckBox("SirenSwitchedOn", ref SirenSwitchedOn); veh.VehicleFlags2.SirenSwitchedOn = SirenSwitchedOn;
-                    bool SirenRelated = veh.VehicleFlags2.SirenRelated; ImGuiIV.CheckBox("SirenRelated", ref SirenRelated); veh.VehicleFlags2.SirenRelated = SirenRelated;
-                    bool _fe = veh.VehicleFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); veh.VehicleFlags2._fe = _fe;
-                    bool _ff = veh.VehicleFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); veh.VehicleFlags2._ff = _ff;
-                    bool _f10 = veh.VehicleFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); veh.VehicleFlags2._f10 = _f10;
-                    bool _f11 = veh.VehicleFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); veh.VehicleFlags2._f11 = _f11;
-                    bool BikeRiderWillPutDownFootWhenStopped = veh.VehicleFlags2.BikeRiderWillPutDownFootWhenStopped; ImGuiIV.CheckBox("BikeRiderWillPutDownFootWhenStopped", ref BikeRiderWillPutDownFootWhenStopped); veh.VehicleFlags2.BikeRiderWillPutDownFootWhenStopped = BikeRiderWillPutDownFootWhenStopped;
-                    bool ProvideCover = veh.VehicleFlags2.ProvideCover; ImGuiIV.CheckBox("ProvideCover", ref ProvideCover); veh.VehicleFlags2.ProvideCover = ProvideCover;
-                    bool _f15 = veh.VehicleFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); veh.VehicleFlags2._f15 = _f15;
-                    bool _f16 = veh.VehicleFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); veh.VehicleFlags2._f16 = _f16;
-                    bool VehicleIsConsideredByPlayer = veh.VehicleFlags2.VehicleIsConsideredByPlayer; ImGuiIV.CheckBox("VehicleIsConsideredByPlayer", ref VehicleIsConsideredByPlayer); veh.VehicleFlags2.VehicleIsConsideredByPlayer = VehicleIsConsideredByPlayer;
-                    bool PetrolTankWeakpoint = veh.VehicleFlags2.PetrolTankWeakpoint; ImGuiIV.CheckBox("PetrolTankWeakpoint", ref PetrolTankWeakpoint); veh.VehicleFlags2.PetrolTankWeakpoint = PetrolTankWeakpoint;
-                    bool _f19 = veh.VehicleFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); veh.VehicleFlags2._f19 = _f19;
-                    bool CarBeenResprayed = veh.VehicleFlags2.CarBeenResprayed; ImGuiIV.CheckBox("CarBeenResprayed", ref CarBeenResprayed); veh.VehicleFlags2.CarBeenResprayed = CarBeenResprayed;
-                    bool _f1b = veh.VehicleFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); veh.VehicleFlags2._f1b = _f1b;
-                    bool _f1c = veh.VehicleFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); veh.VehicleFlags2._f1c = _f1c;
-                    bool _f1d = veh.VehicleFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); veh.VehicleFlags2._f1d = _f1d;
-                    bool _f1e = veh.VehicleFlags2._f1e; ImGuiIV.CheckBox("_f0", ref _f1e); veh.VehicleFlags2._f1e = _f1e;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("VehicleFlags3"))
-                {
-                    bool LeftIndicator = veh.VehicleFlags3.LeftIndicator; ImGuiIV.CheckBox("LeftIndicator", ref LeftIndicator); veh.VehicleFlags3.LeftIndicator = LeftIndicator;
-                    bool RightIndicator = veh.VehicleFlags3.RightIndicator; ImGuiIV.CheckBox("RightIndicator", ref RightIndicator); veh.VehicleFlags3.RightIndicator = RightIndicator;
-                    bool HazardLights = veh.VehicleFlags3.HazardLights; ImGuiIV.CheckBox("HazardLights", ref HazardLights); veh.VehicleFlags3.HazardLights = HazardLights;
-                    bool IndicatorLights = veh.VehicleFlags3.IndicatorLights; ImGuiIV.CheckBox("IndicatorLights", ref IndicatorLights); veh.VehicleFlags3.IndicatorLights = IndicatorLights;
-                    bool _f3 = veh.VehicleFlags3._f3; ImGuiIV.CheckBox("_f3", ref _f3); veh.VehicleFlags3._f3 = _f3;
-                    bool InteriorLights = veh.VehicleFlags3.InteriorLights; ImGuiIV.CheckBox("InteriorLights", ref InteriorLights); veh.VehicleFlags3.InteriorLights = InteriorLights;
-                    bool VehicleIsHot = veh.VehicleFlags3.VehicleIsHot; ImGuiIV.CheckBox("VehicleIsHot", ref VehicleIsHot); veh.VehicleFlags3.VehicleIsHot = VehicleIsHot;
-                    bool _f6 = veh.VehicleFlags3._f6; ImGuiIV.CheckBox("_f6", ref _f6); veh.VehicleFlags3._f6 = _f6;
-                    bool _f7 = veh.VehicleFlags3._f7; ImGuiIV.CheckBox("_f7", ref _f7); veh.VehicleFlags3._f7 = _f7;
-                    bool _f8 = veh.VehicleFlags3._f8; ImGuiIV.CheckBox("_f8", ref _f8); veh.VehicleFlags3._f8 = _f8;
-                    bool _f9 = veh.VehicleFlags3._f9; ImGuiIV.CheckBox("_f9", ref _f9); veh.VehicleFlags3._f9 = _f9;
-                    bool Deleted = veh.VehicleFlags3.Deleted; ImGuiIV.CheckBox("Deleted", ref Deleted); veh.VehicleFlags3.Deleted = Deleted;
-                    bool _fb = veh.VehicleFlags3._fb; ImGuiIV.CheckBox("_fb", ref _fb); veh.VehicleFlags3._fb = _fb;
-                    bool TiresIsDestroyed = veh.VehicleFlags3.TiresIsDestroyed; ImGuiIV.CheckBox("TiresIsDestroyed", ref TiresIsDestroyed); veh.VehicleFlags3.TiresIsDestroyed = TiresIsDestroyed;
-                    bool PretendOccupants = veh.VehicleFlags3.PretendOccupants; ImGuiIV.CheckBox("PretendOccupants", ref PretendOccupants); veh.VehicleFlags3.PretendOccupants = PretendOccupants;
-                    bool _fe = veh.VehicleFlags3._fe; ImGuiIV.CheckBox("_fe", ref _fe); veh.VehicleFlags3._fe = _fe;
-                    bool _ff = veh.VehicleFlags3._ff; ImGuiIV.CheckBox("_ff", ref _ff); veh.VehicleFlags3._ff = _ff;
-                    bool _f10 = veh.VehicleFlags3._f10; ImGuiIV.CheckBox("_f10", ref _f10); veh.VehicleFlags3._f10 = _f10;
-                    bool _f11 = veh.VehicleFlags3._f11; ImGuiIV.CheckBox("_f11", ref _f11); veh.VehicleFlags3._f11 = _f11;
-                    bool _f12 = veh.VehicleFlags3._f12; ImGuiIV.CheckBox("_f12", ref _f12); veh.VehicleFlags3._f12 = _f12;
-                    bool _f13 = veh.VehicleFlags3._f13; ImGuiIV.CheckBox("_f13", ref _f13); veh.VehicleFlags3._f13 = _f13;
-                    bool _f14 = veh.VehicleFlags3._f14; ImGuiIV.CheckBox("_f14", ref _f14); veh.VehicleFlags3._f14 = _f14;
-                    bool HaveSiren = veh.VehicleFlags3.HaveSiren; ImGuiIV.CheckBox("HaveSiren", ref HaveSiren); veh.VehicleFlags3.HaveSiren = HaveSiren;
-                    bool PoliceFocusWillTrackCar = veh.VehicleFlags3.PoliceFocusWillTrackCar; ImGuiIV.CheckBox("PoliceFocusWillTrackCar", ref PoliceFocusWillTrackCar); veh.VehicleFlags3.PoliceFocusWillTrackCar = PoliceFocusWillTrackCar;
-                    bool _f17 = veh.VehicleFlags3._f17; ImGuiIV.CheckBox("_f17", ref _f17); veh.VehicleFlags3._f17 = _f17;
-                    bool _f18 = veh.VehicleFlags3._f18; ImGuiIV.CheckBox("_f18", ref _f18); veh.VehicleFlags3._f18 = _f18;
-                    bool SetBlipThrottleRandomly = veh.VehicleFlags3.SetBlipThrottleRandomly; ImGuiIV.CheckBox("SetBlipThrottleRandomly", ref SetBlipThrottleRandomly); veh.VehicleFlags3.SetBlipThrottleRandomly = SetBlipThrottleRandomly;
-                    bool _f1a = veh.VehicleFlags3._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); veh.VehicleFlags3._f1a = _f1a;
-                    bool InCutscene = veh.VehicleFlags3.InCutscene; ImGuiIV.CheckBox("InCutscene", ref InCutscene); veh.VehicleFlags3.InCutscene = InCutscene;
-                    bool _f1c = veh.VehicleFlags3._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); veh.VehicleFlags3._f1c = _f1c;
-                    bool PoliceVehicle = veh.VehicleFlags3.PoliceVehicle; ImGuiIV.CheckBox("PoliceVehicle", ref PoliceVehicle); veh.VehicleFlags3.PoliceVehicle = PoliceVehicle;
-                    bool EmergencyServicesVehicle = veh.VehicleFlags3.EmergencyServicesVehicle; ImGuiIV.CheckBox("EmergencyServicesVehicle", ref EmergencyServicesVehicle); veh.VehicleFlags3.EmergencyServicesVehicle = EmergencyServicesVehicle;
-                    bool _f1f = veh.VehicleFlags3._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); veh.VehicleFlags3._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("VehicleFlags4"))
-                {
-                    bool _f0 = veh.VehicleFlags4._f0; ImGuiIV.CheckBox("_f0", ref _f0); veh.VehicleFlags4._f0 = _f0;
-                    bool _f1 = veh.VehicleFlags4._f1; ImGuiIV.CheckBox("_f1", ref _f1); veh.VehicleFlags4._f1 = _f1;
-                    bool CanBeVisiblyDamaged = veh.VehicleFlags4.CanBeVisiblyDamaged; ImGuiIV.CheckBox("CanBeVisiblyDamaged", ref CanBeVisiblyDamaged); veh.VehicleFlags4.CanBeVisiblyDamaged = CanBeVisiblyDamaged;
-                    bool HasStrongAxles = veh.VehicleFlags4.HasStrongAxles; ImGuiIV.CheckBox("HasStrongAxles", ref HasStrongAxles); veh.VehicleFlags4.HasStrongAxles = HasStrongAxles;
-                    bool _f4 = veh.VehicleFlags4._f4; ImGuiIV.CheckBox("_f4", ref _f4); veh.VehicleFlags4._f4 = _f4;
-                    bool _f5 = veh.VehicleFlags4._f5; ImGuiIV.CheckBox("_f5", ref _f5); veh.VehicleFlags4._f5 = _f5;
-                    bool _f6 = veh.VehicleFlags4._f6; ImGuiIV.CheckBox("_f6", ref _f6); veh.VehicleFlags4._f6 = _f6;
-                    bool _f7 = veh.VehicleFlags4._f7; ImGuiIV.CheckBox("_f7", ref _f7); veh.VehicleFlags4._f7 = _f7;
-                    bool _f8 = veh.VehicleFlags4._f8; ImGuiIV.CheckBox("_f8", ref _f8); veh.VehicleFlags4._f8 = _f8;
-                    bool _f9 = veh.VehicleFlags4._f9; ImGuiIV.CheckBox("_f9", ref _f9); veh.VehicleFlags4._f9 = _f9;
-                    bool Nitro = veh.VehicleFlags4.Nitro; ImGuiIV.CheckBox("Nitro", ref Nitro); veh.VehicleFlags4.Nitro = Nitro;
-                    bool OldCarExhaustFX = veh.VehicleFlags4.OldCarExhaustFX; ImGuiIV.CheckBox("OldCarExhaustFX", ref OldCarExhaustFX); veh.VehicleFlags4.OldCarExhaustFX = OldCarExhaustFX;
-                    bool _fc = veh.VehicleFlags4._fc; ImGuiIV.CheckBox("_fc", ref _fc); veh.VehicleFlags4._fc = _fc;
-                    bool _fd = veh.VehicleFlags4._fd; ImGuiIV.CheckBox("_fd", ref _fd); veh.VehicleFlags4._fd = _fd;
-                    bool _fe = veh.VehicleFlags4._fe; ImGuiIV.CheckBox("_fe", ref _fe); veh.VehicleFlags4._fe = _fe;
-                    bool _ff = veh.VehicleFlags4._ff; ImGuiIV.CheckBox("_ff", ref _ff); veh.VehicleFlags4._ff = _ff;
-                    bool _f10 = veh.VehicleFlags4._f10; ImGuiIV.CheckBox("_f10", ref _f10); veh.VehicleFlags4._f10 = _f10;
-                    bool _f11 = veh.VehicleFlags4._f11; ImGuiIV.CheckBox("_f11", ref _f11); veh.VehicleFlags4._f11 = _f11;
-                    bool _f12 = veh.VehicleFlags4._f12; ImGuiIV.CheckBox("_f12", ref _f12); veh.VehicleFlags4._f12 = _f12;
-                    bool _f13 = veh.VehicleFlags4._f13; ImGuiIV.CheckBox("_f13", ref _f13); veh.VehicleFlags4._f13 = _f13;
-                    bool _f14 = veh.VehicleFlags4._f14; ImGuiIV.CheckBox("_f14", ref _f14); veh.VehicleFlags4._f14 = _f14;
-                    bool _f15 = veh.VehicleFlags4._f15; ImGuiIV.CheckBox("_f15", ref _f15); veh.VehicleFlags4._f15 = _f15;
-                    bool _f16 = veh.VehicleFlags4._f16; ImGuiIV.CheckBox("_f16", ref _f16); veh.VehicleFlags4._f16 = _f16;
-                    bool _f17 = veh.VehicleFlags4._f17; ImGuiIV.CheckBox("_f17", ref _f17); veh.VehicleFlags4._f17 = _f17;
-                    bool _f18 = veh.VehicleFlags4._f18; ImGuiIV.CheckBox("_f18", ref _f18); veh.VehicleFlags4._f18 = _f18;
-                    bool _f19 = veh.VehicleFlags4._f19; ImGuiIV.CheckBox("_f19", ref _f19); veh.VehicleFlags4._f19 = _f19;
-                    bool _f1a = veh.VehicleFlags4._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); veh.VehicleFlags4._f1a = _f1a;
-                    bool _f1b = veh.VehicleFlags4._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); veh.VehicleFlags4._f1b = _f1b;
-                    bool _f1c = veh.VehicleFlags4._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); veh.VehicleFlags4._f1c = _f1c;
-                    bool _f1d = veh.VehicleFlags4._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); veh.VehicleFlags4._f1d = _f1d;
-                    bool _f1e = veh.VehicleFlags4._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); veh.VehicleFlags4._f1e = _f1e;
-                    bool _f1f = veh.VehicleFlags4._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); veh.VehicleFlags4._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
+                DrawFlags("VehicleFlags", veh.VehicleFlags);
+                DrawFlags("VehicleFlags2", veh.VehicleFlags2);
+                DrawFlags("VehicleFlags3", veh.VehicleFlags3);
+                DrawFlags("VehicleFlags4", veh.VehicleFlags4);
 
                 ImGuiIV.EndTabItem();
             }
@@ -1350,220 +1050,12 @@ namespace TestScript
                     MARK_CHAR_AS_NO_LONGER_NEEDED(dummyPed.GetHandle());
                 }
 
-                if (ImGuiIV.TreeNode("PedFlags"))
-                {
-                    bool _f0 = dummyPed.PedFlags._f0; ImGuiIV.CheckBox("_f0", ref _f0); dummyPed.PedFlags._f0 = _f0;
-                    bool _f1 = dummyPed.PedFlags._f1; ImGuiIV.CheckBox("_f1", ref _f1); dummyPed.PedFlags._f1 = _f1;
-                    bool NoHeadshots = dummyPed.PedFlags.NoHeadshots; ImGuiIV.CheckBox("NoHeadshots", ref NoHeadshots); dummyPed.PedFlags.NoHeadshots = NoHeadshots;
-                    bool _f3 = dummyPed.PedFlags._f3; ImGuiIV.CheckBox("_f3", ref _f3); dummyPed.PedFlags._f3 = _f3;
-                    bool _f4 = dummyPed.PedFlags._f4; ImGuiIV.CheckBox("_f4", ref _f4); dummyPed.PedFlags._f4 = _f4;
-                    bool _f5 = dummyPed.PedFlags._f5; ImGuiIV.CheckBox("_f5", ref _f5); dummyPed.PedFlags._f5 = _f5;
-                    bool _f6 = dummyPed.PedFlags._f6; ImGuiIV.CheckBox("_f6", ref _f6); dummyPed.PedFlags._f6 = _f6;
-                    bool _f7 = dummyPed.PedFlags._f7; ImGuiIV.CheckBox("_f7", ref _f7); dummyPed.PedFlags._f7 = _f7;
-                    bool _f8 = dummyPed.PedFlags._f8; ImGuiIV.CheckBox("_f8", ref _f8); dummyPed.PedFlags._f8 = _f8;
-                    bool _f9 = dummyPed.PedFlags._f9; ImGuiIV.CheckBox("_f9", ref _f9); dummyPed.PedFlags._f9 = _f9;
-                    bool _fa = dummyPed.PedFlags._fa; ImGuiIV.CheckBox("_fa", ref _fa); dummyPed.PedFlags._fa = _fa;
-                    bool _fb = dummyPed.PedFlags._fb; ImGuiIV.CheckBox("_fb", ref _fb); dummyPed.PedFlags._fb = _fb;
-                    bool _fc = dummyPed.PedFlags._fc; ImGuiIV.CheckBox("_fc", ref _fc); dummyPed.PedFlags._fc = _fc;
-                    bool _fd = dummyPed.PedFlags._fd; ImGuiIV.CheckBox("_fd", ref _fd); dummyPed.PedFlags._fd = _fd;
-                    bool _fe = dummyPed.PedFlags._fe; ImGuiIV.CheckBox("_fe", ref _fe); dummyPed.PedFlags._fe = _fe;
-                    bool _ff = dummyPed.PedFlags._ff; ImGuiIV.CheckBox("_ff", ref _ff); dummyPed.PedFlags._ff = _ff;
-                    bool _f10 = dummyPed.PedFlags._f10; ImGuiIV.CheckBox("_f10", ref _f10); dummyPed.PedFlags._f10 = _f10;
-                    bool _f11 = dummyPed.PedFlags._f11; ImGuiIV.CheckBox("_f11", ref _f11); dummyPed.PedFlags._f11 = _f11;
-                    bool _f12 = dummyPed.PedFlags._f12; ImGuiIV.CheckBox("_f12", ref _f12); dummyPed.PedFlags._f12 = _f12;
-                    bool _f13 = dummyPed.PedFlags._f13; ImGuiIV.CheckBox("_f13", ref _f13); dummyPed.PedFlags._f13 = _f13;
-                    bool IsBleeding = dummyPed.PedFlags.IsBleeding; ImGuiIV.CheckBox("IsBleeding", ref IsBleeding); dummyPed.PedFlags.IsBleeding = IsBleeding;
-                    bool _f15 = dummyPed.PedFlags._f15; ImGuiIV.CheckBox("_f15", ref _f15); dummyPed.PedFlags._f15 = _f15;
-                    bool _f16 = dummyPed.PedFlags._f16; ImGuiIV.CheckBox("_f16", ref _f16); dummyPed.PedFlags._f16 = _f16;
-                    bool _f17 = dummyPed.PedFlags._f17; ImGuiIV.CheckBox("_f17", ref _f17); dummyPed.PedFlags._f17 = _f17;
-                    bool _f18 = dummyPed.PedFlags._f18; ImGuiIV.CheckBox("_f18", ref _f18); dummyPed.PedFlags._f18 = _f18;
-                    bool _f19 = dummyPed.PedFlags._f19; ImGuiIV.CheckBox("_f19", ref _f19); dummyPed.PedFlags._f19 = _f19;
-                    bool _f1a = dummyPed.PedFlags._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); dummyPed.PedFlags._f1a = _f1a;
-                    bool _f1b = dummyPed.PedFlags._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); dummyPed.PedFlags._f1b = _f1b;
-                    bool _f1c = dummyPed.PedFlags._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); dummyPed.PedFlags._f1c = _f1c;
-                    bool _f1d = dummyPed.PedFlags._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); dummyPed.PedFlags._f1d = _f1d;
-                    bool _f1e = dummyPed.PedFlags._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); dummyPed.PedFlags._f1e = _f1e;
-                    bool _f1f = dummyPed.PedFlags._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); dummyPed.PedFlags._f1f = _f1f;
+                DrawFlags("PedFlags", dummyPed.PedFlags);
+                DrawFlags("PedFlags2", dummyPed.PedFlags2);
+                DrawFlags("PedFlags3", dummyPed.PedFlags3);
+                DrawFlags("PedFlags4", dummyPed.PedFlags4);
 
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags2"))
-                {
-                    bool _f0 = dummyPed.PedFlags2._f0; ImGuiIV.CheckBox("_f0", ref _f0); dummyPed.PedFlags2._f0 = _f0;
-                    bool _f1 = dummyPed.PedFlags2._f1; ImGuiIV.CheckBox("_f1", ref _f1); dummyPed.PedFlags2._f1 = _f1;
-                    bool _f2 = dummyPed.PedFlags2._f2; ImGuiIV.CheckBox("_f2", ref _f2); dummyPed.PedFlags2._f2 = _f2;
-                    bool IsWantedByPolice = dummyPed.PedFlags2.IsWantedByPolice; ImGuiIV.CheckBox("IsWantedByPolice", ref IsWantedByPolice); dummyPed.PedFlags2.IsWantedByPolice = IsWantedByPolice;
-                    bool _f4 = dummyPed.PedFlags2._f4; ImGuiIV.CheckBox("_f4", ref _f4); dummyPed.PedFlags2._f4 = _f4;
-                    bool IsDruggedUp = dummyPed.PedFlags2.IsDruggedUp; ImGuiIV.CheckBox("IsDruggedUp", ref IsDruggedUp); dummyPed.PedFlags2.IsDruggedUp = IsDruggedUp;
-                    bool _f6 = dummyPed.PedFlags2._f6; ImGuiIV.CheckBox("_f6", ref _f6); dummyPed.PedFlags2._f6 = _f6;
-                    bool _f7 = dummyPed.PedFlags2._f7; ImGuiIV.CheckBox("_f7", ref _f7); dummyPed.PedFlags2._f7 = _f7;
-                    bool _f8 = dummyPed.PedFlags2.WillFlyThroughWindscreen; ImGuiIV.CheckBox("WillFlyThroughWindscreen", ref _f8); dummyPed.PedFlags2.WillFlyThroughWindscreen = _f8;
-                    bool _f9 = dummyPed.PedFlags2._f9; ImGuiIV.CheckBox("_f9", ref _f9); dummyPed.PedFlags2._f9 = _f9;
-                    bool _fa = dummyPed.PedFlags2._fa; ImGuiIV.CheckBox("_fa", ref _fa); dummyPed.PedFlags2._fa = _fa;
-                    bool _fb = dummyPed.PedFlags2._fb; ImGuiIV.CheckBox("_fb", ref _fb); dummyPed.PedFlags2._fb = _fb;
-                    bool _fc = dummyPed.PedFlags2._fc; ImGuiIV.CheckBox("_fc", ref _fc); dummyPed.PedFlags2._fc = _fc;
-                    bool _fd = dummyPed.PedFlags2._fd; ImGuiIV.CheckBox("_fd", ref _fd); dummyPed.PedFlags2._fd = _fd;
-                    bool _fe = dummyPed.PedFlags2._fe; ImGuiIV.CheckBox("_fe", ref _fe); dummyPed.PedFlags2._fe = _fe;
-                    bool _ff = dummyPed.PedFlags2._ff; ImGuiIV.CheckBox("_ff", ref _ff); dummyPed.PedFlags2._ff = _ff;
-                    bool _f10 = dummyPed.PedFlags2._f10; ImGuiIV.CheckBox("_f10", ref _f10); dummyPed.PedFlags2._f10 = _f10;
-                    bool _f11 = dummyPed.PedFlags2._f11; ImGuiIV.CheckBox("_f11", ref _f11); dummyPed.PedFlags2._f11 = _f11;
-                    bool _f12 = dummyPed.PedFlags2._f12; ImGuiIV.CheckBox("_f12", ref _f12); dummyPed.PedFlags2._f12 = _f12;
-                    bool _f13 = dummyPed.PedFlags2.IsEnemy; ImGuiIV.CheckBox("IsEnemy", ref _f13); dummyPed.PedFlags2.IsEnemy = _f13;
-                    bool _f14 = dummyPed.PedFlags2._f14; ImGuiIV.CheckBox("_f14", ref _f14); dummyPed.PedFlags2._f14 = _f14;
-                    bool _f15 = dummyPed.PedFlags2._f15; ImGuiIV.CheckBox("_f15", ref _f15); dummyPed.PedFlags2._f15 = _f15;
-                    bool _f16 = dummyPed.PedFlags2._f16; ImGuiIV.CheckBox("_f16", ref _f16); dummyPed.PedFlags2._f16 = _f16;
-                    bool _f17 = dummyPed.PedFlags2._f17; ImGuiIV.CheckBox("_f17", ref _f17); dummyPed.PedFlags2._f17 = _f17;
-                    bool _f18 = dummyPed.PedFlags2._f18; ImGuiIV.CheckBox("_f18", ref _f18); dummyPed.PedFlags2._f18 = _f18;
-                    bool _f19 = dummyPed.PedFlags2._f19; ImGuiIV.CheckBox("_f19", ref _f19); dummyPed.PedFlags2._f19 = _f19;
-                    bool _f1a = dummyPed.PedFlags2._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); dummyPed.PedFlags2._f1a = _f1a;
-                    bool _f1b = dummyPed.PedFlags2._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); dummyPed.PedFlags2._f1b = _f1b;
-                    bool _f1c = dummyPed.PedFlags2._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); dummyPed.PedFlags2._f1c = _f1c;
-                    bool _f1d = dummyPed.PedFlags2._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); dummyPed.PedFlags2._f1d = _f1d;
-                    bool _f1e = dummyPed.PedFlags2._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); dummyPed.PedFlags2._f1e = _f1e;
-                    bool _f1f = dummyPed.PedFlags2._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); dummyPed.PedFlags2._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags3"))
-                {
-                    bool _f0 = dummyPed.PedFlags3._f0; ImGuiIV.CheckBox("_f0", ref _f0); dummyPed.PedFlags3._f0 = _f0;
-                    bool _f1 = dummyPed.PedFlags3._f1; ImGuiIV.CheckBox("_f1", ref _f1); dummyPed.PedFlags3._f1 = _f1;
-                    bool _f2 = dummyPed.PedFlags3._f2; ImGuiIV.CheckBox("_f2", ref _f2); dummyPed.PedFlags3._f2 = _f2;
-                    bool _f3 = dummyPed.PedFlags3.InCar; ImGuiIV.CheckBox("InCar", ref _f3); dummyPed.PedFlags3.InCar = _f3;
-                    bool _f4 = dummyPed.PedFlags3._f4; ImGuiIV.CheckBox("_f4", ref _f4); dummyPed.PedFlags3._f4 = _f4;
-                    bool _f5 = dummyPed.PedFlags3._f5; ImGuiIV.CheckBox("_f5", ref _f5); dummyPed.PedFlags3._f5 = _f5;
-                    bool _f6 = dummyPed.PedFlags3._f6; ImGuiIV.CheckBox("_f6", ref _f6); dummyPed.PedFlags3._f6 = _f6;
-                    bool _f7 = dummyPed.PedFlags3._f7; ImGuiIV.CheckBox("_f7", ref _f7); dummyPed.PedFlags3._f7 = _f7;
-                    bool _f8 = dummyPed.PedFlags3._f8; ImGuiIV.CheckBox("_f8", ref _f8); dummyPed.PedFlags3._f8 = _f8;
-                    bool _f9 = dummyPed.PedFlags3._f9; ImGuiIV.CheckBox("_f9", ref _f9); dummyPed.PedFlags3._f9 = _f9;
-                    bool _fa = dummyPed.PedFlags3._fa; ImGuiIV.CheckBox("_fa", ref _fa); dummyPed.PedFlags3._fa = _fa;
-                    bool _fb = dummyPed.PedFlags3._fb; ImGuiIV.CheckBox("_fb", ref _fb); dummyPed.PedFlags3._fb = _fb;
-                    bool _fc = dummyPed.PedFlags3._fc; ImGuiIV.CheckBox("_fc", ref _fc); dummyPed.PedFlags3._fc = _fc;
-                    bool _fd = dummyPed.PedFlags3.InAir; ImGuiIV.CheckBox("InAir", ref _fd); dummyPed.PedFlags3.InAir = _fd;
-                    bool _fe = dummyPed.PedFlags3._fe; ImGuiIV.CheckBox("_fe", ref _fe); dummyPed.PedFlags3._fe = _fe;
-                    bool _ff = dummyPed.PedFlags3._ff; ImGuiIV.CheckBox("_ff", ref _ff); dummyPed.PedFlags3._ff = _ff;
-                    bool _f10 = dummyPed.PedFlags3._f10; ImGuiIV.CheckBox("_f10", ref _f10); dummyPed.PedFlags3._f10 = _f10;
-                    bool _f11 = dummyPed.PedFlags3._f11; ImGuiIV.CheckBox("_f11", ref _f11); dummyPed.PedFlags3._f11 = _f11;
-                    bool _f12 = dummyPed.PedFlags3._f12; ImGuiIV.CheckBox("_f12", ref _f12); dummyPed.PedFlags3._f12 = _f12;
-                    bool _f13 = dummyPed.PedFlags3._f13; ImGuiIV.CheckBox("_f13", ref _f13); dummyPed.PedFlags3._f13 = _f13;
-                    bool _f14 = dummyPed.PedFlags3._f14; ImGuiIV.CheckBox("_f14", ref _f14); dummyPed.PedFlags3._f14 = _f14;
-                    bool _f15 = dummyPed.PedFlags3._f15; ImGuiIV.CheckBox("_f15", ref _f15); dummyPed.PedFlags3._f15 = _f15;
-                    bool _f16 = dummyPed.PedFlags3._f16; ImGuiIV.CheckBox("_f16", ref _f16); dummyPed.PedFlags3._f16 = _f16;
-                    bool _f17 = dummyPed.PedFlags3._f17; ImGuiIV.CheckBox("_f17", ref _f17); dummyPed.PedFlags3._f17 = _f17;
-                    bool _f18 = dummyPed.PedFlags3._f18; ImGuiIV.CheckBox("_f18", ref _f18); dummyPed.PedFlags3._f18 = _f18;
-                    bool _f19 = dummyPed.PedFlags3._f19; ImGuiIV.CheckBox("_f19", ref _f19); dummyPed.PedFlags3._f19 = _f19;
-                    bool _f1a = dummyPed.PedFlags3._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); dummyPed.PedFlags3._f1a = _f1a;
-                    bool _f1b = dummyPed.PedFlags3._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); dummyPed.PedFlags3._f1b = _f1b;
-                    bool _f1c = dummyPed.PedFlags3._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); dummyPed.PedFlags3._f1c = _f1c;
-                    bool _f1d = dummyPed.PedFlags3._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); dummyPed.PedFlags3._f1d = _f1d;
-                    bool _f1e = dummyPed.PedFlags3._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); dummyPed.PedFlags3._f1e = _f1e;
-                    bool _f1f = dummyPed.PedFlags3._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); dummyPed.PedFlags3._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-                if (ImGuiIV.TreeNode("PedFlags4"))
-                {
-                    bool IsDrunk = dummyPed.PedFlags4.IsDrunk; ImGuiIV.CheckBox("IsDrunk", ref IsDrunk); dummyPed.PedFlags4.IsDrunk = IsDrunk;
-                    bool _f1 = dummyPed.PedFlags4._f1; ImGuiIV.CheckBox("_f1", ref _f1); dummyPed.PedFlags4._f1 = _f1;
-                    bool _f2 = dummyPed.PedFlags4._f2; ImGuiIV.CheckBox("_f2", ref _f2); dummyPed.PedFlags4._f2 = _f2;
-                    bool _f3 = dummyPed.PedFlags4._f3; ImGuiIV.CheckBox("_f3", ref _f3); dummyPed.PedFlags4._f3 = _f3;
-                    bool _f4 = dummyPed.PedFlags4._f4; ImGuiIV.CheckBox("_f4", ref _f4); dummyPed.PedFlags4._f4 = _f4;
-                    bool _f5 = dummyPed.PedFlags4._f5; ImGuiIV.CheckBox("_f5", ref _f5); dummyPed.PedFlags4._f5 = _f5;
-                    bool _f6 = dummyPed.PedFlags4._f6; ImGuiIV.CheckBox("_f6", ref _f6); dummyPed.PedFlags4._f6 = _f6;
-                    bool _f7 = dummyPed.PedFlags4._f7; ImGuiIV.CheckBox("_f7", ref _f7); dummyPed.PedFlags4._f7 = _f7;
-                    bool _f8 = dummyPed.PedFlags4._f8; ImGuiIV.CheckBox("_f8", ref _f8); dummyPed.PedFlags4._f8 = _f8;
-                    bool _f9 = dummyPed.PedFlags4._f9; ImGuiIV.CheckBox("_f9", ref _f9); dummyPed.PedFlags4._f9 = _f9;
-                    bool _fa = dummyPed.PedFlags4._fa; ImGuiIV.CheckBox("_fa", ref _fa); dummyPed.PedFlags4._fa = _fa;
-                    bool _fb = dummyPed.PedFlags4._fb; ImGuiIV.CheckBox("_fb", ref _fb); dummyPed.PedFlags4._fb = _fb;
-                    bool _fc = dummyPed.PedFlags4._fc; ImGuiIV.CheckBox("_fc", ref _fc); dummyPed.PedFlags4._fc = _fc;
-                    bool _fd = dummyPed.PedFlags4._fd; ImGuiIV.CheckBox("_fd", ref _fd); dummyPed.PedFlags4._fd = _fd;
-                    bool _fe = dummyPed.PedFlags4._fe; ImGuiIV.CheckBox("_fe", ref _fe); dummyPed.PedFlags4._fe = _fe;
-                    bool _ff = dummyPed.PedFlags4._ff; ImGuiIV.CheckBox("_ff", ref _ff); dummyPed.PedFlags4._ff = _ff;
-                    bool _f10 = dummyPed.PedFlags4._f10; ImGuiIV.CheckBox("_f10", ref _f10); dummyPed.PedFlags4._f10 = _f10;
-                    bool _f11 = dummyPed.PedFlags4._f11; ImGuiIV.CheckBox("_f11", ref _f11); dummyPed.PedFlags4._f11 = _f11;
-                    bool _f12 = dummyPed.PedFlags4._f12; ImGuiIV.CheckBox("_f12", ref _f12); dummyPed.PedFlags4._f12 = _f12;
-                    bool _f13 = dummyPed.PedFlags4._f13; ImGuiIV.CheckBox("_f13", ref _f13); dummyPed.PedFlags4._f13 = _f13;
-                    bool _f14 = dummyPed.PedFlags4._f14; ImGuiIV.CheckBox("_f14", ref _f14); dummyPed.PedFlags4._f14 = _f14;
-                    bool _f15 = dummyPed.PedFlags4._f15; ImGuiIV.CheckBox("_f15", ref _f15); dummyPed.PedFlags4._f15 = _f15;
-                    bool _f16 = dummyPed.PedFlags4._f16; ImGuiIV.CheckBox("_f16", ref _f16); dummyPed.PedFlags4._f16 = _f16;
-                    bool _f17 = dummyPed.PedFlags4._f17; ImGuiIV.CheckBox("_f17", ref _f17); dummyPed.PedFlags4._f17 = _f17;
-                    bool _f18 = dummyPed.PedFlags4._f18; ImGuiIV.CheckBox("_f18", ref _f18); dummyPed.PedFlags4._f18 = _f18;
-                    bool _f19 = dummyPed.PedFlags4._f19; ImGuiIV.CheckBox("_f19", ref _f19); dummyPed.PedFlags4._f19 = _f19;
-                    bool _f1a = dummyPed.PedFlags4._f1a; ImGuiIV.CheckBox("_f1a", ref _f1a); dummyPed.PedFlags4._f1a = _f1a;
-                    bool _f1b = dummyPed.PedFlags4._f1b; ImGuiIV.CheckBox("_f1b", ref _f1b); dummyPed.PedFlags4._f1b = _f1b;
-                    bool _f1c = dummyPed.PedFlags4._f1c; ImGuiIV.CheckBox("_f1c", ref _f1c); dummyPed.PedFlags4._f1c = _f1c;
-                    bool _f1d = dummyPed.PedFlags4._f1d; ImGuiIV.CheckBox("_f1d", ref _f1d); dummyPed.PedFlags4._f1d = _f1d;
-                    bool _f1e = dummyPed.PedFlags4._f1e; ImGuiIV.CheckBox("_f1e", ref _f1e); dummyPed.PedFlags4._f1e = _f1e;
-                    bool _f1f = dummyPed.PedFlags4._f1f; ImGuiIV.CheckBox("_f1f", ref _f1f); dummyPed.PedFlags4._f1f = _f1f;
-
-                    ImGuiIV.TreePop();
-                }
-
-                if (ImGuiIV.TreeNode("Tasks"))
-                {
-                    if (ImGuiIV.TreeNode("MovementTasks"))
-                    {
-                        IVTask[] tasks = dummyPed.PedIntelligence.Tasks.MovementTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Movement Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-                    if (ImGuiIV.TreeNode("SecondaryTasks"))
-                    {
-                        IVTask[] tasks = dummyPed.PedIntelligence.Tasks.SecondaryTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Secondary Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-                    if (ImGuiIV.TreeNode("PrimaryTasks"))
-                    {
-                        IVTask[] tasks = dummyPed.PedIntelligence.Tasks.PrimaryTasks;
-                        for (int i = 0; i < tasks.Length; i++)
-                        {
-                            IVTask task = tasks[i];
-
-                            if (task == null)
-                                continue;
-
-                            if (ImGuiIV.TreeNode(string.Format("Primary Task #{0}", i)))
-                            {
-                                ImGuiIV.TextUnformatted("IsSimple: {0}", task.IsSimple());
-                                ImGuiIV.TextUnformatted("Type: {0} ({1})", task.GetTaskType(), (eTask)task.GetTaskType());
-                                ImGuiIV.TreePop();
-                            }
-                        }
-
-                        ImGuiIV.TreePop();
-                    }
-
-                    ImGuiIV.TreePop();
-                }
+                DrawPedTasks(dummyPed);
 
                 ImGuiIV.EndTabItem();
             }

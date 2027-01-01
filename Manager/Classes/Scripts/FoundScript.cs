@@ -322,7 +322,7 @@ namespace Manager.Classes.Scripts
                 Textures.Clear();
             }
 
-            TextureCleanup.ReleaseLater(textures, "script " + (EntryPoint == null ? "UNKNOWN" : EntryPoint.FullName));
+            TextureCleanup.ReleaseLater(textures, "script " + (GetEntryPointName() ?? TheFileInfo.FileName));
         }
         #endregion
 
@@ -339,10 +339,8 @@ namespace Manager.Classes.Scripts
         }
         public string GetEntryPointName()
         {
-            if (EntryPoint == null)
-                return null;
-
-            return EntryPoint.FullName;
+            // An abort on another thread can clear the field at any time, so it is only read once
+            return EntryPoint?.FullName;
         }
 
         /// <summary>
@@ -388,7 +386,7 @@ namespace Manager.Classes.Scripts
 
             Running = true;
 
-            Helper.WriteToDebugOutput(Priority.Default, "Script {0} was constructed!", EntryPoint.FullName);
+            Helper.WriteToDebugOutput(Priority.Default, "Script {0} was constructed!", GetEntryPointName());
 
             OnConstructed();
 
