@@ -86,8 +86,8 @@ jobs:
         env:
           CL: ${{ matrix.cl_flags }} /DIVSDK_BUILD_COMMIT#${{ github.sha }}   # '#' stands for '=' in this variable
         run: |
-          # solution filter: the solution minus TestScript (it needs ClonksCodingLib.GTAIV.dll).
-          # TestPlugin is built to check that the public plugin surface still compiles.
+          # The filter only leaves out the test projects, which have their own steps below.
+          # TestPlugin and TestScript are built to check that the public plugin and script API still compiles.
           msbuild IVSDKDotNet.CI.slnf /m /nologo /v:minimal `
             /p:Configuration=Release /p:Platform=x86 `
             "/p:ScriptHookDotNetDir=${{ github.workspace }}\_base\IVSDKDotNet\bin"

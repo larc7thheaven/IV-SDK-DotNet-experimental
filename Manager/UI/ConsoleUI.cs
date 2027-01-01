@@ -97,7 +97,6 @@ namespace Manager.UI
             if (!ImGuiIV.BeginPopup("ivsdkdotnetConsoleSuggestionsPopup", eImGuiWindowFlags.NoFocusOnAppearing))
                 return;
 
-            // Set position of the popup menu
             ImGuiIV.SetWindowPos(popupPos);
 
             // Set focus to popup menu only when hovering over it with the mouse
@@ -167,7 +166,6 @@ namespace Manager.UI
             if (!localConsoleCommand.HasSuggestions)
                 return true;
 
-            // Get suggestions
             string[] suggestions = null;
 
             switch (localConsoleCommand.DynamicSuggestions)
@@ -352,7 +350,6 @@ namespace Manager.UI
             // Console log
             if (ImGuiIV.BeginListBox("##IVSDKDotNetConsoleLogLB", new Vector2(ImGuiIV.FloatMin, 2f * -ImGuiIV.GetTextLineHeightWithSpacing())))
             {
-                // Get logged items
                 List<Logger.tLogItem> items = Logger.GetLogItems();
 
                 for (int i = 0; i < items.Count; i++)

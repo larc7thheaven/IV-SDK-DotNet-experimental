@@ -13,13 +13,13 @@ namespace TestScript
     {
         private sealed class DelayedCall
         {
-            public readonly DateTime CallIn;
+            public readonly DateTime CallAt;
             public readonly Action TheAction;
             public readonly string CallerName;
 
-            public DelayedCall(DateTime time, Action action, string callerName)
+            public DelayedCall(DateTime callAt, Action action, string callerName)
             {
-                CallIn = time;
+                CallAt = callAt;
                 TheAction = action;
                 CallerName = callerName;
             }
@@ -37,7 +37,7 @@ namespace TestScript
             {
                 for (int i = delayedCalls.Count - 1; i >= 0; i--)
                 {
-                    if (now <= delayedCalls[i].CallIn)
+                    if (now <= delayedCalls[i].CallAt)
                         continue;
 
                     if (due == null)

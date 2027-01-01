@@ -1,2 +1,8 @@
 ﻿RiptideNetworking v2.0.0
 https://github.com/RiptideNetworking/Riptide
+MIT license, see LICENSE.md
+
+Changes to the original. Make them again when updating:
+- All types are internal, so they do not clash with a script or plugin that brings its own copy of Riptide
+- Peer.FindMessageHandlers only searches this assembly, not every loaded one
+- Transports/Tcp is removed, the Manager only uses UDP

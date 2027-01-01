@@ -315,11 +315,7 @@ namespace Manager.Managers
             return mainThreadActionQueue.Count;
         }
 
-        /// <summary>
-        /// Retrieves the data of the stored game thread.
-        /// </summary>
-        /// <param name="thread">The thread we want to retrieve the data of.</param>
-        /// <returns>The stored thread data.</returns>
+        /// <summary>Null if nothing was stored for this thread yet.</summary>
         public static ThreadData GetGameThreadData(GameThread thread)
         {
             if (!wasInitialized)
@@ -330,27 +326,16 @@ namespace Manager.Managers
             return null;
         }
 
-        /// <summary>
-        /// Gets the managed thread ID of the current thread.
-        /// </summary>
-        /// <returns>The managed thread ID.</returns>
         public static int GetCurrentThreadID()
         {
             return Thread.CurrentThread.ManagedThreadId;
         }
 
-        /// <summary>
-        /// Checks if the current thread is the main thread.
-        /// </summary>
-        /// <returns><see langword="true"/>if the current thread is the main thread. Otherwise, <see langword="false"/>.</returns>
         public static bool IsCurrentThreadTheMainThread()
         {
             int id = mainThreadId;
             return id != -1 && GetCurrentThreadID() == id;
         }
-        /// <summary>
-        /// Checks if the main thread is known yet.
-        /// </summary>
         public static bool IsMainThreadKnown()
         {
             return mainThreadId != -1;
@@ -379,12 +364,6 @@ namespace Manager.Managers
             return true;
         }
 
-        /// <summary>
-        /// Tries to get the thread by the given ID.
-        /// </summary>
-        /// <param name="threadId">The ID of the target thread to get.</param>
-        /// <param name="thread">Returns the thread if found.</param>
-        /// <returns><see langword="true"/> if the thread was found. Otherwise, <see langword="false"/>.</returns>
         public static bool TryGetThread(int threadId, out NetThread thread)
         {
             if (!wasInitialized)
@@ -401,13 +380,7 @@ namespace Manager.Managers
             return threads.TryGetValue(threadId, out thread);
         }
 
-
-        /// <summary>
-        /// Tries to wait in the thread with the given ID.
-        /// </summary>
-        /// <param name="threadId">The ID of the target thread to wait in.</param>
-        /// <param name="milliseconds">How long the thread should wait.</param>
-        /// <returns><see langword="true"/> if the thread was found. Otherwise, <see langword="false"/>.</returns>
+        /// <returns>False if there is no thread with this ID.</returns>
         public static bool WaitInThread(int threadId, int milliseconds)
         {
             if (!wasInitialized)
@@ -424,11 +397,7 @@ namespace Manager.Managers
             return false;
         }
 
-        /// <summary>
-        /// Tries to abort a thread with the given ID.
-        /// </summary>
-        /// <param name="threadId">The ID of the target thread to abort.</param>
-        /// <returns><see langword="true"/> if the thread was found. Otherwise, <see langword="false"/>.</returns>
+        /// <returns>False if there is no thread with this ID.</returns>
         public static bool TryShutdownThread(int threadId)
         {
             if (!wasInitialized)

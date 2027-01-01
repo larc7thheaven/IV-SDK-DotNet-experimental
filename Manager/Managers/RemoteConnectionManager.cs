@@ -193,7 +193,7 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Answers a request whose handler threw: in the failure format of that request, or empty if it has none.
+        /// Answers a request whose handler threw: in the failure format of that request, or with an empty value if it has none.
         /// </summary>
         private void SendErrorResponse(Connection client, RemoteMessageID request, Exception ex)
         {
@@ -212,6 +212,12 @@ namespace Manager.Managers
                         break;
                     case RemoteMessageID.Manager_GetActiveScriptsInfoRequest:
                         SendString(client, RemoteMessageID.Manager_GetActiveScriptsInfoResponse, "[]");
+                        break;
+                    case RemoteMessageID.Manager_GetActiveScriptsCountRequest:
+                        server.Send(Message.Create(MessageSendMode.Reliable, RemoteMessageID.Manager_GetActiveScriptsCountResponse).AddInt(0), client);
+                        break;
+                    case RemoteMessageID.Manager_GetPreferencesRequest:
+                        SendString(client, RemoteMessageID.Manager_GetPreferencesResponse, JsonConvert.SerializeObject(new ManagerApiPreferences()));
                         break;
                     case RemoteMessageID.Game_GetSessionInfoRequest:
                         SendString(client, RemoteMessageID.Game_GetSessionInfoResponse, SerializeSessionInfo(new IVSessionInfo()));

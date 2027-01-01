@@ -115,16 +115,6 @@ namespace Riptide
                                            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)) // Include instance methods in the search so we can show the developer an error instead of silently not adding instance methods to the dictionary
                                            .Where(m => m.GetCustomAttributes(typeof(MessageHandlerAttribute), false).Length > 0)
                                            .ToArray();
-
-            //string thisAssemblyName = Assembly.GetExecutingAssembly().GetName().FullName;
-            //return AppDomain.CurrentDomain.GetAssemblies()
-            //    .Where(a => a
-            //        .GetReferencedAssemblies()
-            //        .Any(n => n.FullName == thisAssemblyName)) // Get only assemblies that reference this assembly
-            //    .SelectMany(a => a.GetTypes())
-            //    .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)) // Include instance methods in the search so we can show the developer an error instead of silently not adding instance methods to the dictionary
-            //    .Where(m => m.GetCustomAttributes(typeof(MessageHandlerAttribute), false).Length > 0)
-            //    .ToArray();
         }
 
         /// <summary>Builds a dictionary of message IDs and their corresponding message handler methods.</summary>

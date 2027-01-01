@@ -5,7 +5,8 @@
       "IVSDKDotNet\\IVSDKDotNet.vcxproj",
       "IVSDKDotNetWrapper\\IVSDKDotNetWrapper.vcxproj",
       "Manager\\Manager.csproj",
-      "TestPlugin\\TestPlugin.csproj"
+      "TestPlugin\\TestPlugin.csproj",
+      "TestScript\\TestScript.csproj"
     ]
   }
 }

@@ -76,7 +76,6 @@ namespace Manager.ScriptHookDotNet
             try
             {
 #endif
-            // Remove all non existing entities
             foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
             {
                 CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(id => FoundScript.Host.FindScript(id) != null);

@@ -189,7 +189,6 @@ namespace Manager.Classes.Scripts
                     return false;
                 }
 
-                // Check for script settings file
                 string settingsFilePath = string.Format("{0}\\{1}.ini", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
                 if (File.Exists(settingsFilePath))
                 {
@@ -197,7 +196,6 @@ namespace Manager.Classes.Scripts
                     script.Settings.Load();
                 }
 
-                // Check for script resource folder
                 string resourceFolderPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
                 if (Directory.Exists(resourceFolderPath))
                 {
@@ -293,7 +291,6 @@ namespace Manager.Classes.Scripts
                 if (string.IsNullOrEmpty(rawConfig))
                     return false;
 
-                // Remove all the comments from the json string
                 rawConfig = string.Join(Environment.NewLine,
                     rawConfig.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None)
                     .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));

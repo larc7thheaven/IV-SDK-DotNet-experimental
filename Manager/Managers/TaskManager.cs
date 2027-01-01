@@ -15,7 +15,7 @@ namespace Manager.Managers
     {
 
         #region Variables
-        // Changed from script threads (StartScriptTask/StartScriptTimer), the render thread (the delayed disposer via
+        // Changed from script threads, the render thread (the delayed disposer via
         // DelayedActionManager) and read by the UI: every access locks listLock. Callers iterate snapshots, so a task that
         // blocks (Wait) or ends meanwhile cannot break a loop or hold up other threads.
         private static readonly List<AdvancedTask> activeTasks = new List<AdvancedTask>();

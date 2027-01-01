@@ -138,6 +138,14 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   The `autosave` and `save` commands do the same.
 - **Links** (`docs` command, first start window): an error while opening the browser could reach the game.
 
+- **Plugins were never loaded when the game started**, only with the button in the manager window: the settings were read
+  after the plugins should have been loaded.
+- **Unloading or reloading a single plugin** in the manager window ran in the middle of a frame. It now runs on the game's
+  main thread, too.
+- **`loadscript`** loaded ScriptHookDotNet scripts although `LoadScriptHookDotNetScripts` is turned off.
+- **Files that could not be listed** (folder locked or missing for a moment) were treated as deleted, so scripts that
+  depend on them did not load.
+
 ## Textures, fonts and direct game access
 
 - **Textures:** reloading scripts could release a texture twice (crash) when a script had already released it itself,
@@ -200,7 +208,12 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - `AbortScript`, `GetActiveScriptsInfo` and `SendScriptCommand` never worked or never answered;
   - `GetPreferences` reported every setting as off;
   - an answer larger than one message was never sent, it is now shortened;
-  - the player list missed players once somebody had left.
+  - the player list missed players once somebody had left;
+  - turning `AllowConnections` or `AllowNonLocalConnections` off did not disconnect anybody;
+  - apps on other machines could connect without a password. They now need the `API.AccessKey`, and only get file names
+    instead of full paths. Apps on the same PC work as before;
+  - some requests were never answered when they failed.
+- **Settings that could not be saved** (file write-protected) were lost without a message.
 - **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.
 - **Script settings files:** a misspelled key name ended the script, and files with duplicate keys could not be saved.
 - **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).

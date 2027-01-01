@@ -88,11 +88,19 @@ Controls the in-game API for external tools or integrations.
 | Option                           | Default | Description                                                                                                     |
 |-----------------------------------|---------|-----------------------------------------------------------------------------------------------------------------|
 | `AllowConnections`                | false   | If true, allows apps to connect to the Manager via API (e.g., to see running scripts, reload them, etc.).      |
+| `AllowNonLocalConnections`        | false   | If true, apps on other machines can connect, too. They have to send the `AccessKey`.                           |
+| `AccessKey`                       | (empty) | The text apps on other machines send when they connect. While it is empty, they cannot connect.                |
 | `ShowNotificationOnConnection`    | true    | If true, notifies you when an external app connects via API.                                                    |
 | `AllowRemoteReloadScripts`        | true    | If true, external API clients can reload scripts.                                                               |
 | `AllowRemoteLoadScripts`          | true    | If true, external API clients can load scripts.                                                                 |
 | `AllowRemoteAbortScripts`         | true    | If true, external API clients can abort scripts.                                                                |
 | `AllowRemoteNativeFunctionCalls`  | true    | If true, external clients can call GTA IV native functions (e.g., `ADD_EXPLOSION`). Disable for extra security. |
+| `AllowRemoteScriptCommands`       | true    | If true, external API clients can send commands to running scripts.                                             |
+| `AllowRemoteSessionInfo`          | true    | If true, external API clients can read the multiplayer session info (server name, player names).               |
+| `PortOverride`                    | 57315   | The UDP port of the API.                                                                                        |
+| `MaxClientsOverride`              | 1       | How many apps can be connected at the same time.                                                                |
+
+Apps on other machines send the access key as plain text. Only allow them in a network you trust, never over the internet.
 
 ---
 
@@ -134,11 +142,17 @@ GlobalFontScale=1.0
 
 [API]
 AllowConnections=false
+AllowNonLocalConnections=false
+AccessKey=
 ShowNotificationOnConnection=true
 AllowRemoteReloadScripts=true
 AllowRemoteLoadScripts=true
 AllowRemoteAbortScripts=true
 AllowRemoteNativeFunctionCalls=true
+AllowRemoteScriptCommands=true
+AllowRemoteSessionInfo=true
+PortOverride=57315
+MaxClientsOverride=1
 ```
 
 ---

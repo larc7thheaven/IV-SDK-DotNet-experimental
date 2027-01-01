@@ -48,6 +48,7 @@ namespace TestScript
 
         public Vector3 explosionPos;
         public int explosionType;
+        private static readonly string[] ExplosionTypeNames = Enum.GetNames(typeof(eExplosion)); // in the order of their values
 
         [Speed(0.01f)]
         [Range(-1f, 1f)]
@@ -464,7 +465,7 @@ namespace TestScript
                 IVPed playerPedNEW = IVPed.FromUIntPtr(IVPlayerInfo.FindThePlayerPed());
                 explosionPos = playerPedNEW.Matrix.Pos;
             }
-            ImGuiIV.Combo("explosion type", ref explosionType, Consts.EXPLOSION_TYPES);
+            ImGuiIV.Combo("explosion type", ref explosionType, ExplosionTypeNames);
             ImGuiIV.DragFloat("explosion range", ref explosionRange);
             if (ImGuiIV.Button("spawn explosion"))
             {
@@ -518,7 +519,6 @@ namespace TestScript
 
                 DummyPedFlagsTab();
 
-                FiFileTest();
                 ImgFilesTest();
                 HexEditorTest();
 
@@ -903,38 +903,9 @@ namespace TestScript
                             {
                                 if (ImGuiIV.TreeNode(string.Format("Tasks##PedIntelligenceTasksPool_{0}", i)))
                                 {
-                                    // Primary Tasks
-                                    ImGuiIV.SeparatorText("Primary Tasks");
-                                    IVTask[] primaryTasks = tasks.PrimaryTasks;
-                                    for (int t = 0; t < primaryTasks.Length; t++)
-                                    {
-                                        IVTask task = primaryTasks[t];
-
-                                        if (task != null)
-                                            ImGuiIV.TextUnformatted("{0} - IsSimple: {1}, Type: {2}", t, task.IsSimple(), task.GetTaskType());
-                                    }
-
-                                    // Secondary Tasks
-                                    ImGuiIV.SeparatorText("Secondary Tasks");
-                                    IVTask[] secondaryTasks = tasks.SecondaryTasks;
-                                    for (int t = 0; t < secondaryTasks.Length; t++)
-                                    {
-                                        IVTask task = secondaryTasks[t];
-
-                                        if (task != null)
-                                            ImGuiIV.TextUnformatted("{0} - IsSimple: {1}, Type: {2}", t, task.IsSimple(), task.GetTaskType());
-                                    }
-
-                                    // Movement Tasks
-                                    ImGuiIV.SeparatorText("Movement Tasks");
-                                    IVTask[] movementTasks = tasks.MovementTasks;
-                                    for (int t = 0; t < movementTasks.Length; t++)
-                                    {
-                                        IVTask task = movementTasks[t];
-
-                                        if (task != null)
-                                            ImGuiIV.TextUnformatted("{0} - IsSimple: {1}, Type: {2}", t, task.IsSimple(), task.GetTaskType());
-                                    }
+                                    DrawTasks("Primary Tasks", tasks.PrimaryTasks);
+                                    DrawTasks("Secondary Tasks", tasks.SecondaryTasks);
+                                    DrawTasks("Movement Tasks", tasks.MovementTasks);
 
                                     ImGuiIV.TreePop();
                                 }
@@ -948,6 +919,18 @@ namespace TestScript
                 }
 
                 ImGuiIV.EndTabItem();
+            }
+        }
+        private static void DrawTasks(string title, IVTask[] tasks)
+        {
+            ImGuiIV.SeparatorText(title);
+
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                IVTask task = tasks[i];
+
+                if (task != null)
+                    ImGuiIV.TextUnformatted("{0} - IsSimple: {1}, Type: {2}", i, task.IsSimple(), task.GetTaskType());
             }
         }
         private void CurrentPlayerPed(UIntPtr playerPedPtr)
@@ -1605,9 +1588,6 @@ namespace TestScript
                 ImGuiIV.EndTabItem();
             }
         }
-        private void FiFileTest()
-        {
-        }
         private void HexEditorTest()
         {
             if (ImGuiIV.BeginTabItem("HexEditor"))
@@ -1744,7 +1724,6 @@ namespace TestScript
         private bool completedMission;
         private bool failedMission;
 
-        private int storedPassedMissions;
         private int storedFailedMissions;
 
         private static object animsListLockObj = new object();
@@ -2097,11 +2076,6 @@ namespace TestScript
                 ShowSubtitleMessage("IV-SDK Task test");
             }
 
-            if (e.KeyCode == Keys.NumPad4)
-            {
-                // Opens the ImGui test window
-                // ImGuiTestOpen = true;
-            }
             if (e.KeyCode == Keys.NumPad6)
             {
                 if (ladderObject != 0)
@@ -2109,13 +2083,6 @@ namespace TestScript
                     IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetAt((uint)ladderObject)), 0, 1);
                     IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetIndex(IVPlayerInfo.FindThePlayerPed()), task, 0);
                 }
-            }
-
-            if (e.KeyCode == Keys.J)
-            {
-            }
-            if (e.KeyCode == Keys.K)
-            {
             }
         }
     }

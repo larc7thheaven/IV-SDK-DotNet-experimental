@@ -51,7 +51,6 @@ namespace Manager.Managers
                 throw new InvalidOperationException("PluginManager." + caller + " was called before PluginManager.Init() or after PluginManager.Shutdown().");
         }
 
-        // Load stuff
         public static void LoadPlugins()
         {
             ThrowIfNotInitialized(nameof(LoadPlugins));

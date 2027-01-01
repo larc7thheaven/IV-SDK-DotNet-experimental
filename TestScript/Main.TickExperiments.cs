@@ -16,7 +16,7 @@ using static IVSDKDotNet.Native.Natives;
 
 namespace TestScript
 {
-    // Experiments that used to sit after early "return;" statements in Main_Tick.
+    // Experiments that do not run by default.
     // Each one is off by default and can be switched on from the script's inspector
     // (the Experiment* fields below) instead of editing the code.
     public partial class Main
@@ -55,7 +55,7 @@ namespace TestScript
         {
             syncedSettings.Address = new char[HostSyncedSettings.AddressLength];
 
-            // The marshaled array is fixed-size; longer input used to throw IndexOutOfRangeException.
+            // The marshaled array is fixed-size; longer input would throw IndexOutOfRangeException.
             int length = Math.Min(address.Length, HostSyncedSettings.AddressLength);
             for (int i = 0; i < length; i++)
                 syncedSettings.Address[i] = address[i];
@@ -152,25 +152,15 @@ namespace TestScript
             if (GET_MISSION_FLAG())
             {
                 wasOnMission = true;
-                storedPassedMissions = GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_PASSED);
+                completedMission = false;
+                failedMission = false;
                 storedFailedMissions = GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_FAILED);
             }
-            else
+            else if (wasOnMission)
             {
-                if (wasOnMission)
-                {
-                    completedMission = true;
-
-                    if (storedFailedMissions != GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_FAILED))
-                        failedMission = true;
-                }
-                else
-                {
-                    // Reset all
-                    wasOnMission = false;
-                    completedMission = false;
-                    failedMission = false;
-                }
+                wasOnMission = false;
+                completedMission = true;
+                failedMission = storedFailedMissions != GET_INT_STAT((int)eIntStatistic.STAT_MISSIONS_FAILED);
             }
         }
 
@@ -185,93 +175,58 @@ namespace TestScript
                 ShowSubtitleMessage("{0} - {1}", v.GetUIntPtr().ToUInt32().ToString("X"), (v.GetUIntPtr().ToUInt32() + 8).ToString("X"));
             }
 
-            // player flashlight AND lazer pointer
             if (playerPed.WeaponData.WeaponObject != null)
             {
-                int weaponObjHandle = playerPed.WeaponData.WeaponObject.GetHandle();
+                GetWeaponLightLine(playerPed.WeaponData.WeaponObject.GetHandle(), true, out Vector3 start, out Vector3 end);
+                DrawLightLineCoronas(start, end);
+                GET_INTERIOR_FROM_CHAR(playerChar, out int interior);
 
-                GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
-
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X - 0.085f, 0f, max.Z / 2f), out Vector3 offset1);
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
-
-                if (debugCorona)
-                {
-                    DRAW_CORONA(offset1, 20f, 0, 0f, Color.Red);
-                    DRAW_CORONA(offset2, 20f, 0, 0f, Color.Blue);
-                }
-
-                GET_INTERIOR_FROM_CHAR(playerChar, out int inter);
-
-                LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.Red, Intensity, Range * 1f, innerConeAngle, volConeAngle, volIntensity, volScale, 0, 0, inter, playerPed.GetUIntPtr().ToUInt32());
+                LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.Red, Intensity, Range, innerConeAngle, volConeAngle, volIntensity, volScale, 0, 0, interior, playerPed.GetUIntPtr().ToUInt32());
             }
+        }
+
+        /// <returns>False if the struct is registered already.</returns>
+        private bool TryRegisterClientBroadcast()
+        {
+            if (clientTransmissionHandle.IsAllocated)
+                return false;
+
+            clientTransmission = new ClientBroadcastBlock()
+            {
+                Size = 32,
+                Values = new ClientBroadcastValue[32]
+            };
+
+            int size = Marshal.SizeOf(clientTransmission);
+            IVGame.Console.PrintErrorEx("clientTransmission Size: {0}", size);
+
+            // Pinned, because the game keeps the address
+            clientTransmissionHandle = GCHandle.Alloc(new byte[size], GCHandleType.Pinned);
+
+            Marshal.StructureToPtr(clientTransmission, clientTransmissionHandle.AddrOfPinnedObject(), false);
+            REGISTER_CLIENT_BROADCAST_VARIABLES(clientTransmissionHandle.AddrOfPinnedObject(), size / 4, 5);
+            return true;
         }
 
         /// <summary>Registers a client broadcast struct (K), frees it (L), writes to it (N) and shows its values.</summary>
         private void TickClientBroadcastExperiment()
         {
-            if (IVNetwork.IsNetworkGameRunning())
+            bool isNetworkGameRunning = IVNetwork.IsNetworkGameRunning();
+
+            if (isNetworkGameRunning && !clientBroadcastRegistered)
             {
-                if (!clientBroadcastRegistered)
-                {
-                    // Register network struct
-                    if (!clientTransmissionHandle.IsAllocated)
-                    {
-                        clientTransmission = new ClientBroadcastBlock()
-                        {
-                            Size = 32,
-                            Values = new ClientBroadcastValue[32]
-                        };
-
-                        for (int i = 0; i < clientTransmission.Values.Length; i++)
-                        {
-                            clientTransmission.Values[i] = new ClientBroadcastValue { Value = 0 };
-                        }
-
-                        int size = Marshal.SizeOf(clientTransmission);
-                        IVGame.Console.PrintErrorEx("clientTransmission Size: {0}", size);
-                        byte[] buffer = new byte[size];
-
-                        // TOOD: Try with Marshal.AllocHGlobal instead of GCHandle
-
-                        clientTransmissionHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        Marshal.StructureToPtr(clientTransmission, clientTransmissionHandle.AddrOfPinnedObject(), false);
-                        REGISTER_CLIENT_BROADCAST_VARIABLES(clientTransmissionHandle.AddrOfPinnedObject(), size / 4, 5);
-                    }
-
-                    clientBroadcastRegistered = true;
-                }
+                TryRegisterClientBroadcast();
+                clientBroadcastRegistered = true;
             }
 
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_K, false))
             {
-                if (IVNetwork.IsNetworkGameRunning())
-                {
-                    // Register network struct
-                    if (!clientTransmissionHandle.IsAllocated)
-                    {
-                        clientTransmission = new ClientBroadcastBlock();
-                        clientTransmission.Size = 32;
-                        clientTransmission.Values = new ClientBroadcastValue[32];
-
-                        int size = Marshal.SizeOf(clientTransmission);
-                        IVGame.Console.PrintErrorEx("clientTransmission Size: {0}", size);
-                        byte[] buffer = new byte[size];
-
-                        clientTransmissionHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-
-                        Marshal.StructureToPtr(clientTransmission, clientTransmissionHandle.AddrOfPinnedObject(), false);
-                        REGISTER_CLIENT_BROADCAST_VARIABLES(clientTransmissionHandle.AddrOfPinnedObject(), size / 4, 29);
-                    }
-
-                    ShowSubtitleMessage("registered client struct");
-                }
-                else
-                {
+                if (!isNetworkGameRunning)
                     ShowSubtitleMessage("cannot register client struct: network game not running");
-                }
+                else if (TryRegisterClientBroadcast())
+                    ShowSubtitleMessage("registered client struct");
+                else
+                    ShowSubtitleMessage("client struct is already registered");
             }
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_L, false))
             {
@@ -384,7 +339,6 @@ namespace TestScript
 
                     syncedSettings.Pos = Vector3.One;
 
-                    // Copy the struct to the allocated unmanaged memory
                     Marshal.StructureToPtr(syncedSettings, syncedSettingsHandle.AddrOfPinnedObject(), false);
                 }
                 if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_J, false))
@@ -392,7 +346,6 @@ namespace TestScript
                     // Modify value of struct
                     syncedSettings.SpawnLightning = false;
 
-                    // Copy the struct to the allocated unmanaged memory
                     Marshal.StructureToPtr(syncedSettings, syncedSettingsHandle.AddrOfPinnedObject(), false);
                 }
 
@@ -405,7 +358,6 @@ namespace TestScript
                         unsafe { clientSettings.Values[i].Value = 69; }
                     }
 
-                    // Copy the struct to the allocated unmanaged memory
                     Marshal.StructureToPtr(clientSettings, clientSettingsHandle.AddrOfPinnedObject(), false);
 
                     SEND_CLIENT_BROADCAST_VARIABLES_NOW();
@@ -419,7 +371,6 @@ namespace TestScript
                         unsafe { clientSettings.Values[i].Value = 0; }
                     }
 
-                    // Copy the struct to the allocated unmanaged memory
                     Marshal.StructureToPtr(clientSettings, clientSettingsHandle.AddrOfPinnedObject(), false);
 
                     SEND_CLIENT_BROADCAST_VARIABLES_NOW();
@@ -512,59 +463,60 @@ namespace TestScript
                 if (ped.GetPedType() != ePedType.PED_TYPE_COP)
                     continue;
 
-                if (ped.WeaponData.WeaponObject != null)
-                {
-                    int weaponObjHandle = ped.WeaponData.WeaponObject.GetHandle();
+                if (ped.WeaponData.WeaponObject == null)
+                    continue;
 
-                    if (weaponObjHandle != 0)
-                    {
-                        if (DOES_OBJECT_EXIST(weaponObjHandle))
-                        {
-                            GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                            GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
+                int weaponObjHandle = ped.WeaponData.WeaponObject.GetHandle();
+                if (weaponObjHandle == 0 || !DOES_OBJECT_EXIST(weaponObjHandle))
+                    continue;
 
-                            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X, 0f, 0f), out Vector3 offset1);
-                            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
+                GetWeaponLightLine(weaponObjHandle, false, out Vector3 start, out Vector3 end);
+                GET_INTERIOR_AT_COORDS(start, out int interior);
 
-                            float volumetricScale = 1f;
-
-                            if (IVWorld.ProcessLineOfSight(offset1, offset2, out IVLineOfSightResults res, 2))
-                                volumetricScale = Vector3.Distance(offset1, res.EndPosition) / target.X;
-
-                            GET_INTERIOR_AT_COORDS(offset1, out int inter);
-
-                            LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.White, Intensity, Range, innerConeAngle, volConeAngle, volumetricLightIntensity, volumetricScale, slot, (int)RAGE.AtStringHash("torch2"), inter, ptr.ToUInt32());
-                        }
-                    }
-                }
+                DrawFlashlight(start, end, Range, volumetricLightIntensity, GetFreeDistanceFraction(start, end), slot, interior, ptr);
             }
 
-            // player flashlight AND lazer pointer
             if (playerPed.WeaponData.WeaponObject != null && enablePlayerFlashlight)
             {
-                int weaponObjHandle = playerPed.WeaponData.WeaponObject.GetHandle();
+                GetWeaponLightLine(playerPed.WeaponData.WeaponObject.GetHandle(), true, out Vector3 start, out Vector3 end);
+                DrawLightLineCoronas(start, end);
+                GET_INTERIOR_FROM_CHAR(playerChar, out int interior);
 
-                GET_OBJECT_MODEL(weaponObjHandle, out uint weaponObjModel);
-                GET_MODEL_DIMENSIONS(weaponObjModel, out Vector3 min, out Vector3 max);
-
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, new Vector3(max.X - 0.085f, 0f, max.Z / 2f), out Vector3 offset1);
-                GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObjHandle, target, out Vector3 offset2);
-
-                if (debugCorona)
-                {
-                    DRAW_CORONA(offset1, 20f, 0, 0f, Color.Red);
-                    DRAW_CORONA(offset2, 20f, 0, 0f, Color.Blue);
-                }
-
-                float volumetricScale = 1f;
-
-                if (IVWorld.ProcessLineOfSight(offset1, offset2, out IVLineOfSightResults res, 2))
-                    volumetricScale = Vector3.Distance(offset1, res.EndPosition) / target.X;
-
-                GET_INTERIOR_FROM_CHAR(playerChar, out int inter);
-
-                LightHelper.DrawLightCone(offset1, Vector3.Normalize(offset2 - offset1), Color.White, Intensity, Range * volumetricScale, innerConeAngle, volConeAngle, volumetricLightIntensity, volumetricScale, slot, (int)RAGE.AtStringHash("torch2"), inter, playerPed.GetUIntPtr().ToUInt32());
+                float volumetricScale = GetFreeDistanceFraction(start, end);
+                DrawFlashlight(start, end, Range * volumetricScale, volumetricLightIntensity, volumetricScale, slot, interior, playerPed.GetUIntPtr());
             }
+        }
+
+        /// <summary>Gets where the light of a weapon starts and the point it shines at.</summary>
+        /// <param name="fromTopOfBarrel">True to start at the top of the barrel, false to start at its middle.</param>
+        private void GetWeaponLightLine(int weaponObject, bool fromTopOfBarrel, out Vector3 start, out Vector3 end)
+        {
+            GET_OBJECT_MODEL(weaponObject, out uint model);
+            GET_MODEL_DIMENSIONS(model, out Vector3 _, out Vector3 max);
+
+            Vector3 startOffset = fromTopOfBarrel ? new Vector3(max.X - 0.085f, 0f, max.Z / 2f) : new Vector3(max.X, 0f, 0f);
+            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObject, startOffset, out start);
+            GET_OFFSET_FROM_OBJECT_IN_WORLD_COORDS(weaponObject, target, out end);
+        }
+        private void DrawLightLineCoronas(Vector3 start, Vector3 end)
+        {
+            if (!debugCorona)
+                return;
+
+            DRAW_CORONA(start, 20f, 0, 0f, Color.Red);
+            DRAW_CORONA(end, 20f, 0, 0f, Color.Blue);
+        }
+        /// <summary>Gets how much of the way to <paramref name="end"/> is free: 1 if nothing is in between.</summary>
+        private float GetFreeDistanceFraction(Vector3 start, Vector3 end)
+        {
+            if (IVWorld.ProcessLineOfSight(start, end, out IVLineOfSightResults hit, 2))
+                return Vector3.Distance(start, hit.EndPosition) / target.X;
+
+            return 1f;
+        }
+        private void DrawFlashlight(Vector3 start, Vector3 end, float range, float volumetricIntensity, float volumetricScale, int txdSlot, int interior, UIntPtr owner)
+        {
+            LightHelper.DrawLightCone(start, Vector3.Normalize(end - start), Color.White, Intensity, range, innerConeAngle, volConeAngle, volumetricIntensity, volumetricScale, txdSlot, (int)RAGE.AtStringHash("torch2"), interior, owner.ToUInt32());
         }
 
         /// <summary>K plays a GPS bong and speaks a bus stop announcement with the street name.</summary>
@@ -906,12 +858,6 @@ namespace TestScript
                     IVViewportData viewportData = viewportGame.Data;
                     RectangleF rect = viewportData.Rect;
                 }
-            }
-
-            // CPad test
-            IVPad pad = IVPad.GetPad();
-            if (pad != null)
-            {
             }
         }
 

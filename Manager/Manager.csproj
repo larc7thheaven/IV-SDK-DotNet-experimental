@@ -175,10 +175,6 @@
     <Compile Include="Riptide\Transports\IClient.cs" />
     <Compile Include="Riptide\Transports\IPeer.cs" />
     <Compile Include="Riptide\Transports\IServer.cs" />
-    <Compile Include="Riptide\Transports\Tcp\TcpClient.cs" />
-    <Compile Include="Riptide\Transports\Tcp\TcpConnection.cs" />
-    <Compile Include="Riptide\Transports\Tcp\TcpPeer.cs" />
-    <Compile Include="Riptide\Transports\Tcp\TcpServer.cs" />
     <Compile Include="Riptide\Transports\Udp\UdpClient.cs" />
     <Compile Include="Riptide\Transports\Udp\UdpConnection.cs" />
     <Compile Include="Riptide\Transports\Udp\UdpPeer.cs" />

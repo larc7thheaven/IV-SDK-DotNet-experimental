@@ -101,7 +101,6 @@ namespace Manager.NativeCalls
                     else
                         ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() => IVNativeInvoke.Invoke(hash, context));
 
-                    // Get the result of the native invokation
                     context.GetResult(out IntPtr resultPtr);
                     result = resultPtr.ToGeneric<T>();
 
