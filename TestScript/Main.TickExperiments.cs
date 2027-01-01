@@ -4,7 +4,6 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Speech.Synthesis;
-using System.Threading;
 using System.Windows.Forms;
 
 using CCL.GTAIV;

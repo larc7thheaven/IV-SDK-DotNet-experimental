@@ -1,28 +1,15 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Globalization;
-using System.IO.Compression;
-using System.IO;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using System.Linq;
 using System.Reflection;
 
-using System.Speech.Synthesis;
-
 using CCL.GTAIV;
-using CCL.GTAIV.Extensions;
 
 using IVSDKDotNet;
 using IVSDKDotNet.Attributes;
 using IVSDKDotNet.Enums;
-using IVSDKDotNet.Hooking;
 using static IVSDKDotNet.Native.Natives;
 
 namespace TestScript
