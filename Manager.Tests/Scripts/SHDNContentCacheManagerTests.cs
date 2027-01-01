@@ -9,7 +9,7 @@ using Xunit;
 namespace Manager.Tests
 {
     [Collection("Managers")] // the cache is static
-    public sealed class ScriptHookDotNetCacheTests : IDisposable
+    public sealed class SHDNContentCacheManagerTests : IDisposable
     {
         private const int PlayerPed = 1000;
         private const int PlayerVehicle = 2000;
@@ -17,7 +17,7 @@ namespace Manager.Tests
         private static readonly Guid loadedScript = Guid.NewGuid();
         private static readonly Guid removedScript = Guid.NewGuid();
 
-        public ScriptHookDotNetCacheTests()
+        public SHDNContentCacheManagerTests()
         {
             Logger.Messages.Clear();
             SHDNContentCacheManager.Init();

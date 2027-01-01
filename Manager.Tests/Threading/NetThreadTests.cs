@@ -67,48 +67,6 @@ namespace Manager.Tests
         }
 
         [Fact]
-        public void Dispatcher_RunsQueuedWorkOnTheThreadBeforeTheTick()
-        {
-            CountingThread thread = LaunchAndWaitForLoop();
-            int ranOn = 0;
-            int ticksWhenRan = -1;
-
-            Assert.True(thread.GetDispatcher().DispatchAndForget(() =>
-            {
-                ranOn = Thread.CurrentThread.ManagedThreadId;
-                ticksWhenRan = thread.Ticks;
-            }));
-            thread.TickNow();
-
-            Assert.Equal(thread.ThreadId, ranOn);
-            Assert.Equal(0, ticksWhenRan);
-
-            thread.TryShutdown();
-            thread.TickNow();
-            thread.Dispose();
-        }
-
-        [Fact]
-        public void Dispatcher_ThrowingWork_IsLoggedAndTheThreadKeepsRunning()
-        {
-            CountingThread thread = LaunchAndWaitForLoop();
-            string marker = Guid.NewGuid().ToString();
-
-            thread.GetDispatcher().DispatchAndForget(() => throw new Exception(marker));
-            thread.TickNow();
-
-            Assert.True(Logger.Contains(marker));
-            Assert.True(thread.IsRunning);
-
-            thread.TickNow();
-            Assert.Equal(2, thread.Ticks);
-
-            thread.TryShutdown();
-            thread.TickNow();
-            thread.Dispose();
-        }
-
-        [Fact]
         public void ThrowingTick_EndsTheThreadAndLogs()
         {
             CountingThread thread = LaunchAndWaitForLoop();

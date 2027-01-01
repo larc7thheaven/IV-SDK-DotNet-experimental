@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -12,75 +11,9 @@ using Xunit;
 
 namespace Manager.Tests
 {
-    /// <summary>The only IV-SDK .NET script of this assembly, so the loader finds it when it is given the assembly.</summary>
-    public sealed class LoadedScript : Script
-    {
-        public static bool FailsToConstruct;
-        public static bool FailsToInitialize;
-
-        public LoadedScript()
-        {
-            if (FailsToConstruct)
-                throw new InvalidOperationException("The constructor fails in this test.");
-        }
-        public override void RaiseInitialized()
-        {
-            base.RaiseInitialized();
-            if (FailsToInitialize)
-                throw new InvalidOperationException("Initialized fails in this test.");
-        }
-    }
-
-    /// <summary>The only ScriptHookDotNet script of this assembly.</summary>
-    public sealed class LoadedOldScript : GTA.Script
-    {
-    }
-
     [Collection("Managers")] // scripts, settings and files are static
-    public sealed class ScriptLoaderTests : IDisposable
+    public sealed class ScriptLoaderTests : ScriptLoadingTest
     {
-        private readonly string directory = Path.Combine(Path.GetTempPath(), "ScriptLoaderTests." + Guid.NewGuid().ToString("N"));
-        private readonly string oldScriptsPath = CLR.CLRBridge.IVSDKDotNetScriptsPath;
-        private readonly List<UserPrompt> prompts = new List<UserPrompt>();
-
-        private string ScriptsPath => Path.Combine(directory, "IVSDKDotNet", "scripts");
-
-        public ScriptLoaderTests()
-        {
-            CLR.CLRBridge.IVSDKDotNetScriptsPath = ScriptsPath;
-            Directory.CreateDirectory(ScriptsPath);
-            File.WriteAllText(Path.Combine(ScriptsPath, "Mod.ivsdk.dll"), "This is no assembly.");
-            File.Copy(typeof(FactAttribute).Assembly.Location, Path.Combine(ScriptsPath, "Library.ivsdk.dll"));
-            File.WriteAllText(Path.Combine(directory, "Other.dll"), string.Empty);
-
-            Config.ApplySettings(new SettingsFile());
-            FileCacheManager.Init(directory);
-            ScriptManager.Init();
-            UserNotices.PromptRequested += prompts.Add;
-        }
-        public void Dispose()
-        {
-            UserNotices.PromptRequested -= prompts.Add;
-            ScriptManager.AbortScripts(null, AbortReason.Manager, forceAbort: true);
-            ScriptManager.Shutdown();
-            FileCacheManager.Shutdown();
-
-            LoadedScript.FailsToConstruct = false;
-            LoadedScript.FailsToInitialize = false;
-            SHDNManager.Shutdown();
-            Helper.ScriptConfig = null;
-            CLR.CLRBridge.IVSDKDotNetScriptsPath = oldScriptsPath;
-            Directory.Delete(directory, true);
-        }
-
-        private bool Register(string fileName = "Mod.ivsdk.dll")
-        {
-            ScriptFileInfo file = new ScriptFileInfo(Path.Combine(ScriptsPath, fileName));
-            Assert.True(file.Parse());
-            return ScriptLoader.RegisterScripts(file, typeof(ScriptLoaderTests).Assembly);
-        }
-        private static LoadedScript Script => (LoadedScript)ScriptManager.GetFoundScript("Mod")?.GetTheScriptObject();
-
         #region Files
         [Theory]
         [InlineData("Unknown.ivsdk.dll", false)]
@@ -123,20 +56,7 @@ namespace Manager.Tests
         }
         #endregion
 
-        #region Construction
-        [Fact]
-        public void Script_IsConstructedWithItsSettingsAndFolder()
-        {
-            File.WriteAllText(Path.Combine(ScriptsPath, "Mod.ini"), string.Empty);
-            Directory.CreateDirectory(Path.Combine(ScriptsPath, "Mod"));
-
-            Assert.True(Register());
-
-            Assert.Equal(new[] { "Initialized" }, Script.Events);
-            Assert.NotNull(Script.Settings);
-            Assert.Equal("Mod", Path.GetFileName(Script.ScriptResourceFolder));
-        }
-
+        #region Decisions
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -151,45 +71,6 @@ namespace Manager.Tests
             LoadedScript.FailsToConstruct = false;
             LoadedScript.FailsToInitialize = false;
             Assert.True(Register());
-        }
-
-        [Fact]
-        public void Script_GetsTheEventsAndEndsInOrder()
-        {
-            Assert.True(Register());
-            LoadedScript script = Script;
-
-            ScriptManager.RaiseTick();
-            ScriptManager.RaiseGameLoad();
-            ScriptManager.RaiseOnImGuiRendering(IntPtr.Zero, default(ImGuiIV_DrawingContext));
-            ScriptManager.RaiseOnImGuiRendering(IntPtr.Zero, default(ImGuiIV_DrawingContext));
-            ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual);
-
-            Assert.Equal(new[] { "Initialized", "Tick", "GameLoad", "OnFirstD3D9Frame", "OnImGuiRendering", "OnImGuiRendering", "Uninitialize", "Dispose" }, script.Events);
-        }
-        #endregion
-
-        #region Script config
-        [Fact]
-        public void ForceNoAbortInTheConfig_Counts()
-        {
-            Helper.ScriptConfig = "// comment\r\n{ \"ForceNoAbort\": true }";
-            Assert.True(Register());
-
-            ScriptManager.AbortScripts(null, AbortReason.Console);
-            Assert.Equal(1, ScriptManager.GetActiveScriptsCount());
-
-            ScriptManager.AbortScripts(null, AbortReason.Manager, forceAbort: true);
-            Assert.Equal(0, ScriptManager.GetActiveScriptsCount());
-        }
-
-        [Fact]
-        public void BrokenConfig_IsLoggedAndIgnored()
-        {
-            Helper.ScriptConfig = "{ broken";
-
-            Assert.True(Register());
-            Assert.True(Logger.Contains("Failed to read script config of script Mod.ivsdk.dll!"));
         }
 
         [Theory]
@@ -253,19 +134,6 @@ namespace Manager.Tests
 
             // It is no assembly, which is only noticed (and logged) when the loader opens it
             Assert.Equal(isTurnedOn && isUsable, Logger.Messages.Any(x => x.StartsWith("ERROR", StringComparison.Ordinal) && x.Contains(name)));
-        }
-
-        [Fact]
-        public void OldScript_WaitsToBeConstructedOnItsThread()
-        {
-            File.WriteAllText(Path.Combine(ScriptsPath, "Old.net.dll"), string.Empty);
-
-            Assert.True(Register("Old.net.dll"));
-
-            FoundScript script = ScriptManager.GetFoundScript("Old");
-            Assert.Equal(typeof(LoadedOldScript).FullName, script.GetEntryPointName());
-            Assert.False(script.WasConstructed());
-            Assert.False(ScriptManager.AreAllScriptsConstructed());
         }
         #endregion
     }

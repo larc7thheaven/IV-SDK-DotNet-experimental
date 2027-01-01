@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 // The parts of ScriptHookDotNet the Manager uses
@@ -26,15 +27,28 @@ namespace GTA
         public Guid GUID { get; } = Guid.NewGuid();
         public IVSDKDotNet.SettingsFile pSettings;
 
-        public void DoTick() { }
-        public void DoKeyDown(KeyEventArgs e) { }
-        public void DoKeyUp(KeyEventArgs e) { }
-        public void ProcessBoundKeys(Keys keys) { }
-        public void DoPerFrameDrawing(IVSDKDotNet.ImGuiIV_DrawingContext ctx) { }
-        public void DoPerFrameScriptDrawing() { }
-        public void ConsoleCommandReceived(string command, string[] args) { }
-        public void ScriptCommandReceived(ScriptCommandEventArgs e) { }
-        public void Dispose() { }
+        /// <summary>The names of the raised events.</summary>
+        public readonly List<string> Events = new List<string>();
+        public Action Ticking;
+        public Action Drawing;
+
+        private void Record(string name, Action action = null)
+        {
+            lock (Events)
+                Events.Add(name);
+
+            action?.Invoke();
+        }
+
+        public void DoTick() => Record("Tick", Ticking);
+        public void DoKeyDown(KeyEventArgs e) => Record("KeyDown");
+        public void DoKeyUp(KeyEventArgs e) => Record("KeyUp");
+        public void ProcessBoundKeys(Keys keys) => Record("BoundKeys");
+        public void DoPerFrameDrawing(IVSDKDotNet.ImGuiIV_DrawingContext ctx) => Record("PerFrameDrawing", Drawing);
+        public void DoPerFrameScriptDrawing() => Record("PerFrameScriptDrawing");
+        public void ConsoleCommandReceived(string command, string[] args) => Record("ConsoleCommand");
+        public void ScriptCommandReceived(ScriptCommandEventArgs e) => Record("ScriptCommand");
+        public void Dispose() => Record("Dispose");
     }
 
     public class Font
