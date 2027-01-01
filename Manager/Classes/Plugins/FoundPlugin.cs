@@ -27,7 +27,7 @@ namespace Manager.Classes.Plugins
         public volatile bool Running;
 
         // 1 once an abort of this plugin started; a second (concurrent or later) abort then does nothing
-        private int abortStarted;
+        private int unloadStarted;
 
         // Properties
         public Guid ID
@@ -56,45 +56,19 @@ namespace Manager.Classes.Plugins
         #endregion
 
         #region Raisers
+        // Called by PluginManager.RaiseOn, which checks that the plugin is ready
         public void RaiseUninitialize()
         {
             ThePluginInstance?.RaiseUninitialize();
         }
 
-        public void RaiseTick()
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseTick();
-        }
-        public void RaiseGameLoad()
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseGameLoad();
-        }
-        public void RaiseGameLoadPriority()
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseGameLoadPriority();
-        }
-        public void RaiseMountDevice()
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseMountDevice();
-        }
+        public void RaiseTick() => ThePluginInstance.RaiseTick();
+        public void RaiseGameLoad() => ThePluginInstance.RaiseGameLoad();
+        public void RaiseGameLoadPriority() => ThePluginInstance.RaiseGameLoadPriority();
+        public void RaiseMountDevice() => ThePluginInstance.RaiseMountDevice();
 
         public void RaiseOnImGuiGlobalRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            if (!IsReady())
-                return;
-
             // Raise on first D3D9 frame event
             if (!HasOnFirstD3D9FrameEventBeenRaised)
             {
@@ -105,80 +79,38 @@ namespace Manager.Classes.Plugins
 
             ThePluginInstance.RaiseOnImGuiGlobalRendering(devicePtr, ctx);
         }
-        public void RaiseOnImGuiManagerRendering(IntPtr devicePtr)
-        {
-            if (!IsReady())
-                return;
+        public void RaiseOnImGuiManagerRendering(IntPtr devicePtr) => ThePluginInstance.RaiseOnImGuiManagerRendering(devicePtr);
 
-            ThePluginInstance.RaiseOnImGuiManagerRendering(devicePtr);
-        }
+        public void RaiseOnShutdown() => ThePluginInstance.RaiseOnShutdown(this, EventArgs.Empty);
 
-        public void RaiseOnShutdown()
-        {
-            if (!IsReady())
-                return;
+        public void RaiseOnScriptAbort(Guid scriptID) => ThePluginInstance.RaiseOnScriptAbort(scriptID);
+        public void RaiseOnScriptLoad(Guid scriptID) => ThePluginInstance.RaiseOnScriptLoad(scriptID);
 
-            ThePluginInstance.RaiseOnShutdown(this, EventArgs.Empty);
-        }
-
-        public void RaiseOnScriptAbort(Guid scriptID)
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseOnScriptAbort(scriptID);
-        }
-        public void RaiseOnScriptLoad(Guid scriptID)
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseOnScriptLoad(scriptID);
-        }
-
-        public void RaiseOnBeforeScriptsAbort(Guid[] scriptIDs)
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseOnBeforeScriptsAbort(scriptIDs);
-        }
-        public void RaiseOnAfterScriptsAbort()
-        {
-            if (!IsReady())
-                return;
-
-            ThePluginInstance.RaiseOnAfterScriptsAbort();
-        }
+        public void RaiseOnBeforeScriptsAbort(Guid[] scriptIDs) => ThePluginInstance.RaiseOnBeforeScriptsAbort(scriptIDs);
+        public void RaiseOnAfterScriptsAbort() => ThePluginInstance.RaiseOnAfterScriptsAbort();
 
         /// <param name="senderPlugin">The plugin that sent the command, or null when a script sent it.</param>
         public bool RaisePluginCommandReceived(FoundPlugin senderPlugin, string command, object[] args, out object result)
         {
-            if (!IsReady())
-            {
-                result = null;
-                return false;
-            }
-
             result = ThePluginInstance.RaisePluginCommandReceived(senderPlugin?.ThePluginInstance, args, command);
             return true;
         }
         #endregion
 
         #region Methods
-        /// <returns>False when the plugin refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; otherwise true.</returns>
-        public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
+        /// <returns>False when the plugin refuses this unload (see <see cref="CanBeUnloaded"/>) and keeps running; otherwise true.</returns>
+        public bool Unload(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
             string pluginName = GetEntryPointName() ?? FileName;
 
-            if (!CanBeAborted(reason, forceAbort))
+            if (!CanBeUnloaded(reason, forceAbort))
             {
-                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to force no abort.", pluginName);
+                Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to ForceNoAbort.", pluginName);
                 return false;
             }
 
             // An exception handler, the UI and shutdown can all unload the same plugin; only the first one does the work
-            if (Interlocked.Exchange(ref abortStarted, 1) != 0)
+            if (Interlocked.Exchange(ref unloadStarted, 1) != 0)
                 return true;
 
             // Disable the functionality to raise any script events (Except for the Uninitialize event)
@@ -202,13 +134,13 @@ namespace Manager.Classes.Plugins
                     case AbortReason.Manual:
                     case AbortReason.Console:
                     case AbortReason.API:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by user.", pluginName);
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by user.", pluginName);
                         break;
                     case AbortReason.Script:
-                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully aborted by itself.", pluginName);
+                        Logger.LogEx("IV-SDK .NET Manager plugin '{0}' was successfully unloaded by itself.", pluginName);
                         break;
                     case AbortReason.Manager:
-                        Logger.LogEx("Manager successfully aborted plugin '{0}'.", pluginName);
+                        Logger.LogEx("Manager successfully unloaded plugin '{0}'.", pluginName);
                         break;
                 }
             }
@@ -228,9 +160,9 @@ namespace Manager.Classes.Plugins
         }
 
         /// <summary>Gets if an unload of this plugin started (it may still be running on another thread).</summary>
-        public bool WasAbortStarted()
+        public bool WasUnloadStarted()
         {
-            return Volatile.Read(ref abortStarted) != 0;
+            return Volatile.Read(ref unloadStarted) != 0;
         }
         /// <summary>The entry point's full name, or null once the plugin was unloaded.</summary>
         public string GetEntryPointName()
@@ -249,7 +181,10 @@ namespace Manager.Classes.Plugins
             return Running;
         }
 
-        public bool CanBeAborted(AbortReason reason, bool forceAbort)
+        /// <summary>See <see cref="ManagerPlugin.AllowReceiveCommandsFromScripts"/>.</summary>
+        public bool AllowsCommandsFromScripts => ThePluginInstance?.AllowReceiveCommandsFromScripts ?? false;
+
+        public bool CanBeUnloaded(AbortReason reason, bool forceAbort)
         {
             // Never created, or already unloaded: nothing refuses
             if (ThePluginInstance == null)

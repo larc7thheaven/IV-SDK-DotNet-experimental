@@ -122,6 +122,17 @@ namespace Manager.Tests
         }
 
         [Fact]
+        public void RepeatedNativeCall_IsLoggedOnce()
+        {
+            string name = "NATIVE_" + Guid.NewGuid().ToString("N");
+
+            for (int i = 0; i < 3; i++)
+                Ask(RemoteMessageID.Game_CallNativeRequest, RemoteMessageID.Game_CallNativeResponse, x => x.AddString("{\"Name\":\"" + name + "\",\"Arguments\":[1]}"));
+
+            Assert.Single(Logger.Messages, x => x.StartsWith("INFO ", StringComparison.Ordinal) && x.Contains(name));
+        }
+
+        [Fact]
         public void InformationRequests_AnswerWithTheData()
         {
             Assert.Equal(3, Ask(RemoteMessageID.Manager_GetActiveScriptsCountRequest, RemoteMessageID.Manager_GetActiveScriptsCountResponse).GetInt());

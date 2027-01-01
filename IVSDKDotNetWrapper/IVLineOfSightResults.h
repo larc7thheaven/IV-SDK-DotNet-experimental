@@ -7,7 +7,7 @@ namespace IVSDKDotNet
 	public:
 		/// <summary>
 		/// IVPhInstGta pointer of hit entity.
-		/// Use with: IVPhInstGta.FromPointer(...);
+		/// Use with: IVPhInstGta.FromUIntPtr(...);
 		/// </summary>
 		property UIntPtr Inst
 		{

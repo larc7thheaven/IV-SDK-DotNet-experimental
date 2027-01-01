@@ -1,22 +1,19 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
-using Newtonsoft.Json;
-
 using IVSDKDotNet;
-using IVSDKDotNet.Attributes;
 using IVSDKDotNet.Enums;
 using IVSDKDotNet.Internal;
 using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
 
 using Manager.Classes;
+using Manager.Classes.Downloads;
+using Manager.Classes.Game;
 using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
 using Manager.Classes.Threading;
@@ -34,9 +31,6 @@ namespace Manager
         #region Variables
         internal static Main Instance;
 
-        // Lists
-        private readonly ConcurrentQueue<ImPopup> pendingPopups = new ConcurrentQueue<ImPopup>(); // added from any thread, shown on the render thread
-
         // Managers
         internal RemoteConnectionManager ConnectionManager { get; private set; }
 
@@ -47,7 +41,7 @@ namespace Manager
         private GenericThread drawThread;
 
         // Rendering
-        private ImPopup currentPopup;
+        private readonly PopupQueue popups = new PopupQueue();
 
         // Other
         public UpdateChecker UpdateChecker { get; private set; }
@@ -62,13 +56,11 @@ namespace Manager
         public bool IsGTAIVWindowInFocus { get; private set; }
         /// <summary>The focus state scripts were last told with RAGE.OnWindowFocusChanged.</summary>
         public bool LastReportedFocus { get; private set; }
-        private bool wasBoundPhoneNumbersProcessed;
         private int shdnProcessErrorCount;
         private bool wasFocusPauseLogged;
-        private readonly FrameEventHold frameEventHold = new FrameEventHold(Classes.PlayerPedHandle.Get, Classes.PlayerPedHandle.Exists);
-
-        // How long the loading screen waits for all scripts to construct before the game continues anyway
-        private const int ScriptConstructionTimeoutSeconds = 120;
+        private volatile bool wasUnknownMainThreadLogged;
+        private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher();
+        private readonly FrameEventHold frameEventHold = new FrameEventHold(Classes.Game.PlayerPedHandle.Get, Classes.Game.PlayerPedHandle.Exists);
 
         // Updated every frame by the main thread tick; fields because the natives write them through out parameters
         private int playerPedHandle;
@@ -152,7 +144,7 @@ namespace Manager
             ConsoleUI.OnConsoleCommand += Console_OnConsoleCommand;
 
             UserNotices.NotificationRequested += NotificationUI.Show;
-            UserNotices.PromptRequested += ShowUserPrompt;
+            UserNotices.PromptRequested += popups.Add;
 
             // Managers. Boot order (the creation and loading paths throw when it is broken):
             // - ThreadManager before the draw thread below and before any script thread is created.
@@ -186,7 +178,7 @@ namespace Manager
                 try
                 {
                     if (!frameEventHold.ShouldHoldOnOtherThread())
-                        ScriptManager.RaiseOnD3D9Frame(RAGE.GetDirect3DDevice9(), globalDrawCtx);
+                        ScriptManager.RaiseOnImGuiRendering(RAGE.GetDirect3DDevice9(), globalDrawCtx);
                 }
                 finally
                 {
@@ -240,79 +232,6 @@ namespace Manager
             return !IVNetwork.IsNetworkSession() && !IVNetwork.IsNetworkGameRunning();
         }
 
-        /// <summary>
-        /// Shows the loading screen until the constructors of all scripts are done. Whatever happens, the game continues after it.
-        /// </summary>
-        private void ConstructScriptsBehindLoadingScreen()
-        {
-            Natives.PAUSE_GAME();
-            Natives.TRIGGER_LOADING_MUSIC_ON_NEXT_FADE();
-            Natives.FORCE_LOADING_SCREEN(true);
-
-            // Store and replace text of text label
-            string originalText = IVText.TheIVText.Get(0x5B52D1DE, string.Empty);
-            string shownLoadingText = null;
-            void ShowLoadingText(string text)
-            {
-                if (text == shownLoadingText)
-                    return;
-
-                shownLoadingText = text;
-                IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, text);
-            }
-
-            try
-            {
-                ShowLoadingText("Waiting for scripts to finish constructing...");
-
-                // Unnecessary, but i do like the user to atleast see the text once so they know the scripts are currently constructing
-                // Also they get to hear the loading music which is nice (even tho it kicks in relatively late, but i deffo dont want to wait just for the music to begin)
-                ThreadManager.ForceWaitWhileProcessingWindowMessages(TimeSpan.FromSeconds(3d));
-
-                // Launching the script threads will start to construct all scripts that have not been constructed yet
-                ScriptManager.CreateAndLaunchAllScriptThreads();
-
-                // Wait for all scripts to finish constructing so that this method is not leaving the stack and
-                // potentionally corrupt certain things because the gtathread is switching from the dummy thread
-                // back to its original thread.
-                // Never wait forever: a constructor that deadlocks or never returns would otherwise keep the game on this
-                // loading screen. After the timeout the game continues; such scripts start once their constructor returns.
-                DateTime constructDeadline = DateTime.UtcNow.AddSeconds(ScriptConstructionTimeoutSeconds);
-                while (!ScriptManager.AreAllScriptsConstructed())
-                {
-                    if (DateTime.UtcNow > constructDeadline)
-                    {
-                        string[] stillConstructing = ScriptManager.GetActiveScriptsSnapshot()
-                            .Where(x => !x.RemovedFromManager && !x.WasConstructed())
-                            .Select(x => x.TheFileInfo.FileName)
-                            .ToArray();
-
-                        Logger.LogWarningEx("Stopped waiting for scripts to finish constructing after {0} seconds. Still constructing: {1}. The game continues; these scripts start when their constructor returns.",
-                            ScriptConstructionTimeoutSeconds, string.Join(", ", stillConstructing));
-                        break;
-                    }
-
-                    IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
-
-                    ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
-                    ShowLoadingText(string.Format("Constructed {0} out of {1} scripts...", constructedScripts, scriptsToConstruct));
-
-                    ScriptManager.TickAllScriptThreads(50); // Keep them threads tickin'
-                    System.Threading.Thread.Sleep(1);
-                }
-            }
-            finally
-            {
-                Natives.UNPAUSE_GAME();
-                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_LEFT");
-                Natives.PLAY_SOUND_FRONTEND(-1, "GENERAL_FRONTEND_GAME_INFO_BEEP_RIGHT");
-                Natives.FORCE_LOADING_SCREEN(false);
-
-                // Restore text of text label back to original
-                if (shownLoadingText != null)
-                    IVText.TheIVText.ReplaceTextOfTextLabel(0x5B52D1DE, originalText);
-            }
-        }
         public override void RaiseTick()
         {
             if (isShuttingDown)
@@ -354,7 +273,7 @@ namespace Manager
             {
                 wasLoadingMessageShown = true;
 
-                ConstructScriptsBehindLoadingScreen();
+                ScriptLoadingScreen.Show();
             }
 
             PluginManager.RaiseTick();
@@ -364,32 +283,7 @@ namespace Manager
             // The scripts ticked: see if the per-frame events can go to them again
             frameEventHold.OnScriptsTicked();
 
-            // Process bound phone numbers of scripts
-            IVPhoneInfo phoneInfo = IVPhoneInfo.ThePhoneInfo;
-
-            if (phoneInfo != null)
-            {
-                switch ((ePhoneState)phoneInfo.State)
-                {
-                    case ePhoneState.Hidden:
-
-                        wasBoundPhoneNumbersProcessed = false;
-
-                        break;
-
-                    case ePhoneState.CalledNumberBusy:
-
-                        if (!wasBoundPhoneNumbersProcessed)
-                        {
-
-                            ScriptManager.RaiseBoundPhoneNumberAction(phoneInfo.CurrentNumberInput);
-
-                            wasBoundPhoneNumbersProcessed = true;
-                        }
-
-                        break;
-                }
-            }
+            phoneNumberWatcher.Process();
         }
         public override void RaiseGameLoad()
         {
@@ -479,7 +373,7 @@ namespace Manager
             // Reset ImGui style to default for script/plugin windows
             ImGuiStyleReset.Apply();
 
-            PluginManager.RaiseOnImGuiGlobalRenderingEvent(devicePtr, ctx);
+            PluginManager.RaiseOnImGuiGlobalRendering(devicePtr, ctx);
 
             // Allow the draw thread to tick which then allows every script do be able to draw stuff
             drawThread.TickNow();
@@ -487,17 +381,7 @@ namespace Manager
             if (Config.UseCustomThemeForManagerAndConsole)
                 UIStyles.SetImGuiPurpleStyle();
 
-            if (currentPopup == null)
-            {
-                if (pendingPopups.TryDequeue(out currentPopup))
-                    currentPopup.Open();
-            }
-            else
-            {
-                if (!currentPopup.Show())
-                    currentPopup = null;
-            }
-
+            popups.DoUI();
             ConsoleUI.DoUI();
             NotificationUI.DoUI();
             ManagerUI.DoUI(devicePtr);
@@ -534,7 +418,7 @@ namespace Manager
             if (Config.DisableKeyEvents)
                 return;
 
-            // KeyUp always goes through, so no key stays held in a script
+            // KeyUp is not held back, so no key stays held in a script
             if (frameEventHold.ShouldHold())
                 return;
 
@@ -542,9 +426,7 @@ namespace Manager
         }
         private void KeyWatchDog_KeyUp(object sender, KeyEventArgs e)
         {
-            if (Config.PauseScriptExecutionWhenNotInFocus && !IsGTAIVWindowInFocus)
-                return;
-
+            // Also without the focus: in a network game scripts go on after an Alt+Tab, and a key that was held then has to come up
             if (Config.DisableKeyEvents)
                 return;
 
@@ -556,11 +438,6 @@ namespace Manager
             ScriptManager.RaiseOnConsoleCommand(command, args);
         }
         #endregion
-
-        private void ShowUserPrompt(UserPrompt prompt)
-        {
-            pendingPopups.Enqueue(new ImPopup(prompt));
-        }
 
         #region Overrides
 
@@ -609,8 +486,8 @@ namespace Manager
             RunShutdownStep(() =>
             {
                 UserNotices.NotificationRequested -= NotificationUI.Show;
-                UserNotices.PromptRequested -= ShowUserPrompt;
-                while (pendingPopups.TryDequeue(out ImPopup _)) { }
+                UserNotices.PromptRequested -= popups.Add;
+                popups.Clear();
             });
             RunShutdownStep(DelayedActionManager.Shutdown);
             // The resolver looks assemblies up in the file cache, which is gone after this
@@ -858,16 +735,18 @@ namespace Manager
             // Without the main thread's TLS context the native cannot be invoked from any thread
             if (!ThreadManager.IsMainThreadKnown())
             {
-#if DEBUG
+                if (!wasUnknownMainThreadLogged)
+                {
+                    wasUnknownMainThreadLogged = true;
+                    Logger.LogWarningEx("[Manager] The native 0x{0:X} was not called, because the main thread of the game is not known before the first frame (only logged once).", hash);
+                }
+
                 Helper.BreakInDebugger();
-#endif
                 return;
             }
 
-            // Check if native call can be invoked directly or if we need to do some trickery
             if (ThreadManager.IsCurrentThreadTheMainThread())
             {
-                // Called from main thread, can be invoked directly
                 IVNativeInvoke.Invoke(hash, contextPointer, ThreadManager.GetCurrentThreadID());
             }
             else
@@ -950,42 +829,11 @@ namespace Manager
         #region Helper
         public override string Helper_ConvertObjectToJsonString(object obj, bool useFormatting)
         {
-            if (obj == null)
-                return string.Empty;
-
-            // Find all fields which got the json exclude attribute
-            IEnumerable<string> fieldsToIgnore = obj.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public)
-                .Where(x => x.GetCustomAttribute<ExcludeFromJsonSerializationAttribute>() != null)
-                .Select(x => x.Name);
-
-            // Like the deserializing sibling: a failure is logged and the script gets the 'no result' value
-            try
-            {
-                return JsonConvert.SerializeObject(
-                    obj,
-                    useFormatting ? Formatting.Indented : Formatting.None,
-                    new JsonSerializerSettings() { ContractResolver = new IgnorePropertiesResolver(fieldsToIgnore) });
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarningEx("Could not convert {0} to JSON. Details: {1}", obj.GetType().FullName, ex);
-                return string.Empty;
-            }
+            return ScriptJson.Serialize(obj, useFormatting);
         }
         public override object Helper_ConvertJsonStringToObject(string str, Type targetType)
         {
-            if (string.IsNullOrWhiteSpace(str))
-                return null;
-
-            try
-            {
-                return JsonConvert.DeserializeObject(str, targetType);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarningEx("Could not convert JSON to {0}. Details: {1}", targetType, ex.Message);
-                return null;
-            }
+            return ScriptJson.Deserialize(str, targetType);
         }
         #endregion
 
@@ -1050,14 +898,7 @@ namespace Manager
 
         public override void SHDN_AddFont(object obj)
         {
-            if (obj == null)
-            {
-                Logger.LogDebugEx("Given font object was null! Will not add to queue.");
-                return;
-            }
-
             SHDNManager.AddFont(obj);
-            Logger.LogDebug("Successfully added new shdn font to queue!");
         }
 
         public override bool SHDN_VerboseLoggingEnabled()

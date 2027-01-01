@@ -37,7 +37,11 @@ namespace Manager.Managers
         public static Guid StartTimer(Guid ownerId, int interval, Action actionToExecute, Action<Exception> faultHandler = null)
         {
             AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, TaskUseCase.Timer, interval, faultHandler);
-            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, actionToExecute), null);
+            return StartTrackedTask(task, TaskCreationOptions.LongRunning, () =>
+            {
+                task.RunTimer(actionToExecute);
+                return null;
+            }, null);
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using Manager.Classes.Downloads;
 using Manager.Classes;
 using Xunit;
 

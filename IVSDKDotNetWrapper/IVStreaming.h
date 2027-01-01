@@ -61,7 +61,7 @@ namespace IVSDKDotNet
 		static void AddImageList(String^ fileName);
 
 		/// <summary>
-		/// Use with: IVFiPackfile.FromUIntPtr(...);
+		/// Gets the address of the game's fiPackfile for the player. There is no wrapper class for it.
 		/// </summary>
 		static UIntPtr GetPlayerPackfile();
 		static void ClosePlayerPackfile();

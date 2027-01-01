@@ -167,13 +167,13 @@ namespace Manager.Tests
         }
 
         [Fact]
-        public async Task TimerStatic_TicksUntilCancelled_AndSkipsWhilePaused()
+        public async Task RunTimer_TicksUntilCancelled_AndSkipsWhilePaused()
         {
             using (AdvancedTask task = NewTask())
             {
                 int ticks = 0;
                 task.TimerInterval = 1;
-                task.Start(TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, () => Interlocked.Increment(ref ticks)), null);
+                task.Start(TaskCreationOptions.LongRunning, () => { task.RunTimer(() => Interlocked.Increment(ref ticks)); return null; }, null);
 
                 SpinWait.SpinUntil(() => Volatile.Read(ref ticks) >= 3, Timeout);
                 Assert.True(Volatile.Read(ref ticks) >= 3);
@@ -190,14 +190,14 @@ namespace Manager.Tests
         }
 
         [Fact]
-        public async Task TimerStatic_ThrowingTick_StopsTimerAndReportsFault()
+        public async Task RunTimer_ThrowingTick_StopsTimerAndReportsFault()
         {
             TaskCompletionSource<Exception> fault = new TaskCompletionSource<Exception>();
 
             using (AdvancedTask task = NewTask(ex => fault.TrySetResult(ex)))
             {
                 task.TimerInterval = 1;
-                task.Start(TaskCreationOptions.LongRunning, () => AdvancedTask.TimerStatic(task, () => throw new InvalidOperationException("tick")), null);
+                task.Start(TaskCreationOptions.LongRunning, () => { task.RunTimer(() => throw new InvalidOperationException("tick")); return null; }, null);
 
                 Assert.Equal("tick", (await Within(fault.Task)).Message);
                 await Within(task.Task);

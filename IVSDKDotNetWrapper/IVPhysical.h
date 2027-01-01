@@ -171,6 +171,7 @@ namespace IVSDKDotNet
 			IVEntity^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativePhysical, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativePhysical->m_pAttachedToEntity, nullptr);
 				return gcnew IVEntity(NativePhysical->m_pAttachedToEntity);
 			}
 			void set(IVEntity^ value)
@@ -229,6 +230,7 @@ namespace IVSDKDotNet
 			IVEntity^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativePhysical, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativePhysical->m_pLastDamageEntity, nullptr);
 				return gcnew IVEntity(NativePhysical->m_pLastDamageEntity);
 			}
 			void set(IVEntity^ value)
@@ -272,6 +274,7 @@ namespace IVSDKDotNet
 			IVEntity^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativePhysical, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativePhysical->m_pEntityIgnoredCollision, nullptr);
 				return gcnew IVEntity(NativePhysical->m_pEntityIgnoredCollision);
 			}
 			void set(IVEntity^ value)
@@ -288,7 +291,12 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <returns></returns>
 		UIntPtr GetConstrainedCollider();
+		/// <param name="v">Not used, pass Vector3.Zero.</param>
 		Vector3 GetVelocity(Vector3 v);
+		Vector3 GetVelocity()
+		{
+			return GetVelocity(Vector3::Zero);
+		}
 		bool _ProcessWater();
 		bool ProcessWater();
 		float GetHealth();

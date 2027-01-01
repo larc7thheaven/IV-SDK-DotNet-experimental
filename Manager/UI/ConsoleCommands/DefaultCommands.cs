@@ -231,7 +231,7 @@ namespace Manager.UI.ConsoleCommands
         [LocalCommandDesc("Toggles the manager window of IV-SDK .NET.")]
         private static void ToggleManagerWindowCommand(string[] args)
         {
-            ManagerUI.IsConfigUIOpened = !ManagerUI.IsConfigUIOpened;
+            ManagerUI.IsOpen = !ManagerUI.IsOpen;
         }
 
         [LocalCommandName("publicfields", "pf")]

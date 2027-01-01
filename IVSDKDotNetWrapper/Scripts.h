@@ -161,7 +161,7 @@ namespace IVSDKDotNet
 
 		/// <summary>
 		/// Gets if the Tick event of this script should be threaded. This can only be set on the scripts constructor overload.
-		/// <para>This will let you create while loops with wait calls without blocking the main thread.</para>
+		/// <para>Has no effect at the moment: the Tick event of IV-SDK .NET scripts always runs on the main thread, so a loop in it stops the game.</para>
 		/// </summary>
 		property bool UseThreadedTick
 		{
@@ -341,8 +341,7 @@ namespace IVSDKDotNet
 		}
 
 		/// <summary>
-		/// Gets raised when you set Script.AssembliesLocation to DecideManuallyForEachAssembly and an Assembly gets requested for this Script.
-		/// You need to return the absolut path of the reqested Assembly.
+		/// Not raised at the moment: the manager looks for the assemblies a script needs by itself.
 		/// </summary>
 		event ScriptAssemblyResolveDelegate^ AssemblyResolve;
 		String^ RaiseAssemblyResolve(String^ assemblyFileName)
@@ -425,6 +424,14 @@ namespace IVSDKDotNet
 		/// <param name="str">The text to be shown.</param>
 		/// <param name="time">How long the text should be shown in milliseconds.</param>
 		void ShowSubtitleMessage(String^ str, uint32_t time);
+
+		/// <summary>
+		/// Shows text at the bottom center of the screen where the subtitles are located.
+		/// Only works in-game.
+		/// </summary>
+		/// <param name="str">The text to be shown.</param>
+		/// <param name="time">How long the text should be shown in milliseconds.</param>
+		void ShowSubtitleMessage(String^ str, int time);
 
 		/// <summary>
 		/// Shows text at the bottom center of the screen where the subtitles are located for 3 seconds.

@@ -17,7 +17,7 @@ namespace IVSDKDotNet
 		/// <param name="vPos">The light position.</param>
 		/// <param name="vColor">The light color.</param>
 		/// <param name="fIntensity">The light intensity.</param>
-		/// <param name="txdSlot">The slot the texture is in.</param>
+		/// <param name="txdSlot">The slot the texture is in. The AddSceneLight hook has the next two in the other order (texHash, txdSlot).</param>
 		/// <param name="texHash">The texture hash within the given slot.</param>
 		/// <param name="fRange">The light range.</param>
 		/// <param name="fInnerConeAngle">The volume inner cone angle.</param>

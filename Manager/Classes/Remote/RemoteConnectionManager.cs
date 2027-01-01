@@ -9,11 +9,10 @@ using Riptide;
 using Riptide.Transports.Udp;
 using Riptide.Utils;
 
-using Manager.Classes;
-using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
+using Manager.Managers;
 
-namespace Manager.Managers
+namespace Manager.Classes.Remote
 {
     /// <summary>
     /// The API server applications (e.g. IV Launcher) connect to. The connect message contains the name of the application and, from other
@@ -45,6 +44,10 @@ namespace Manager.Managers
         // the connection got accepted, so the ID is not known yet in HandleConnection.
         private readonly Dictionary<Connection, string> connectionNames;
 
+        private readonly Dictionary<Connection, HashSet<string>> loggedRequests = new Dictionary<Connection, HashSet<string>>();
+        private const int MaxLoggedRequests = 1000; // for each client
+
+        private readonly Dictionary<RemoteMessageID, RequestHandler> requests;
         private readonly IApiHost host;
         private readonly Server server;
 
@@ -112,6 +115,7 @@ namespace Manager.Managers
                     return;
 
                 connectionNames.Remove(e.Client);
+                loggedRequests.Remove(e.Client);
 
                 Logger.LogWarningEx("[RemoteConnectionManager] '{0}' ({1}) has disconnected from IV-SDK .NET!", connectionName, GetEndPoint(e.Client));
             }
@@ -124,55 +128,10 @@ namespace Manager.Managers
         {
             try
             {
-                Connection client = e.FromConnection;
-                Message request = e.Message;
-
-                switch ((RemoteMessageID)e.MessageId)
-                {
-                    // Manager Requests
-                    case RemoteMessageID.Manager_ReloadScriptsRequest:
-                        HandleReloadScripts(client);
-                        break;
-                    case RemoteMessageID.Manager_LoadScriptRequest:
-                        HandleLoadScript(client, request.GetString());
-                        break;
-                    case RemoteMessageID.Manager_AbortScriptRequest:
-                        HandleAbortScript(client, request.GetString());
-                        break;
-                    case RemoteMessageID.Manager_GetActiveScriptsInfoRequest:
-                        HandleGetActiveScriptsInfo(client);
-                        break;
-                    case RemoteMessageID.Manager_GetActiveScriptsCountRequest:
-                        SendInt(client, RemoteMessageID.Manager_GetActiveScriptsCountResponse, host.GetActiveScriptsCount());
-                        break;
-                    case RemoteMessageID.Manager_IsScriptRunningRequest:
-                        SendBool(client, RemoteMessageID.Manager_IsScriptRunningResponse, host.IsScriptRunning(request.GetString()));
-                        break;
-                    case RemoteMessageID.Manager_SendScriptCommandRequest:
-                        {
-                            string script = request.GetString();
-                            string command = request.GetString();
-                            HandleSendScriptCommand(client, script, command);
-                        }
-                        break;
-                    case RemoteMessageID.Manager_GetPreferencesRequest:
-                        SendString(client, RemoteMessageID.Manager_GetPreferencesResponse, JsonConvert.SerializeObject(GetPreferences()));
-                        break;
-
-                    // Game Requests
-                    case RemoteMessageID.Game_GetSessionInfoRequest:
-                        // When not allowed, the client gets an empty session info (no network session) instead of the server and player names
-                        IVSessionInfo sessionInfo = Config.AllowRemoteSessionInfo ? host.GetSessionInfo() : new IVSessionInfo();
-                        SendString(client, RemoteMessageID.Game_GetSessionInfoResponse, SerializeSessionInfo(sessionInfo));
-                        break;
-                    case RemoteMessageID.Game_CallNativeRequest:
-                        HandleCallNative(client, request.GetString());
-                        break;
-
-                    default:
-                        Logger.LogWarningEx("[RemoteConnectionManager] Ignoring unknown API message {0} from '{1}'.", e.MessageId, GetConnectionName(client));
-                        break;
-                }
+                if (requests.TryGetValue((RemoteMessageID)e.MessageId, out RequestHandler handler))
+                    handler.Handle(e.FromConnection, e.Message);
+                else
+                    Logger.LogWarningEx("[RemoteConnectionManager] Ignoring unknown API message {0} from '{1}'.", e.MessageId, GetConnectionName(e.FromConnection));
             }
             catch (Exception ex)
             {
@@ -183,46 +142,11 @@ namespace Manager.Managers
             }
         }
 
-        /// <summary>
-        /// Answers a request whose handler threw: in the failure format of that request, or with an empty value if it has none.
-        /// </summary>
         private void SendErrorResponse(Connection client, RemoteMessageID request, Exception ex)
         {
             try
             {
-                switch (request)
-                {
-                    case RemoteMessageID.Manager_ReloadScriptsRequest:
-                        SendBool(client, RemoteMessageID.Manager_ReloadScriptsResponse, false);
-                        break;
-                    case RemoteMessageID.Manager_LoadScriptRequest:
-                        SendFailure(client, RemoteMessageID.Manager_LoadScriptResponse, LoadScriptErrorFailed, ex);
-                        break;
-                    case RemoteMessageID.Manager_AbortScriptRequest:
-                        SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed, ex);
-                        break;
-                    case RemoteMessageID.Manager_GetActiveScriptsInfoRequest:
-                        SendString(client, RemoteMessageID.Manager_GetActiveScriptsInfoResponse, "[]");
-                        break;
-                    case RemoteMessageID.Manager_GetActiveScriptsCountRequest:
-                        SendInt(client, RemoteMessageID.Manager_GetActiveScriptsCountResponse, 0);
-                        break;
-                    case RemoteMessageID.Manager_GetPreferencesRequest:
-                        SendString(client, RemoteMessageID.Manager_GetPreferencesResponse, JsonConvert.SerializeObject(new ManagerApiPreferences()));
-                        break;
-                    case RemoteMessageID.Game_GetSessionInfoRequest:
-                        SendString(client, RemoteMessageID.Game_GetSessionInfoResponse, SerializeSessionInfo(new IVSessionInfo()));
-                        break;
-                    case RemoteMessageID.Manager_IsScriptRunningRequest:
-                        SendBool(client, RemoteMessageID.Manager_IsScriptRunningResponse, false);
-                        break;
-                    case RemoteMessageID.Manager_SendScriptCommandRequest:
-                        SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ScriptCommandErrorFailed);
-                        break;
-                    case RemoteMessageID.Game_CallNativeRequest:
-                        SendBool(client, RemoteMessageID.Game_CallNativeResponse, false);
-                        break;
-                }
+                requests[request].AnswerError(client, ex);
             }
             catch (Exception sendEx)
             {
@@ -232,6 +156,71 @@ namespace Manager.Managers
         #endregion
 
         #region Request handlers
+        private sealed class RequestHandler
+        {
+            public readonly Action<Connection, Message> Handle;
+
+            /// <summary>Answers when <see cref="Handle"/> threw: in the failure format of the request, or with an empty value if it has none.</summary>
+            public readonly Action<Connection, Exception> AnswerError;
+
+            public RequestHandler(Action<Connection, Message> handle, Action<Connection, Exception> answerError)
+            {
+                Handle = handle;
+                AnswerError = answerError;
+            }
+        }
+
+        private Dictionary<RemoteMessageID, RequestHandler> CreateRequestHandlers()
+        {
+            return new Dictionary<RemoteMessageID, RequestHandler>
+            {
+                [RemoteMessageID.Manager_ReloadScriptsRequest] = new RequestHandler(
+                    (client, request) => HandleReloadScripts(client),
+                    (client, ex) => SendBool(client, RemoteMessageID.Manager_ReloadScriptsResponse, false)),
+
+                [RemoteMessageID.Manager_LoadScriptRequest] = new RequestHandler(
+                    (client, request) => HandleLoadScript(client, request.GetString()),
+                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_LoadScriptResponse, LoadScriptErrorFailed, ex)),
+
+                [RemoteMessageID.Manager_AbortScriptRequest] = new RequestHandler(
+                    (client, request) => HandleAbortScript(client, request.GetString()),
+                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_AbortScriptResponse, AbortScriptErrorFailed, ex)),
+
+                [RemoteMessageID.Manager_GetActiveScriptsInfoRequest] = new RequestHandler(
+                    (client, request) => HandleGetActiveScriptsInfo(client),
+                    (client, ex) => SendString(client, RemoteMessageID.Manager_GetActiveScriptsInfoResponse, "[]")),
+
+                [RemoteMessageID.Manager_GetActiveScriptsCountRequest] = new RequestHandler(
+                    (client, request) => SendInt(client, RemoteMessageID.Manager_GetActiveScriptsCountResponse, host.GetActiveScriptsCount()),
+                    (client, ex) => SendInt(client, RemoteMessageID.Manager_GetActiveScriptsCountResponse, 0)),
+
+                [RemoteMessageID.Manager_IsScriptRunningRequest] = new RequestHandler(
+                    (client, request) => SendBool(client, RemoteMessageID.Manager_IsScriptRunningResponse, host.IsScriptRunning(request.GetString())),
+                    (client, ex) => SendBool(client, RemoteMessageID.Manager_IsScriptRunningResponse, false)),
+
+                [RemoteMessageID.Manager_SendScriptCommandRequest] = new RequestHandler(
+                    (client, request) =>
+                    {
+                        string script = request.GetString();
+                        string command = request.GetString();
+                        HandleSendScriptCommand(client, script, command);
+                    },
+                    (client, ex) => SendFailure(client, RemoteMessageID.Manager_SendScriptCommandResponse, ScriptCommandErrorFailed)),
+
+                [RemoteMessageID.Manager_GetPreferencesRequest] = new RequestHandler(
+                    (client, request) => SendString(client, RemoteMessageID.Manager_GetPreferencesResponse, JsonConvert.SerializeObject(GetPreferences())),
+                    (client, ex) => SendString(client, RemoteMessageID.Manager_GetPreferencesResponse, JsonConvert.SerializeObject(new ManagerApiPreferences()))),
+
+                [RemoteMessageID.Game_GetSessionInfoRequest] = new RequestHandler(
+                    (client, request) => HandleGetSessionInfo(client),
+                    (client, ex) => SendString(client, RemoteMessageID.Game_GetSessionInfoResponse, SerializeSessionInfo(new IVSessionInfo()))),
+
+                [RemoteMessageID.Game_CallNativeRequest] = new RequestHandler(
+                    (client, request) => HandleCallNative(client, request.GetString()),
+                    (client, ex) => SendBool(client, RemoteMessageID.Game_CallNativeResponse, false))
+            };
+        }
+
         private void HandleReloadScripts(Connection client)
         {
             if (!Config.AllowRemoteReloadScripts)
@@ -315,6 +304,25 @@ namespace Manager.Managers
             SendString(client, RemoteMessageID.Manager_GetActiveScriptsInfoResponse, json);
         }
 
+        private void HandleGetSessionInfo(Connection client)
+        {
+            IVSessionInfo sessionInfo;
+
+            if (Config.AllowRemoteSessionInfo)
+            {
+                sessionInfo = host.GetSessionInfo();
+            }
+            else
+            {
+                // This request has no failure format. Empty means 'no network session', the server and player names stay private.
+                sessionInfo = new IVSessionInfo();
+                if (IsFirstTime(client, "refused session info"))
+                    LogNotAllowed(client, RemoteMessageID.Game_GetSessionInfoRequest);
+            }
+
+            SendString(client, RemoteMessageID.Game_GetSessionInfoResponse, SerializeSessionInfo(sessionInfo));
+        }
+
         private void HandleSendScriptCommand(Connection client, string script, string command)
         {
             if (!Config.AllowRemoteScriptCommands)
@@ -324,7 +332,8 @@ namespace Manager.Managers
                 return;
             }
 
-            Logger.LogDebugEx("API client '{0}' sends the command '{1}' to script {2}.", GetConnectionName(client), command, script);
+            if (IsFirstTime(client, "command " + script + " " + command))
+                Logger.LogEx("API client '{0}' sends the command '{1}' to script {2} (only logged the first time).", GetConnectionName(client), command, script);
 
             switch (host.SendScriptCommand(script, command, out object result))
             {
@@ -378,7 +387,8 @@ namespace Manager.Managers
                 }
             }
 
-            Logger.LogDebugEx("API client '{0}' calls the native {1}.", GetConnectionName(client), context.Name);
+            if (IsFirstTime(client, "native " + context.Name))
+                Logger.LogEx("API client '{0}' calls the native {1} (only logged the first time).", GetConnectionName(client), context.Name);
 
             object result = host.CallNative(context.Name, context.Arguments);
             SendSuccess(client, RemoteMessageID.Game_CallNativeResponse, new NativeCallResult(result, context.Arguments));
@@ -390,6 +400,7 @@ namespace Manager.Managers
         {
             this.host = host;
             connectionNames = new Dictionary<Connection, string>();
+            requests = CreateRequestHandlers();
 
             RiptideLogger.Initialize(null, null, x => Logger.LogWarning("[Riptide] " + x), x => Logger.LogError("[Riptide] " + x), false);
 
@@ -420,6 +431,7 @@ namespace Manager.Managers
             }
 
             connectionNames.Clear();
+            loggedRequests.Clear();
 
             disposed = true;
         }
@@ -472,6 +484,7 @@ namespace Manager.Managers
 
             server.Stop();
             connectionNames.Clear();
+            loggedRequests.Clear();
 
             if (!server.IsRunning)
                 Logger.Log("[RemoteConnectionManager] Stopped.");
@@ -510,6 +523,14 @@ namespace Manager.Managers
             }
         }
 
+        /// <summary>For log lines about requests a client may send every frame.</summary>
+        private bool IsFirstTime(Connection client, string what)
+        {
+            if (!loggedRequests.TryGetValue(client, out HashSet<string> logged))
+                loggedRequests[client] = logged = new HashSet<string>();
+
+            return logged.Count < MaxLoggedRequests && logged.Add(what);
+        }
         private void LogNotAllowed(Connection client, RemoteMessageID request)
         {
             Logger.LogWarningEx("[RemoteConnectionManager] Refused {0} of '{1}': the API settings do not allow it.", request, GetConnectionName(client));

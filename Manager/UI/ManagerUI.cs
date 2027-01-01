@@ -12,17 +12,17 @@ namespace Manager.UI
     internal static class ManagerUI
     {
 
-        public static bool IsConfigUIOpened;
+        public static bool IsOpen;
 
         public static void DoUI(IntPtr devicePtr)
         {
             PublicFieldsWindow.DrawAll();
 
-            if (!IsConfigUIOpened)
+            if (!IsOpen)
                 return;
 
             ImGuiIV.SetNextWindowSize(new Vector2(800f, 800f), eImGuiCond.FirstUseEver);
-            if (ImGuiIV.Begin("IV-SDK .NET Manager###ManagerDesign", ref IsConfigUIOpened) && ImGuiIV.BeginTabBar("tabBar1"))
+            if (ImGuiIV.Begin("IV-SDK .NET Manager###ManagerDesign", ref IsOpen) && ImGuiIV.BeginTabBar("tabBar1"))
             {
 #if DEBUG
                 DebugTab.Draw(devicePtr);

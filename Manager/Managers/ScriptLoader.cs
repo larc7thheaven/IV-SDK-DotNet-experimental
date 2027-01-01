@@ -128,7 +128,7 @@ namespace Manager.Managers
                 Logger.LogWarningEx("Not loading script '{0}' because it is already loaded.", scriptFileInfo.FileName);
                 return false;
             }
-            if (scriptFileInfo.IsScriptHookDotNetScript && !AreSHDNScriptsAllowed())
+            if (scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet && !AreSHDNScriptsAllowed())
                 return false;
 
             try
@@ -137,7 +137,7 @@ namespace Manager.Managers
                 using (FileStream fs = scriptFileInfo.OpenStream())
                     assembly = Assembly.Load(Helper.GetByteArray(fs)); // from memory, so the file can be replaced while the game runs
 
-                return scriptFileInfo.IsScriptHookDotNetScript
+                return scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet
                     ? RegisterScriptsFromSHDNAssembly(scriptFileInfo, assembly)
                     : RegisterScriptFromIVSDKDotNetAssembly(scriptFileInfo, assembly);
             }

@@ -42,17 +42,42 @@ namespace IVSDKDotNet
 		if (!File::Exists(FilePath))
 			return false;
 
-		// Write file with content
-		File::WriteAllText(FilePath, BuildAndReturnSettingsFileContent());
+		try
+		{
+			File::WriteAllText(FilePath, BuildAndReturnSettingsFileContent());
+			return true;
+		}
+		catch (IOException^ ex)
+		{
+			Logger::LogErrorEx("[SettingsFile] Could not save {0}: {1}", FilePath, ex->Message);
+		}
+		catch (UnauthorizedAccessException^ ex) // Read-only, for example
+		{
+			Logger::LogErrorEx("[SettingsFile] Could not save {0}: {1}", FilePath, ex->Message);
+		}
 
-		return true;
+		return false;
 	}
 	bool SettingsFile::Load()
 	{
 		if (!File::Exists(FilePath))
 			return false;
 
-		array<String^>^ lines = File::ReadAllLines(FilePath);
+		array<String^>^ lines;
+		try
+		{
+			lines = File::ReadAllLines(FilePath);
+		}
+		catch (IOException^ ex)
+		{
+			Logger::LogErrorEx("[SettingsFile] Could not read {0}: {1}", FilePath, ex->Message);
+			return false;
+		}
+		catch (UnauthorizedAccessException^ ex)
+		{
+			Logger::LogErrorEx("[SettingsFile] Could not read {0}: {1}", FilePath, ex->Message);
+			return false;
+		}
 
 		Clear();
 
@@ -296,16 +321,8 @@ namespace IVSDKDotNet
 		if (!m_dSections->ContainsKey(section))
 			return false;
 
-		IniSectionValue^ c = m_dSections[section];
-
-		if (c)
-		{
-			c->Values->Clear();
-			m_dSections[section] = nullptr;
-			return true;
-		}
-
-		return false;
+		m_dSections[section] = nullptr;
+		return true;
 	}
 	int SettingsFile::GetTotalLineCount()
 	{
@@ -325,72 +342,60 @@ namespace IVSDKDotNet
 	}
 
 	// - - - Get/Set values - - -
+	Dictionary<String^, String^>^ SettingsFile::FindValues(String^ section)
+	{
+		String^ name = "$Default";
+		if (!String::IsNullOrWhiteSpace(section))
+			name = section->Trim();
+
+		IniSectionValue^ values;
+		m_dSections->TryGetValue(name, values);
+
+		return values ? values->Values : nullptr; // A section without keys has no values object
+	}
 	String^ SettingsFile::GetValue(String^ section, String^ key, String^ defaultValue)
 	{
 		if (String::IsNullOrWhiteSpace(key))
 			return defaultValue;
 
-		key = key->TrimStart()->TrimEnd();
+		Dictionary<String^, String^>^ values = FindValues(section);
+		String^ value;
 
-		// Get value from $Default section if it exists
-		if (String::IsNullOrWhiteSpace(section))
-		{
-			if (!m_dSections->ContainsKey("$Default"))
-				return defaultValue;
-			if (!m_dSections["$Default"]) // ClearSection leaves the section without values
-				return defaultValue;
-			if (!m_dSections["$Default"]->Values->ContainsKey(key))
-				return defaultValue;
-
-			return m_dSections["$Default"]->Values[key];
-		}
-
-		section = section->TrimStart()->TrimEnd();
-
-		if (!m_dSections->ContainsKey(section))
-			return defaultValue;
-		if (!m_dSections[section])
-			return defaultValue;
-		if (!m_dSections[section]->Values)
-			return defaultValue;
-		if (!m_dSections[section]->Values->ContainsKey(key))
-			return defaultValue;
-
-		return m_dSections[section]->Values[key];
+		return values && values->TryGetValue(key->Trim(), value) ? value : defaultValue;
 	}
 	bool SettingsFile::SetValue(String^ section, String^ key, String^ value)
 	{
 		if (String::IsNullOrWhiteSpace(key))
 			return false;
 
-		key = key->TrimStart()->TrimEnd();
+		key = key->Trim();
+		Dictionary<String^, String^>^ values = FindValues(section);
 
-		// Set value in $Default section if it exists
-		if (String::IsNullOrWhiteSpace(section))
+		if (!values || !values->ContainsKey(key))
+			return false;
+
+		values[key] = value;
+		return true;
+	}
+
+	// Reads the numbers of a value such as "X:1.5:Y:2". False when one is missing or not a number.
+	bool SettingsFile::TryGetComponents(String^ section, String^ key, array<float>^ components)
+	{
+		String^ str = GetValue(section, key, "");
+		if (String::IsNullOrWhiteSpace(str))
+			return false;
+
+		array<String^>^ parts = str->Split(s_aVectorSeparator, StringSplitOptions::None);
+
+		if (parts->Length < components->Length * 2)
+			return false;
+
+		for (int i = 0; i < components->Length; i++)
 		{
-			if (!m_dSections->ContainsKey("$Default"))
+			if (!float::TryParse(parts[i * 2 + 1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, components[i]))
 				return false;
-			if (!m_dSections["$Default"]) // ClearSection leaves the section without values
-				return false;
-			if (!m_dSections["$Default"]->Values->ContainsKey(key))
-				return false;
-
-			m_dSections["$Default"]->Values[key] = value;
-			return true;
 		}
 
-		section = section->TrimStart()->TrimEnd();
-
-		if (!m_dSections->ContainsKey(section))
-			return false;
-		if (!m_dSections[section])
-			return false;
-		if (!m_dSections[section]->Values)
-			return false;
-		if (!m_dSections[section]->Values->ContainsKey(key))
-			return false;
-
-		m_dSections[section]->Values[key] = value;
 		return true;
 	}
 
@@ -496,27 +501,9 @@ namespace IVSDKDotNet
 
 		if (values->Length > 7)
 		{
-			bool parsing1Succeeded = false;
-			bool parsing2Succeeded = false;
-			bool parsing3Succeeded = false;
-			bool parsing4Succeeded = false;
+			int a, r, g, b;
 
-			int a = 0;
-			int r = 0;
-			int g = 0;
-			int b = 0;
-
-			// Parsing
-			if (Int32::TryParse(values[1], a))
-				parsing1Succeeded = true;
-			if (Int32::TryParse(values[3], r))
-				parsing2Succeeded = true;
-			if (Int32::TryParse(values[5], g))
-				parsing3Succeeded = true;
-			if (Int32::TryParse(values[7], b))
-				parsing4Succeeded = true;
-
-			if (parsing1Succeeded && parsing2Succeeded && parsing3Succeeded && parsing4Succeeded)
+			if (Int32::TryParse(values[1], a) && Int32::TryParse(values[3], r) && Int32::TryParse(values[5], g) && Int32::TryParse(values[7], b))
 				return Color::FromArgb(a, r, g, b);
 		}
 
@@ -556,43 +543,11 @@ namespace IVSDKDotNet
 #pragma region Quaternion
 	Quaternion SettingsFile::GetQuaternion(String^ section, String^ key, Quaternion defaultValue)
 	{
-		String^ str = GetValue(section, key, "");
-		if (String::IsNullOrWhiteSpace(str))
-			return defaultValue;
-
-		array<String^>^ values = str->Split(s_aVectorSeparator, StringSplitOptions::None);
-
-		if (values->Length > 7)
-		{
-			bool parsing1Succeeded = false;
-			bool parsing2Succeeded = false;
-			bool parsing3Succeeded = false;
-			bool parsing4Succeeded = false;
-
-			float x = 0.0F;
-			float y = 0.0F;
-			float z = 0.0F;
-			float w = 0.0F;
-
-			// Parsing
-			if (float::TryParse(values[1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, x))
-				parsing1Succeeded = true;
-			if (float::TryParse(values[3], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, y))
-				parsing2Succeeded = true;
-			if (float::TryParse(values[5], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, z))
-				parsing3Succeeded = true;
-			if (float::TryParse(values[7], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, w))
-				parsing4Succeeded = true;
-
-			if (parsing1Succeeded && parsing2Succeeded && parsing3Succeeded && parsing4Succeeded)
-				return Quaternion(x, y, z, w);
-		}
-
-		return defaultValue;
+		array<float>^ v = gcnew array<float>(4);
+		return TryGetComponents(section, key, v) ? Quaternion(v[0], v[1], v[2], v[3]) : defaultValue;
 	}
 	bool SettingsFile::SetQuaternion(String^ section, String^ key, Quaternion value)
 	{
-		CultureInfo^ invariantCulture = CultureInfo::InvariantCulture;
 		return SettingsFile::SetValue(section, key, String::Format("X:{0}:Y:{1}:Z:{2}:W:{3}",
 			value.X.ToString(s_cInvariantCulture),
 			value.Y.ToString(s_cInvariantCulture),
@@ -604,32 +559,8 @@ namespace IVSDKDotNet
 #pragma region Vector2
 	Vector2 SettingsFile::GetVector2(String^ section, String^ key, Vector2 defaultValue)
 	{
-		String^ str = GetValue(section, key, "");
-		if (String::IsNullOrWhiteSpace(str))
-			return defaultValue;
-
-		array<String^>^ values = str->Split(s_aVectorSeparator, StringSplitOptions::None);
-		CultureInfo^ invariantCulture = CultureInfo::InvariantCulture;
-
-		if (values->Length > 3)
-		{
-			bool parsing1Succeeded = false;
-			bool parsing2Succeeded = false;
-
-			float x = 0.0F;
-			float y = 0.0F;
-
-			// Parsing
-			if (float::TryParse(values[1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, x))
-				parsing1Succeeded = true;
-			if (float::TryParse(values[3], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, y))
-				parsing2Succeeded = true;
-
-			if (parsing1Succeeded && parsing2Succeeded)
-				return Vector2(x, y);
-		}
-
-		return defaultValue;
+		array<float>^ v = gcnew array<float>(2);
+		return TryGetComponents(section, key, v) ? Vector2(v[0], v[1]) : defaultValue;
 	}
 	bool SettingsFile::SetVector2(String^ section, String^ key, Vector2 value)
 	{
@@ -642,35 +573,8 @@ namespace IVSDKDotNet
 #pragma region Vector3
 	Vector3 SettingsFile::GetVector3(String^ section, String^ key, Vector3 defaultValue)
 	{
-		String^ str = GetValue(section, key, "");
-		if (String::IsNullOrWhiteSpace(str))
-			return defaultValue;
-
-		array<String^>^ values = str->Split(s_aVectorSeparator, StringSplitOptions::None);
-
-		if (values->Length > 5)
-		{
-			bool parsing1Succeeded = false;
-			bool parsing2Succeeded = false;
-			bool parsing3Succeeded = false;
-
-			float x = 0.0F;
-			float y = 0.0F;
-			float z = 0.0F;
-
-			// Parsing
-			if (float::TryParse(values[1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, x))
-				parsing1Succeeded = true;
-			if (float::TryParse(values[3], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, y))
-				parsing2Succeeded = true;
-			if (float::TryParse(values[5], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, z))
-				parsing3Succeeded = true;
-
-			if (parsing1Succeeded && parsing2Succeeded && parsing3Succeeded)
-				return Vector3(x, y, z);
-		}
-
-		return defaultValue;
+		array<float>^ v = gcnew array<float>(3);
+		return TryGetComponents(section, key, v) ? Vector3(v[0], v[1], v[2]) : defaultValue;
 	}
 	bool SettingsFile::SetVector3(String^ section, String^ key, Vector3 value)
 	{
@@ -684,39 +588,8 @@ namespace IVSDKDotNet
 #pragma region Vector4
 	Vector4 SettingsFile::GetVector4(String^ section, String^ key, Vector4 defaultValue)
 	{
-		String^ str = GetValue(section, key, "");
-		if (String::IsNullOrWhiteSpace(str))
-			return defaultValue;
-
-		array<String^>^ values = str->Split(s_aVectorSeparator, StringSplitOptions::None);
-
-		if (values->Length > 7)
-		{
-			bool parsing1Succeeded = false;
-			bool parsing2Succeeded = false;
-			bool parsing3Succeeded = false;
-			bool parsing4Succeeded = false;
-
-			float x = 0.0F;
-			float y = 0.0F;
-			float z = 0.0F;
-			float w = 0.0F;
-
-			// Parsing
-			if (float::TryParse(values[1], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, x))
-				parsing1Succeeded = true;
-			if (float::TryParse(values[3], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, y))
-				parsing2Succeeded = true;
-			if (float::TryParse(values[5], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, z))
-				parsing3Succeeded = true;
-			if (float::TryParse(values[7], NumberStyles::Float | NumberStyles::AllowThousands, CultureInfo::InvariantCulture, w))
-				parsing4Succeeded = true;
-
-			if (parsing1Succeeded && parsing2Succeeded && parsing3Succeeded && parsing4Succeeded)
-				return Vector4(x, y, z, w);
-		}
-
-		return defaultValue;
+		array<float>^ v = gcnew array<float>(4);
+		return TryGetComponents(section, key, v) ? Vector4(v[0], v[1], v[2], v[3]) : defaultValue;
 	}
 	bool SettingsFile::SetVector4(String^ section, String^ key, Vector4 value)
 	{

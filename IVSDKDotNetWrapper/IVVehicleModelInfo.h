@@ -103,6 +103,7 @@ namespace IVSDKDotNet
 			IVVehicleStructure^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeVehicleModelInfo, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativeVehicleModelInfo->m_pVehicleStruct, nullptr);
 				return gcnew IVVehicleStructure(NativeVehicleModelInfo->m_pVehicleStruct);
 			}
 			void set(IVVehicleStructure^ value)

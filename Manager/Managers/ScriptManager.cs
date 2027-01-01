@@ -12,6 +12,7 @@ using IVSDKDotNet;
 using Manager.Classes;
 using Manager.Classes.Scripts;
 using Manager.ScriptHookDotNet;
+using Manager.UI;
 
 namespace Manager.Managers
 {
@@ -602,7 +603,7 @@ namespace Manager.Managers
             RaiseOnAll("IngameStartup", fs => fs.RaiseIngameStartup());
         }
 
-        public static void RaiseOnD3D9Frame(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
+        public static void RaiseOnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             RaiseOnAll("OnImGuiRendering", fs =>
             {
@@ -628,7 +629,7 @@ namespace Manager.Managers
         }
         public static void RaiseOnConsoleCommand(string command, string[] args)
         {
-            // IV-SDK .NET scripts register their console commands with ConsoleUI instead
+            // IV-SDK .NET scripts only get the commands they registered, see ExecuteConsoleCommand
             RaiseInputEventOnAll("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args), includeIVSDKDotNetScripts: false);
         }
         public static void RaiseBoundPhoneNumberAction(string currentNumberInput)

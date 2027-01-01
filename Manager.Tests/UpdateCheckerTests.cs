@@ -1,3 +1,4 @@
+using Manager.Classes.Downloads;
 using Manager.Classes;
 using Xunit;
 
@@ -16,6 +17,17 @@ namespace Manager.Tests
             Assert.Equal(expected, info.NewVersion);
             Assert.Equal(expected != null, info.NewVersionAvailable);
             Assert.True(info.IsSilentCheck);
+        }
+
+        [Theory]
+        [InlineData("1.9.1.0", true)]
+        [InlineData("1.10\r\n", true)]
+        [InlineData("<html>Please log in</html>", false)]
+        [InlineData("", false)]
+        [InlineData(null, false)]
+        public void IsVersion_RefusesADownloadThatIsNoVersion(string downloaded, bool expected)
+        {
+            Assert.Equal(expected, VersionHelper.IsVersion(downloaded));
         }
 
         [Fact]

@@ -53,7 +53,13 @@ namespace IVSDKDotNet
 		/// <returns>The absolut address.</returns>
 		static uint32_t GetAbsoluteAddress(uint32_t addr);
 
+		/// <summary>
+		/// Despite its name this returns the address, not the value stored there. Same as GetAbsoluteAddress(addr1070, addr1080).
+		/// </summary>
 		static uint32_t GetValue(uint32_t addr1070, uint32_t addr1080);
+		/// <summary>
+		/// Writes a value to the address for the running game version.
+		/// </summary>
 		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080);
 
 		static uint32_t ReadMemory(UIntPtr addr, bool vp)

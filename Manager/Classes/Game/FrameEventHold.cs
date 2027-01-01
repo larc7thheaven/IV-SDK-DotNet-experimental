@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Manager.Classes
+namespace Manager.Classes.Game
 {
     /// <summary>
     /// Decides when the per-frame events (ProcessCamera, ProcessAutomobile, ProcessPad, Drawing, ImGui drawing, KeyDown) are held back from scripts.

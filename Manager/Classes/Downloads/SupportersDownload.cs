@@ -4,7 +4,7 @@ using System.Net;
 
 using Newtonsoft.Json;
 
-namespace Manager.Classes
+namespace Manager.Classes.Downloads
 {
     /// <summary>Downloads the names of the Patreon / Ko-fi supporters for the About tab, one tier after the other.</summary>
     internal sealed class SupportersDownload

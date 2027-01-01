@@ -69,32 +69,21 @@ void ImGuiDraw::UninitializeImGui()
 }
 void ImGuiDraw::DoDockspace()
 {
-	static bool opt_fullscreen = true;
-	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None | ImGuiDockNodeFlags_PassthruCentralNode;
+	const ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_PassthruCentralNode;
 
 	// We are using the ImGuiWindowFlags_NoDocking flag to make the parent window not dockable into,
 	// because it would be confusing to have two docking targets within each others.
-	ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoDocking;
-	if (opt_fullscreen)
-	{
-		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(viewport->WorkPos);
-		ImGui::SetNextWindowSize(viewport->WorkSize);
-		ImGui::SetNextWindowViewport(viewport->ID);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-		window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
-		window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
-	}
-	else
-	{
-		dockspace_flags &= ~ImGuiDockNodeFlags_PassthruCentralNode;
-	}
+	// The dockspace draws the background itself and lets the input through its empty middle, so this window has none.
+	const ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
+		| ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus
+		| ImGuiWindowFlags_NoBackground;
 
-	// When using ImGuiDockNodeFlags_PassthruCentralNode, DockSpace() will render our background
-	// and handle the pass-thru hole, so we ask Begin() to not render a background.
-	if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
-		window_flags |= ImGuiWindowFlags_NoBackground;
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->WorkPos);
+	ImGui::SetNextWindowSize(viewport->WorkSize);
+	ImGui::SetNextWindowViewport(viewport->ID);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
 	// Important: note that we proceed even if Begin() returns false (aka window is collapsed).
 	// This is because we want to keep our DockSpace() active. If a DockSpace() is inactive,
@@ -106,8 +95,7 @@ void ImGuiDraw::DoDockspace()
 	// Store ID of the dockspace window so we can exclude this window in certain functions if we have to
 	ImGuiIV::DockspaceWindowID = ImGui::GetCurrentWindowRead()->ID;
 
-	if (opt_fullscreen)
-		ImGui::PopStyleVar(2);
+	ImGui::PopStyleVar(2);
 
 	// Submit the DockSpace
 	ImGuiIO& io = ImGui::GetIO();
@@ -367,5 +355,113 @@ void ImGuiDraw::OnAfterD3D9DeviceReset()
 	{
 		ImGui_ImplDX9_CreateDeviceObjects();
 		ReportDeviceObjectsState("after a device reset");
+	}
+}
+
+// Controls with a middle position: 128 is "not moved". With 0 the player walks or looks in one direction.
+static bool IsLookAxis(ePadControls control)
+{
+	switch (control)
+	{
+		case ePadControls::INPUT_LOOK_LEFT:
+		case ePadControls::INPUT_LOOK_RIGHT:
+		case ePadControls::INPUT_LOOK_UP:
+		case ePadControls::INPUT_LOOK_DOWN:
+		case ePadControls::INPUT_MOUSE_UD:
+		case ePadControls::INPUT_MOUSE_LR:
+			return true;
+	}
+	return false;
+}
+static bool IsMoveAxis(ePadControls control)
+{
+	switch (control)
+	{
+		case ePadControls::INPUT_MOVE_LEFT:
+		case ePadControls::INPUT_MOVE_RIGHT:
+		case ePadControls::INPUT_MOVE_UP:
+		case ePadControls::INPUT_MOVE_DOWN:
+		case ePadControls::INPUT_VEH_MOVE_LEFT:
+		case ePadControls::INPUT_VEH_MOVE_RIGHT:
+		case ePadControls::INPUT_VEH_MOVE_UP:
+		case ePadControls::INPUT_VEH_MOVE_DOWN:
+		case ePadControls::INPUT_VEH_MOVE_LEFT_2:
+		case ePadControls::INPUT_VEH_MOVE_RIGHT_2:
+			return true;
+	}
+	return false;
+}
+static bool IsAxisOfMouseAndKeyboard(ePadControls control)
+{
+	switch (control)
+	{
+		case ePadControls::INPUT_VEH_GUN_LEFT:
+		case ePadControls::INPUT_VEH_GUN_RIGHT:
+		case ePadControls::INPUT_VEH_GUN_UP:
+		case ePadControls::INPUT_VEH_GUN_DOWN:
+		case ePadControls::INPUT_FRONTEND_AXIS_X:
+		case ePadControls::INPUT_FRONTEND_AXIS_Y:
+		case ePadControls::INPUT_FRONTEND_RIGHT_AXIS_X:
+		case ePadControls::INPUT_FRONTEND_RIGHT_AXIS_Y:
+		case ePadControls::INPUT_FRONTEND_AXIS_UD:
+		case ePadControls::INPUT_FRONTEND_AXIS_LR:
+		case ePadControls::INPUT_MOVE_KEY_STUNTJUMP:
+			return true;
+	}
+	return false;
+}
+static void SetControl(tPadValues* values, uint8_t value)
+{
+	values->m_nCurrentValue = value;
+	values->m_nLastValue = value;
+}
+
+// The pause key is about to be swallowed. Say so (at most every 2 s), with the reason, so a "the pause menu does not open"
+// report can be traced to the window that keeps the keyboard.
+static void ReportSwallowedPauseKey(CPad* pad)
+{
+	static ULONGLONG s_lastPauseLog = 0;
+	tPadValues* pause = &pad->m_aValues[(int)ePadControls::INPUT_FRONTEND_PAUSE];
+
+	if (pause->m_nCurrentValue == 0 || pause->m_nLastValue != 0 || GetTickCount64() - s_lastPauseLog <= 2000)
+		return;
+
+	s_lastPauseLog = GetTickCount64();
+	Logger::Log(String::Format("[ImGuiIV] The pause key was pressed but IV-SDK .NET keeps the keyboard from the game: {0} window(s) open (see the last 'Input to the game' line), forced cursor {1}. Close them (Manager window: OpenManagerWindowKey, console: OpenConsoleKey, cursor: SwitchCursorKey) to get the pause menu back.",
+		ImGuiIV::ActiveScriptWindows, ImGuiIV::ForceCursor ? "on" : "off"));
+}
+
+void ImGuiDraw::KeepInputFromGame(CPad* pad)
+{
+	if (!ImGuiIV::DisableMouseInput && !ImGuiIV::DisableKeyboardInput)
+		return;
+
+	// Only the pad mouse and keyboard belong to: this runs for every pad, and blanking the others too froze the controller
+	// of a second player while player 1 had a window open.
+	CPad* playerOnePad = CPad::GetPad();
+	if (!pad || pad != playerOnePad)
+		return;
+
+	bool isUsingController = *(bool*)((uint32_t)playerOnePad + 0x328C);
+	if (isUsingController)
+		return;
+
+	if (ImGuiIV::DisableKeyboardInput)
+		ReportSwallowedPauseKey(pad);
+
+	for (int i = 0; i < 187; i++)
+	{
+		tPadValues* values = &pad->m_aValues[i];
+		ePadControls control = (ePadControls)i;
+
+		if (IsLookAxis(control))
+		{
+			if (ImGuiIV::DisableMouseInput)
+				SetControl(values, 128);
+		}
+		else if (IsAxisOfMouseAndKeyboard(control))
+			SetControl(values, 128);
+		else if (ImGuiIV::DisableKeyboardInput)
+			SetControl(values, IsMoveAxis(control) ? 128 : 0);
 	}
 }

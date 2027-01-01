@@ -14,9 +14,6 @@ namespace IVSDKDotNet
 		// ======================================================================
 		ManagerScript::ManagerScript()
 		{
-			// If there already is a instance of the ManagerScript class. Delete this class.
-			if (ManagerScript::s_Instance)
-				delete this;
 		}
 
 		// ======================================================================
@@ -105,13 +102,17 @@ namespace IVSDKDotNet
 	{
 		IVSDKDotNet::Native::Natives::PRINT_STRING_WITH_LITERAL_STRING_NOW("STRING", str, time, true);
 	}
+	void Script::ShowSubtitleMessage(String^ str, int time)
+	{
+		ShowSubtitleMessage(str, (uint32_t)Math::Max(time, 0));
+	}
 	void Script::ShowSubtitleMessage(String^ str, ...array<System::Object^>^ args)
 	{
-		ShowSubtitleMessage(String::Format(str, args), 3000);
+		ShowSubtitleMessage(String::Format(str, args), 3000u);
 	}
 	void Script::ShowSubtitleMessage(String^ str)
 	{
-		ShowSubtitleMessage(str, 2000);
+		ShowSubtitleMessage(str, 2000u);
 	}
 
 	bool Script::IsKeyPressed(Keys key)

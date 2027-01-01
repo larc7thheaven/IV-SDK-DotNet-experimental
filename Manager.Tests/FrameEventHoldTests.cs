@@ -1,4 +1,5 @@
 using System;
+using Manager.Classes.Game;
 using Manager.Classes;
 using Xunit;
 

@@ -239,9 +239,21 @@ namespace HookDiag
 		return EXCEPTION_EXECUTE_HANDLER;
 	}
 
+	// The event came while IV-SDK .NET was still starting, so scripts never see it. Worth a line for the load events, which
+	// come once. The others run every frame.
+	static void NotReady(const char* eventName)
+	{
+		if (!strcmp(eventName, "gameLoadPriorityEvent") || !strcmp(eventName, "gameLoadEvent")
+			|| !strcmp(eventName, "ingameStartupEvent") || !strcmp(eventName, "mountDeviceEvent"))
+			Log("%s came before IV-SDK .NET was ready and was not passed on", eventName);
+	}
+
 	// No C++ objects with destructors in these: __try needs a frame without unwinding.
 	static void SafeInvoke(void(*f)(), const char* eventName)
 	{
+		if (!f)
+			return NotReady(eventName);
+
 		__try
 		{
 			f();
@@ -253,6 +265,9 @@ namespace HookDiag
 	template<typename T>
 	static void SafeInvoke(void(*f)(T*), T* arg, const char* eventName)
 	{
+		if (!f)
+			return NotReady(eventName);
+
 		__try
 		{
 			f(arg);

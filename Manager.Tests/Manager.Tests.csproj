@@ -14,7 +14,7 @@
   <ItemGroup>
     <Compile Include="..\Manager\AbortReason.cs" Link="Linked\AbortReason.cs" />
     <Compile Include="..\Manager\Classes\Config.cs" Link="Linked\Config.cs" />
-    <Compile Include="..\Manager\Classes\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
+    <Compile Include="..\Manager\Classes\Game\FrameEventHold.cs" Link="Linked\FrameEventHold.cs" />
     <Compile Include="..\Manager\Classes\IgnorePropertiesResolver.cs" Link="Linked\IgnorePropertiesResolver.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiAccess.cs" Link="Linked\ApiAccess.cs" />
     <Compile Include="..\Manager\Classes\Remote\ApiPayload.cs" Link="Linked\ApiPayload.cs" />
@@ -30,19 +30,19 @@
     <Compile Include="..\Manager\Classes\Scripts\FoundScript.cs" Link="Linked\FoundScript.cs" />
     <Compile Include="..\Manager\Classes\Scripts\IScriptHost.cs" Link="Linked\IScriptHost.cs" />
     <Compile Include="..\Manager\Classes\TextureCleanup.cs" Link="Linked\TextureCleanup.cs" />
-    <Compile Include="..\Manager\Managers\RemoteConnectionManager.cs" Link="Linked\RemoteConnectionManager.cs" />
+    <Compile Include="..\Manager\Classes\Remote\RemoteConnectionManager.cs" Link="Linked\RemoteConnectionManager.cs" />
     <Compile Include="..\Manager\Riptide\**\*.cs" LinkBase="Linked\Riptide" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptFileInfo.cs" Link="Linked\ScriptFileInfo.cs" />
     <Compile Include="..\Manager\Classes\Scripts\ScriptType.cs" Link="Linked\ScriptType.cs" />
     <Compile Include="..\Manager\Classes\SnapshotList.cs" Link="Linked\SnapshotList.cs" />
-    <Compile Include="..\Manager\Classes\SupportersDownload.cs" Link="Linked\SupportersDownload.cs" />
+    <Compile Include="..\Manager\Classes\Downloads\SupportersDownload.cs" Link="Linked\SupportersDownload.cs" />
     <Compile Include="..\Manager\Classes\Tasks\AdvancedTask.cs" Link="Linked\AdvancedTask.cs" />
     <Compile Include="..\Manager\Classes\Tasks\DelayedAction.cs" Link="Linked\DelayedAction.cs" />
     <Compile Include="..\Manager\Classes\Tasks\TaskUseCase.cs" Link="Linked\TaskUseCase.cs" />
     <Compile Include="..\Manager\Classes\Threading\Dispatcher.cs" Link="Linked\Dispatcher.cs" />
     <Compile Include="..\Manager\Classes\Threading\GenericThread.cs" Link="Linked\GenericThread.cs" />
     <Compile Include="..\Manager\Classes\Threading\NetThread.cs" Link="Linked\NetThread.cs" />
-    <Compile Include="..\Manager\Classes\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
+    <Compile Include="..\Manager\Classes\Downloads\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <Compile Include="..\Manager\Extensions\ConcurrentQueueExtensions.cs" Link="Linked\ConcurrentQueueExtensions.cs" />
     <Compile Include="..\Manager\Extensions\IntPtrExtensions.cs" Link="Linked\IntPtrExtensions.cs" />
     <Compile Include="..\Manager\Managers\DelayedActionManager.cs" Link="Linked\DelayedActionManager.cs" />

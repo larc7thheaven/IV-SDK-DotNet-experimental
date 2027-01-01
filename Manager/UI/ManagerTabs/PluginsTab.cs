@@ -65,7 +65,7 @@ namespace Manager.UI.ManagerTabs
                     if (ImGuiIV.CollapsingHeader(string.Format("{0} by {1}##IVSDKDotNetManagerPlugin", instance.DisplayName, instance.Author)))
                     {
                         // Allow plugin to draw their own stuff within this CollapsingHeader
-                        PluginManager.RaiseOnImGuiManagerRenderingEvent(plugin, devicePtr);
+                        PluginManager.RaiseOnImGuiManagerRendering(plugin, devicePtr);
                     }
 
                     // The plugin threw while drawing and got unloaded
@@ -98,9 +98,9 @@ namespace Manager.UI.ManagerTabs
             if (!plugin.IsReady()) // clicked twice, or it was unloaded meanwhile
                 return false;
 
-            if (!plugin.CanBeAborted(AbortReason.Manual, false))
+            if (!plugin.CanBeUnloaded(AbortReason.Manual, false))
             {
-                UserNotices.Notify(NotificationType.Info, 5d, string.Format("Plugin {0} cannot be unloaded.", plugin.GetEntryPointName() ?? plugin.FileName), "The Plugin is set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_ABORTED");
+                UserNotices.Notify(NotificationType.Info, 5d, string.Format("Plugin {0} cannot be unloaded.", plugin.GetEntryPointName() ?? plugin.FileName), "The Plugin is set to never allow unloads except if it creates an error.", "PLUGIN_CANNOT_BE_UNLOADED");
                 return false;
             }
 

@@ -47,13 +47,7 @@ namespace IVSDKDotNet
 
 	uint32_t MemoryAccess::GetValue(uint32_t addr1070, uint32_t addr1080)
 	{
-		switch (m_eGameVersion)
-		{
-			case eGameVersion::VERSION_1070: return m_baseAddress + addr1070;
-			case eGameVersion::VERSION_1080: return m_baseAddress + addr1080;
-		}
-
-		return 0;
+		return GetAbsoluteAddress(addr1070, addr1080);
 	}
 	void MemoryAccess::SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080)
 	{

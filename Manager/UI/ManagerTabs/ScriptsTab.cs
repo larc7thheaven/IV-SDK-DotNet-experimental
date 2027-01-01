@@ -147,46 +147,33 @@ namespace Manager.UI.ManagerTabs
             if (!ImGuiIV.BeginTable("table2", 2, eImGuiTableFlags.BordersInnerH | eImGuiTableFlags.BordersInnerV | eImGuiTableFlags.BordersOuterH | eImGuiTableFlags.BordersOuterV))
                 return;
 
-            bool showNoAbortForced = fs.IsIVSDKDotNetScript && fs.IsReady();
-
             ImGuiIV.TableSetupColumn("Property", eImGuiTableColumnFlags.WidthFixed, 150);
             ImGuiIV.TableSetupColumn("Value");
             ImGuiIV.TableHeadersRow();
-            ImGuiIV.TableNextRow(0, 0);
-            ImGuiIV.TableSetColumnIndex(0);
 
-            // Property names
-            ImGuiIV.TextUnformatted("Type");
-            ImGuiIV.TextUnformatted("ID");
-            ImGuiIV.TextUnformatted("Actual Name");
-            ImGuiIV.TextUnformatted("File Name");
-            ImGuiIV.TextUnformatted("Path");
-            ImGuiIV.TextUnformatted("Active Tasks");
-            ImGuiIV.TextUnformatted("Uses Threaded Tick");
-            if (showNoAbortForced)
-                ImGuiIV.TextUnformatted("No Abort Forced");
-            ImGuiIV.TextUnformatted("Was Constructed");
-            ImGuiIV.TextUnformatted("Is Ready");
-            ImGuiIV.TextUnformatted("Is Running");
-
-            // Values, in the same order
-            ImGuiIV.TableNextColumn(1);
-
-            ImGuiIV.TextUnformatted(fs.ScriptType.ToString());
-            ImGuiIV.TextUnformatted(fs.ID.ToString());
-            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.GetEntryPointName() ?? "-"));
-            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.TheFileInfo.FileName));
-            ImGuiIV.TextUnformatted(ImText.ForUnformatted(fs.TheFileInfo.FullPath));
+            DrawDetail("Type", fs.ScriptType);
+            DrawDetail("ID", fs.ID);
+            DrawDetail("Actual Name", fs.GetEntryPointName() ?? "-");
+            DrawDetail("File Name", fs.TheFileInfo.FileName);
+            DrawDetail("Path", fs.TheFileInfo.FullPath);
             ImGuiIV.SetItemTooltip(ImText.ForFormatted(fs.TheFileInfo.FullPath));
-            ImGuiIV.TextUnformatted(TaskManager.GetActiveTasksCountOf(fs.ID).ToString());
-            ImGuiIV.TextUnformatted((fs.ThreadID != -1).ToString());
-            if (showNoAbortForced)
-                ImGuiIV.TextUnformatted((fs.GetTheScriptObject() is Script script && script.ForceNoAbort).ToString());
-            ImGuiIV.TextUnformatted(fs.WasConstructed().ToString());
-            ImGuiIV.TextUnformatted(fs.IsReady().ToString());
-            ImGuiIV.TextUnformatted(fs.Running.ToString());
+            DrawDetail("Active Tasks", TaskManager.GetActiveTasksCountOf(fs.ID));
+            DrawDetail("Uses Threaded Tick", fs.ThreadID != -1);
+            if (fs.GetTheScriptObject() is Script script)
+                DrawDetail("No Abort Forced", script.ForceNoAbort);
+            DrawDetail("Was Constructed", fs.WasConstructed());
+            DrawDetail("Is Ready", fs.IsReady());
+            DrawDetail("Is Running", fs.Running);
 
             ImGuiIV.EndTable();
+        }
+        private static void DrawDetail(string name, object value)
+        {
+            ImGuiIV.TableNextRow(0, 0);
+            ImGuiIV.TableSetColumnIndex(0);
+            ImGuiIV.TextUnformatted(name);
+            ImGuiIV.TableSetColumnIndex(1);
+            ImGuiIV.TextUnformatted(ImText.ForUnformatted(value.ToString()));
         }
 
         /// <summary>

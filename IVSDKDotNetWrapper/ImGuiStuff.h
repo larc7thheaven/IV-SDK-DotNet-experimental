@@ -339,6 +339,7 @@ namespace IVSDKDotNet
 		}
 
 		// Text
+		/// <param name="textEnd">Not used. ImGui wants a position inside the text here, which a separate string cannot be. Pass a shorter text instead.</param>
 		void AddText(IntPtr fontPtr, float fontSize, Vector2 pos, Color color, String^ textBegin, String^ textEnd, float wrapWidth)
 		{
 			if (!IsValid)
@@ -349,10 +350,6 @@ namespace IVSDKDotNet
 			Utf8Context ctx;
 
 			const char* _textBegin = ctx.ToUtf8(textBegin);
-			const char* _textEnd = (const char*)0;
-
-			if (!String::IsNullOrWhiteSpace(textEnd))
-				_textEnd = ctx.ToUtf8(textEnd);
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
 
@@ -365,7 +362,7 @@ namespace IVSDKDotNet
 				Vector2ToImVec2(pos),
 				ColorToImU32(color),
 				_textBegin,
-				_textEnd,
+				nullptr,
 				wrapWidth,
 				nullptr);
 
@@ -387,7 +384,6 @@ namespace IVSDKDotNet
 			Utf8Context ctx;
 
 			const char* _textBegin = ctx.ToUtf8(textBegin);
-			const char* _textEnd = (const char*)0;
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
 
@@ -400,7 +396,7 @@ namespace IVSDKDotNet
 				Vector2ToImVec2(pos),
 				ColorToImU32(color),
 				_textBegin,
-				_textEnd,
+				nullptr,
 				0.0F,
 				nullptr);
 
@@ -417,7 +413,6 @@ namespace IVSDKDotNet
 			Utf8Context ctx;
 
 			const char* _textBegin = ctx.ToUtf8(textBegin);
-			const char* _textEnd = (const char*)0;
 
 			canvasDrawList->AddText(
 				nullptr,
@@ -425,11 +420,12 @@ namespace IVSDKDotNet
 				Vector2ToImVec2(pos),
 				ColorToImU32(color),
 				_textBegin,
-				_textEnd,
+				nullptr,
 				0.0F,
 				nullptr);
 		}
 
+		/// <param name="textEnd">Not used. ImGui wants a position inside the text here, which a separate string cannot be. Pass a shorter text instead.</param>
 		void AddText(IntPtr fontPtr, Vector2 pos, Color color, String^ textBegin, String^ textEnd)
 		{
 			if (!IsValid)
@@ -440,10 +436,6 @@ namespace IVSDKDotNet
 			Utf8Context ctx;
 
 			const char* _textBegin = ctx.ToUtf8(textBegin);
-			const char* _textEnd = (const char*)0;
-
-			if (!String::IsNullOrWhiteSpace(textEnd))
-				_textEnd = ctx.ToUtf8(textEnd);
 
 			ImFont* imFont = fontPtr == IntPtr::Zero ? nullptr : (ImFont*)fontPtr.ToPointer();
 
@@ -456,7 +448,7 @@ namespace IVSDKDotNet
 				Vector2ToImVec2(pos),
 				ColorToImU32(color),
 				_textBegin,
-				_textEnd,
+				nullptr,
 				0.0F,
 				nullptr);
 

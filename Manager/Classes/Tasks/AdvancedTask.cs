@@ -171,25 +171,23 @@ namespace Manager.Classes.Tasks
         }
         #endregion
 
-        /// <summary>The function of a timer: runs <paramref name="actionToExecute"/> until the task is cancelled.</summary>
-        public static object TimerStatic(AdvancedTask advancedTask, Action actionToExecute)
+        /// <summary>The function of a timer: runs <paramref name="action"/> every <see cref="TimerInterval"/> milliseconds until the task is cancelled.</summary>
+        public void RunTimer(Action action)
         {
             try
             {
-                while (!advancedTask.IsCancellationRequested())
+                while (!IsCancellationRequested())
                 {
-                    if (!advancedTask.PauseTimer)
-                        actionToExecute?.Invoke();
+                    if (!PauseTimer)
+                        action?.Invoke();
 
-                    advancedTask.Wait(advancedTask.TimerInterval);
+                    Wait(TimerInterval);
                 }
             }
             catch (Exception ex)
             {
-                advancedTask.ReportFault(ex);
+                ReportFault(ex);
             }
-
-            return null;
         }
 
     }

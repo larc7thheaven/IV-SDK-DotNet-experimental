@@ -95,6 +95,7 @@ namespace IVSDKDotNet
 			IVValueHistory^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativePadValues, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativePadValues->m_pHistory, nullptr);
 				return gcnew IVValueHistory(NativePadValues->m_pHistory);
 			}
 			void set(IVValueHistory^ value)

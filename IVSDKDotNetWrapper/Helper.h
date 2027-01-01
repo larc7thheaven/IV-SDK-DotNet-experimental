@@ -19,6 +19,9 @@ namespace IVSDKDotNet
 
 		ref class Drawing
 		{
+		private:
+			static float ConvertAxis(float value, float resolution, IVSDKDotNet::Enums::eFontScaling sourceScaling, IVSDKDotNet::Enums::eFontScaling targetScaling);
+
 		public:
 			static float Helper::Drawing::ConvertUnitsToPixelX(float unitsX, float resolutionWidth);
 			static float Helper::Drawing::ConvertUnitsToPixelY(float unitsY, float resolutionHeight);

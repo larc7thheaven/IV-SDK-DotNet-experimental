@@ -6,6 +6,7 @@ using System.Reflection;
 using GTA;
 
 using Manager.Extensions;
+using Manager.Managers;
 
 using static IVSDKDotNet.Native.Natives;
 
@@ -83,7 +84,7 @@ namespace Manager.ScriptHookDotNet
 
             // Process the content cache (not even called with a wrong ScriptHookDotNet.dll: compiling it would throw)
             if (ScriptHookDotNetHasExpectedMembers)
-                SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle);
+                SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle, id => ScriptManager.GetFoundScript(id) != null);
         }
         public static void OnBeforeNewImGuiFrame()
         {

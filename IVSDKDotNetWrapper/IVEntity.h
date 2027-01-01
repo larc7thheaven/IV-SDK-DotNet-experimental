@@ -66,18 +66,26 @@ namespace IVSDKDotNet
 				NativeEntity->m_placement = v;
 			}
 		}
+		/// <summary>
+		/// The position and rotation of this entity. Some entities only have a position and a heading (see Placement):
+		/// reading their matrix gives IVMatrix.Zero, and setting it does nothing.
+		/// </summary>
 		property IVMatrix Matrix
 		{
 		public:
 			IVMatrix get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeEntity, IVMatrix::Zero);
+				NULLPTR_CHECK_WITH_RETURN(NativeEntity->m_pMatrix, IVMatrix::Zero);
 				return IVMatrix(NativeEntity->m_pMatrix);
 			}
 			void set(IVMatrix value)
 			{
 				NULLPTR_CHECK(NativeEntity);
-				NativeEntity->m_pMatrix = &value.ToCMatrix();
+				NULLPTR_CHECK(NativeEntity->m_pMatrix);
+
+				// Into the matrix the game allocated: the entity keeps the pointer, so it must not point to a local copy
+				*NativeEntity->m_pMatrix = value.ToCMatrix();
 			}
 		}
 		property uint32_t EntityFlags2

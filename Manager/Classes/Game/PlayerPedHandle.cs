@@ -2,7 +2,7 @@
 
 using IVSDKDotNet;
 
-namespace Manager.Classes
+namespace Manager.Classes.Game
 {
     /// <summary>Reads the pool handle of the player ped directly from the game. Works on any thread.</summary>
     internal static class PlayerPedHandle

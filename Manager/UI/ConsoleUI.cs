@@ -18,6 +18,8 @@ namespace Manager.UI
     {
 
         #region Variables
+        private const string SuggestionsPopupId = "ivsdkdotnetConsoleSuggestionsPopup";
+
         /// <summary>The commands of the Manager itself. Empty after the shutdown, which a script can still outlive for a moment.</summary>
         internal static LocalConsoleCommand[] LocalCommands { get; private set; } = Array.Empty<LocalConsoleCommand>();
 
@@ -94,7 +96,7 @@ namespace Manager.UI
 
         private static void DoSuggestionsPopup(Vector2 popupPos)
         {
-            if (!ImGuiIV.BeginPopup("ivsdkdotnetConsoleSuggestionsPopup", eImGuiWindowFlags.NoFocusOnAppearing))
+            if (!ImGuiIV.BeginPopup(SuggestionsPopupId, eImGuiWindowFlags.NoFocusOnAppearing))
                 return;
 
             ImGuiIV.SetWindowPos(popupPos);
@@ -104,7 +106,7 @@ namespace Manager.UI
             Vector2 windowSize = ImGuiIV.GetWindowSize();
             if (ImGuiIV.IsMouseHoveringRect(new RectangleF(windowPos.X, windowPos.Y, windowSize.X, windowSize.Y), false))
             {
-                ImGuiIV.SetWindowFocus("ivsdkdotnetConsoleSuggestionsPopup");
+                ImGuiIV.SetWindowFocus(SuggestionsPopupId);
                 isHoveringPopup = true;
             }
             else
@@ -317,7 +319,7 @@ namespace Manager.UI
             {
                 case eConsoleLogStyle.Default:
                     {
-                        if (string.Equals(Config.ImGuiStyle, "light", StringComparison.OrdinalIgnoreCase) && !Config.UseCustomThemeForManagerAndConsole)
+                        if (ImGuiStyleReset.GetConfiguredTheme() == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole)
                             return Color.FromArgb(alpha, 0, 0, 0);
                         else
                             return Color.FromArgb(alpha, 255, 255, 255);
@@ -330,24 +332,8 @@ namespace Manager.UI
         }
         #endregion
 
-        public static void DoUI()
+        private static void DrawLog()
         {
-            if (!IsConsoleOpen)
-                return;
-
-            // Get the main ImGui Viewport
-            ImGuiIV_Viewport vp = ImGuiIV.MainViewport;
-
-            // Begin the IV-SDK .NET Console Window
-            ImGuiIV.Begin("IV-SDK .NET Console", ref IsConsoleOpen, eImGuiWindowFlags.NoCollapse);
-            
-            if (vp.IsValid)
-            {
-                ImGuiIV.SetWindowPos(new Vector2(5f, 5f), eImGuiCond.FirstUseEver);
-                ImGuiIV.SetWindowSize(new Vector2(vp.Size.X - 10f, vp.Size.Y / 2.5f), eImGuiCond.FirstUseEver);
-            }
-
-            // Console log
             if (ImGuiIV.BeginListBox("##IVSDKDotNetConsoleLogLB", new Vector2(ImGuiIV.FloatMin, 2f * -ImGuiIV.GetTextLineHeightWithSpacing())))
             {
                 List<Logger.tLogItem> items = Logger.GetLogItems();
@@ -377,7 +363,71 @@ namespace Manager.UI
             Vector2 listBoxSize = ImGuiIV.GetItemRectSize();
 
             canScrollToEnd = !ImGuiIV.IsMouseHoveringRect(new RectangleF(listBoxItemRectMin.X, listBoxItemRectMin.Y, listBoxSize.X, listBoxSize.Y), false);
+        }
+
+        /// <summary>Changes the text of the input field. ImGui keeps its own copy while the field is active, so it has to let go of it first.</summary>
+        private static void ReplaceInput(string text)
+        {
+            ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
+            ImGuiIV.SetKeyboardFocusHere(-1);
+
+            input = text;
+
+            ImGuiIV.GetInputTextState("##inputTextBox").ClearSelection();
+        }
+        private static void PasteFromClipboard()
+        {
+            string text;
+            try
+            {
+                text = ClipboardText.Get();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarningEx("Could not paste from the clipboard: {0}", ex.Message);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(text))
+                ReplaceInput(text);
+        }
+        private static void UpdateSuggestionsPopupState()
+        {
+            if (ImGuiIV.WantsTextInput() && !string.IsNullOrWhiteSpace(input))
+            {
+                popupOpen = true;
+
+                if (!ImGuiIV.IsPopupOpen(SuggestionsPopupId))
+                    selectionIndex = 0;
+            }
+            else if (!isHoveringPopup)
+            {
+                popupOpen = false;
+            }
+
+            if (popupOpen)
+                ImGuiIV.OpenPopup(SuggestionsPopupId);
+        }
+
+        public static void DoUI()
+        {
+            if (!IsConsoleOpen)
+                return;
+
+            // Get the main ImGui Viewport
+            ImGuiIV_Viewport vp = ImGuiIV.MainViewport;
+
+            // Begin the IV-SDK .NET Console Window
+            ImGuiIV.Begin("IV-SDK .NET Console", ref IsConsoleOpen, eImGuiWindowFlags.NoCollapse);
             
+            if (vp.IsValid)
+            {
+                ImGuiIV.SetWindowPos(new Vector2(5f, 5f), eImGuiCond.FirstUseEver);
+                ImGuiIV.SetWindowSize(new Vector2(vp.Size.X - 10f, vp.Size.Y / 2.5f), eImGuiCond.FirstUseEver);
+            }
+
+            DrawLog();
+
             // Send command button
             ImGuiIV.Spacing(2);
             bool isEnterReleased = ImGuiIV.IsKeyReleased(eImGuiKey.ImGuiKey_Enter) || ImGuiIV.IsKeyReleased(eImGuiKey.ImGuiKey_KeypadEnter);
@@ -412,57 +462,12 @@ namespace Manager.UI
                 clearSelection = false;
             }
 
-            // Delete all current text entered in the console text field
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Delete, false))
-            {
-                ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                ImGuiIV.SetKeyboardFocusHere(-1);
-
-                input = string.Empty;
-
-                ImGuiIV.GetInputTextState("##inputTextBox").ClearSelection();
-            }
-
-            // Insert the text that is currently saved in clipboard into the text field
+                ReplaceInput(string.Empty);
             if (ImGuiIV.IsKeyPressed(eImGuiKey.ImGuiKey_Insert, false))
-            {
-                string clipboardText = null;
-                try
-                {
-                    clipboardText = ClipboardText.Get();
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogWarningEx("Could not paste from the clipboard: {0}", ex.Message);
-                }
+                PasteFromClipboard();
 
-                if (!string.IsNullOrWhiteSpace(clipboardText))
-                {
-                    ImGuiIV.SetActiveID(0, ImGuiIV.GetCurrentWindow());
-                    ImGuiIV.SetKeyboardFocusHere(-1);
-
-                    input = clipboardText;
-
-                    ImGuiIV.GetInputTextState("##inputTextBox").ClearSelection();
-                }
-            }
-
-            // Check if popup can be opened or not
-            if (ImGuiIV.WantsTextInput() && !string.IsNullOrWhiteSpace(input))
-            {
-                popupOpen = true;
-
-                if (!ImGuiIV.IsPopupOpen("ivsdkdotnetConsoleSuggestionsPopup"))
-                    selectionIndex = 0;
-            }
-            else
-            {
-                if (!isHoveringPopup)
-                    popupOpen = false;
-            }
-
-            if (popupOpen)
-                ImGuiIV.OpenPopup("ivsdkdotnetConsoleSuggestionsPopup");
+            UpdateSuggestionsPopupState();
 
             // Suggestions popup
             Vector2 popupPos = textboxRectMin + new Vector2(0f, textboxRectSize.Y) + new Vector2(0f, 15f);

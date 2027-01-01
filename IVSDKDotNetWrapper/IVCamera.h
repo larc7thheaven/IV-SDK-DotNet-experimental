@@ -45,6 +45,7 @@ namespace IVSDKDotNet
 			IVCam^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeCamera, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativeCamera->m_pFinalCam, nullptr);
 				return gcnew IVCam(NativeCamera->m_pFinalCam);
 			}
 			void set(IVCam^ value)
@@ -62,6 +63,7 @@ namespace IVSDKDotNet
 			IVCam^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeCamera, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativeCamera->m_pGameCam, nullptr);
 				return gcnew IVCam(NativeCamera->m_pGameCam);
 			}
 			void set(IVCam^ value)
@@ -79,6 +81,7 @@ namespace IVSDKDotNet
 			IVCamFollowVehicle^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeCamera, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativeCamera->m_pVehicleCam, nullptr);
 				return gcnew IVCamFollowVehicle(NativeCamera->m_pVehicleCam);
 			}
 			void set(IVCamFollowVehicle^ value)
@@ -96,6 +99,7 @@ namespace IVSDKDotNet
 			IVCam^ get()
 			{
 				NULLPTR_CHECK_WITH_RETURN(NativeCamera, nullptr);
+				NULLPTR_CHECK_WITH_RETURN(NativeCamera->m_pOnFootCam, nullptr);
 				return gcnew IVCam(NativeCamera->m_pOnFootCam);
 			}
 			void set(IVCam^ value)

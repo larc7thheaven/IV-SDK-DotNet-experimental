@@ -71,6 +71,11 @@ namespace Manager
 
             return 0;
         }
+        /// <summary>True when <paramref name="text"/> starts with a version number.</summary>
+        public static bool IsVersion(string text)
+        {
+            return ParseVersionParts(text) != null;
+        }
         private static int[] ParseVersionParts(string version)
         {
             if (string.IsNullOrWhiteSpace(version))

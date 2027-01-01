@@ -128,7 +128,20 @@ void Logger::Initialize(IVSDKDotNet::SettingsFile^ settings)
     if (!settings->GetBoolean("Main", "CreateLogFilesInMainDirectory", true) || !TryCreateStream("IVSDKDotNet.log"))
         TryCreateStream(logsFolderFileName);
 
-    m_bWasInitialized = true;
+    System::Threading::Monitor::Enter(s_LogLock);
+    try
+    {
+        m_bWasInitialized = true;
+
+        for each (tLogItem item in m_EarlyItems)
+            Write(item);
+
+        m_EarlyItems = nullptr;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(s_LogLock);
+    }
 }
 void Logger::Shutdown()
 {
@@ -188,8 +201,6 @@ void Logger::CloseStream()
 
 void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
 {
-    if (!m_bWasInitialized)
-        return;
     if (str == nullptr)
         return;
 
@@ -205,33 +216,38 @@ void Logger::Log(eConsoleLogStyle style, String^ str, bool alsoShowInConsole)
     }
 
     tLogItem item = tLogItem(DateTime::UtcNow, style, fixedStr, alsoShowInConsole);
-    String^ line = item.ToString();
 
     System::Threading::Monitor::Enter(s_LogLock);
     try
     {
-        if (!m_bWasInitialized || m_LogItems == nullptr) // Shutdown ran meanwhile
-            return;
-
-        // The console only needs the latest lines. A script that logs every frame would fill the game's memory otherwise.
-        if (m_LogItems->Count >= MaxLogItems)
-            m_LogItems->RemoveRange(0, MaxLogItems / 5);
-
-        m_LogItems->Add(item);
-        m_LogItemsSnapshot = nullptr;
-
-        if (AreStreamsCreated())
-        {
-            m_StreamWriter->WriteLine(line);
-
-            // The writer is buffered: without this the last lines before a crash (the interesting ones) never reached
-            // IVSDKDotNet.log. Warnings and errors are rare, normal lines stay buffered.
-            if (style == eConsoleLogStyle::Warning || style == eConsoleLogStyle::Error)
-                m_StreamWriter->Flush();
-        }
+        if (m_bWasInitialized)
+            Write(item);
+        else if (m_EarlyItems != nullptr && m_EarlyItems->Count < MaxEarlyItems) // null after Shutdown
+            m_EarlyItems->Add(item);
     }
     finally
     {
         System::Threading::Monitor::Exit(s_LogLock);
     }
+}
+
+// Only call this while holding s_LogLock
+void Logger::Write(tLogItem item)
+{
+    // The console only needs the latest lines. A script that logs every frame would fill the game's memory otherwise.
+    if (m_LogItems->Count >= MaxLogItems)
+        m_LogItems->RemoveRange(0, MaxLogItems / 5);
+
+    m_LogItems->Add(item);
+    m_LogItemsSnapshot = nullptr;
+
+    if (!AreStreamsCreated())
+        return;
+
+    m_StreamWriter->WriteLine(item.ToString());
+
+    // The writer is buffered: without this the last lines before a crash (the interesting ones) never reached
+    // IVSDKDotNet.log. Warnings and errors are rare, normal lines stay buffered.
+    if (item.Style == eConsoleLogStyle::Warning || item.Style == eConsoleLogStyle::Error)
+        m_StreamWriter->Flush();
 }

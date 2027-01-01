@@ -12,6 +12,7 @@ using IVSDKDotNet.Manager;
 
 using Manager.Classes;
 using Manager.Classes.Plugins;
+using Manager.UI;
 
 namespace Manager.Managers
 {
@@ -152,12 +153,12 @@ namespace Manager.Managers
             }
 
             // ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
-            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeAborted(reason, false)).ToArray();
+            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeUnloaded(reason, false)).ToArray();
             HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>();
 
             for (int i = 0; i < toUnload.Length; i++)
             {
-                if (toUnload[i].Abort(reason, showMessage))
+                if (toUnload[i].Unload(reason, showMessage))
                     unloaded.Add(toUnload[i]);
             }
 
@@ -250,7 +251,7 @@ namespace Manager.Managers
                 Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
 
             // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
-            if (!plugin.Abort(reason, showMessage, forceAbort))
+            if (!plugin.Unload(reason, showMessage, forceAbort))
                 return false;
 
             bool wasActive = activePlugins.Remove(plugin);
@@ -268,7 +269,7 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Raises PluginCommandReceived on <paramref name="target"/>; false when it is null, not ready or threw.
+        /// Raises PluginCommandReceived on <paramref name="target"/>; false when it is null, not ready, threw or does not accept commands from scripts.
         /// The receiving plugin gets the sending plugin only when <paramref name="isSenderAPlugin"/> is true (scripts are passed as null).
         /// </summary>
         private static bool SendPluginCommand(bool isSenderAPlugin, Guid sender, FoundPlugin target, string command, object[] parameters, out object result)
@@ -276,9 +277,14 @@ namespace Manager.Managers
             bool wasHandled = false;
             object commandResult = null;
 
-            if (target != null)
+            FoundPlugin senderPlugin = isSenderAPlugin ? GetFoundPlugin(sender) : null;
+
+            if (target != null && senderPlugin == null && !target.AllowsCommandsFromScripts)
             {
-                FoundPlugin senderPlugin = isSenderAPlugin ? GetFoundPlugin(sender) : null;
+                Logger.LogWarningEx("Plugin {0} did not get the command '{1}': it does not accept commands from scripts (AllowReceiveCommandsFromScripts).", target.GetEntryPointName() ?? target.FileName, command);
+            }
+            else if (target != null)
+            {
                 RaiseOn(target, "PluginCommandReceived", x => wasHandled = x.RaisePluginCommandReceived(senderPlugin, command, parameters, out commandResult));
             }
 
@@ -302,6 +308,9 @@ namespace Manager.Managers
         [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
         private static void RaiseOn(FoundPlugin plugin, string eventName, Action<FoundPlugin> raise)
         {
+            if (!plugin.IsReady()) // unloaded, or being unloaded
+                return;
+
             try
             {
                 raise(plugin);
@@ -329,7 +338,7 @@ namespace Manager.Managers
             RaiseOnAll("MountDevice", x => x.RaiseMountDevice());
         }
 
-        public static void RaiseOnImGuiGlobalRenderingEvent(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
+        public static void RaiseOnImGuiGlobalRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             RaiseOnAll("OnImGuiGlobalRendering", x =>
             {
@@ -344,7 +353,7 @@ namespace Manager.Managers
                 }
             });
         }
-        public static void RaiseOnImGuiManagerRenderingEvent(FoundPlugin plugin, IntPtr devicePtr)
+        public static void RaiseOnImGuiManagerRendering(FoundPlugin plugin, IntPtr devicePtr)
         {
             if (wasInitialized && plugin != null)
                 RaiseOn(plugin, "OnImGuiManagerRendering", x => x.RaiseOnImGuiManagerRendering(devicePtr));

@@ -15,7 +15,6 @@ namespace IVSDKDotNet
 		public ref class ManagerScript abstract
 		{
 		public:
-			bool SwitchImGuiForceCursorProperty;
 
 		public:
 
@@ -165,6 +164,9 @@ namespace IVSDKDotNet
 		internal:
 			static void SetInstance(ManagerScript^ instance)
 			{
+				if (s_Instance)
+					throw gcnew InvalidOperationException("There can only be one manager.");
+
 				s_Instance = instance;
 			}
 			void SetDummyScript(Script^ s)

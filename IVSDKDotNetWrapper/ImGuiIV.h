@@ -3233,6 +3233,7 @@ namespace IVSDKDotNet
 			ImGui::PopTabStop();
 		}
 
+		/// <param name="textEnd">Not used. ImGui wants a position inside the text here, which a separate string cannot be. Pass a shorter text instead.</param>
 		static Vector2 CalcTextSize(String^ text, String^ textEnd, bool hideTextAfterDoubleHash, float wrapWidth)
 		{
 			if (String::IsNullOrWhiteSpace(text))
@@ -3241,7 +3242,7 @@ namespace IVSDKDotNet
 			Utf8Context ctx;
 			return ImVec2ToVector2(ImGui::CalcTextSize(
 				ctx.ToUtf8(text),
-				String::IsNullOrWhiteSpace(textEnd) ? (const char*)0 : ctx.ToUtf8(textEnd),
+				nullptr,
 				hideTextAfterDoubleHash,
 				wrapWidth));
 		}
@@ -4839,15 +4840,14 @@ namespace IVSDKDotNet
 		{
 			ImGui::Separator();
 		}
+		/// <param name="textEnd">Not used. ImGui wants a position inside the text here, which a separate string cannot be. Pass a shorter text instead.</param>
 		static void SeparatorTextEx(ImGuiID id, String^ text, String^ textEnd, float extraW)
 		{
 			if (String::IsNullOrWhiteSpace(text))
 				return;
-			if (String::IsNullOrWhiteSpace(textEnd))
-				return;
 
 			Utf8Context ctx;
-			ImGui::SeparatorTextEx(id, ctx.ToUtf8(text), ctx.ToUtf8(textEnd), extraW);
+			ImGui::SeparatorTextEx(id, ctx.ToUtf8(text), nullptr, extraW);
 		}
 		static void SeparatorText(String^ text)
 		{
@@ -6533,6 +6533,9 @@ public:
 	static void OnAfterD3D9DeviceReset();
 
 	static void UninitializeImGui();
+
+	/// Blanks the mouse and keyboard controls of player 1 while an ImGui window uses them.
+	static void KeepInputFromGame(CPad* pad);
 
 private:
 	static void InitializeImGui(IDirect3DDevice9* d3d9Device);

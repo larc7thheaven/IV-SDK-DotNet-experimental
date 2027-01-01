@@ -68,14 +68,14 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Overrides the current ini file with the new content.
 		/// </summary>
-		/// <returns>True if the file got saved. False when the file does not exists or if there is nothing to save.</returns>
+		/// <returns>True if the file got saved. False when the file does not exist or could not be written (it is read-only, for example). The reason is logged.</returns>
 		bool Save();
 
 		/// <summary>
 		/// Loads the content of the specified ini file.
 		/// If you made changes to the ini via SetValue and reload the file those changes are getting lost if you haven't saved the file first with Save.
 		/// </summary>
-		/// <returns>True if the file got loaded. False when the file does not exists.</returns>
+		/// <returns>True if the file got loaded. False when the file does not exist or could not be read.</returns>
 		bool Load();
 
 		/// <summary>
@@ -380,6 +380,8 @@ namespace IVSDKDotNet
 	private:
 		String^ BuildAndReturnSettingsFileContent();
 		void MoveCommentsAfterSection(String^ section);
+		Dictionary<String^, String^>^ FindValues(String^ section);
+		bool TryGetComponents(String^ section, String^ key, array<float>^ components);
 
 	private:
 		static System::Globalization::CultureInfo^ s_cInvariantCulture = System::Globalization::CultureInfo::InvariantCulture;

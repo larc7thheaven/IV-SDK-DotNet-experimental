@@ -237,56 +237,34 @@ namespace IVSDKDotNet
 		return Helper::Drawing::ConvertUnitsToFont(Helper::Drawing::ConvertPixelToUnitsY(pixel, resolutionHeight));
 	}
 
+	float Helper::Drawing::ConvertAxis(float value, float resolution, eFontScaling sourceScaling, eFontScaling targetScaling)
+	{
+		if (sourceScaling == targetScaling)
+			return value;
+
+		// The X functions also work for Y, the axis only decides which resolution is passed
+		float units = value;
+		switch (sourceScaling)
+		{
+			case eFontScaling::ScreenUnits:	break;
+			case eFontScaling::Pixel:		units = ConvertPixelToUnitsX(value, resolution); break;
+			default:						units = ConvertFontToUnits(value); break;
+		}
+
+		switch (targetScaling)
+		{
+			case eFontScaling::ScreenUnits:	return units;
+			case eFontScaling::Pixel:		return ConvertUnitsToPixelX(units, resolution);
+			default:						return ConvertUnitsToFont(units);
+		}
+	}
 	float Helper::Drawing::ConvertX(float value, float resolutionWidth, eFontScaling sourceScaling, eFontScaling targetScaling)
 	{
-		if (sourceScaling == targetScaling) return value;
-
-		switch (sourceScaling) {
-
-			case eFontScaling::ScreenUnits:		switch (targetScaling) {
-			case eFontScaling::FontSize:		return Helper::Drawing::ConvertUnitsToFont(value);
-			case eFontScaling::Pixel:			return Helper::Drawing::ConvertUnitsToPixelX(value, resolutionWidth);
-			default:							return value;
-			}
-
-			case eFontScaling::Pixel:			switch (targetScaling) {
-			case eFontScaling::FontSize:		return Helper::Drawing::ConvertPixelToFontX(value, resolutionWidth);
-			case eFontScaling::ScreenUnits:		return Helper::Drawing::ConvertPixelToUnitsX(value, resolutionWidth);
-			default:							return value;
-			}
-
-			default:							switch (targetScaling) { // FontSize
-			case eFontScaling::ScreenUnits:		return Helper::Drawing::ConvertFontToUnits(value);
-			case eFontScaling::Pixel:			return Helper::Drawing::ConvertFontToPixelX(value, resolutionWidth);
-			default:							return value;
-			}
-
-		}
+		return ConvertAxis(value, resolutionWidth, sourceScaling, targetScaling);
 	}
 	float Helper::Drawing::ConvertY(float value, float resolutionHeight, eFontScaling sourceScaling, eFontScaling targetScaling)
 	{
-		if (sourceScaling == targetScaling) return value;
-
-		switch (sourceScaling) {
-				case eFontScaling::ScreenUnits: switch (targetScaling) {
-				case eFontScaling::FontSize:	return Helper::Drawing::ConvertUnitsToFont(value);
-				case eFontScaling::Pixel:		return Helper::Drawing::ConvertUnitsToPixelY(value, resolutionHeight);
-				default:						return value;
-			}
-
-			case eFontScaling::Pixel:			switch (targetScaling) {
-			case eFontScaling::FontSize:		return Helper::Drawing::ConvertPixelToFontY(value, resolutionHeight);
-			case eFontScaling::ScreenUnits:		return Helper::Drawing::ConvertPixelToUnitsY(value, resolutionHeight);
-			default:							return value;
-			}
-
-			default:							switch (targetScaling) { // FontSize
-			case eFontScaling::ScreenUnits:		return Helper::Drawing::ConvertFontToUnits(value);
-			case eFontScaling::Pixel:			return Helper::Drawing::ConvertFontToPixelY(value, resolutionHeight);
-			default:							return value;
-			}
-
-		}
+		return ConvertAxis(value, resolutionHeight, sourceScaling, targetScaling);
 	}
 
 	float Helper::Drawing::ToPixelX(float value, float resolutionWidth, eFontScaling sourceScaling)

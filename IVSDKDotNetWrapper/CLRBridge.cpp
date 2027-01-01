@@ -167,7 +167,8 @@ namespace CLR
 			return;
 		}
 		
-		// Schleep a bit
+		// From the original IV-SDK .NET, which does not say what it waits for. Nothing in this code needs it, but it also gives the
+		// game time to finish its own startup, so it stays until somebody has tried without it in the game.
 		Sleep(1100);
 
 		// Tell the manager the initialization has finished and it can now do the stuff it needs to do after initialization
@@ -176,217 +177,55 @@ namespace CLR
 
 	void CLRBridge::InvokeTickEvents()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("Tick", ManagerScript::GetInstance()->RaiseTick());
+		IVSDK_RAISE_MANAGER_EVENT("Tick", RaiseTick());
 	}
 	void CLRBridge::InvokeGameLoadEvents()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("GameLoad", ManagerScript::GetInstance()->RaiseGameLoad());
+		InitializeNativeHooks(); // In case GameLoadPriority came before IV-SDK .NET was ready
+		IVSDK_RAISE_MANAGER_EVENT("GameLoad", RaiseGameLoad());
 	}
 	void CLRBridge::InvokeGameLoadPriorityEvents()
+	{
+		IVSDK_RAISE_MANAGER_EVENT("GameLoadPriority", RaiseGameLoadPriority());
+		InitializeNativeHooks();
+	}
+	void CLRBridge::InitializeNativeHooks()
 	{
 		if (CLRBridge::IsBridgeDisabled)
 			return;
 
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("GameLoadPriority", ManagerScript::GetInstance()->RaiseGameLoadPriority());
-
-		// Initialize native function hooks
 		Native::Hooks::Initialize();
 		if (Native::NativeHookFunctions::Initialize())
 			Logger::LogDebug("[NativeHook] Done!");
 	}
 	void CLRBridge::InvokeMountDeviceEvents()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-		
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("MountDevice", ManagerScript::GetInstance()->RaiseMountDevice());
+		IVSDK_RAISE_MANAGER_EVENT("MountDevice", RaiseMountDevice());
 	}
 	void CLRBridge::InvokeDrawingEvents()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("Drawing", ManagerScript::GetInstance()->RaiseDrawing());
+		IVSDK_RAISE_MANAGER_EVENT("Drawing", RaiseDrawing());
 	}
 	void CLRBridge::InvokeProcessCameraEvents()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("ProcessCamera", ManagerScript::GetInstance()->RaiseProcessCamera());
+		IVSDK_RAISE_MANAGER_EVENT("ProcessCamera", RaiseProcessCamera());
 	}
 	void CLRBridge::InvokeProcessAutomobileEvents(uint32_t* vehPtr)
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("ProcessAutomobile", ManagerScript::GetInstance()->RaiseProcessAutomobile(UIntPtr(vehPtr)));
+		IVSDK_RAISE_MANAGER_EVENT("ProcessAutomobile", RaiseProcessAutomobile(UIntPtr(vehPtr)));
 	}
 	void CLRBridge::InvokeProcessPadEvents(uint32_t* padPtr)
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-		if (!ManagerScript::HasInstance())
+		if (CLRBridge::IsBridgeDisabled || !ManagerScript::HasInstance())
 			return;
 
-		CPad* playerOnePad = CPad::GetPad();
-		bool isUsingController = playerOnePad && *(bool*)((uint32_t)playerOnePad + 0x328C);
+		ImGuiDraw::KeepInputFromGame(reinterpret_cast<CPad*>(padPtr));
 
-		// Disable inputs if ImGui wants text input. Only for the pad mouse and keyboard belong to: this runs for every pad, and
-		// blanking the others too froze the controller of a second player while player 1 had a window open.
-		if (padPtr == (uint32_t*)playerOnePad && !isUsingController && (ImGuiIV::DisableMouseInput || ImGuiIV::DisableKeyboardInput))
-		{
-			CPad* pad = reinterpret_cast<CPad*>(padPtr);
-
-			// Diagnostics: the pause key is about to be swallowed. Say so (at most every 2 s), with the reason, so a
-			// "the pause menu does not open" report can be traced to the window that keeps the keyboard.
-			if (ImGuiIV::DisableKeyboardInput)
-			{
-				static ULONGLONG s_lastPauseLog = 0;
-				tPadValues* pause = &pad->m_aValues[(int)IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_PAUSE];
-				if (pause->m_nCurrentValue != 0 && pause->m_nLastValue == 0 && GetTickCount64() - s_lastPauseLog > 2000)
-				{
-					s_lastPauseLog = GetTickCount64();
-					Logger::Log(String::Format("[ImGuiIV] The pause key was pressed but IV-SDK .NET keeps the keyboard from the game: {0} window(s) open (see the last 'Input to the game' line), forced cursor {1}. Close them (Manager window: OpenManagerWindowKey, console: OpenConsoleKey, cursor: SwitchCursorKey) to get the pause menu back.",
-						ImGuiIV::ActiveScriptWindows, ImGuiIV::ForceCursor ? "on" : "off"));
-				}
-			}
-
-			for (int i = 0; i < 187; i++)
-			{
-				tPadValues* values = &pad->m_aValues[i];
-				IVSDKDotNet::Enums::ePadControls control = (IVSDKDotNet::Enums::ePadControls)i;
-
-				if (ImGuiIV::DisableMouseInput)
-				{
-					switch (control)
-					{
-						// All of these have to be set to 128, otherwise they can produce some ugly results
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_DOWN:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_DOWN:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_X:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_Y:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_RIGHT_AXIS_X:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_RIGHT_AXIS_Y:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOUSE_UD:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOUSE_LR:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_KEY_STUNTJUMP:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_UD:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_LR:
-							values->m_nCurrentValue = 128;
-							values->m_nLastValue = 128;
-							break;
-
-							// Do nothing with these
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_DOWN:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_DOWN:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_LEFT_2:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_RIGHT_2:
-							break;
-					}
-				}
-				if (ImGuiIV::DisableKeyboardInput)
-				{
-					switch (control)
-					{
-						// All of these have to be set to 128, otherwise they can produce some ugly results
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_DOWN:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_DOWN:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_GUN_DOWN:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_X:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_Y:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_RIGHT_AXIS_X:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_RIGHT_AXIS_Y:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOVE_KEY_STUNTJUMP:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_UD:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_FRONTEND_AXIS_LR:
-
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_LEFT_2:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_VEH_MOVE_RIGHT_2:
-							values->m_nCurrentValue = 128;
-							values->m_nLastValue = 128;
-							break;
-
-							// Do nothing with these
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_LEFT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_RIGHT:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_UP:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_LOOK_DOWN:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOUSE_UD:
-						case IVSDKDotNet::Enums::ePadControls::INPUT_MOUSE_LR:
-							break;
-
-							// Set all the other stuff to 0
-						default:
-							values->m_nCurrentValue = 0;
-							values->m_nLastValue = 0;
-							break;
-					}
-				}
-			}
-		}
-
-		// ManagerScript things
-		if (ManagerScript::GetInstance()->SwitchImGuiForceCursorProperty)
-		{
-			ImGuiIV::ForceCursor = !ImGuiIV::ForceCursor;
-			ManagerScript::GetInstance()->SwitchImGuiForceCursorProperty = false;
-		}
-
-		// Raise event for all subscribers
-		IVSDK_GUARD_MANAGED("ProcessPad", ManagerScript::GetInstance()->RaiseProcessPad(UIntPtr(padPtr)));
+		IVSDK_RAISE_MANAGER_EVENT("ProcessPad", RaiseProcessPad(UIntPtr(padPtr)));
 	}
 	void CLRBridge::InvokeIngameStartupEvent()
 	{
-		if (CLRBridge::IsBridgeDisabled)
-			return;
-
-		if (ManagerScript::HasInstance())
-			IVSDK_GUARD_MANAGED("IngameStartup", ManagerScript::GetInstance()->RaiseIngameStartup());
+		IVSDK_RAISE_MANAGER_EVENT("IngameStartup", RaiseIngameStartup());
 	}
 
 	bool CLRBridge::DoEarlyChecks()

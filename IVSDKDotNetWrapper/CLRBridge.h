@@ -7,6 +7,10 @@ using namespace IVSDKDotNet;
 #define IVSDK_GUARD_MANAGED(where, call) \
 	do { static int s_guardCount = 0; try { call; } catch (System::Exception^ guardEx) { CLR::CLRBridge::ReportManagedException(where, s_guardCount, guardEx); } } while (0)
 
+// Forwards an event of the game to the manager, when there is one.
+#define IVSDK_RAISE_MANAGER_EVENT(where, call) \
+	do { if (!CLR::CLRBridge::IsBridgeDisabled && ManagerScript::HasInstance()) IVSDK_GUARD_MANAGED(where, ManagerScript::GetInstance()->call); } while (0)
+
 namespace CLR
 {
 
@@ -243,6 +247,7 @@ namespace CLR
 		static void ReportManagedException(const char* where, int& count, System::Exception^ ex);
 
 		static bool DoEarlyChecks();
+		static void InitializeNativeHooks();
 		static void DoAdditionalChecks();
 		static bool DoEarlyAdditionalAssemblyLoading();
 		static bool InitManager();

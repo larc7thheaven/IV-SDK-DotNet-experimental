@@ -176,6 +176,7 @@ private:
 
 	static bool TryCreateStream(String^ fileName);
 	static void CloseStream();
+	static void Write(tLogItem item);
 	static bool AreStreamsCreated()
 	{
 		return m_StreamWriter != nullptr;
@@ -184,7 +185,10 @@ private:
 private:
 	static bool m_bWasInitialized;
 	literal int MaxLogItems = 5000;
+	literal int MaxEarlyItems = 100;
 	static List<tLogItem>^ m_LogItems;
+	// Logged before Initialize, which needs the settings first: what loading those had to say. Written once the file is open.
+	static List<tLogItem>^ m_EarlyItems = gcnew List<tLogItem>();
 	static List<tLogItem>^ m_LogItemsSnapshot; // what GetLogItems returns, null when m_LogItems changed since
 	// Scripts, tasks and the game threads log at the same time and the console reads m_LogItems: every change of
 	// m_LogItems and every write to m_StreamWriter happens under this lock.

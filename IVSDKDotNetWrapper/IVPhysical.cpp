@@ -30,9 +30,8 @@ namespace IVSDKDotNet
     {
         NULLPTR_CHECK_WITH_RETURN(NativePhysical, Vector3::Zero);
 
+        // v is only a buffer for the game, which returns its address
         CVector nv = Vector3ToCVector(v);
-
-        // Returns the address of nv
         CVector* ptr = NativePhysical->GetVelocity(&nv);
 
         NULLPTR_CHECK_WITH_RETURN(ptr, Vector3::Zero);

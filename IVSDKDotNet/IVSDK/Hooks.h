@@ -2,23 +2,23 @@
 
 #include "HookDiag.h"
 
+// The hooks are installed before IV-SDK .NET has started. Each handler is set once it can take the event (see IVSDK.cpp).
+
 namespace plugin
 {
 	namespace processScriptsEvent
 	{
 		uint8_t threadDummy[256];
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// CGame::Process
+		void(* volatile handler)();
 
 		void Run()
 		{
 			auto bak = CTheScripts::m_pCurrentThread;
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "processScriptsEvent");
-			}
+			HookDiag::SafeInvoke(handler, "processScriptsEvent");
 
 			CTheScripts::m_pCurrentThread = bak;
 		}
@@ -32,26 +32,19 @@ namespace plugin
 				jmp returnAddress
 			}
 		}
-		// CGame::Process
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
-		}
 	};
 
 	namespace gameLoadPriorityEvent
 	{
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// before the first LoadLevel call, use for files that need to overwrite base game files
+		void(* volatile handler)();
 
 		void Run()
 		{
 			HookDiag::Log("gameLoadPriorityEvent (before the first LoadLevel), m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "gameLoadPriorityEvent");
-			}
+			HookDiag::SafeInvoke(handler, "gameLoadPriorityEvent");
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -62,28 +55,21 @@ namespace plugin
 				popad
 				jmp returnAddress
 			}
-		}
-		// before the first LoadLevel call, use for files that need to overwrite base game files
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
 		}
 	};
 	
 	namespace gameLoadEvent
 	{
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// after the last LoadLevel call, use for addon files that don't interfere with game files
+		void(* volatile handler)();
 
 		void Run()
 		{
 			HookDiag::Log("gameLoadEvent (after the last LoadLevel), m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
 			HookDiag::ArmPostLoadReport();
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "gameLoadEvent");
-			}
+			HookDiag::SafeInvoke(handler, "gameLoadEvent");
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -94,11 +80,6 @@ namespace plugin
 				popad
 				jmp returnAddress
 			}
-		}
-		// after the last LoadLevel call, use for addon files that don't interfere with game files
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
 		}
 	};
 	
@@ -106,7 +87,9 @@ namespace plugin
 	{
 		uint8_t threadDummy[256];
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// runs right before loading a save, starting a new game, switching episodes, etc.
+		// use this to clean things up
+		void(* volatile handler)();
 
 		void Run()
 		{
@@ -115,10 +98,7 @@ namespace plugin
 			HookDiag::ArmPostLoadReport();
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "ingameStartupEvent");
-			}
+			HookDiag::SafeInvoke(handler, "ingameStartupEvent");
 
 			CTheScripts::m_pCurrentThread = bak;
 		}
@@ -132,27 +112,19 @@ namespace plugin
 				jmp returnAddress
 			}
 		}
-		// runs right before loading a save, starting a new game, switching episodes, etc.
-		// use this to clean things up
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
-		}
 	};
 	
 	namespace mountDeviceEvent
 	{
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// before update:/ is mounted, use this for any rage::fiDevice stuff
+		void(* volatile handler)();
 
 		void Run()
 		{
 			HookDiag::Log("mountDeviceEvent, m_pCurrentThread = 0x%08X", (unsigned)CTheScripts::m_pCurrentThread);
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "mountDeviceEvent");
-			}
+			HookDiag::SafeInvoke(handler, "mountDeviceEvent");
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -163,26 +135,19 @@ namespace plugin
 				popad
 				jmp returnAddress
 			}
-		}
-		// before update:/ is mounted, use this for any rage::fiDevice stuff
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
 		}
 	};
 	
 	namespace drawingEvent
 	{
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// CRenderPhasePostRenderViewport, also works in menu, runs twice per frame when in game
+		void(* volatile handler)();
 
 		void Run()
 		{
 			// Runs on the render thread: CTheScripts::m_pCurrentThread belongs to the main thread and is not touched here.
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "drawingEvent");
-			}
+			HookDiag::SafeInvoke(handler, "drawingEvent");
 		}
 		void __declspec(naked) MainHook()
 		{
@@ -194,17 +159,13 @@ namespace plugin
 				jmp returnAddress
 			}
 		}
-		// CRenderPhasePostRenderViewport, also works in menu, runs twice per frame when in game
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
-		}
 	};
 
 	namespace processCameraEvent
 	{
 		uintptr_t returnAddress;
-		std::list<void(*)()> funcPtrs;
+		// after CCamera::m_pFinalCam has been written to
+		void(* volatile handler)();
 
 		// Same as processScriptsEvent: natives that scripts call from this event need a current script thread. Right
 		// after a save is loaded from inside the game, the game has killed every script thread and
@@ -217,10 +178,7 @@ namespace plugin
 			HookDiag::NoteScriptThread("processCameraEvent", bak, &HookDiag::s_reportCamera, &HookDiag::s_nullThreadCamera);
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke(f, "processCameraEvent");
-			}
+			HookDiag::SafeInvoke(handler, "processCameraEvent");
 
 			CTheScripts::m_pCurrentThread = bak;
 		}
@@ -234,18 +192,14 @@ namespace plugin
 				jmp returnAddress
 			}
 		}
-		// after CCamera::m_pFinalCam has been written to
-		void Add(void(*funcPtr)())
-		{
-			funcPtrs.emplace_back(funcPtr);
-		}
 	};
 
 	namespace processAutomobileEvent
 	{
 		CVehicle* thisParam;
 		uintptr_t callAddress;
-		std::list<void(*)(CVehicle*)> funcPtrs;
+		// after CAutomobile::Process, overriding steer & pedals works here
+		void(* volatile handler)(CVehicle*);
 
 		uint8_t threadDummy[256]; // see processCameraEvent
 
@@ -255,10 +209,7 @@ namespace plugin
 			HookDiag::NoteScriptThread("processAutomobileEvent", bak, &HookDiag::s_reportAutomobile, &HookDiag::s_nullThreadAutomobile);
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke<CVehicle>(f, thisParam, "processAutomobileEvent");
-			}
+			HookDiag::SafeInvoke<CVehicle>(handler, thisParam, "processAutomobileEvent");
 
 			CTheScripts::m_pCurrentThread = bak;
 		}
@@ -274,18 +225,14 @@ namespace plugin
 				ret
 			}
 		}
-		// after CAutomobile::Process, overriding steer & pedals works here
-		void Add(void(*funcPtr)(CVehicle*))
-		{
-			funcPtrs.emplace_back(funcPtr);
-		}
 	}
 
 	namespace processPadEvent
 	{
 		CPad* thisParam;
 		uintptr_t callAddress;
-		std::list<void(*)(CPad*)> funcPtrs;
+		// set all pad controls here, called once per frame for each pad
+		void(* volatile handler)(CPad*);
 
 		uint8_t threadDummy[256]; // see processCameraEvent
 
@@ -295,10 +242,7 @@ namespace plugin
 			HookDiag::NoteScriptThread("processPadEvent", bak, &HookDiag::s_reportPad, &HookDiag::s_nullThreadPad);
 			CTheScripts::m_pCurrentThread = (uint32_t)threadDummy;
 
-			for (auto& f : funcPtrs)
-			{
-				HookDiag::SafeInvoke<CPad>(f, thisParam, "processPadEvent");
-			}
+			HookDiag::SafeInvoke<CPad>(handler, thisParam, "processPadEvent");
 
 			CTheScripts::m_pCurrentThread = bak;
 		}
@@ -313,11 +257,6 @@ namespace plugin
 				popad
 				ret
 			}
-		}
-		// set all pad controls here, called once per frame for each pad
-		void Add(void(*funcPtr)(CPad*))
-		{
-			funcPtrs.emplace_back(funcPtr);
 		}
 	}
 };

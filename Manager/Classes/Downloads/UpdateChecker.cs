@@ -1,7 +1,8 @@
 ﻿using System;
+using System.IO;
 using System.Net;
 
-namespace Manager.Classes
+namespace Manager.Classes.Downloads
 {
     /// <summary>Downloads the version number of the latest release and compares it with the running one.</summary>
     public class UpdateChecker
@@ -53,6 +54,8 @@ namespace Manager.Classes
                 VersionCheckFailed?.Invoke(e.Error);
             else if (e.Cancelled)
                 VersionCheckFailed?.Invoke(new OperationCanceledException("The download of the version info was cancelled."));
+            else if (!VersionHelper.IsVersion(e.Result)) // For example the login page of a hotel network
+                VersionCheckFailed?.Invoke(new InvalidDataException("The downloaded version info is not a version number."));
             else
                 VersionCheckCompleted?.Invoke(Compare(currentVersion, e.Result, silentCheck));
         }

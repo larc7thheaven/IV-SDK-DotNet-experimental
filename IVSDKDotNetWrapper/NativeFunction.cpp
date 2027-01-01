@@ -153,12 +153,21 @@ namespace IVSDKDotNet
 				Object^ n = foundMethod->Invoke(nullptr, args);
 				return n ? (T)n : T();
 			}
-#if _DEBUG
-			else
+
+			// Old scripts may live with the default value, so this is only reported, once for each native
+			System::Threading::Monitor::Enter(reportedMismatches);
+			try
 			{
-				throw gcnew Exception("Could not find right native to call!");
+				if (!reportedMismatches->ContainsKey(hash))
+				{
+					reportedMismatches->Add(hash, true);
+					Logger::LogWarningEx("[Function] The native {0} was not called: it has no version with {1} argument(s).", name, args->Length);
+				}
 			}
-#endif // _DEBUG
+			finally
+			{
+				System::Threading::Monitor::Exit(reportedMismatches);
+			}
 
 			return T();
 		}

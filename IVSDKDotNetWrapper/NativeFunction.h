@@ -8,6 +8,7 @@ namespace IVSDKDotNet
 		/// This class gives you the possiblity to manually call native functions by their name.
 		/// This works by using reflection to find the method by its name and then calling it.
 		/// Disadvantage of this is that you can only call functions which actually exist in the Natives class.
+		/// <para>New scripts should use FunctionV2. This class stays for existing scripts and for calls whose argument types are not known when the script is compiled.</para>
 		/// </summary>
 		public ref class Function
 		{
@@ -34,11 +35,12 @@ namespace IVSDKDotNet
 
 		private:
 			static Dictionary<uint32_t, List<MethodInfo^>^>^ natives;
+			static Dictionary<uint32_t, bool>^ reportedMismatches = gcnew Dictionary<uint32_t, bool>();
 
 		};
 
 		/// <summary>
-		/// The new native caller which is more direct and also faster.
+		/// Calls native functions by their hash, without reflection. New scripts should use this one instead of Function.
 		/// </summary>
 		public ref class FunctionV2
 		{

@@ -16,8 +16,7 @@ namespace Manager.Classes.Scripts
         public string FileName;
         public string FileNameWithoutExtension;
 
-        public bool IsIVSDKDotNetScript;
-        public bool IsScriptHookDotNetScript;
+        public ScriptType ScriptType;
         #endregion
 
         #region Constructor
@@ -46,16 +45,23 @@ namespace Manager.Classes.Scripts
             string fileNameWithoutBaseExtension = Path.GetFileNameWithoutExtension(FullPath);
 
             // By suffix and ignoring case, like the filters of the file cache (*.ivsdk.dll, *.net.dll)
-            IsIVSDKDotNetScript =       fileNameWithoutBaseExtension.EndsWith(IVSDKDotNetSuffix, System.StringComparison.OrdinalIgnoreCase);
-            IsScriptHookDotNetScript =  fileNameWithoutBaseExtension.EndsWith(SHDNSuffix, System.StringComparison.OrdinalIgnoreCase);
-
-            if (!IsIVSDKDotNetScript && !IsScriptHookDotNetScript)
+            string suffix;
+            if (fileNameWithoutBaseExtension.EndsWith(IVSDKDotNetSuffix, System.StringComparison.OrdinalIgnoreCase))
+            {
+                ScriptType = ScriptType.IVSDKDotNet;
+                suffix = IVSDKDotNetSuffix;
+            }
+            else if (fileNameWithoutBaseExtension.EndsWith(SHDNSuffix, System.StringComparison.OrdinalIgnoreCase))
+            {
+                ScriptType = ScriptType.ScriptHookDotNet;
+                suffix = SHDNSuffix;
+            }
+            else
             {
                 Logger.LogWarningEx("The file '{0}' is not a IV-SDK .NET or ScriptHookDotNet script file.", FileName);
                 return false;
             }
 
-            string suffix = IsIVSDKDotNetScript ? IVSDKDotNetSuffix : SHDNSuffix;
             FileNameWithoutExtension = fileNameWithoutBaseExtension.Substring(0, fileNameWithoutBaseExtension.Length - suffix.Length);
 
             return true;

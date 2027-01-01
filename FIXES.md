@@ -57,6 +57,10 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Assembly resolver** ran after the file cache shut down and threw a `NullReferenceException`.
 - **Script field editor:** exceptions escaped in the middle of a frame, and collections changed while drawn threw.
 - **Manager UI:** the Debug tab dereferenced a null pad, and the Scripts tab could unbalance `BeginDisabled`/`EndDisabled`.
+- **`IVEntity.Matrix`:** setting it stored the address of a temporary in the game entity, which then read freed memory.
+- **Properties that return another game object** (`IVPhysical.AttachedToEntity`, `LastDamageEntity` and
+  `EntityIgnoredCollision`, the cameras of `IVCamera`, `IVPadValues.History`, `IVVehicleModelInfo.VehicleStruct`) gave an
+  object without memory behind it when there was none, and using it crashed. They now return `null`, so check for that.
 
 ## Display and input
 
@@ -93,6 +97,7 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - `IVPad.GetPad(index)` gives access to the pad of player 2;
   - controllers are also handled with `xinput1_4.dll` and `xinput9_1_0.dll`.
 - **Switching `IVWorld.PlayerInFocus`** between players was taken for a respawn and held back all frame events.
+- **A key held during Alt+Tab** stayed held in scripts, which go on during a network game.
 - **Players:** `IVPlayerInfo` could not set a ped or vehicle that was empty before, `FindThePlayerCentreOfWorld` read
   freed memory, and `IVWorld.Players` failed on empty slots.
 - **Script hooks** (`GameHooks`, `Native.Hooks`, `RAGE` events):
@@ -184,6 +189,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **`ImGuiIV.SpinnerDoubleFadePulsar`** used its color and speed for the wrong settings.
 - **Mouse clicks in other windows** raised `KeyDown` in scripts while the game was in the background.
 - **Hooks of plugins** stayed active after the plugin was unloaded.
+- **Plugins got commands from scripts** although their `AllowReceiveCommandsFromScripts` is `false`. They now only get them
+  when the plugin sets it to `true`.
 - **A script that failed while its config was read** stayed in the list and could not be loaded again.
 - **Remote API:** native calls with decimal arguments, or without an argument list, always failed.
 - **Console:** `loadscript` always failed; `teleport` misread decimals on Windows versions that use a decimal comma;
@@ -202,6 +209,7 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Turkish Windows:** script, command, setting and plugin names with an `i` did not match.
 - **Shutdown:** one failing step skipped all the following ones.
 - **Version comparison** was done as text, so `1.10` counted as lower than `1.9` (update check and dependency checks).
+- **Update check behind a login page** (hotel network, for example) took the page for a version number.
 - **Update check** replaced the process-wide security protocol with TLS 1.2 only; it now only adds TLS 1.2.
 - **Remote API:**
   - every client after the first was disconnected;
@@ -215,9 +223,11 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - apps on other machines could connect without a password. They now need the `API.AccessKey`, and only get file names
     instead of full paths. Apps on the same PC work as before;
   - some requests were never answered when they failed.
+  - native calls and script commands of an app were only logged in debug builds, and a refused session info never.
 - **Settings that could not be saved** (file write-protected) were lost without a message.
 - **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.
 - **Script settings files:** a misspelled key name ended the script, and files with duplicate keys could not be saved.
+- **`SettingsFile.Save` and `Load`** threw when the file was write-protected or in use. They now log it and return `false`.
 - **Config switches** for plugin loading and the API were ignored by some code paths (UI buttons, console commands).
 - **Thread safety** fixed for the Logger, tasks, plugin events, notifications, the Dispatcher, the SHDN font queue,
   console commands and bound phone numbers; flags shared between threads are volatile.
@@ -226,6 +236,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 ## Native layer and logging
 
 - **The last log lines before a crash were lost.** The Logger now flushes on warnings and errors.
+- **Messages logged before the log file was open** were lost.
+- **Natives called with a wrong number of arguments** were skipped without a message. Each one is now logged once.
 - **Memory use grew** with every log line and with aborted scripts whose hook handlers had failed. The console keeps the
   latest 5000 lines.
 - **Garbage-collector churn:** the player-change check allocated an object on every vehicle event (thousands per

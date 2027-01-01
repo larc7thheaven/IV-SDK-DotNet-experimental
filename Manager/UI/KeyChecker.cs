@@ -1,5 +1,7 @@
 ﻿using System.Windows.Forms;
 
+using IVSDKDotNet;
+
 using Manager.Classes;
 using Manager.Managers;
 
@@ -14,9 +16,9 @@ namespace Manager.UI
         public static void CheckAll(KeyEventArgs e)
         {
             if (IsPressed(Config.SwitchCursorKey, e))
-                Main.Instance.SwitchImGuiForceCursorProperty = true;
+                ImGuiIV.ForceCursor = !ImGuiIV.ForceCursor;
             if (IsPressed(Config.OpenManagerWindowKey, e))
-                ManagerUI.IsConfigUIOpened = !ManagerUI.IsConfigUIOpened;
+                ManagerUI.IsOpen = !ManagerUI.IsOpen;
             if (IsPressed(Config.OpenConsoleKey, e))
                 ConsoleUI.ToggleConsole();
             if (IsPressed(Config.ReloadScriptsKey, e))

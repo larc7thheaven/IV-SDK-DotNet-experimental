@@ -2,7 +2,7 @@
 
 using static IVSDKDotNet.Native.Natives;
 
-namespace Manager
+namespace Manager.Classes.Game
 {
     internal static class AnniversaryEvents
     {

@@ -76,6 +76,11 @@
     <Compile Include="UI\HotkeyParser.cs" />
     <Compile Include="UI\KeyChecker.cs" />
     <Compile Include="Classes\Config.cs" />
+    <Compile Include="UI\ImGuiTheme.cs" />
+    <Compile Include="UI\ScriptLoadingScreen.cs" />
+    <Compile Include="UI\PopupQueue.cs" />
+    <Compile Include="Classes\Game\PhoneNumberWatcher.cs" />
+    <Compile Include="Classes\ScriptJson.cs" />
     <Compile Include="Classes\Tasks\DelayedAction.cs" />
     <Compile Include="Classes\Plugins\FoundPlugin.cs" />
     <Compile Include="Classes\Scripts\FoundScript.cs" />
@@ -119,19 +124,19 @@
     <Compile Include="UI\ScriptFieldEditor.cs" />
     <Compile Include="UI\ConsoleUI.cs" />
     <Compile Include="AbortReason.cs" />
-    <Compile Include="AnniversaryEvents.cs" />
+    <Compile Include="Classes\Game\AnniversaryEvents.cs" />
     <Compile Include="Classes\AssemblyLoadErrors.cs" />
-    <Compile Include="Classes\FrameEventHold.cs" />
+    <Compile Include="Classes\Game\FrameEventHold.cs" />
     <Compile Include="Classes\IgnorePropertiesResolver.cs" />
-    <Compile Include="Classes\ImGuiStyleReset.cs" />
-    <Compile Include="Classes\PlayerPedHandle.cs" />
+    <Compile Include="UI\ImGuiStyleReset.cs" />
+    <Compile Include="Classes\Game\PlayerPedHandle.cs" />
     <Compile Include="Classes\Remote\ApiAccess.cs" />
     <Compile Include="Classes\Remote\IVGameMode.cs" />
     <Compile Include="Classes\Remote\RemoteMessageID.cs" />
     <Compile Include="Classes\Scripts\LoadScriptResult.cs" />
     <Compile Include="Classes\Scripts\ScriptType.cs" />
     <Compile Include="Classes\SnapshotList.cs" />
-    <Compile Include="Classes\SupportersDownload.cs" />
+    <Compile Include="Classes\Downloads\SupportersDownload.cs" />
     <Compile Include="Classes\Tasks\TaskUseCase.cs" />
     <Compile Include="Classes\Threading\GameThread.cs" />
     <Compile Include="Extensions\ProcessExtensions.cs" />
@@ -161,7 +166,7 @@
     <Compile Include="Main.cs" />
     <Compile Include="UI\NotificationUI.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Managers\RemoteConnectionManager.cs" />
+    <Compile Include="Classes\Remote\RemoteConnectionManager.cs" />
     <Compile Include="Riptide\Client.cs" />
     <Compile Include="Riptide\Connection.cs" />
     <Compile Include="Riptide\EventArgs.cs" />
@@ -188,7 +193,7 @@
     <Compile Include="Riptide\Utils\PriorityQueue.cs" />
     <Compile Include="Riptide\Utils\RiptideLogger.cs" />
     <Compile Include="Classes\TextureCleanup.cs" />
-    <Compile Include="Classes\UpdateChecker.cs" />
+    <Compile Include="Classes\Downloads\UpdateChecker.cs" />
     <Compile Include="UI\UIStyles.cs" />
   </ItemGroup>
   <ItemGroup>

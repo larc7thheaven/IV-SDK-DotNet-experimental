@@ -20,7 +20,6 @@ namespace Manager.ScriptHookDotNet
 
         #region Variables
         private static bool wasInitialized;
-        private static bool blockCacheProcessing;
 
         // Keyed by MakeKey(type, handle): handles of different entity types share one number range
         private static ConcurrentDictionary<long, CachedEntity> cachedEntities;
@@ -58,7 +57,8 @@ namespace Manager.ScriptHookDotNet
 
         /// <param name="playerPedHandle">The player's ped this frame; queued deletes skip it.</param>
         /// <param name="playerVehicleHandle">The player's vehicle this frame; queued deletes skip it.</param>
-        public static void Process(int playerPedHandle, int playerVehicleHandle)
+        /// <param name="isScriptLoaded">The entities of a script that is not loaded anymore are removed.</param>
+        public static void Process(int playerPedHandle, int playerVehicleHandle, Predicate<Guid> isScriptLoaded)
         {
             if (!wasInitialized)
                 return;
@@ -69,16 +69,13 @@ namespace Manager.ScriptHookDotNet
             // Process delete queue (only what was queued before this call; one failing delete must not stop the rest)
             deleteQueue.DrainPending(deleteAction => deleteAction.Invoke(), ex => LogProcessError("deleting a cached entity", ex));
 
-            if (blockCacheProcessing)
-                return;
-
 #if !DEBUG
             try
             {
 #endif
             foreach (KeyValuePair<long, CachedEntity> entry in cachedEntities)
             {
-                CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(id => FoundScript.Host.FindScript(id) != null);
+                CachedEntity.RemoveReason? reason = entry.Value.GetRemoveReason(isScriptLoaded);
                 if (reason == null)
                     continue;
 
@@ -130,14 +127,10 @@ namespace Manager.ScriptHookDotNet
             if (!wasInitialized)
                 return;
 
-            blockCacheProcessing = true;
-
             foreach (long key in cachedEntities.Keys)
                 QueueEntityRemoval(key);
             foreach (int id in cachedPlayers.Keys)
                 QueuePlayerRemoval(id);
-
-            blockCacheProcessing = false;
         }
 
         // The removals wait for the next Process call, because deleting an entity needs the main thread

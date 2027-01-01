@@ -61,10 +61,8 @@ namespace Manager.NativeCalls
 
             try
             {
-                // Allocate new native context object
                 using (IVNativeContext context = IVNativeContext.AllocateNew())
                 {
-                    // Push args to native context for native call
                     if (args != null)
                     {
                         for (int i = 0; i < args.Length; i++)
@@ -95,7 +93,6 @@ namespace Manager.NativeCalls
                         }
                     }
 
-                    // Invoke the native with the given context
                     if (ThreadManager.IsCurrentThreadTheMainThread())
                         IVNativeInvoke.Invoke(hash, context);
                     else

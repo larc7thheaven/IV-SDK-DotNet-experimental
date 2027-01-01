@@ -192,23 +192,20 @@ namespace Manager.UI.ManagerTabs
 
             GTA.Player[] cachedPlayers = SHDNContentCacheManager.GetCachedPlayers();
 
-            if (cachedPlayers != null)
+            for (int i = 0; i < cachedPlayers.Length; i++)
             {
-                for (int i = 0; i < cachedPlayers.Length; i++)
+                GTA.Player cachedPlayer = cachedPlayers[i];
+
+                if (ImGuiIV.TreeNode(string.Format("Cached Player {0} (IsLocalPlayer: {1})", i, cachedPlayer.isLocalPlayer)))
                 {
-                    GTA.Player cachedPlayer = cachedPlayers[i];
+                    ImGuiIV.TextUnformatted("ID: {0}", cachedPlayer.ID);
+                    ImGuiIV.TextUnformatted("Index: {0}", cachedPlayer.Index);
+                    ImGuiIV.TextUnformatted("PedHandle: {0}", cachedPlayer.PedHandle);
+                    ImGuiIV.TextUnformatted("Name: {0}", cachedPlayer.Name);
+                    ImGuiIV.TextUnformatted("isActive: {0}", cachedPlayer.isActive);
+                    ImGuiIV.TextUnformatted("isLocalPlayer: {0}", cachedPlayer.isLocalPlayer);
 
-                    if (ImGuiIV.TreeNode(string.Format("Cached Player {0} (IsLocalPlayer: {1})", i, cachedPlayer.isLocalPlayer)))
-                    {
-                        ImGuiIV.TextUnformatted("ID: {0}", cachedPlayer.ID);
-                        ImGuiIV.TextUnformatted("Index: {0}", cachedPlayer.Index);
-                        ImGuiIV.TextUnformatted("PedHandle: {0}", cachedPlayer.PedHandle);
-                        ImGuiIV.TextUnformatted("Name: {0}", cachedPlayer.Name);
-                        ImGuiIV.TextUnformatted("isActive: {0}", cachedPlayer.isActive);
-                        ImGuiIV.TextUnformatted("isLocalPlayer: {0}", cachedPlayer.isLocalPlayer);
-
-                        ImGuiIV.TreePop();
-                    }
+                    ImGuiIV.TreePop();
                 }
             }
 

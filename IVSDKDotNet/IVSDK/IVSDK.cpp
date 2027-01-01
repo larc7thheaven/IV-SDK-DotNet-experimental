@@ -16,8 +16,7 @@
 #include <windows.h>
 #include <stdint.h>
 #include <string>
-#include <list>
-#include <d3dx9.h>
+#include <d3d9.h>
 #include "injector/injector.hpp"
 
 #include "IVSDK.h"
@@ -98,16 +97,16 @@ namespace plugin
 		// Initialize IV-SDK .NET
 		CLR::CLRBridge::Initialize((uint32_t)plugin::gameVer, AddressSetter::gBaseAddress);
 
-		// Subscribe to IV-SDK Events
-		processScriptsEvent::Add(ScriptLoop);
-		gameLoadEvent::Add(GameLoad);
-		gameLoadPriorityEvent::Add(GameLoadPriority);
-		mountDeviceEvent::Add(MountDevice);
-		drawingEvent::Add(Drawing);
-		processCameraEvent::Add(ProcessCamera);
-		processAutomobileEvent::Add(ProcessAutomobile);
-		processPadEvent::Add(ProcessPad);
-		ingameStartupEvent::Add(IngameStartupEvent);
+		// From now on the events of the game are passed on
+		processScriptsEvent::handler = ScriptLoop;
+		gameLoadEvent::handler = GameLoad;
+		gameLoadPriorityEvent::handler = GameLoadPriority;
+		mountDeviceEvent::handler = MountDevice;
+		drawingEvent::handler = Drawing;
+		processCameraEvent::handler = ProcessCamera;
+		processAutomobileEvent::handler = ProcessAutomobile;
+		processPadEvent::handler = ProcessPad;
+		ingameStartupEvent::handler = IngameStartupEvent;
 	}
 
 	DWORD WINAPI Initialize(HMODULE hModule)

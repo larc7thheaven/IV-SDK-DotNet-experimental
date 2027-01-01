@@ -32,18 +32,17 @@ namespace Manager.Tests
         }
 
         [Theory]
-        [InlineData("MyMod.ivsdk.dll", true, false, "MyMod")]
-        [InlineData("MyMod.net.dll", false, true, "MyMod")]
-        [InlineData("MyMod.NET.dll", false, true, "MyMod")]              // the file cache finds it (case-insensitive), so it must parse
-        [InlineData("my.netcode.ivsdk.dll", true, false, "my.netcode")]  // ".net" inside the name is no SDK marker
-        [InlineData("x.network.net.dll", false, true, "x.network")]      // only the suffix is removed
-        public void Parse_UsesTheSdkSuffix(string fileName, bool ivsdk, bool shdn, string baseName)
+        [InlineData("MyMod.ivsdk.dll", ScriptType.IVSDKDotNet, "MyMod")]
+        [InlineData("MyMod.net.dll", ScriptType.ScriptHookDotNet, "MyMod")]
+        [InlineData("MyMod.NET.dll", ScriptType.ScriptHookDotNet, "MyMod")]              // the file cache finds it (case-insensitive), so it must parse
+        [InlineData("my.netcode.ivsdk.dll", ScriptType.IVSDKDotNet, "my.netcode")]  // ".net" inside the name is no SDK marker
+        [InlineData("x.network.net.dll", ScriptType.ScriptHookDotNet, "x.network")]      // only the suffix is removed
+        public void Parse_UsesTheSdkSuffix(string fileName, ScriptType type, string baseName)
         {
             ScriptFileInfo info = Parse(fileName, out bool parsed);
 
             Assert.True(parsed);
-            Assert.Equal(ivsdk, info.IsIVSDKDotNetScript);
-            Assert.Equal(shdn, info.IsScriptHookDotNetScript);
+            Assert.Equal(type, info.ScriptType);
             Assert.Equal(fileName, info.FileName);
             Assert.Equal(baseName, info.FileNameWithoutExtension);
         }

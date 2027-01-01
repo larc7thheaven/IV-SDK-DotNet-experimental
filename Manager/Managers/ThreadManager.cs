@@ -32,9 +32,8 @@ namespace Manager.Managers
         #region Methods
 
         /// <summary>
-        /// Creation and loading paths call this, so calling them before <see cref="Init"/> (a boot-order mistake in Main) fails
-        /// here instead of showing up later as a null thread or as no scripts being loaded. Query and per-frame methods stay quiet,
-        /// because the UI and shutdown legitimately reach them while the manager is not running.
+        /// Called where a thread is created or registered: too early or too late (a boot-order mistake in Main) it fails here instead of
+        /// showing up later as a null thread. Everything else stays quiet, because the UI and shutdown use it while nothing runs.
         /// </summary>
         private static void ThrowIfNotInitialized(string caller)
         {
@@ -190,17 +189,17 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            // Add or update
-            if (!gameThreadDataStorage.ContainsKey(thread))
+            if (gameThreadDataStorage.TryGetValue(thread, out ThreadData data))
             {
-                gameThreadDataStorage.TryAdd(thread, new ThreadData(GetCurrentThreadID(), TlsHelper.GetTlsContext()));
+                data.UpdateTlsContext(TlsHelper.GetTlsContext());
             }
             else
             {
-                gameThreadDataStorage[thread].UpdateTlsContext(TlsHelper.GetTlsContext());
+                data = new ThreadData(GetCurrentThreadID(), TlsHelper.GetTlsContext());
+                gameThreadDataStorage[thread] = data;
             }
 
-            if (thread == GameThread.MainThread && gameThreadDataStorage.TryGetValue(thread, out ThreadData data))
+            if (thread == GameThread.MainThread)
                 mainThreadId = data.ThreadID;
         }
 
@@ -220,20 +219,16 @@ namespace Manager.Managers
             if (mainThreadData == null)
                 throw new InvalidOperationException("Cannot run on the main thread's TLS context before the main thread is known (it is stored on the first ProcessPad).");
 
-            // Store current tls context
             UIntPtr ctx = TlsHelper.GetTlsContext();
 
-            // Set tls context to the main thread's context
             TlsHelper.SetTlsContext(mainThreadData.TlsContext);
 
             try
             {
-                // Now invoke action
                 a();
             }
             finally
             {
-                // Restore tls context of current thread
                 TlsHelper.SetTlsContext(ctx);
             }
         }
@@ -246,10 +241,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            int currentThreadId = GetCurrentThreadID();
-
-            if (!temporaryThreadTlsContextStorage.ContainsKey(currentThreadId))
-                temporaryThreadTlsContextStorage.TryAdd(currentThreadId, TlsHelper.GetTlsContext());
+            temporaryThreadTlsContextStorage.TryAdd(GetCurrentThreadID(), TlsHelper.GetTlsContext());
         }
         /// <summary>
         /// Sets the tls context of the calling thread to the one of <paramref name="targetThread"/>.
