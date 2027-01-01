@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "NativeFunction.h"
+#include <msclr/lock.h>
 
 namespace IVSDKDotNet
 {
@@ -92,6 +93,19 @@ namespace IVSDKDotNet
 			return nullptr;
 		}
 
+		void Function::WarnOnce(uint32_t hash, String^ format, String^ name, int argumentCount)
+		{
+			{
+				msclr::lock l(reportedMismatches);
+				if (reportedMismatches->ContainsKey(hash))
+					return;
+
+				reportedMismatches->Add(hash, true);
+			}
+
+			Logger::LogWarningEx("[Function] " + format, name, argumentCount);
+		}
+
 		bool Function::CanCall(String^ name, int argumentCount)
 		{
 			if (String::IsNullOrWhiteSpace(name))
@@ -125,7 +139,10 @@ namespace IVSDKDotNet
 				// Convert given argument types to expected function types
 				array<ParameterInfo^>^ methodParamaters = foundMethod->GetParameters();
 
-				// More arguments than the native has: the extra ones are dropped by the resize below
+				// The extra ones are dropped by the resize below
+				if (args->Length > methodParamaters->Length)
+					WarnOnce(hash, "The native {0} does not take {1} argument(s), the last ones are ignored.", name, args->Length);
+
 				int convertCount = Math::Min(args->Length, methodParamaters->Length);
 				for (int i = 0; i < convertCount; i++)
 				{
@@ -149,21 +166,8 @@ namespace IVSDKDotNet
 				return n ? (T)n : T();
 			}
 
-			// Old scripts may live with the default value, so this is only reported, once for each native
-			System::Threading::Monitor::Enter(reportedMismatches);
-			try
-			{
-				if (!reportedMismatches->ContainsKey(hash))
-				{
-					reportedMismatches->Add(hash, true);
-					Logger::LogWarningEx("[Function] The native {0} was not called: it has no version with {1} argument(s).", name, args->Length);
-				}
-			}
-			finally
-			{
-				System::Threading::Monitor::Exit(reportedMismatches);
-			}
-
+			// Old scripts may live with the default value
+			WarnOnce(hash, "The native {0} was not called: it has no version with {1} argument(s).", name, args->Length);
 			return T();
 		}
 		void Function::Call(String^ name, ...array<Object^>^ args)

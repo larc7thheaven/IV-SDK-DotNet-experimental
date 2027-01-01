@@ -21,5 +21,10 @@ namespace IVSDKDotNet
 
         return gcnew IVTaskComplexNewGetInVehicle(ptr);
     }
+    IVTaskComplexNewGetInVehicle^ IVTaskComplexNewGetInVehicle::Create(IVVehicle^ vehicle, int32_t getInType, uint32_t unk27, int32_t unk, float fUnk)
+    {
+        NULLPTR_CHECK_WITH_RETURN(vehicle, nullptr);
+        return Create(vehicle->GetUIntPtr(), getInType, unk27, unk, fUnk);
+    }
 
 }

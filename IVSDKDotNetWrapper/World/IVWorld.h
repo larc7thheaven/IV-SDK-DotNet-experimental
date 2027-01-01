@@ -2,6 +2,8 @@
 
 namespace IVSDKDotNet
 {
+	ref class IVEntity;
+
 	public ref class IVWorld
 	{
 	public:
@@ -53,7 +55,9 @@ namespace IVSDKDotNet
 
 	public:
 		static void Add(UIntPtr entity, bool bUnk);
+		static void Add(IVEntity^ entity, bool bUnk);
 		static void Remove(UIntPtr entity, bool bUnk);
+		static void Remove(IVEntity^ entity, bool bUnk);
 		static void RemoveFallenPeds();
 		static void RemoveFallenCars();
 		static void RemoveFallenObjects();

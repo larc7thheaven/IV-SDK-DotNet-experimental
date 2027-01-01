@@ -47,12 +47,12 @@ namespace IVSDKDotNet
 	{
 		CPickups::DoPickUpEffects();
 	}
-	int IVPickups::CreatePickup(Vector3 position, Vector3 rotation, int modelIndex, int type, bool a5, bool a6, bool a7_maybeBlipRelated, uint32_t objPointerMaybe, char a12, char a13)
+	int IVPickups::CreatePickup(Vector3 position, Vector3 rotation, int modelIndex, int type, bool a5, bool a6, bool a7, uint32_t a8, char a12, char a13)
 	{
 		CVector pos = Vector3ToCVector(position);
 		CVector rot = Vector3ToCVector(rotation);
 
-		return CPickups::CreatePickup(&pos, &rot, modelIndex, type, a5, a6, a7_maybeBlipRelated, objPointerMaybe, a12, a13);
+		return CPickups::CreatePickup(&pos, &rot, modelIndex, type, a5, a6, a7, a8, a12, a13);
 	}
 	int IVPickups::RemovePickup(int handle)
 	{

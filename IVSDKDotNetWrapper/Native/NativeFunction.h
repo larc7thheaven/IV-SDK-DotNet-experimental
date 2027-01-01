@@ -22,7 +22,10 @@ namespace IVSDKDotNet
 			/// </summary>
 			/// <typeparam name="T">The return type of the native.</typeparam>
 			/// <param name="name">The name of the native function to call.</param>
-			/// <param name="args">The arguments of the native function.</param>
+			/// <param name="args">The arguments of the native function. Arguments the native does not have are dropped, with a warning in the log.</param>
+			/// <exception cref="IVSDKDotNet::Exceptions::NativeNotFoundException">There is no native with this name.</exception>
+			/// <remarks>If the native has several versions and none takes this number of arguments, nothing is called: the log gets a warning and the
+			/// result is the default value. <see cref="CanCall"/> tells before the call.</remarks>
 			/// <returns>The result of the called native function.</returns>
 			generic <typename T>
 			static T Call(String^ name, ...array<Object^>^ args);
@@ -31,7 +34,10 @@ namespace IVSDKDotNet
 			/// Calls a native function by name.
 			/// </summary>
 			/// <param name="name">The name of the native function to call.</param>
-			/// <param name="args">The arguments of the native function.</param>
+			/// <param name="args">The arguments of the native function. Arguments the native does not have are dropped, with a warning in the log.</param>
+			/// <exception cref="IVSDKDotNet::Exceptions::NativeNotFoundException">There is no native with this name.</exception>
+			/// <remarks>If the native has several versions and none takes this number of arguments, nothing is called: the log gets a warning and the
+			/// result is the default value. <see cref="CanCall"/> tells before the call.</remarks>
 			static void Call(String^ name, ...array<Object^>^ args);
 
 			/// <summary>
@@ -45,6 +51,8 @@ namespace IVSDKDotNet
 		private:
 			static uint32_t GetHashOfName(String^ name);
 			static MethodInfo^ FindMethod(uint32_t hash, int argumentCount);
+			// Scripts call natives every frame, so each native gets only one warning
+			static void WarnOnce(uint32_t hash, String^ format, String^ name, int argumentCount);
 
 		private:
 			static Dictionary<uint32_t, List<MethodInfo^>^>^ natives;

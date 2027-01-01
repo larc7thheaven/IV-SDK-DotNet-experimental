@@ -54,10 +54,10 @@ namespace IVSDKDotNet
             RestorePreviousThread();
         }
     }
-    void IVTheScripts::AddToBuildingSwapArray(IVBuilding^ pBildng, int32_t oldModIndx, int32_t newModIndx)
+    void IVTheScripts::AddToBuildingSwapArray(IVBuilding^ building, int32_t oldModelIndex, int32_t newModelIndex)
     {
-        NULLPTR_CHECK(pBildng);
-        CTheScripts::AddToBuildingSwapArray(pBildng->NativeBuilding, oldModIndx, newModIndx);
+        NULLPTR_CHECK(building);
+        CTheScripts::AddToBuildingSwapArray(building->NativeBuilding, oldModelIndex, newModelIndex);
     }
     void IVTheScripts::UndoBuildingSwaps()
     {

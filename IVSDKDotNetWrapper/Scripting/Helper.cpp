@@ -166,17 +166,11 @@ namespace IVSDKDotNet
 	generic<typename T>
 	T Helper::ConvertJsonStringToObject(String^ str)
 	{
-		if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-		{
-			Object^ res = IVSDKDotNet::Manager::ManagerScript::s_Instance->Helper_ConvertJsonStringToObject(str, T::typeid);
+		MANAGER_CHECK_WITH_RETURN(T());
 
-			if (!res)
-				return T();
-
-			return (T)res;
-		}
-
-		return T();
+		// null for text that cannot be read, which cannot be cast to a value type such as int
+		Object^ result = GetManagerScript()->Helper_ConvertJsonStringToObject(str, T::typeid);
+		return result ? (T)result : T();
 	}
 
 	// =========================================================================

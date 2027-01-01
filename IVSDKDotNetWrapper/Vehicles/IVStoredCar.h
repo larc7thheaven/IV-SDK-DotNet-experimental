@@ -2,6 +2,8 @@
 
 namespace IVSDKDotNet
 {
+	ref class IVVehicle;
+
 	public ref class IVStoredCar
 	{
 	public:
@@ -232,6 +234,7 @@ namespace IVSDKDotNet
 
 	public:
 		void StoreCar(UIntPtr pCar);
+		void StoreCar(IVVehicle^ car);
 		void RestoreCar();
 
 	internal:

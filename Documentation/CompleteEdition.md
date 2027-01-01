@@ -66,7 +66,7 @@ These have CE-specific call paths. All other function entries have matching conv
 the new 3-version `AddressSetter::Get/GetRef(addr1070, addr1080, addr12059)` overloads.
 
 ## Known limitations
-* Not tested in-game, and not compiled with MSVC by the porter (the struct layouts were verified with clang `static_assert`s).
+* Not tested in-game. The struct layouts were verified with clang `static_assert`s.
 * Inferred (not directly observed) offsets: `CVehicle::m_fEngineRPM` (0x638), `CVehicle::m_n*Color2` (0x25D..0x260 – these
   look misattributed even on 1.0.8.0), and `CPed::m_pStandingOnEntity/m_nVoiceHash/m_pCollider/m_nWeaponObjectVisible`
   (follow the measured -0x10 shift).

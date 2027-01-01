@@ -15,6 +15,7 @@ Until then the old form stays, and new code should not copy it.
 | `IVVehicle.GetCameraType` | `int` | `eVehicleCameraType` |
 | `IVCam.GetCamOfType`, `IVCamera.CreateCam` | `int` | `eCamType` |
 | The light type in `IVShadows` | `uint` | `eLightType` |
+| The result of the `GameHooks.OnGetTrafficLightState` events | `int` | `eTrafficLightState` |
 | `IVPickups.PickupTypes`, `GetTypeOfPickup` and `CreatePickup`, `IVPickup.Type` | `char`, `byte` and `int` | `ePickupType` |
 | `GetVehicle` of a ped, `IVPlayerInfo.FindThePlayerPed` | `UIntPtr` | `IVVehicle` and `IVPed` |
 | The thread, event and result codes in `ManagerScript`, which `ScriptHookDotNet.dll` also uses | `int` | enums |
@@ -41,11 +42,15 @@ Until then the old form stays, and new code should not copy it.
 
 These have a replacement, which the compiler names, and can be removed: `IVKeyEventArgs.Modifieres`, `eGarageType.GRAGE_TYPE_*`,
 `DoesScriptExists`, `DoesSectionExists`, `DoesKeyExists`, `Helper.IsKeyPressedAsync`, `IVPool.GetAt` and `GetIndex`,
-`MemoryAccess.GetValue`, `IVPhoneInfo.State`, `IVTheScripts.GetGlobalAddress`, the conversion of `Vector4` to `NativeArg`,
+`MemoryAccess.GetValue`, `IVPhoneInfo.State`, the lower-case properties of `IVRadar`, `IVVehicleDoor.m_nBoneID` and `m_nGroupID`,
+`IVPickup.field_0`, `field_8` and `field_42`, `IVTheScripts.GetGlobalAddress`, the conversion of `Vector4` to `NativeArg`,
 `IVGenericGameStorage.MakeValidSaveName`, and `Script.ShowSubtitleMessage` with arguments to format.
 
 ## Members without a use
 
+- `IVKeyEventArgs`, `IVKeyEventHandler`, `ManagerPlugin.OnScriptsAbortDelegate`, `Hooks.VoidDelegate`: not used by any event.
+- `Hooks.IsWorldPointWithinBrainActivationRangeHook` and `IsObjectWithinBrainActivationRangeHook`: never raised.
+- `IVVehicleWheel.pad`: only padding.
 - `Script.UseThreadedTick` with its constructor: no effect. `Script.AssemblyResolve`: never raised.
 - `IVAudioZones.ActiveSpheres` and `ActiveBoxes`, `IVAnimManager.AddAnimAssocDefinition`: always throw.
 - The setters of `IVCamera.TheIVCamera`, `IVAudRadioAudioEntity.TheRadioAudioEntity`, `IVPickups.PickupTypes` and the static properties of

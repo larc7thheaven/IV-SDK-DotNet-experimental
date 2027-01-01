@@ -856,9 +856,9 @@ namespace TestScript
         {
             ImGuiIV.TextColored(Color.Yellow, "MemAddr: {0}", pickup.GetUIntPtr().ToUInt32().ToString("X"));
 
-            ImGuiIV.TextUnformatted("field_0: {0}", pickup.field_0);
+            ImGuiIV.TextUnformatted("_f0: {0}", pickup._f0);
             ImGuiIV.TextUnformatted("WorldObject: {0}", pickup.WorldObject);
-            ImGuiIV.TextUnformatted("field_8: {0}", pickup.field_8);
+            ImGuiIV.TextUnformatted("_f8: {0}", pickup._f8);
             ImGuiIV.TextUnformatted("RoomKey: {0}", pickup.RoomKey);
             ImGuiIV.TextUnformatted("Blip: {0}", pickup.Blip);
             ImGuiIV.TextUnformatted("Position: {0}", pickup.Position);

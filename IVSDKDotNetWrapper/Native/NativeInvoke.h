@@ -712,7 +712,8 @@ namespace IVSDKDotNet
 			/// <param name="uiHash">The hash of the native.</param>
 			/// <param name="pNativeContext">The arguments of the native.</param>
 			/// <param name="callingThreadId">The ID of the managed thread that wants to call it. Only for the log entry of a native that crashes.</param>
-			/// <returns>False if the native does not exist or crashed.</returns>
+			/// <returns>False if the native does not exist.</returns>
+			/// <exception cref="AccessViolationException">The native crashed. Not thrown on the render thread, where the result is 0 then.</exception>
 			static bool Invoke(uint32_t uiHash, IVNativeContext^ pNativeContext, int32_t callingThreadId)
 			{
 				if (uiHash == 0x0)

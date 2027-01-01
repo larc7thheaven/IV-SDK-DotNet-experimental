@@ -1,0 +1,14 @@
+Dear ImGui 1.90.5 WIP (IMGUI_VERSION_NUM 19044)
+https://github.com/ocornut/imgui
+MIT license
+The commit was not recorded. Write it here when you update the library.
+
+Not the original backend:
+- imgui_impl_dx9_shader: the DirectX 9 backend with shaders instead of the fixed function pipeline. In this repository it also reports why
+  the device objects could not be created (commit 9ca8dd5)
+
+Add-ons:
+- imspinner.h: by Dalerank, MIT license (in the file). Version not recorded
+- imgui_knobs, imgui_hex: source, version and license not recorded
+- imgui_extensions: functions of this project. The timeline is from LumixEngine and the text with colors from an ImGui issue, both linked
+  in imgui_extensions.h

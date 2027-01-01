@@ -29,7 +29,7 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="section">The name of the section in the configuration file to search.</param>
 		/// <param name="key">The key within the specified section whose value is to be retrieved.</param>
-		/// <returns>The memory address value associated with the specified section and key inside the configuration file.</returns>
+		/// <returns>The address as it is in the file, relative to the base address of the game. GetAbsoluteAddress gives one that can be read from.</returns>
 		static uint32_t GetAddressFromConfigFile(String^ section, String^ key);
 
 		/// <summary>
@@ -37,7 +37,7 @@ namespace IVSDKDotNet
 		/// </summary>
 		/// <param name="section">The name of the section in the configuration file to search.</param>
 		/// <param name="key">The key within the specified section whose value is to be retrieved.</param>
-		/// <returns>The absolute address.</returns>
+		/// <returns>The address from the file with the base address of the game added.</returns>
 		static uint32_t GetAbsoluteAddress(String^ section, String^ key);
 		/// <summary>
 		/// Retrieves a memory address which has the base address added to it.
@@ -69,16 +69,23 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Writes a value to the address for the running game version. Does nothing if that address is 0.
 		/// </summary>
+		/// <param name="newValue">The value. It comes first, before the addresses: <c>SetValue(1, addr1070, addr1080, addr12059)</c> writes 1.</param>
+		/// <param name="addr1070">Relative address for GTA IV version 1070.</param>
+		/// <param name="addr1080">Relative address for GTA IV version 1080.</param>
+		/// <param name="addr12059">Relative address for GTA IV Complete Edition, version 1.2.0.59.</param>
 		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080, uint32_t addr12059);
 		/// <summary>
 		/// Writes a value to the address for the running game version. Only for 1070 and 1080: does nothing on the Complete Edition, pass a third address to support it.
 		/// </summary>
+		/// <param name="newValue">The value. It comes first, before the addresses.</param>
+		/// <param name="addr1070">Relative address for GTA IV version 1070.</param>
+		/// <param name="addr1080">Relative address for GTA IV version 1080.</param>
 		static void		SetValue(uint32_t newValue, uint32_t addr1070, uint32_t addr1080);
 
 		/// <summary>Reads the value at an address.</summary>
 		/// <param name="addr">The absolute address.</param>
-		/// <param name="vp">Makes the memory readable first. Only needed for protected memory.</param>
-		static uint32_t ReadMemory(UIntPtr addr, bool vp);
+		/// <param name="unprotect">Makes the memory readable first. Only needed for protected memory.</param>
+		static uint32_t ReadMemory(UIntPtr addr, bool unprotect);
 
 	internal:
 		static void Initialize(uint32_t version, uint32_t baseAddress);

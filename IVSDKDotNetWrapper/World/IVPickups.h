@@ -8,7 +8,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Something timer related. But doesn't get used that often.
 		/// </summary>
-		property uint32_t field_0
+		property uint32_t _f0
 		{
 		public:
 			uint32_t get()
@@ -21,6 +21,13 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePickup);
 				NativePickup->field_0 = value;
 			}
+		}
+		[ObsoleteAttribute("Use _f0.")]
+		property uint32_t field_0
+		{
+		public:
+			uint32_t get() { return _f0; }
+			void set(uint32_t value) { _f0 = value; }
 		}
 		/// <summary>
 		/// Pointer to the IVObject which is created for the pickup.
@@ -42,7 +49,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Seems to be related to interiors.
 		/// </summary>
-		property uint32_t field_8
+		property uint32_t _f8
 		{
 		public:
 			uint32_t get()
@@ -55,6 +62,13 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePickup);
 				NativePickup->field_8 = value;
 			}
+		}
+		[ObsoleteAttribute("Use _f8.")]
+		property uint32_t field_8
+		{
+		public:
+			uint32_t get() { return _f8; }
+			void set(uint32_t value) { _f8 = value; }
 		}
 		/// <summary>
 		/// The key of the room this pickup is in.
@@ -143,7 +157,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Some important index.
 		/// </summary>
-		property uint16_t field_42
+		property uint16_t _f42
 		{
 			uint16_t get()
 			{
@@ -155,6 +169,13 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativePickup);
 				NativePickup->field_42 = value;
 			}
+		}
+		[ObsoleteAttribute("Use _f42.")]
+		property uint16_t field_42
+		{
+		public:
+			uint16_t get() { return _f42; }
+			void set(uint16_t value) { _f42 = value; }
 		}
 		/// <summary>
 		/// The pickup type.
@@ -282,12 +303,12 @@ namespace IVSDKDotNet
 		/// <param name="type">The pickup type.</param>
 		/// <param name="a5">Unknown.</param>
 		/// <param name="a6">Unknown.</param>
-		/// <param name="a7_maybeBlipRelated"></param>
-		/// <param name="objPointerMaybe"></param>
+		/// <param name="a7">Unknown, maybe about a blip.</param>
+		/// <param name="a8">Unknown, maybe a pointer to an object.</param>
 		/// <param name="a12">Unknown.</param>
 		/// <param name="a13">Unknown.</param>
 		/// <returns>The handle of the pickup created. Returns -1 if the pickup could not be created.</returns>
-		static int CreatePickup(Vector3 position, Vector3 rotation, int modelIndex, int type, bool a5, bool a6, bool a7_maybeBlipRelated, uint32_t objPointerMaybe, char a12, char a13);
+		static int CreatePickup(Vector3 position, Vector3 rotation, int modelIndex, int type, bool a5, bool a6, bool a7, uint32_t a8, char a12, char a13);
 		/// <summary>
 		/// Removes a pickup with the given handle.
 		/// </summary>

@@ -18,7 +18,8 @@ namespace IVSDKDotNet
 			{
 				bool get()
 				{
-					return Manager::ManagerScript::s_Instance ? Manager::ManagerScript::s_Instance->IsConsoleOpen() : false;
+					MANAGER_CHECK_WITH_RETURN(false);
+					return GetManagerScript()->IsConsoleOpen();
 				}
 			}
 
@@ -297,6 +298,8 @@ namespace IVSDKDotNet
 		/// <param name="str">The text to be shown.</param>
 		/// <param name="time">How long the text should be shown in milliseconds.</param>
 		static void ShowSubtitleMessage(String^ str, uint32_t time);
+		/// <summary>The same with an int. A time below 0 counts as 0.</summary>
+		static void ShowSubtitleMessage(String^ str, int time);
 
 		/// <summary>
 		/// Shows text at the bottom center of the screen where the subtitles are located.

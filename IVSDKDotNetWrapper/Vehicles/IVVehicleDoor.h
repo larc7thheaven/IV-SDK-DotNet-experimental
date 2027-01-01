@@ -8,7 +8,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// In the order from IVVehicleStruct.
 		/// </summary>
-		property uint32_t m_nBoneID
+		property uint32_t BoneID
 		{
 		public:
 			uint32_t get()
@@ -21,6 +21,13 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicleDoor);
 				NativeVehicleDoor->m_nBoneID = value;
 			}
+		}
+		[ObsoleteAttribute("Use BoneID.")]
+		property uint32_t m_nBoneID
+		{
+		public:
+			uint32_t get() { return BoneID; }
+			void set(uint32_t value) { BoneID = value; }
 		}
 		property uint8_t _f4
 		{
@@ -39,7 +46,7 @@ namespace IVSDKDotNet
 		/// <summary>
 		/// Group for detach, needs to be higher than 0.
 		/// </summary>
-		property uint8_t m_nGroupID
+		property uint8_t GroupID
 		{
 		public:
 			uint8_t get()
@@ -52,6 +59,13 @@ namespace IVSDKDotNet
 				NULLPTR_CHECK(NativeVehicleDoor);
 				NativeVehicleDoor->m_nGroupID = value;
 			}
+		}
+		[ObsoleteAttribute("Use GroupID.")]
+		property uint8_t m_nGroupID
+		{
+		public:
+			uint8_t get() { return GroupID; }
+			void set(uint8_t value) { GroupID = value; }
 		}
 		property float _f8
 		{

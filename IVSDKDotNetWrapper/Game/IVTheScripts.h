@@ -131,7 +131,7 @@ namespace IVSDKDotNet
 
 		static bool IsPlayerOnAMission();
 		static void GivePedScriptedTask(int handle, IVTask^ task, int unk);
-		static void AddToBuildingSwapArray(IVBuilding^ pBildng, int32_t oldModIndx, int32_t newModIndx);
+		static void AddToBuildingSwapArray(IVBuilding^ building, int32_t oldModelIndex, int32_t newModelIndex);
 		static void UndoBuildingSwaps();
 		static void Save();
 		static void Load();

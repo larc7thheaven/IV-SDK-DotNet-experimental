@@ -118,6 +118,7 @@ namespace IVSDKDotNet
 			virtual Object^ Helper_ConvertJsonStringToObject(String^ str, Type^ targetType) abstract;
 
 			// ScriptHookDotNet
+			/// <returns>0 when it worked, 1 when script is no ScriptHookDotNet script and 2 when the Manager does not know it.</returns>
 			virtual int SHDN_LateInitializeScript(String^ name, Object^ script, [OutAttribute] String^% assemblyFullPath) abstract;
 
 			virtual Object^ SHDN_GetScriptByName(String^ name) abstract;
@@ -442,6 +443,7 @@ namespace IVSDKDotNet
 			/// <summary>
 			/// Gets raised when another plugin has sent a command to this plugin.
 			/// <para>This can also get raised by scripts sending a command to this plugin if the plugin allows it.</para>
+			/// <para>The handler gets the arguments before the command: <c>object OnCommand(ManagerPlugin fromPlugin, object[] args, string command)</c>.</para>
 			/// </summary>
 			event PluginCommandReceivedDelegate^ PluginCommandReceived;
 			Object^ RaisePluginCommandReceived(ManagerPlugin^ fromPlugin, array<Object^>^ args, String^ command)

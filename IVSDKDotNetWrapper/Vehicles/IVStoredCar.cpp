@@ -18,6 +18,11 @@ namespace IVSDKDotNet
 		UINTPTR_ZERO_CHECK(pCar);
 		NativeStoredCar->StoreCar((CVehicle*)pCar.ToPointer());
 	}
+	void IVStoredCar::StoreCar(IVVehicle^ car)
+	{
+		NULLPTR_CHECK(car);
+		StoreCar(car->GetUIntPtr());
+	}
 	void IVStoredCar::RestoreCar()
 	{
 		NULLPTR_CHECK(NativeStoredCar);

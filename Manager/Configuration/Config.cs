@@ -100,7 +100,7 @@ namespace Manager.Configuration
             new Setting<float>("Style", "GlobalFontScale", 1.0f, () => GlobalFontScale, v => GlobalFontScale = v, ReadFloat,
                 "Adjusts the scale of all fonts in ImGui-based windows (e.g., Manager and Console)."),
             new Setting<bool>("API", "AllowConnections", false, () => AllowRemoteConnections, v => AllowRemoteConnections = v, ReadBool,
-                "Sets if API Connections are allowed.\nIf set to true, applications can connect to the IV-SDK .NET Manager via the API and see, for example, which scripts are running, or can even reload them."),
+                "Sets if API Connections are allowed.\nIf set to true, applications can connect to the IV-SDK .NET Manager via the API and see, for example, which scripts are running, or can even reload them. They can also call native functions while AllowRemoteNativeFunctionCalls is on."),
             new Setting<bool>("API", "AllowNonLocalConnections", false, () => AllowNonLocalRemoteConnections, v => AllowNonLocalRemoteConnections = v, ReadBool,
                 "Also accepts API connections from other machines. When off, only applications on this PC can connect."),
             new Setting<string>("API", "AccessKey", "", () => RemoteAccessKey, v => RemoteAccessKey = v, ReadString,

@@ -244,6 +244,7 @@ namespace IVSDKDotNet
 				NativeGarage->NameHash = value;
 			}
 		}
+		/// <summary>See <see cref="eGarageType"/>.</summary>
 		property uint8_t Type
 		{
 		public:

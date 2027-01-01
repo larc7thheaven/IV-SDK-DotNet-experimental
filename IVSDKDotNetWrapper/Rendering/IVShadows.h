@@ -29,6 +29,9 @@ namespace IVSDKDotNet
 		/// <param name="nID">Used by shadow system to track scene lights - 0 if no shadows and tracking.</param>
 		static void AddSceneLight(uint32_t a1, uint32_t nLightType, uint32_t nFlags, Vector3 vDir, Vector3 vTanDir, Vector3 vPos, Color vColor, float fIntensity, int32_t txdSlot, int32_t texHash, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID);
 
+		/// <summary>Adds a light to the scene, like the other overload.</summary>
+		static void AddSceneLight(uint32_t a1, eLightType lightType, eLightFlags flags, Vector3 vDir, Vector3 vTanDir, Vector3 vPos, Color vColor, float fIntensity, int32_t txdSlot, int32_t texHash, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID);
+
 		/// <summary>
 		/// StoreStaticShadows method with basic parameters. This internally calls the AddSceneLight function.
 		/// </summary>

@@ -23,5 +23,9 @@ namespace IVSDKDotNet
 
 		return gcnew IVCam(cam);
 	}
+	IVCam^ IVCamera::CreateCam(eCamType type, IVCam^ unk, IVCam^ unk2)
+	{
+		return CreateCam((int)type, unk, unk2);
+	}
 
 }

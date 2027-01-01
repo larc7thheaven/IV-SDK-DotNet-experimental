@@ -3925,6 +3925,7 @@ namespace IVSDKDotNet
 			static void DISPLAY_PLAYER_NAMES(ScriptAny Unk910) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_DISPLAY_PLAYER_NAMES, Unk910); }
 			static void FIND_NETWORK_RESTART_POINT(ScriptAny Unk911, ScriptAny Unk912, ScriptAny Unk913) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FIND_NETWORK_RESTART_POINT, Unk911, Unk912, Unk913); }
 			static void FLUSH_ALL_SPAWN_BLOCKING_AREAS() { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_FLUSH_ALL_SPAWN_BLOCKING_AREAS); }
+			[ObsoleteAttribute("The result cannot be read: which parameters are the out parameters is not known.")]
 			static void GET_COORDINATES_FOR_NETWORK_RESTART_NODE(ScriptAny Unk914, ScriptAny Unk915, ScriptAny Unk916) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_COORDINATES_FOR_NETWORK_RESTART_NODE, Unk914, Unk915, Unk916); }
 			static void GET_NETWORK_ID_FROM_OBJECT(Entity obj, [OutAttribute] int% netid)
 			{
@@ -3970,6 +3971,7 @@ namespace IVSDKDotNet
 				pG = g;
 				pB = b;
 			}
+			[ObsoleteAttribute("The result cannot be read: which parameters are the out parameters is not known.")]
 			static void GET_SPAWN_COORDINATES_FOR_CAR_NODE(ScriptAny Unk918, ScriptAny Unk919, ScriptAny Unk920, ScriptAny Unk921, ScriptAny Unk922, ScriptAny Unk923) { NativeInvoke::Invoke< ScriptVoid>(eNativeHash::NATIVE_GET_SPAWN_COORDINATES_FOR_CAR_NODE, Unk918, Unk919, Unk920, Unk921, Unk922, Unk923); }
 			static void GET_TEAM_RGB_COLOUR(int team, [OutAttribute] int% pR, [OutAttribute] int% pG, [OutAttribute] int% pB)
 			{

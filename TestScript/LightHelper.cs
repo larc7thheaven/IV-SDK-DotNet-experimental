@@ -12,20 +12,30 @@ namespace TestScript
         {
             Vector3 tanDir = -Vector3.UnitZ;
 
-            // 0x500 = ?
-            // 0x4 = Cast Shadow
-            // 0x8 = Draw Volume
+            // TXD slot 2152 with texture hash 1382732640 gives the light the disco ball texture of the strip club
 
-            // If you set
-            // TXD Slot: 2152
-            // TEX Hash: 1382732640
-            // this will apply the disco ball texture you can see in the strip club to the light
+            eLightFlags flags = eLightFlags.Vehicle | eLightFlags.DrawVolume | eLightFlags.InteriorOnly | eLightFlags.ExteriorOnly;
 
-            // txdSlot
-            // txdHash
-
-            eLightFlags newFlags = eLightFlags.Vehicle | eLightFlags.DrawVolume | eLightFlags.InteriorOnly | eLightFlags.ExteriorOnly;
-            IVShadows.AddSceneLight(0, (uint)eLightType.Spot, (uint)newFlags, direction, tanDir, source, color, intensity, txdSlot, txdHash, range, innerConeAngleMaybe, volConeAngle, volIntensity, volScale, interior, 0, ptr);
+            // Named, because neighbours have the same type: the AddSceneLight hook, for example, gives texHash before txdSlot
+            IVShadows.AddSceneLight(
+                a1: 0,
+                lightType: eLightType.Spot,
+                flags: flags,
+                vDir: direction,
+                vTanDir: tanDir,
+                vPos: source,
+                vColor: color,
+                fIntensity: intensity,
+                txdSlot: txdSlot,
+                texHash: txdHash,
+                fRange: range,
+                fInnerConeAngle: innerConeAngleMaybe,
+                fOuterConeAngle: volConeAngle,
+                fVolIntensity: volIntensity,
+                fVolSizeScale: volScale,
+                interiorId: interior,
+                a15: 0,
+                nID: ptr);
         }
 
     }

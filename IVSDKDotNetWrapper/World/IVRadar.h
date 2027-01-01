@@ -81,7 +81,7 @@ namespace IVSDKDotNet
 					CRadar::RadarBlipSprites[i] = (CSprite2d*)value[i].ToPointer();
 			}
 		}
-		static property int32_t iNumCreatedBlipSprites
+		static property int32_t NumCreatedBlipSprites
 		{
 		public:
 			int32_t get()
@@ -93,7 +93,14 @@ namespace IVSDKDotNet
 				CRadar::iNumCreatedBlipSprites = value;
 			}
 		}
-		static property float fRange
+		[ObsoleteAttribute("Use NumCreatedBlipSprites.")]
+		static property int32_t iNumCreatedBlipSprites
+		{
+		public:
+			int32_t get() { return NumCreatedBlipSprites; }
+			void set(int32_t value) { NumCreatedBlipSprites = value; }
+		}
+		static property float Range
 		{
 		public:
 			float get()
@@ -105,7 +112,14 @@ namespace IVSDKDotNet
 				CRadar::fRange = value;
 			}
 		}
-		static property Vector2 vec2DRadarOrigin
+		[ObsoleteAttribute("Use Range.")]
+		static property float fRange
+		{
+		public:
+			float get() { return Range; }
+			void set(float value) { Range = value; }
+		}
+		static property Vector2 RadarOrigin
 		{
 		public:
 			Vector2 get()
@@ -121,8 +135,15 @@ namespace IVSDKDotNet
 				CRadar::vec2DRadarOrigin = vec;
 			}
 		}
+		[ObsoleteAttribute("Use RadarOrigin.")]
+		static property Vector2 vec2DRadarOrigin
+		{
+		public:
+			Vector2 get() { return RadarOrigin; }
+			void set(Vector2 value) { RadarOrigin = value; }
+		}
 
-		static property int32_t iCentreBlip
+		static property int32_t CentreBlip
 		{
 		public:
 			int32_t get()
@@ -134,7 +155,14 @@ namespace IVSDKDotNet
 				CRadar::iCentreBlip = value;
 			}
 		}
-		static property int32_t iNorthBlip
+		[ObsoleteAttribute("Use CentreBlip.")]
+		static property int32_t iCentreBlip
+		{
+		public:
+			int32_t get() { return CentreBlip; }
+			void set(int32_t value) { CentreBlip = value; }
+		}
+		static property int32_t NorthBlip
 		{
 		public:
 			int32_t get()
@@ -146,7 +174,14 @@ namespace IVSDKDotNet
 				CRadar::iNorthBlip = value;
 			}
 		}
-		static property int32_t iSimpleBlip
+		[ObsoleteAttribute("Use NorthBlip.")]
+		static property int32_t iNorthBlip
+		{
+		public:
+			int32_t get() { return NorthBlip; }
+			void set(int32_t value) { NorthBlip = value; }
+		}
+		static property int32_t SimpleBlip
 		{
 		public:
 			int32_t get()
@@ -158,7 +193,14 @@ namespace IVSDKDotNet
 				CRadar::iSimpleBlip = value;
 			}
 		}
-		static property int32_t iBlipHovering
+		[ObsoleteAttribute("Use SimpleBlip.")]
+		static property int32_t iSimpleBlip
+		{
+		public:
+			int32_t get() { return SimpleBlip; }
+			void set(int32_t value) { SimpleBlip = value; }
+		}
+		static property int32_t BlipHovering
 		{
 		public:
 			int32_t get()
@@ -170,6 +212,13 @@ namespace IVSDKDotNet
 				CRadar::iBlipHovering = value;
 			}
 		}
+		[ObsoleteAttribute("Use BlipHovering.")]
+		static property int32_t iBlipHovering
+		{
+		public:
+			int32_t get() { return BlipHovering; }
+			void set(int32_t value) { BlipHovering = value; }
+		}
 
 	public:
 		static void DrawBlips();
@@ -178,7 +227,7 @@ namespace IVSDKDotNet
 		static void DrawFrameBack();
 		static void DrawRoute(bool bMenu);
 		static int32_t ConvertUniqueBlipToActualBlip(int32_t index);
-		static int32_t CreateBlip(bool unk, int32_t blipType, Vector3 vecPosition, int32_t dispFlag, String^ pScriptName);
+		static int32_t CreateBlip(bool unk, int32_t blipType, Vector3 vecPosition, int32_t displayFlag, String^ scriptName);
 		static void SetBlipParameter(int paramId, int32_t index, int value);
 		static void SetBlipParameter(int paramId, int32_t index, float value);
 		static bool RemoveBlip(int32_t index, bool isScriptHandle);

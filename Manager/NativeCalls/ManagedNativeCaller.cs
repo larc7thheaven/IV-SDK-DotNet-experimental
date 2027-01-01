@@ -14,7 +14,7 @@ namespace Manager.NativeCalls
     /// <summary>
     /// The Manager side of <c>FunctionV2.Call</c> (the wrapper forwards to it through <c>Main.CallNativeUsingManagedNativeCaller</c>).
     /// The wrapper's older <c>Function.Call</c> stays separate: it is what old scripts and the remote API use, and it can return an untyped
-    /// result, which <see cref="Extensions.IntPtrExtensions.ToGeneric{T}"/> cannot.
+    /// result, which <see cref="IntPtrExtensions.ToGeneric{T}"/> cannot.
     /// A failed call throws the original exception, so script callers see it through the usual script error handling.
     /// </summary>
     internal static class ManagedNativeCaller

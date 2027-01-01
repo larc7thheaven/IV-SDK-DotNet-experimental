@@ -28,12 +28,12 @@ namespace IVSDKDotNet
     {
         return CRadar::ConvertUniqueBlipToActualBlip(index);
     }
-    int32_t IVRadar::CreateBlip(bool unk, int32_t blipType, Vector3 vecPosition, int32_t dispFlag, String^ pScriptName)
+    int32_t IVRadar::CreateBlip(bool unk, int32_t blipType, Vector3 vecPosition, int32_t displayFlag, String^ scriptName)
     {
         CVector vec = Vector3ToCVector(vecPosition);
 
         msclr::interop::marshal_context ctx;
-        int32_t result = CRadar::CreateBlip(unk, blipType, &vec, dispFlag, (char*)ctx.marshal_as<const char*>(pScriptName));
+        int32_t result = CRadar::CreateBlip(unk, blipType, &vec, displayFlag, (char*)ctx.marshal_as<const char*>(scriptName));
 
         return result;
     }

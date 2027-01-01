@@ -123,7 +123,6 @@ namespace Manager.UI
             if (NavigateSuggestions(names.Length))
                 input = names[selectionIndex];
 
-            // Add filtered commands to suggestions list
             for (int i = 0; i < names.Length; i++)
             {
                 if (ImGuiIV.Selectable(names[i], selectionIndex == i))
@@ -166,7 +165,6 @@ namespace Manager.UI
             if (NavigateSuggestions(suggestions.Length))
                 input = CompleteArgument(command, arg0, suggestions[selectionIndex]);
 
-            // Add suggestions to suggestions list
             for (int i = 0; i < suggestions.Length; i++)
             {
                 if (ImGuiIV.Selectable(suggestions[i], selectionIndex == i))

@@ -148,7 +148,7 @@ namespace IVSDKDotNet
 
 		/// <summary>
 		/// Gets or sets if the settings file of this script should be saved when this script unloads.
-		/// <para>When set to true, this will save the settings file of this script after the Uninitialized event was called.</para>
+		/// <para>When set to true, this will save the settings file of this script after the Uninitialize event was raised.</para>
 		/// </summary>
 		property bool SaveSettingsOnUnload
 		{
@@ -337,7 +337,8 @@ namespace IVSDKDotNet
 		}
 
 		/// <summary>
-		/// Gets raised when another IV-SDK .NET Script has sent a command to this IV-SDK .NET Script. 
+		/// Gets raised when another IV-SDK .NET Script has sent a command to this IV-SDK .NET Script.
+		/// The handler gets the arguments before the command: <c>object OnCommand(Script fromScript, object[] args, string command)</c>.
 		/// </summary>
 		event ScriptCommandReceivedDelegate^ ScriptCommandReceived;
 		Object^ RaiseScriptCommandReceived(Script^ fromScript, array<Object^>^ args, String^ command)

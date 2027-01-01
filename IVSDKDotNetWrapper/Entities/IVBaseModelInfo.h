@@ -275,6 +275,7 @@ namespace IVSDKDotNet
 		static IVBaseModelInfo^ FromUIntPtr(UIntPtr ptr);
 		UIntPtr GetUIntPtr();
 
+		/// <summary>See <see cref="eModelInfoType"/>.</summary>
 		uint8_t GetModelType();
 		IVTimeInfo^ GetTimeInfo();
 		void SetAnimGroup(String^ group);

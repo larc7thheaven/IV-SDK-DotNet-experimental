@@ -53,6 +53,8 @@ using namespace System::Text;
 
 // Enums
 #include "enums.h"
+#include "ModelHashes.h"
+#include "ImGuiEnums.h"
 using namespace IVSDKDotNet::Enums;
 
 // Logger

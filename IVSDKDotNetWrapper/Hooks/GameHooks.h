@@ -63,6 +63,11 @@ namespace IVSDKDotNet
 			// AddSceneLight and RenderCorona are hooked lazily: the game functions stay unmodified until a script subscribes.
 			// Light/shadow mods (e.g. Liberty's Shadows / ExtraNightShadows) verify these function bodies and refuse to start
 			// when another module has already detoured them.
+
+			/// <summary>
+			/// The game adds a light to the scene. texHash comes before txdSlot here, and IVShadows.AddSceneLight has them the other way
+			/// around: pass them on with named arguments. The colour is a Vector3 with parts from 0 to 1.
+			/// </summary>
 			static event AddSceneLightDelegate^ OnAddSceneLight
 			{
 				void add(AddSceneLightDelegate^ d)
@@ -87,7 +92,12 @@ namespace IVSDKDotNet
 					s_onRenderCorona->Remove(d);
 				}
 			}
+			/// <summary>
+			/// The game asks for the state of a traffic light. To give another one, return an <see cref="eTrafficLightState"/> as an int.
+			/// The game has two of these functions and how they differ is not known: handle both for the same result everywhere.
+			/// </summary>
 			IVSDK_HOOK_EVENT(GetTrafficLightStateDelegate, OnGetTrafficLightState1, s_onGetTrafficLightState1)
+			/// <summary>The second function of the game for this, see <see cref="OnGetTrafficLightState1"/>.</summary>
 			IVSDK_HOOK_EVENT(GetTrafficLightStateDelegate, OnGetTrafficLightState2, s_onGetTrafficLightState2)
 
 			IVSDK_HOOK_EVENT(RegisterNativeDelegate, OnRegisterNative, s_onRegisterNative)

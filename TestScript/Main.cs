@@ -201,8 +201,27 @@ namespace TestScript
         private List<AnimDetails> anims;
         private void Main_OnImGuiRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
-            ImGuiTest();
+            renderThreadId = Thread.CurrentThread.ManagedThreadId;
 
+            ImGuiTest();
+            DrawAnimationList(ctx);
+
+            if (completedMission)
+                DrawMissionResult(ctx);
+            if (ShowPickups)
+                ShowPickupsInWorld(ctx);
+            if (MainMenuOpen)
+                MainMenu();
+
+            if (EnableTestImGuiDraw)
+            {
+                DrawThreadWindow();
+                DrawShapes(ctx);
+            }
+        }
+        /// <summary>Lists the animations <see cref="TickAnimationMirror"/> found.</summary>
+        private void DrawAnimationList(ImGuiIV_DrawingContext ctx)
+        {
             lock (animsListLockObj)
             {
                 if (anims != null)
@@ -216,43 +235,35 @@ namespace TestScript
                     }
                 }
             }
+        }
+        /// <summary>Darkens the screen and shows how the last mission ended.</summary>
+        private void DrawMissionResult(ImGuiIV_DrawingContext ctx)
+        {
+            float orgFringeScale = ctx.FringeScale;
 
-            if (completedMission)
-            {
-                float orgFringeScale = ctx.FringeScale;
+            ctx.FringeScale = Alpha;
 
-                ctx.FringeScale = Alpha;
+            Vector2 screenSize = ImGuiIV.MainViewport.Size;
 
-                Vector2 screenSize = ImGuiIV.MainViewport.Size;
+            ctx.AddRect(Vector2.Zero,
+                screenSize,
+                Color.Black,
+                0f, eImDrawFlags.None, 1f);
 
-                ctx.AddRect(Vector2.Zero,
-                    screenSize,
-                    Color.Black,
-                    0f, eImDrawFlags.None, 1f);
+            ctx.FringeScale = orgFringeScale;
 
-                ctx.FringeScale = orgFringeScale;
+            string missionCompleteText = GET_STRING_FROM_TEXT_FILE("MISSION_PASSED");
 
-                string missionCompleteText = GET_STRING_FROM_TEXT_FILE("MISSION_PASSED");
+            if (failedMission)
+                missionCompleteText = GET_STRING_FROM_TEXT_FILE("MISSION_FAILED");
 
-                if (failedMission)
-                    missionCompleteText = GET_STRING_FROM_TEXT_FILE("MISSION_FAILED");
+            Vector2 textSize = ImGuiIV.CalcTextSize(missionCompleteText);
 
-                Vector2 textSize = ImGuiIV.CalcTextSize(missionCompleteText);
-
-                ctx.AddText((screenSize * 0.5f) - (textSize * 0.5f), Color.DarkGreen, missionCompleteText);
-            }
-
-            if (ShowPickups)
-                ShowPickupsInWorld(ctx);
-
-            renderThreadId = Thread.CurrentThread.ManagedThreadId;
-
-            if (MainMenuOpen)
-                MainMenu();
-
-            if (!EnableTestImGuiDraw)
-                return;
-
+            ctx.AddText((screenSize * 0.5f) - (textSize * 0.5f), Color.DarkGreen, missionCompleteText);
+        }
+        /// <summary>Shows on which thread each event runs.</summary>
+        private void DrawThreadWindow()
+        {
             ImGuiIV.Begin("Timeline Test Script");
 
             ImGuiIV.Text("tickThreadId: {0}", tickThreadId);
@@ -261,8 +272,10 @@ namespace TestScript
             ImGuiIV.Text("processVehicleThreadId: {0}", processVehicleThreadId);
 
             ImGuiIV.End();
-
-            // Drawing test
+        }
+        /// <summary>Draws directly on the screen, without a window.</summary>
+        private void DrawShapes(ImGuiIV_DrawingContext ctx)
+        {
             ctx.AddLine(new Vector2(0f, 0f), new Vector2(800f, 800f), Color.Red, 1f);
             ctx.AddRectFilled(new Vector2(20f, 20f), new Vector2(40f, 40f), Color.Blue, 0f, eImDrawFlags.None);
             ctx.AddImageRotated(discordImagePtr, new RectangleF(new PointF(10f, 10f), new SizeF(width, height)), 0f, Color.White);
@@ -420,58 +433,60 @@ namespace TestScript
 
         private void Main_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.NumPad9)
+            switch (e.KeyCode)
             {
-                GET_CHAR_COORDINATES(playerChar, out Vector3 pos);
-
-                GET_CHAR_HEADING(playerChar, out float heading);
-
-                Vector3 v = Helper.GetPositionInFrontOfEntity(pos, Helper.HeadingToDirection(heading), 12f);
-
-                ADD_EXPLOSION(v.X, v.Y, v.Z, (int)eExplosion.EXPLOSION_ROCKET, 10f, true, false, 0.5f);
+                case Keys.NumPad9:  ExplodeInFrontOfPlayer();   break;
+                case Keys.B:        SpawnLadder();              break;
+                case Keys.N:        DeleteLadder();             break;
+                case Keys.NumPad6:  ClimbLadder();              break;
+                case Keys.U:        FallAndGetUp();             break;
             }
+        }
+        private void ExplodeInFrontOfPlayer()
+        {
+            GET_CHAR_COORDINATES(playerChar, out Vector3 pos);
 
-            if (e.KeyCode == Keys.B)
+            GET_CHAR_HEADING(playerChar, out float heading);
+
+            Vector3 v = Helper.GetPositionInFrontOfEntity(pos, Helper.HeadingToDirection(heading), 12f);
+
+            ADD_EXPLOSION(v.X, v.Y, v.Z, (int)eExplosion.EXPLOSION_ROCKET, 10f, true, false, 0.5f);
+        }
+        private void SpawnLadder()
+        {
+            uint modelHash = RAGE.AtStringHash("nj04ladder04");
+            IVStreaming.ScriptRequestModel((int)modelHash);
+            IVStreaming.LoadAllRequestedModels(false);
+
+            CREATE_OBJECT((int)modelHash, new Vector3(-543.246f, 1430.262f, 13.5f), out ladderObject, false);
+            SET_OBJECT_HEADING(ladderObject, 0.08588995f);
+            SET_OBJECT_ROTATION(ladderObject, -10f, 0f, 0f);
+        }
+        private void DeleteLadder()
+        {
+            if (ladderObject != 0)
+                DELETE_OBJECT(ref ladderObject);
+        }
+        /// <summary>Gives the player a task of IV-SDK, which has more of them than the natives.</summary>
+        private void ClimbLadder()
+        {
+            if (ladderObject != 0)
             {
-                uint modelHash = RAGE.AtStringHash("nj04ladder04");
-                IVStreaming.ScriptRequestModel((int)modelHash);
-                IVStreaming.LoadAllRequestedModels(false);
-
-                CREATE_OBJECT((int)modelHash, new Vector3(-543.246f, 1430.262f, 13.5f), out ladderObject, false);
-                SET_OBJECT_HEADING(ladderObject, 0.08588995f);
-                SET_OBJECT_ROTATION(ladderObject, -10f, 0f, 0f);
+                IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetFromHandle((uint)ladderObject)), 0, 1);
+                IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed()), task, 0);
             }
-            if (e.KeyCode == Keys.N)
-            {
-                if (ladderObject != 0)
-                    DELETE_OBJECT(ref ladderObject);
-            }
+        }
+        /// <summary>Runs a native task from a key event.</summary>
+        private void FallAndGetUp()
+        {
+            int playerHandle = (int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed());
 
-            if (e.KeyCode == Keys.U)
-            {
-                // IV-SDK Task test
-                int playerHandle = (int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed());
+            // The key events do not run in a script thread of the game, which the task natives need. Tick does not need these two calls.
+            IVTheScripts.SetDummyThread();
+            _TASK_FALL_AND_GET_UP(playerHandle, 1, 1);
+            IVTheScripts.RestorePreviousThread();
 
-                // The KeyUp and KeyDown events will now get raised from the ProcessPad event which does NOT use the CTheScripts.SetDummyThread(); and CTheScripts.RestorePreviousThread(); method!
-                // SO SIMPLY DOING THIS NO LONGER WORKS IN IV-SDK.NET v0.8 AND UP:
-                //_TASK_FALL_AND_GET_UP(playerHandle, 1, 1);
-
-                // To get native tasks to work in the KeyUp and KeyDown events you will have to do this:
-                IVTheScripts.SetDummyThread();
-                _TASK_FALL_AND_GET_UP(playerHandle, 1, 1);
-                IVTheScripts.RestorePreviousThread();
-
-                ShowSubtitleMessage("IV-SDK Task test");
-            }
-
-            if (e.KeyCode == Keys.NumPad6)
-            {
-                if (ladderObject != 0)
-                {
-                    IVTask task = IVTaskComplexClimbLadder.Create(IVObject.FromUIntPtr(IVPools.GetObjectPool().GetFromHandle((uint)ladderObject)), 0, 1);
-                    IVTheScripts.GivePedScriptedTask((int)IVPools.GetPedPool().GetHandle(IVPlayerInfo.FindThePlayerPed()), task, 0);
-                }
-            }
+            ShowSubtitleMessage("Task from a key event");
         }
     }
 }

@@ -39,13 +39,25 @@ namespace IVSDKDotNet
 			nID);						// a18
 	}
 
+	void IVShadows::AddSceneLight(uint32_t a1, eLightType lightType, eLightFlags flags, Vector3 vDir, Vector3 vTanDir, Vector3 vPos, Color vColor, float fIntensity, int32_t txdSlot, int32_t texHash, float fRange, float fInnerConeAngle, float fOuterConeAngle, float fVolIntensity, float fVolSizeScale, int32_t interiorId, uint32_t a15, uint32_t nID)
+	{
+		AddSceneLight(a1, (uint32_t)lightType, (uint32_t)flags, vDir, vTanDir, vPos, vColor, fIntensity, txdSlot, texHash, fRange, fInnerConeAngle, fOuterConeAngle, fVolIntensity, fVolSizeScale, interiorId, a15, nID);
+	}
+
+	// The flags the game gives the lights of its static shadows
+	static eLightFlags GetStaticShadowFlags(bool castShadows)
+	{
+		eLightFlags unnamedFlag = (eLightFlags)(1 << 10); // what it does is not known
+		eLightFlags flags = eLightFlags::Vehicle | unnamedFlag;
+		return castShadows ? flags | eLightFlags::CastShadow : flags;
+	}
 	void IVShadows::StoreStaticShadow(bool castShadows, Vector3 vPos, Color vColor, float fIntensity, float fRange, uint32_t nID)
 	{
-		AddSceneLight(0, 0, castShadows ? 0x504 : 0x500, -Vector3::UnitZ, Vector3::UnitY, vPos, vColor, fIntensity, 0, 0, fRange, 0.0F, 0.0F, 0.0F, 0.0F, 0, 0, nID);
+		AddSceneLight(0, eLightType::Point, GetStaticShadowFlags(castShadows), -Vector3::UnitZ, Vector3::UnitY, vPos, vColor, fIntensity, 0, 0, fRange, 0.0F, 0.0F, 0.0F, 0.0F, 0, 0, nID);
 	}
 	void IVShadows::StoreStaticShadow(bool castShadows, Vector3 vPos, Color vColor, float fIntensity, float fRange)
 	{
-		AddSceneLight(0, 0, castShadows ? 0x504 : 0x500, -Vector3::UnitZ, Vector3::UnitY, vPos, vColor, fIntensity, 0, 0, fRange, 0.0F, 0.0F, 0.0F, 0.0F, 0, 0, castShadows ? (uint32_t)FindPlayerPed() + 1 : 0);
+		StoreStaticShadow(castShadows, vPos, vColor, fIntensity, fRange, castShadows ? (uint32_t)FindPlayerPed() + 1 : 0);
 	}
 
 }

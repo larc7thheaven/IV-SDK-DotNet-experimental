@@ -8,4 +8,8 @@ namespace IVSDKDotNet
     {
         CWeather::ForceWeatherNow(type);
     }
+    void IVWeather::ForceWeatherNow(eWeather type)
+    {
+        ForceWeatherNow((int)type);
+    }
 }

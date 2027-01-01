@@ -68,13 +68,17 @@ namespace IVSDKDotNet
 	{
 		IVSDKDotNet::Native::Natives::PRINT_STRING_WITH_LITERAL_STRING_NOW("STRING", str, time, true);
 	}
+	void IVGame::ShowSubtitleMessage(String^ str, int time)
+	{
+		ShowSubtitleMessage(str, (uint32_t)Math::Max(time, 0));
+	}
 	void IVGame::ShowSubtitleMessage(String^ str)
 	{
-		ShowSubtitleMessage(str, 2000);
+		ShowSubtitleMessage(str, 2000u);
 	}
 	void IVGame::ShowSubtitleMessageEx(String^ str, ...array<System::Object^>^ args)
 	{
-		ShowSubtitleMessage(String::Format(str, args), 3000);
+		ShowSubtitleMessage(String::Format(str, args), 3000u);
 	}
 
 	RectangleF IVGame::GetRadarRectangle(eFontScaling scaling)

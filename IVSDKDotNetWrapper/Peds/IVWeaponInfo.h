@@ -415,6 +415,7 @@ namespace IVSDKDotNet
 		}
 
 	public:
+		/// <summary>See <see cref="eWeaponType"/>.</summary>
 		property uint32_t WeaponType
 		{
 		public:

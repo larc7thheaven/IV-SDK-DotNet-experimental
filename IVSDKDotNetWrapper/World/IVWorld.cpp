@@ -10,10 +10,20 @@ namespace IVSDKDotNet
         UINTPTR_ZERO_CHECK(entity);
         CWorld::Add((CEntity*)entity.ToPointer(), bUnk);
     }
+    void IVWorld::Add(IVEntity^ entity, bool bUnk)
+    {
+        NULLPTR_CHECK(entity);
+        Add(entity->GetUIntPtr(), bUnk);
+    }
     void IVWorld::Remove(UIntPtr entity, bool bUnk)
     {
         UINTPTR_ZERO_CHECK(entity);
         CWorld::Remove((CEntity*)entity.ToPointer(), bUnk);
+    }
+    void IVWorld::Remove(IVEntity^ entity, bool bUnk)
+    {
+        NULLPTR_CHECK(entity);
+        Remove(entity->GetUIntPtr(), bUnk);
     }
     void IVWorld::RemoveFallenPeds()
     {

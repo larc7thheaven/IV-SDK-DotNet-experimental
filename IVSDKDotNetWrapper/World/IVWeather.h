@@ -5,6 +5,7 @@ namespace IVSDKDotNet
 	public ref class IVWeather
 	{
 	public:
+		/// <summary>See <see cref="eWeather"/>.</summary>
 		static property int32_t ForcedWeatherType
 		{
 		public:
@@ -17,6 +18,7 @@ namespace IVSDKDotNet
 				CWeather::ForcedWeatherType = value;
 			}
 		}
+		/// <summary>See <see cref="eWeather"/>.</summary>
 		static property int32_t OldWeatherType
 		{
 		public:
@@ -29,6 +31,7 @@ namespace IVSDKDotNet
 				CWeather::OldWeatherType = value;
 			}
 		}
+		/// <summary>See <see cref="eWeather"/>.</summary>
 		static property int32_t NewWeatherType
 		{
 		public:
@@ -92,5 +95,6 @@ namespace IVSDKDotNet
 
 	public:
 		static void ForceWeatherNow(int type);
+		static void ForceWeatherNow(eWeather type);
 	};
 }

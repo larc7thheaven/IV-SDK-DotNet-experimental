@@ -87,8 +87,10 @@ jobs:
           TextOverridesTests.exe || exit /b 1
           cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDK NativeContextTests.cpp || exit /b 1
           NativeContextTests.exe || exit /b 1
+          cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDK AddressTableTests.cpp user32.lib shell32.lib version.lib || exit /b 1
+          AddressTableTests.exe || exit /b 1
           cd Managed
-          cl /nologo /clr /std:c++17 /I . /Fe:ManagedTests.exe *.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp || exit /b 1
+          cl /nologo /clr /std:c++17 /I . /Fe:ManagedTests.exe *.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp ..\..\IVSDKDotNetWrapper\Hooks\ManagedMinHook.cpp ..\..\IVSDKDotNetWrapper\Hooks\libMinHook.x86_REL.lib || exit /b 1
           ManagedTests.exe
 
       - name: Check assembly identities

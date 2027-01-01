@@ -516,6 +516,7 @@ namespace IVSDKDotNet
 				NativeVehicleWheel->m_nGroupID = value;
 			}
 		}
+		[ObsoleteAttribute("These two bytes are only padding.")]
 		property uint16_t pad
 		{
 		public:

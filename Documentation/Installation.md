@@ -20,7 +20,8 @@ Follow these steps to install **IV-SDK .NET** and start running custom scripts i
 
 ### 2. Download IV-SDK .NET
 
-- Download the latest release from the [IV-SDK .NET Releases](https://github.com/ClonkAndre/IV-SDK-DotNet/releases) page.
+- **1.0.7.0 or 1.0.8.0:** Download the latest release from the [IV-SDK .NET Releases](https://github.com/ClonkAndre/IV-SDK-DotNet/releases) page.
+- **Complete Edition 1.2.0.59:** Those releases do not work with it. Download the `CompleteEdition-1.2.0.59` package of the newest successful run of this repository's [build workflow](../../../actions/workflows/build.yml) (needs a GitHub account), or [build it yourself](../README.md#building).
 
 ### ℹ️ Notes
 - Some mods may also require the [ClonksCodingLib.GTAIV.dll](https://github.com/ClonkAndre/ClonksCodingLib.GTAIV/releases) library. Always check the mod page on what kind of dependencies it has.

@@ -17,6 +17,7 @@ namespace IVSDKDotNet
 				CWanted::MaximumWantedLevel = value;
 			}
 		}
+		/// <summary>A variable of its own, not the same one as <see cref="MaximumWantedLevel"/>. The game has two with almost this name.</summary>
 		static property uint32_t nMaximumWantedLevel
 		{
 		public:

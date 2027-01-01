@@ -2715,8 +2715,8 @@ namespace IVSDKDotNet
 		// The manager releases the texture when the script it was created by is aborted
 		static void RegisterTexture(Assembly^ createdBy, IntPtr texturePtr)
 		{
-			if (IVSDKDotNet::Manager::ManagerScript::s_Instance)
-				IVSDKDotNet::Manager::ManagerScript::s_Instance->Direct3D9_RegisterScriptTexture(Internal::OwnerName::Of(createdBy), texturePtr);
+			if (IVSDKDotNet::Manager::ManagerScript::HasInstance())
+				GetManagerScript()->Direct3D9_RegisterScriptTexture(Internal::OwnerName::Of(createdBy), texturePtr);
 		}
 
 	public:

@@ -15,10 +15,10 @@ It allows you to create and run scripts for *Grand Theft Auto IV* using any .NET
 Feel free to contribute to this project to get rid of some limitations.  
 
 ## How to Install
-Check out the [Installation Guide](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Installation.md) in the documentation.  
+Check out the [Installation Guide](Documentation/Installation.md) in the documentation.  
 
 ## Documentation
-[Check it out](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md)  
+[Check it out](Documentation/Home.md)  
 
 ## Building
 You need Visual Studio 2022 with the C++/CLI and .NET Framework 4.7.2 tools.

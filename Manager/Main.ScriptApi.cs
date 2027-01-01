@@ -1,13 +1,10 @@
 ﻿using System;
-using System.Windows.Forms;
 
 using IVSDKDotNet;
-using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
 
 using Manager.Common;
 using Manager.ConsoleCommands;
-using Manager.Files;
 using Manager.Game;
 using Manager.NativeCalls;
 using Manager.Plugins;
@@ -16,7 +13,6 @@ using Manager.Scripts;
 using Manager.Tasks;
 using Manager.Threading;
 using Manager.UI;
-using Manager.UI.ImGuiHelpers;
 using Manager.UI.Input;
 using Manager.UI.ManagerTabs;
 

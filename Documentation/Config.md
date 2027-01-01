@@ -87,7 +87,7 @@ Controls the in-game API for external tools or integrations.
 
 | Option                           | Default | Description                                                                                                     |
 |-----------------------------------|---------|-----------------------------------------------------------------------------------------------------------------|
-| `AllowConnections`                | false   | If true, allows apps to connect to the Manager via API (e.g., to see running scripts, reload them, etc.).      |
+| `AllowConnections`                | false   | If true, allows apps to connect to the Manager via API (e.g., to see running scripts, reload them, etc.). They can also call native functions while `AllowRemoteNativeFunctionCalls` is on. |
 | `AllowNonLocalConnections`        | false   | If true, apps on other machines can connect, too. They have to send the `AccessKey`.                           |
 | `AccessKey`                       | (empty) | The text apps on other machines send when they connect. While it is empty, they cannot connect.                |
 | `ShowNotificationOnConnection`    | true    | If true, notifies you when an external app connects via API.                                                    |

@@ -20,13 +20,13 @@ namespace TestScript
     // (the Experiment* fields below) instead of editing the code.
     public partial class Main
     {
-        [Separator("Tick experiments (off by default)")]
         // Keys of the experiments. Only the network experiments share some of theirs (J to N): use one of those at a time.
         private const eImGuiKey KeySpawnMirrorPed = eImGuiKey.ImGuiKey_P;
         private const eImGuiKey KeyAnnounceBusStop = eImGuiKey.ImGuiKey_I;
         private const eImGuiKey KeyLogPedPool = eImGuiKey.ImGuiKey_Y;
         private const eImGuiKey KeyDelayedCallerDemo = eImGuiKey.ImGuiKey_T;
 
+        [Separator("Tick experiments (off by default)")]
         public bool ExperimentAnimationMirror;
         public bool ExperimentDeathScreen;
         public bool ExperimentHudDebugSubtitles;

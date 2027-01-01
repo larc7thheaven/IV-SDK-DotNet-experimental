@@ -240,6 +240,7 @@ namespace IVSDKDotNet
 				NativePhysical->m_pLastDamageEntity = value->NativeEntity;
 			}
 		}
+		/// <summary>See <see cref="eWeaponType"/>.</summary>
 		property int32_t LastDamageWeapon
 		{
 		public:
@@ -297,7 +298,9 @@ namespace IVSDKDotNet
 		{
 			return GetVelocity(Vector3::Zero);
 		}
+		/// <summary>Calls CPhysical::_ProcessWater itself, also for a class that replaces ProcessWater with its own version.</summary>
 		bool _ProcessWater();
+		/// <summary>Processes this entity in water like the game does: with the version of its class, for example the one of a vehicle.</summary>
 		bool ProcessWater();
 		float GetHealth();
 
