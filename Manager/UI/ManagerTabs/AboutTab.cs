@@ -6,7 +6,7 @@ using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 using IVSDKDotNet.Internal;
 
-using Manager.Classes.Downloads;
+using Manager.Downloads;
 using Manager.ScriptHookDotNet;
 using Manager.UI.ImGuiHelpers;
 

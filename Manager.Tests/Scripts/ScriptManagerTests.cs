@@ -6,8 +6,9 @@ using System.Runtime.ExceptionServices;
 using System.Security;
 
 using IVSDKDotNet.Internal;
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Plugins;
+using Manager.Scripts;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

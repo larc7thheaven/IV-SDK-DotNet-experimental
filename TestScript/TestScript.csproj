@@ -13,8 +13,7 @@
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
     <TargetFrameworkProfile />
-    <NuGetPackageImportStamp>
-    </NuGetPackageImportStamp>
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>
@@ -45,10 +44,6 @@
     <ErrorReport>prompt</ErrorReport>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="ClonksCodingLib.GTAIV, Version=2.0.0.41377, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\packages\ClonksCodingLib.GTAIV.2.0.0.41377\lib\net472\ClonksCodingLib.GTAIV.dll</HintPath>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -86,6 +81,9 @@
     <Resource Include="Resources\Bck.bin" />
     <Resource Include="Resources\Pin.bin" />
     <Resource Include="Resources\rpm_needle.bin" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClonksCodingLib.GTAIV" Version="2.0.0.41377" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\IVSDKDotNetWrapper\IVSDKDotNetWrapper.vcxproj">

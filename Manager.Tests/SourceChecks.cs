@@ -6,6 +6,8 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Xunit;
 
+using Manager.Configuration;
+
 namespace Manager.Tests
 {
     /// <summary>

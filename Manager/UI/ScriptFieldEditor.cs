@@ -10,7 +10,7 @@ using IVSDKDotNet;
 using IVSDKDotNet.Attributes;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes.Scripts;
+using Manager.Scripts;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI

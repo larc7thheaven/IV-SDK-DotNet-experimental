@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-using Manager.Classes;
+using Manager.Common;
 using Xunit;
 
 namespace Manager.Tests

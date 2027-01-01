@@ -3,10 +3,11 @@ using System.IO;
 using System.Linq;
 
 using IVSDKDotNet;
-using Manager.Classes;
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Configuration;
+using Manager.Files;
 using Manager.ScriptHookDotNet;
+using Manager.Scripts;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

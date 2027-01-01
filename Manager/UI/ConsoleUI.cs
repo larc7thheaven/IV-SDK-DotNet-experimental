@@ -8,9 +8,9 @@ using System.Text.RegularExpressions;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes;
-using Manager.Classes.ConsoleCommands;
-using Manager.Managers;
+using Manager.Configuration;
+using Manager.ConsoleCommands;
+using Manager.Scripts;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI

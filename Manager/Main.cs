@@ -7,19 +7,23 @@ using IVSDKDotNet.Internal;
 using IVSDKDotNet.Manager;
 using IVSDKDotNet.Native;
 
-using Manager.Classes;
-using Manager.Classes.Downloads;
-using Manager.Classes.Game;
-using Manager.Classes.Remote;
-using Manager.Classes.Scripts;
-using Manager.Classes.Threading;
-using Manager.Managers;
+using Manager.Common;
+using Manager.Configuration;
+using Manager.ConsoleCommands;
+using Manager.Downloads;
+using Manager.Files;
+using Manager.Game;
 using Manager.NativeCalls;
+using Manager.Plugins;
+using Manager.Remote;
 using Manager.ScriptHookDotNet;
-using Manager.UI.ImGuiHelpers;
-using Manager.UI.Input;
+using Manager.Scripts;
+using Manager.Tasks;
+using Manager.Threading;
 using Manager.UI;
 using Manager.UI.ConsoleCommands;
+using Manager.UI.ImGuiHelpers;
+using Manager.UI.Input;
 using Manager.UI.ManagerTabs;
 
 namespace Manager

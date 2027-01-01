@@ -1,6 +1,6 @@
 ﻿using System.Windows.Forms;
-using Manager.UI.Input;
 using Manager.UI;
+using Manager.UI.Input;
 using Xunit;
 
 namespace Manager.Tests

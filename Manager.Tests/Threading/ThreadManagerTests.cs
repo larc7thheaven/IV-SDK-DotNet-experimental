@@ -4,8 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using IVSDKDotNet.Internal;
-using Manager.Classes.Threading;
-using Manager.Managers;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

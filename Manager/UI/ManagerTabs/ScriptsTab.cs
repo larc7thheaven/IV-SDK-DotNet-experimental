@@ -6,8 +6,9 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Scripts;
+using Manager.Tasks;
+using Manager.Threading;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ManagerTabs

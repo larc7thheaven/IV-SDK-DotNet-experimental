@@ -2,8 +2,8 @@
 
 using IVSDKDotNet;
 
-using Manager.Classes;
-using Manager.Managers;
+using Manager.Configuration;
+using Manager.Scripts;
 
 namespace Manager.UI.Input
 {

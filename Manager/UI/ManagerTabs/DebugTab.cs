@@ -7,11 +7,15 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes;
-using Manager.Classes.Game;
-using Manager.Classes.Threading;
-using Manager.Managers;
+using Manager.Common;
+using Manager.Configuration;
+using Manager.ConsoleCommands;
+using Manager.Files;
+using Manager.Game;
 using Manager.ScriptHookDotNet;
+using Manager.Scripts;
+using Manager.Tasks;
+using Manager.Threading;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ManagerTabs

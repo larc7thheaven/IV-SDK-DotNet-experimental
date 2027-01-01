@@ -5,7 +5,7 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
 
-using Manager.Managers;
+using Manager.Scripts;
 
 namespace Manager.UI
 {

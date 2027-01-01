@@ -12,7 +12,7 @@ namespace Manager
         public static void WriteToDebugOutput(Priority priority, string str, params object[] args)
         {
 #if DEBUG
-            if (!Classes.Config.AllowWriteToDebugOutput)
+            if (!Configuration.Config.AllowWriteToDebugOutput)
                 return;
             if (Debugger.IsAttached)
                 Debugger.Log((int)priority, "IV-SDK .NET", string.Format(str + "\n", args));

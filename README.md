@@ -21,11 +21,10 @@ Check out the [Installation Guide](https://github.com/ClonkAndre/IV-SDK-DotNet/b
 [Check it out](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/Documentation/Home.md)  
 
 ## Building
-You need Visual Studio 2022 with the C++/CLI and .NET Framework 4.7.2 tools, and the
-[DirectX SDK (June 2010)](https://www.microsoft.com/en-us/download/details.aspx?id=6812), which sets `DXSDK_DIR`.
+You need Visual Studio 2022 with the C++/CLI and .NET Framework 4.7.2 tools.
 
 1. Download the [1.9.1 release](https://github.com/ClonkAndre/IV-SDK-DotNet/releases/tag/1.9.1) and unpack it. The Manager needs the `ScriptHookDotNet.dll` in its `IVSDKDotNet\bin` folder to compile.
-2. Get the NuGet packages: `nuget restore IVSDKDotNet.sln`
+2. Get the NuGet packages (one of them has the old `d3dx9`, so the DirectX SDK is not needed): `nuget restore IVSDKDotNet.sln`
 3. Build, with the path of the folder from step 1:
    `msbuild IVSDKDotNet.CI.slnf /p:Configuration=Release /p:Platform=x86 /p:ScriptHookDotNetDir=C:\path\to\IVSDKDotNet\bin`
 

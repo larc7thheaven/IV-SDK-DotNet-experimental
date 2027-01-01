@@ -1,7 +1,7 @@
 ﻿using System;
 
-using Manager.UI.ImGuiHelpers;
 using Manager.UI;
+using Manager.UI.ImGuiHelpers;
 using Xunit;
 
 namespace Manager.Tests

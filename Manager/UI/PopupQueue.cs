@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 
-using Manager.Managers;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI

@@ -3,8 +3,6 @@
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Managers;
-
 namespace Manager.UI.ImGuiHelpers
 {
     /// <summary>Draws a <see cref="UserPrompt"/> in the middle of the screen.</summary>

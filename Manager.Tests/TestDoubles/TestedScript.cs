@@ -4,7 +4,7 @@ using System.IO;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
-using Manager.Classes.Scripts;
+using Manager.Scripts;
 
 namespace Manager.Tests
 {

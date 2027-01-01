@@ -1,4 +1,4 @@
-﻿using Manager.Classes.Scripts;
+﻿using Manager.Scripts;
 using Newtonsoft.Json;
 using Xunit;
 

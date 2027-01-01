@@ -6,9 +6,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
-using Manager.Classes.Scripts;
-using Manager.Classes.Threading;
-using Manager.Managers;
+using Manager.Scripts;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

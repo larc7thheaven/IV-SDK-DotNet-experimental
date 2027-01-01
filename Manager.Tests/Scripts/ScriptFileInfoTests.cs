@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 
-using Manager.Classes.Scripts;
+using Manager.Scripts;
 using Xunit;
 
 namespace Manager.Tests

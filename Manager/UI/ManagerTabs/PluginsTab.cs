@@ -4,8 +4,8 @@ using System.Numerics;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes.Plugins;
-using Manager.Managers;
+using Manager.Plugins;
+using Manager.Threading;
 
 namespace Manager.UI.ManagerTabs
 {

@@ -1,5 +1,5 @@
 using System.Net;
-using Manager.Classes.Remote;
+using Manager.Remote;
 using Xunit;
 
 namespace Manager.Tests

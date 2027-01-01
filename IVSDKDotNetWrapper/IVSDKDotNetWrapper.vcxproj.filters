@@ -130,7 +130,7 @@
     <ClInclude Include="rage.h">
       <Filter>IVSDK\RAGE</Filter>
     </ClInclude>
-    <ClInclude Include="IVAchievements.h">
+    <ClInclude Include="Game\IVAchievements.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Peds\IVAnimManager.h">
@@ -151,7 +151,7 @@
     <ClInclude Include="Rendering\IVBaseDC.h">
       <Filter>IVSDK\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="IVBaseModelInfo.h">
+    <ClInclude Include="Entities\IVBaseModelInfo.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Physics\IVBoundBox.h">
@@ -172,7 +172,7 @@
     <ClInclude Include="Files\IVCDStream.h">
       <Filter>IVSDK\Files</Filter>
     </ClInclude>
-    <ClInclude Include="IVCheat.h">
+    <ClInclude Include="Game\IVCheat.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="World\IVClock.h">
@@ -214,13 +214,13 @@
     <ClInclude Include="Rendering\IVDrawRectDC.h">
       <Filter>IVSDK\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="IVDynamicEntity.h">
+    <ClInclude Include="Entities\IVDynamicEntity.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVEntity.h">
+    <ClInclude Include="Entities\IVEntity.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVEpisodes.h">
+    <ClInclude Include="Game\IVEpisodes.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Physics\IVExplosion.h">
@@ -241,16 +241,16 @@
     <ClInclude Include="Rendering\IVFont.h">
       <Filter>IVSDK\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="IVFrontEnd.h">
+    <ClInclude Include="Menus\IVFrontEnd.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVGame.h">
+    <ClInclude Include="Game\IVGame.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Files\IVGameConfigReader.h">
       <Filter>IVSDK\Files</Filter>
     </ClInclude>
-    <ClInclude Include="IVGameLogic.h">
+    <ClInclude Include="Game\IVGameLogic.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Peds\IVGangInfo.h">
@@ -298,16 +298,16 @@
     <ClInclude Include="Physics\IVLineOfSightResults.h">
       <Filter>IVSDK\Physics</Filter>
     </ClInclude>
-    <ClInclude Include="IVMenuManager.h">
+    <ClInclude Include="Menus\IVMenuManager.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVModelInfo.h">
+    <ClInclude Include="Entities\IVModelInfo.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVNetwork.h">
+    <ClInclude Include="Game\IVNetwork.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVObject.h">
+    <ClInclude Include="Entities\IVObject.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Input\IVPad.h">
@@ -370,13 +370,13 @@
     <ClInclude Include="Physics\IVPhInstGta.h">
       <Filter>IVSDK\Physics</Filter>
     </ClInclude>
-    <ClInclude Include="IVPhoneInfo.h">
+    <ClInclude Include="Menus\IVPhoneInfo.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Physics\IVPhSleep.h">
       <Filter>IVSDK\Physics</Filter>
     </ClInclude>
-    <ClInclude Include="IVPhysical.h">
+    <ClInclude Include="Entities\IVPhysical.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="World\IVPickups.h">
@@ -385,10 +385,10 @@
     <ClInclude Include="Peds\IVPlayerInfo.h">
       <Filter>IVSDK\Peds</Filter>
     </ClInclude>
-    <ClInclude Include="IVPool.h">
+    <ClInclude Include="Entities\IVPool.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVPools.h">
+    <ClInclude Include="Entities\IVPools.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Peds\IVPopulation.h">
@@ -442,10 +442,10 @@
     <ClInclude Include="Rendering\IVSprite2D.h">
       <Filter>IVSDK\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="IVStats.h">
+    <ClInclude Include="Game\IVStats.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVStore.h">
+    <ClInclude Include="Entities\IVStore.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Vehicles\IVStoredCar.h">
@@ -502,10 +502,10 @@
     <ClInclude Include="Tasks\IVTaskSimpleSidewaysDive.h">
       <Filter>IVSDK\Tasks</Filter>
     </ClInclude>
-    <ClInclude Include="IVText.h">
+    <ClInclude Include="Menus\IVText.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
-    <ClInclude Include="IVTheScripts.h">
+    <ClInclude Include="Game\IVTheScripts.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="World\IVTheZones.h">
@@ -514,7 +514,7 @@
     <ClInclude Include="World\IVTimeCycle.h">
       <Filter>IVSDK\World</Filter>
     </ClInclude>
-    <ClInclude Include="IVTimer.h">
+    <ClInclude Include="Game\IVTimer.h">
       <Filter>IVSDK</Filter>
     </ClInclude>
     <ClInclude Include="Rendering\IVTxdStore.h">
@@ -718,7 +718,7 @@
     <ClCompile Include="ImGuiIV\ManagedD3D9.cpp">
       <Filter>Direct3D9</Filter>
     </ClCompile>
-    <ClCompile Include="IVAchievements.cpp">
+    <ClCompile Include="Game\IVAchievements.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Peds\IVAnimManager.cpp">
@@ -739,7 +739,7 @@
     <ClCompile Include="Rendering\IVBaseDC.cpp">
       <Filter>IVSDK\Rendering</Filter>
     </ClCompile>
-    <ClCompile Include="IVBaseModelInfo.cpp">
+    <ClCompile Include="Entities\IVBaseModelInfo.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Physics\IVBoundBox.cpp">
@@ -760,7 +760,7 @@
     <ClCompile Include="Files\IVCDStream.cpp">
       <Filter>IVSDK\Files</Filter>
     </ClCompile>
-    <ClCompile Include="IVCheat.cpp">
+    <ClCompile Include="Game\IVCheat.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="World\IVClock.cpp">
@@ -802,13 +802,13 @@
     <ClCompile Include="Rendering\IVDrawRectDC.cpp">
       <Filter>IVSDK\Rendering</Filter>
     </ClCompile>
-    <ClCompile Include="IVDynamicEntity.cpp">
+    <ClCompile Include="Entities\IVDynamicEntity.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVEntity.cpp">
+    <ClCompile Include="Entities\IVEntity.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVEpisodes.cpp">
+    <ClCompile Include="Game\IVEpisodes.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Physics\IVExplosion.cpp">
@@ -829,16 +829,16 @@
     <ClCompile Include="Rendering\IVFont.cpp">
       <Filter>IVSDK\Rendering</Filter>
     </ClCompile>
-    <ClCompile Include="IVFrontEnd.cpp">
+    <ClCompile Include="Menus\IVFrontEnd.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVGame.cpp">
+    <ClCompile Include="Game\IVGame.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Files\IVGameConfigReader.cpp">
       <Filter>IVSDK\Files</Filter>
     </ClCompile>
-    <ClCompile Include="IVGameLogic.cpp">
+    <ClCompile Include="Game\IVGameLogic.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Peds\IVGangInfo.cpp">
@@ -886,16 +886,16 @@
     <ClCompile Include="Physics\IVLineOfSightResults.cpp">
       <Filter>IVSDK\Physics</Filter>
     </ClCompile>
-    <ClCompile Include="IVMenuManager.cpp">
+    <ClCompile Include="Menus\IVMenuManager.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVModelInfo.cpp">
+    <ClCompile Include="Entities\IVModelInfo.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVNetwork.cpp">
+    <ClCompile Include="Game\IVNetwork.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVObject.cpp">
+    <ClCompile Include="Entities\IVObject.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Input\IVPad.cpp">
@@ -958,13 +958,13 @@
     <ClCompile Include="Physics\IVPhInstGta.cpp">
       <Filter>IVSDK\Physics</Filter>
     </ClCompile>
-    <ClCompile Include="IVPhoneInfo.cpp">
+    <ClCompile Include="Menus\IVPhoneInfo.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Physics\IVPhSleep.cpp">
       <Filter>IVSDK\Physics</Filter>
     </ClCompile>
-    <ClCompile Include="IVPhysical.cpp">
+    <ClCompile Include="Entities\IVPhysical.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="World\IVPickups.cpp">
@@ -973,10 +973,10 @@
     <ClCompile Include="Peds\IVPlayerInfo.cpp">
       <Filter>IVSDK\Peds</Filter>
     </ClCompile>
-    <ClCompile Include="IVPool.cpp">
+    <ClCompile Include="Entities\IVPool.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVPools.cpp">
+    <ClCompile Include="Entities\IVPools.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Peds\IVPopulation.cpp">
@@ -1030,10 +1030,10 @@
     <ClCompile Include="Rendering\IVSprite2D.cpp">
       <Filter>IVSDK\Rendering</Filter>
     </ClCompile>
-    <ClCompile Include="IVStats.cpp">
+    <ClCompile Include="Game\IVStats.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVStore.cpp">
+    <ClCompile Include="Entities\IVStore.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Vehicles\IVStoredCar.cpp">
@@ -1090,10 +1090,10 @@
     <ClCompile Include="Tasks\IVTaskSimpleSidewaysDive.cpp">
       <Filter>IVSDK\Tasks</Filter>
     </ClCompile>
-    <ClCompile Include="IVText.cpp">
+    <ClCompile Include="Menus\IVText.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
-    <ClCompile Include="IVTheScripts.cpp">
+    <ClCompile Include="Game\IVTheScripts.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="World\IVTheZones.cpp">
@@ -1102,7 +1102,7 @@
     <ClCompile Include="World\IVTimeCycle.cpp">
       <Filter>IVSDK\World</Filter>
     </ClCompile>
-    <ClCompile Include="IVTimer.cpp">
+    <ClCompile Include="Game\IVTimer.cpp">
       <Filter>IVSDK</Filter>
     </ClCompile>
     <ClCompile Include="Rendering\IVTxdStore.cpp">

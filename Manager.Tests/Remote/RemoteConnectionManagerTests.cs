@@ -7,10 +7,9 @@ using System.Net.Sockets;
 using System.Threading;
 
 using IVSDKDotNet;
-using Manager.Classes;
-using Manager.Classes.Remote;
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Configuration;
+using Manager.Remote;
+using Manager.Scripts;
 using Newtonsoft.Json;
 using Riptide;
 using Xunit;

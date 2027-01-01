@@ -2,7 +2,7 @@
 
 ### Definition
 Namespace: `IVSDKDotNet`  
-Path: `IVSDKDotNetWrapper/IVAchievements.h`  
+Path: `IVSDKDotNetWrapper/Game/IVAchievements.h`  
 Source: [IVAchievements.h](https://github.com/ClonkAndre/IV-SDK-DotNet/blob/main/IVSDKDotNetWrapper/IVAchievements.h)
 
 ### Methods

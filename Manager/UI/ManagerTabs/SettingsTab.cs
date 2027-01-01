@@ -4,8 +4,7 @@ using System.Numerics;
 
 using IVSDKDotNet;
 
-using Manager.Classes;
-using Manager.Managers;
+using Manager.Configuration;
 
 namespace Manager.UI.ManagerTabs
 {

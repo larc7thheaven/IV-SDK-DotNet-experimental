@@ -1,5 +1,5 @@
 using IVSDKDotNet.Attributes;
-using Manager.Classes.Scripts;
+using Manager.Scripts;
 using Xunit;
 
 namespace Manager.Tests

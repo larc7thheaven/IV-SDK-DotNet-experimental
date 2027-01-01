@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 
-using Manager.Managers;
 #if PREVIEW
 using IVSDKDotNet;
 #endif

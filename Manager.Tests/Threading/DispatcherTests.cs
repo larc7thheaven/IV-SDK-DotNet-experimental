@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-using Manager.Classes.Threading;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

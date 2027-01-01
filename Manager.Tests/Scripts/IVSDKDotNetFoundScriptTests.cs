@@ -3,9 +3,7 @@ using System.IO;
 using System.Linq;
 
 using IVSDKDotNet;
-using Manager.Classes;
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Scripts;
 using Xunit;
 
 namespace Manager.Tests

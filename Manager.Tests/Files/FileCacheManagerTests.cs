@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using Manager.Managers;
+using Manager.Files;
 using Xunit;
 
 namespace Manager.Tests

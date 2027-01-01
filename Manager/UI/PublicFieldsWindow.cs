@@ -6,7 +6,7 @@ using System.Reflection;
 using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
-using Manager.Classes.Scripts;
+using Manager.Scripts;
 
 namespace Manager.UI
 {

@@ -2,8 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 
-using Manager.Classes;
-using Manager.Managers;
+using Manager.Files;
 using Xunit;
 
 namespace Manager.Tests

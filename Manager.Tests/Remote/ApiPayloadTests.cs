@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 
-using Manager.Classes.Remote;
+using Manager.Remote;
 
 using Newtonsoft.Json;
 

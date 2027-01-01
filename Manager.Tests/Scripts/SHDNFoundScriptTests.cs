@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 
 using IVSDKDotNet;
-using Manager.Classes.Scripts;
-using Manager.Managers;
 using Manager.ScriptHookDotNet;
+using Manager.Scripts;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests

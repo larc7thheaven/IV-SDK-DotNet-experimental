@@ -1,5 +1,5 @@
 ﻿using System;
-using Manager.Managers;
+using Manager.UI;
 using Xunit;
 
 namespace Manager.Tests

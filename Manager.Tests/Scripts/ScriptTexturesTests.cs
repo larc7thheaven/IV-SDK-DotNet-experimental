@@ -2,8 +2,8 @@ using System;
 using System.Threading;
 
 using IVSDKDotNet;
-using Manager.Classes.Scripts;
-using Manager.Managers;
+using Manager.Scripts;
+using Manager.Tasks;
 using Xunit;
 
 namespace Manager.Tests

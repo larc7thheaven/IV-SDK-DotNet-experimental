@@ -7,7 +7,7 @@ namespace IVSDKDotNet
 	{
 
 		// Scripts pass what is at hand. Only the usual mix-ups are converted: a wrong type is left for Invoke to report.
-		static Object^ ConvertArgument(Object^ arg, Type^ expected)
+		static System::Object^ ConvertArgument(System::Object^ arg, Type^ expected)
 		{
 			Type^ given = arg->GetType();
 

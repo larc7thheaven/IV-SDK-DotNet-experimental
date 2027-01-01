@@ -7,12 +7,13 @@ using System.Threading;
 using IVSDKDotNet;
 using IVSDKDotNet.Native;
 
-using Manager.Classes.Downloads;
-using Manager.Classes.Game;
-using Manager.Classes.Remote;
-using Manager.Classes.Scripts;
-using Manager.Classes.ConsoleCommands;
-using Manager.Managers;
+using Manager.ConsoleCommands;
+using Manager.Downloads;
+using Manager.Game;
+using Manager.Remote;
+using Manager.Scripts;
+using Manager.Tasks;
+using Manager.Threading;
 using Manager.UI.ImGuiHelpers;
 
 namespace Manager.UI.ConsoleCommands

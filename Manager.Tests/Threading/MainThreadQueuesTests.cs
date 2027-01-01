@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-using Manager.Managers;
+using Manager.Threading;
 using Xunit;
 
 namespace Manager.Tests
