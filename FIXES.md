@@ -27,8 +27,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
 - **Stale player handle after a respawn, arrest or model change.** The same hold starts whenever the player ped's handle
   changes.
 - **Access violations in script code ended the game.** On .NET 4 they skip ordinary `catch` blocks. They now stop only
-  the script that caused them: script events, ScriptHookDotNet ticks and drawing, constructors, aborts and script
-  threads.
+  the script that caused them: script events, ScriptHookDotNet ticks and drawing, constructors, aborts, script
+  threads, tasks and timers. The same goes for plugins.
 - **No current script thread in the camera, vehicle and pad events.** Natives called from them crashed when the game had
   none set. A placeholder script thread is now set around those events.
 - **A fault inside any game hook took down the game.** Every hook callback now runs inside a native crash guard that
@@ -48,7 +48,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - disposing a waiting thread left it blocked forever.
 - **Supporters list:** empty or malformed data caused a `NullReferenceException` every frame.
 - **Scripts that hang were never stopped.** A thread that did not end within 2.5 seconds after its script was aborted should
-  be ended by force, but that check never worked. Aborting a script while its constructor still ran left it running, too.
+  be ended by force, but that check never worked. Aborting a script while
+  its constructor still ran left it running, too, and so did an abort in the moment the constructor ended.
 - **An error while scripts were constructed** left the game paused behind the loading screen.
 - **Unknown addresses:** a game function or native that was not found was patched anyway. It is now logged and skipped,
   or the game closes with a message that names the missing entry.
@@ -129,6 +130,9 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - the file cache matched partial names (`Lib.dll` found `MyLib.dll`);
   - `.ivsdk` and `.net` were matched anywhere in a file name instead of only as a suffix.
 - **`ForceNoAbort` plugins** were never unloaded, not even on reload or shutdown.
+- **`ForceNoAbort` in a script's config file** had no effect.
+- **A plugin folder that cannot be created or read** switched off the whole IV-SDK .NET. Only the plugins are skipped now.
+- **A wrong ScriptHookDotNet.dll that could not be checked** was treated as the right one.
 - **ScriptHookDotNet scripts:**
   - two scripts constructing at the same time could mix up their metadata;
   - late initialization could pick the wrong script;
@@ -224,7 +228,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   - turning `AllowConnections` or `AllowNonLocalConnections` off did not disconnect anybody;
   - apps on other machines could connect without a password. They now need the `API.AccessKey`, and only get file names
     instead of full paths. Apps on the same PC work as before;
-  - some requests were never answered when they failed.
+  - some requests were never answered when they failed, and a failed reload or native call did not say why;
+  - after the `AccessKey` was changed, apps on other machines that got in with the old one stayed connected;
   - native calls and script commands of an app were only logged in debug builds, and a refused session info never.
 - **Settings that could not be saved** (file write-protected) were lost without a message.
 - **`CreateLogFilesInMainDirectory = false`** never worked: a folder was created in place of the log file.

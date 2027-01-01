@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 using IVSDKDotNet.Attributes;
 
-namespace Manager.Classes
+namespace Manager.Classes.Scripts
 {
     /// <summary>The JSON conversion scripts get through IVSDKDotNet.Helper. A failure is logged and gives the 'no result' value.</summary>
     internal static class ScriptJson

@@ -11,6 +11,7 @@ using Manager.Classes.Downloads;
 using Manager.Classes.Game;
 using Manager.Classes.Remote;
 using Manager.Classes.Scripts;
+using Manager.Classes.ConsoleCommands;
 using Manager.Managers;
 
 namespace Manager.UI.ConsoleCommands
@@ -40,7 +41,7 @@ namespace Manager.UI.ConsoleCommands
                 string command = args[0].ToLowerInvariant();
                 
                 // Try to find the command
-                LocalConsoleCommand localConsoleCommand = ConsoleUI.GetLocalConsoleCommand(command);
+                LocalConsoleCommand localConsoleCommand = ConsoleCommandManager.GetLocalCommand(command);
 
                 if (localConsoleCommand == null)
                 {
@@ -73,9 +74,9 @@ namespace Manager.UI.ConsoleCommands
             else // Show all commands
             {
                 Logger.LogWarning("======================== COMMANDS ========================");
-                Logger.LogWarningEx("There are currently {0} local commands available.", ConsoleUI.LocalCommands.Length);
+                Logger.LogWarningEx("There are currently {0} local commands available.", ConsoleCommandManager.LocalCommands.Length);
 
-                foreach (LocalConsoleCommand command in ConsoleUI.LocalCommands)
+                foreach (LocalConsoleCommand command in ConsoleCommandManager.LocalCommands)
                     Logger.LogEx("{0} - {1}", string.Join(", ", command.Names), command.Description);
 
                 Logger.LogWarning("==========================================================");

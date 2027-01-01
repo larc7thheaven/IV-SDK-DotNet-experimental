@@ -54,7 +54,6 @@ namespace Manager.NativeCalls
         {
             T result = default;
 
-            int outArgCount = 0;
             Dictionary<int, IntPtr> outArguments = new Dictionary<int, IntPtr>(args != null ? args.Length : 0); // args is checked for null below
 
             List<IntPtr> allocatedMemoryList = new List<IntPtr>();
@@ -83,7 +82,6 @@ namespace Manager.NativeCalls
                                 }
 
                                 outArguments.Add(i, outArg);
-                                outArgCount++;
                                 continue;
                             }
 
@@ -93,22 +91,16 @@ namespace Manager.NativeCalls
                         }
                     }
 
-                    if (ThreadManager.IsCurrentThreadTheMainThread())
-                        IVNativeInvoke.Invoke(hash, context);
-                    else
-                        ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() => IVNativeInvoke.Invoke(hash, context));
+                    // Without the main thread (not known before the first frame) the result stays the default one, like with the Natives class
+                    int callerThreadId = ThreadManager.GetCurrentThreadID();
+                    ThreadManager.TryRunWithMainThreadContext(() => IVNativeInvoke.Invoke(hash, context, callerThreadId));
 
                     context.GetResult(out IntPtr resultPtr);
                     result = resultPtr.ToGeneric<T>();
 
                     // After the native was invoked, we can set the out arguments
-                    if (outArgCount != 0)
-                    {
-                        foreach (KeyValuePair<int, IntPtr> item in outArguments)
-                        {
-                            args[item.Key].SetValue(Marshal.PtrToStructure(item.Value, args[item.Key].Type));
-                        }
-                    }
+                    foreach (KeyValuePair<int, IntPtr> item in outArguments)
+                        args[item.Key].SetValue(Marshal.PtrToStructure(item.Value, args[item.Key].Type));
                 }
             }
             finally

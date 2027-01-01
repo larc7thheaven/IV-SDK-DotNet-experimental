@@ -55,6 +55,7 @@ namespace Manager.Classes.Scripts
 
         // 1 once an abort of this script started; a second (concurrent or later) abort then does nothing
         private int abortStarted;
+        private readonly object constructionLock = new object(); // for abortStarted and wasConstructed while the constructor runs
 
         /// <summary>
         /// Set when the script was removed from the ScriptManager's active scripts (aborted). Loops over a snapshot skip such scripts.
@@ -122,6 +123,9 @@ namespace Manager.Classes.Scripts
         // Both kinds
         public abstract void RaiseTick();
 
+        /// <summary>Runs <paramref name="raise"/>, which raises a key or console event, on the thread the script gets those events on.</summary>
+        public virtual void DeliverInputEvent(Action raise) => raise();
+
         public void RaiseBoundPhoneNumberAction(string number)
         {
             if (string.IsNullOrEmpty(number))
@@ -163,11 +167,18 @@ namespace Manager.Classes.Scripts
         /// <returns>False when the script refuses this abort (see <see cref="CanBeAborted"/>) and keeps running; true otherwise, also for a script that was never constructed.</returns>
         public bool Abort(AbortReason reason, bool showMessage, bool forceAbort = false)
         {
-            if (!WasConstructed())
+            bool isStillConstructing;
+            lock (constructionLock)
             {
-                // Its constructor can still run on its thread, or wait there. ConstructScript checks this when it is done.
-                Interlocked.Exchange(ref abortStarted, 1);
+                isStillConstructing = !wasConstructed;
 
+                // Its constructor can still run on its thread, or wait there. ConstructScript checks this when it is done.
+                if (isStillConstructing)
+                    abortStarted = 1;
+            }
+
+            if (isStillConstructing)
+            {
                 if (ThreadID != -1)
                     ThreadManager.TryShutdownThread(ThreadID);
 
@@ -176,7 +187,7 @@ namespace Manager.Classes.Scripts
 
             string scriptName = GetEntryPointName() ?? TheFileInfo.FileName;
 
-            if (!CanBeAborted(reason, forceAbort))
+            if (!CanBeAborted(forceAbort))
             {
                 Logger.LogDebugEx("Script {0} will not be aborted as it is set to force no abort.", scriptName);
                 return false;
@@ -375,16 +386,21 @@ namespace Manager.Classes.Scripts
             if (!Construct())
                 return false;
 
-            if (WasAbortStarted()) // while the constructor ran
+            // Either Abort sees a constructed script and cleans it up, or this sees the abort and does it
+            lock (constructionLock)
+            {
+                if (!WasAbortStarted())
+                {
+                    Running = true;
+                    wasConstructed = true;
+                }
+            }
+
+            if (!wasConstructed) // aborted while the constructor ran
             {
                 RunAbortStep(TheFileInfo.FileName, "Dispose", DisposeScript);
                 return false;
             }
-
-            // If this gets here we can safely say the script got constructed
-            wasConstructed = true;
-
-            Running = true;
 
             Helper.WriteToDebugOutput(Priority.Default, "Script {0} was constructed!", GetEntryPointName());
 
@@ -407,16 +423,14 @@ namespace Manager.Classes.Scripts
             Host.HandleScriptFault(this, string.Empty, ex, true);
         }
 
-        /// <summary>
-        /// Gets if the script is ready.
-        /// </summary>
-        /// <returns><see langword="true"/> if the script is ready. Otherwise, <see langword="false"/>.</returns>
+        /// <summary>Gets if the script gets events: it is constructed, and no fault or abort stopped it.</summary>
         public virtual bool IsReady()
         {
             return WasConstructed() && Running;
         }
 
-        public virtual bool CanBeAborted(AbortReason reason, bool forceAbort)
+        /// <summary>False when the script set ForceNoAbort and <paramref name="forceAbort"/> does not override it.</summary>
+        public virtual bool CanBeAborted(bool forceAbort)
         {
             return true;
         }

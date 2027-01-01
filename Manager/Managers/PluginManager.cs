@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -12,7 +11,6 @@ using IVSDKDotNet.Manager;
 
 using Manager.Classes;
 using Manager.Classes.Plugins;
-using Manager.UI;
 
 namespace Manager.Managers
 {
@@ -62,17 +60,20 @@ namespace Manager.Managers
                 return;
             }
 
-            if (!Directory.Exists(CLR.CLRBridge.IVSDKDotNetPluginsPath))
+            string[] pluginFiles;
+            try
             {
-                Directory.CreateDirectory(CLR.CLRBridge.IVSDKDotNetPluginsPath);
+                Directory.CreateDirectory(CLR.CLRBridge.IVSDKDotNetPluginsPath); // does nothing when it exists
+                pluginFiles = Directory.GetFiles(CLR.CLRBridge.IVSDKDotNetPluginsPath, "*.plug.dll", SearchOption.TopDirectoryOnly).OrderBy(x => Path.GetFileName(x)).ToArray();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Plugins are optional: without this the whole IV-SDK .NET would be disabled
+                Logger.LogErrorEx("No plugins are loaded, because the folder {0} cannot be used. Details: {1}", CLR.CLRBridge.IVSDKDotNetPluginsPath, ex.Message);
                 return;
             }
 
-            // Unload currently loaded IV-SDK .NET Manager plugins
-            UnloadPlugins(AbortReason.Manager, false);
-
-            // Load IV-SDK .NET Manager plugins
-            string[] pluginFiles = Directory.GetFiles(CLR.CLRBridge.IVSDKDotNetPluginsPath, "*.plug.dll", SearchOption.TopDirectoryOnly).OrderBy(x => Path.GetFileName(x)).ToArray();
+            UnloadPlugins(AbortReason.Manager, false, forceUnload: true);
 
             for (int i = 0; i < pluginFiles.Length; i++)
                 LoadAssembly(pluginFiles[i]);
@@ -82,6 +83,7 @@ namespace Manager.Managers
             LastPluginLoadTime = DateTime.Now;
         }
 
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // for the constructor of the plugin: see ScriptManager.RaiseOn
         public static bool LoadAssembly(string path)
         {
             ThrowIfNotInitialized(nameof(LoadAssembly));
@@ -121,14 +123,8 @@ namespace Manager.Managers
 
                 return RegisterPlugin(fileName, path, entryPoint);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (AssemblyLoadErrors.Handle("IV-SDK .NET Manager Plugin", fileName, ex))
             {
-                AssemblyLoadErrors.Log("IV-SDK .NET Manager Plugin", fileName, ex);
-
-#if DEBUG
-                if (Debugger.IsAttached)
-                    throw;
-#endif
                 return false;
             }
         }
@@ -146,7 +142,8 @@ namespace Manager.Managers
         }
 
         // Unload stuff
-        public static void UnloadPlugins(AbortReason reason, bool showMessage)
+        /// <param name="forceUnload">Also unloads plugins that set ForceNoAbort.</param>
+        public static void UnloadPlugins(AbortReason reason, bool showMessage, bool forceUnload = false)
         {
             if (!wasInitialized)
                 return;
@@ -158,22 +155,18 @@ namespace Manager.Managers
                 return;
             }
 
-            // ForceNoAbort plugins are only unloaded by the manager itself (reload, shutdown)
-            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeUnloaded(reason, false)).ToArray();
+            FoundPlugin[] toUnload = activePlugins.Snapshot.Where(x => x.CanBeUnloaded(forceUnload)).ToArray();
             HashSet<FoundPlugin> unloaded = new HashSet<FoundPlugin>();
 
             for (int i = 0; i < toUnload.Length; i++)
             {
-                if (toUnload[i].Unload(reason, showMessage))
+                if (toUnload[i].Unload(reason, showMessage, forceUnload))
                     unloaded.Add(toUnload[i]);
             }
 
             activePlugins.RemoveWhere(unloaded.Contains);
 
-            // Force garbage collection
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
+            Helper.CollectAbortedObjects();
         }
 
         // Other
@@ -198,7 +191,7 @@ namespace Manager.Managers
 
             Logger.LogErrorEx("An error occured while processing '{0}' event for IV-SDK .NET Manager Plugin '{1}'. Unloading Plugin. Details: {2}", eventErrorOccuredIn, pluginName, ex);
 
-            UnloadPlugin(target, AbortReason.Manager, showMessage: true);
+            UnloadPlugin(target, AbortReason.Manager, showMessage: true, forceUnload: true);
         }
 
         #endregion
@@ -220,16 +213,13 @@ namespace Manager.Managers
         }
         public static int GetActivePluginsCount()
         {
-            if (!wasInitialized)
-                return 0;
-
             return activePlugins.Snapshot.Length;
         }
 
+        /// <param name="name">The file name without .plug.dll, or the full name of the plugin class.</param>
+        /// <returns>The plugin, or null when it is not loaded.</returns>
         public static FoundPlugin GetFoundPlugin(string name)
         {
-            if (!wasInitialized)
-                return null;
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
@@ -237,10 +227,9 @@ namespace Manager.Managers
             return activePlugins.Snapshot.FirstOrDefault(x => string.Equals(x.FileName, name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(x.GetEntryPointName(), name, StringComparison.OrdinalIgnoreCase));
         }
+        /// <returns>The plugin, or null when it is not loaded.</returns>
         public static FoundPlugin GetFoundPlugin(Guid id)
         {
-            if (!wasInitialized)
-                return null;
             // An unloaded plugin reports Guid.Empty as its ID
             if (id == Guid.Empty)
                 return null;
@@ -248,7 +237,7 @@ namespace Manager.Managers
             return activePlugins.Snapshot.FirstOrDefault(x => x.ID == id);
         }
 
-        public static bool UnloadPlugin(FoundPlugin plugin, AbortReason reason, bool showMessage, bool forceAbort = false)
+        public static bool UnloadPlugin(FoundPlugin plugin, AbortReason reason, bool showMessage, bool forceUnload = false)
         {
             if (!wasInitialized || plugin == null)
                 return false;
@@ -257,7 +246,7 @@ namespace Manager.Managers
                 Logger.LogEx("Unloading Plugin {0}...", plugin.GetEntryPointName() ?? plugin.FileName);
 
             // A plugin that refuses (ForceNoAbort) keeps running, so it must stay in the list too
-            if (!plugin.Unload(reason, showMessage, forceAbort))
+            if (!plugin.Unload(reason, showMessage, forceUnload))
                 return false;
 
             bool wasActive = activePlugins.Remove(plugin);
@@ -291,7 +280,11 @@ namespace Manager.Managers
             }
             else if (target != null)
             {
-                RaiseOn(target, "PluginCommandReceived", x => wasHandled = x.RaisePluginCommandReceived(senderPlugin, command, parameters, out commandResult));
+                RaiseOn(target, "PluginCommandReceived", x =>
+                {
+                    commandResult = x.ThePluginInstance.RaisePluginCommandReceived(senderPlugin?.ThePluginInstance, parameters, command);
+                    wasHandled = true;
+                });
             }
 
             result = commandResult;
@@ -329,19 +322,19 @@ namespace Manager.Managers
 
         public static void RaiseTick()
         {
-            RaiseOnAll("Tick", x => x.RaiseTick());
+            RaiseOnAll("Tick", x => x.ThePluginInstance.RaiseTick());
         }
         public static void RaiseGameLoad()
         {
-            RaiseOnAll("GameLoad", x => x.RaiseGameLoad());
+            RaiseOnAll("GameLoad", x => x.ThePluginInstance.RaiseGameLoad());
         }
         public static void RaiseGameLoadPriority()
         {
-            RaiseOnAll("GameLoadPriority", x => x.RaiseGameLoadPriority());
+            RaiseOnAll("GameLoadPriority", x => x.ThePluginInstance.RaiseGameLoadPriority());
         }
         public static void RaiseMountDevice()
         {
-            RaiseOnAll("MountDevice", x => x.RaiseMountDevice());
+            RaiseOnAll("MountDevice", x => x.ThePluginInstance.RaiseMountDevice());
         }
 
         public static void RaiseOnImGuiGlobalRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
@@ -362,30 +355,30 @@ namespace Manager.Managers
         public static void RaiseOnImGuiManagerRendering(FoundPlugin plugin, IntPtr devicePtr)
         {
             if (wasInitialized && plugin != null)
-                RaiseOn(plugin, "OnImGuiManagerRendering", x => x.RaiseOnImGuiManagerRendering(devicePtr));
+                RaiseOn(plugin, "OnImGuiManagerRendering", x => x.ThePluginInstance.RaiseOnImGuiManagerRendering(devicePtr));
         }
 
         public static void RaiseOnShutdown()
         {
-            RaiseOnAll("OnShutdown", x => x.RaiseOnShutdown());
+            RaiseOnAll("OnShutdown", x => x.ThePluginInstance.RaiseOnShutdown(x.ThePluginInstance, EventArgs.Empty));
         }
 
         public static void RaiseOnScriptAbort(Guid scriptID)
         {
-            RaiseOnAll("OnScriptAbort", x => x.RaiseOnScriptAbort(scriptID));
+            RaiseOnAll("OnScriptAbort", x => x.ThePluginInstance.RaiseOnScriptAbort(scriptID));
         }
         public static void RaiseOnScriptLoad(Guid scriptID)
         {
-            RaiseOnAll("OnScriptLoad", x => x.RaiseOnScriptLoad(scriptID));
+            RaiseOnAll("OnScriptLoad", x => x.ThePluginInstance.RaiseOnScriptLoad(scriptID));
         }
 
         public static void RaiseOnBeforeScriptsAbort(Guid[] scriptIDs)
         {
-            RaiseOnAll("OnBeforeScriptsAbort", x => x.RaiseOnBeforeScriptsAbort(scriptIDs));
+            RaiseOnAll("OnBeforeScriptsAbort", x => x.ThePluginInstance.RaiseOnBeforeScriptsAbort(scriptIDs));
         }
         public static void RaiseOnAfterScriptsAbort()
         {
-            RaiseOnAll("OnAfterScriptsAbort", x => x.RaiseOnAfterScriptsAbort());
+            RaiseOnAll("OnAfterScriptsAbort", x => x.ThePluginInstance.RaiseOnAfterScriptsAbort());
         }
         #endregion
 

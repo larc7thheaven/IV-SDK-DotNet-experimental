@@ -70,7 +70,7 @@ namespace Manager.UI
 
                     IVGrcWindow.ProcessWindowMessage(); // Keep processing window messages so the OS doesnt think the game froze
 
-                    ScriptManager.GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct);
+                    ScriptManager.TryGetConstructionProgress(out int constructedScripts, out int scriptsToConstruct);
                     ShowLoadingText(string.Format("Constructed {0} out of {1} scripts...", constructedScripts, scriptsToConstruct));
 
                     ScriptManager.TickAllScriptThreads(50); // Keep them threads tickin'

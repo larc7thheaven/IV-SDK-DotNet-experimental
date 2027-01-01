@@ -1,6 +1,6 @@
-﻿using Manager.Classes.Scripts;
+﻿using Manager.Classes.Threading;
 
-namespace Manager.Classes.Threading
+namespace Manager.Classes.Scripts
 {
     /// <summary>The own thread of a script: constructs it and then raises its tick each time the main thread allows one.</summary>
     public class ScriptThread : NetThread

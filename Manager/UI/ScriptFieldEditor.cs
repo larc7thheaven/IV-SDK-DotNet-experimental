@@ -161,22 +161,13 @@ namespace Manager.UI
         /// </summary>
         private static object ConvertClamped(decimal value, Type type)
         {
-            decimal lowest, highest;
-
             if (type == typeof(float) || type == typeof(double))
-            {
-                // Every decimal fits into float/double
-                return Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
-            }
-            else if (type == typeof(decimal))
-            {
+                return Convert.ChangeType(value, type, CultureInfo.InvariantCulture); // every decimal fits
+            if (type == typeof(decimal))
                 return value;
-            }
-            else
-            {
-                lowest = Convert.ToDecimal(type.GetField("MinValue").GetValue(null), CultureInfo.InvariantCulture);
-                highest = Convert.ToDecimal(type.GetField("MaxValue").GetValue(null), CultureInfo.InvariantCulture);
-            }
+
+            decimal lowest = Convert.ToDecimal(type.GetField("MinValue").GetValue(null), CultureInfo.InvariantCulture);
+            decimal highest = Convert.ToDecimal(type.GetField("MaxValue").GetValue(null), CultureInfo.InvariantCulture);
 
             return Convert.ChangeType(Math.Max(lowest, Math.Min(highest, Math.Round(value))), type, CultureInfo.InvariantCulture);
         }

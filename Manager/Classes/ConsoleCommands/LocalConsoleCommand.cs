@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Reflection;
 
-namespace Manager.UI.ConsoleCommands
+namespace Manager.Classes.ConsoleCommands
 {
     /// <summary>A command of the Manager itself (not of a script): a static method with a <see cref="LocalCommandNameAttribute"/>.</summary>
     internal sealed class LocalConsoleCommand

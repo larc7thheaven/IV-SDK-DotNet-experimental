@@ -8,8 +8,7 @@ namespace Manager.Classes.Game
     {
 
         #region Variables
-        private static bool todayIsGTAIVBirthday;
-        private static bool didDoGTAIVBirthdayStuff;
+        private static bool shouldCelebrateGTAIVBirthday;
         #endregion
 
         public static void Init()
@@ -23,25 +22,21 @@ namespace Manager.Classes.Game
             if (dtNow.Day == 29 && dtNow.Month == 4)
             {
                 Logger.LogEx("GTA IV got {0} years old today! Big thanks to Rockstar North and Rockstar Toronto for this masterpiece! And happy birthday GTA IV!", dtNow.Year - 2008);
-                todayIsGTAIVBirthday = true;
+                shouldCelebrateGTAIVBirthday = true;
             }
         }
 
         public static void Process(int playerPedHandle)
         {
-            // GTA IV Birthday
-            if (todayIsGTAIVBirthday)
-            {
-                if (!didDoGTAIVBirthdayStuff)
-                {
-                    TRIGGER_MISSION_COMPLETE_AUDIO(58);
+            if (!shouldCelebrateGTAIVBirthday)
+                return;
 
-                    if (playerPedHandle != 0)
-                        _TASK_PLAY_ANIM_FACIAL(playerPedHandle, "plyr_mood_happy", "facials@m_hi", 1f, 1, 0, -1);
+            shouldCelebrateGTAIVBirthday = false;
 
-                    didDoGTAIVBirthdayStuff = true;
-                }
-            }
+            TRIGGER_MISSION_COMPLETE_AUDIO(58);
+
+            if (playerPedHandle != 0)
+                _TASK_PLAY_ANIM_FACIAL(playerPedHandle, "plyr_mood_happy", "facials@m_hi", 1f, 1, 0, -1);
         }
 
     }

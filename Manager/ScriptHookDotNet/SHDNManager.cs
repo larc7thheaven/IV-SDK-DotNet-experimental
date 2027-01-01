@@ -8,7 +8,6 @@ using GTA;
 using static IVSDKDotNet.Native.Natives;
 
 using Manager.Extensions;
-using Manager.Managers;
 
 namespace Manager.ScriptHookDotNet
 {
@@ -17,13 +16,12 @@ namespace Manager.ScriptHookDotNet
 
         #region Variables
         private static bool wasInitialized;
-        private static bool bindingChecked;
 
         /// <summary>
-        /// False when the ScriptHookDotNet.dll in use lacks members the Manager was compiled against
-        /// (see <see cref="CheckScriptHookDotNetBinding"/>).
+        /// True once <see cref="LoadIncludedScriptHookDotNetAssembly"/> found that the ScriptHookDotNet.dll in use has the members the Manager
+        /// was compiled against. Until then ScriptHookDotNet scripts are not loaded.
         /// </summary>
-        public static bool ScriptHookDotNetHasExpectedMembers { get; private set; } = true;
+        public static bool IsScriptHookDotNetUsable { get; private set; }
 
         // Lists
         // Filled from script threads, emptied on the render thread
@@ -72,7 +70,8 @@ namespace Manager.ScriptHookDotNet
         }
 
         // Processes all the things for ScriptHookDotNet
-        public static void Process(int playerPedHandle, int playerVehicleHandle)
+        /// <param name="isScriptLoaded">Tells if the script with this ID is active. The entities of others are removed from the cache.</param>
+        public static void Process(int playerPedHandle, int playerVehicleHandle, Predicate<Guid> isScriptLoaded)
         {
             if (!wasInitialized)
                 return;
@@ -83,8 +82,8 @@ namespace Manager.ScriptHookDotNet
             DrawMessage();
 
             // Process the content cache (not even called with a wrong ScriptHookDotNet.dll: compiling it would throw)
-            if (ScriptHookDotNetHasExpectedMembers)
-                SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle, id => ScriptManager.GetFoundScript(id) != null);
+            if (IsScriptHookDotNetUsable)
+                SHDNContentCacheManager.Process(playerPedHandle, playerVehicleHandle, isScriptLoaded);
         }
         public static void OnBeforeNewImGuiFrame()
         {
@@ -180,6 +179,7 @@ namespace Manager.ScriptHookDotNet
         #endregion
 
         #region Functions
+        /// <summary>Called once, before the first script is loaded. Sets <see cref="IsScriptHookDotNetUsable"/>.</summary>
         public static void LoadIncludedScriptHookDotNetAssembly()
         {
             string path = CLR.CLRBridge.IVSDKDotNetBinaryPath + "\\ScriptHookDotNet.dll";
@@ -207,62 +207,58 @@ namespace Manager.ScriptHookDotNet
             catch (Exception ex)
             {
                 // Compiling the check already needs ScriptHookDotNet: this lands here when no ScriptHookDotNet.dll can be found at all
-                ScriptHookDotNetHasExpectedMembers = false;
-                Logger.LogErrorEx("[SHDNManager] No usable ScriptHookDotNet.dll was found; the ScriptHookDotNet content cache is switched off for this session. Details: {0}", ex);
+                Logger.LogErrorEx("[SHDNManager] No usable ScriptHookDotNet.dll was found; ScriptHookDotNet scripts are not loaded in this session. Details: {0}", ex);
             }
         }
         /// <summary>
-        /// Logs which ScriptHookDotNet.dll the Manager is really using and sets <see cref="ScriptHookDotNetHasExpectedMembers"/>, which
-        /// decides if ScriptHookDotNet scripts are run. The Manager is compiled against the one in
-        /// IVSDKDotNet\bin, but .NET looks in the game folder first: another ScriptHookDotNet.dll there (e.g. the
+        /// Logs which ScriptHookDotNet.dll the Manager is really using and sets <see cref="IsScriptHookDotNetUsable"/>. The Manager is compiled
+        /// against the one in IVSDKDotNet\bin, but .NET looks in the game folder first: another ScriptHookDotNet.dll there (e.g. the
         /// original ScriptHookDotNet) is used instead, and every Manager call into a member it lacks then throws
         /// MissingMethodException (for example 'GTA.HandleType GTA.base.Object.get_Type()').
         /// </summary>
         private static void CheckScriptHookDotNetBinding(string includedPath)
         {
-            if (bindingChecked)
-                return;
-            bindingChecked = true;
+            Assembly used = typeof(GTA.Script).Assembly; // binds the Manager's own reference
+
+            // The member the Manager's content cache needs, looked up by reflection so a mismatch can't throw here
+            PropertyInfo typeProperty = used.GetType("GTA.base.Object", false)?.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance);
+            IsScriptHookDotNetUsable = typeProperty != null && typeProperty.PropertyType.FullName == "GTA.HandleType";
 
             try
             {
-                Assembly used = typeof(GTA.Script).Assembly; // binds the Manager's own reference
-                string usedPath = string.IsNullOrEmpty(used.Location) ? "(no file)" : used.Location;
-                string fileVersion = string.IsNullOrEmpty(used.Location) ? "?" : System.Diagnostics.FileVersionInfo.GetVersionInfo(used.Location).FileVersion;
-
-                Logger.LogEx("[SHDNManager] ScriptHookDotNet used by IV-SDK .NET: {0} (file version {1}) from {2}", used.FullName, fileVersion, usedPath);
-
-                foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
-                {
-                    if (loaded != used && loaded.GetName().Name == "ScriptHookDotNet")
-                        Logger.LogWarningEx("[SHDNManager] Another ScriptHookDotNet is also loaded: {0} from {1}", loaded.FullName, string.IsNullOrEmpty(loaded.Location) ? "(no file)" : loaded.Location);
-                }
-
-                // The content cache calls members the wrong dll lacks; the JIT then throws on every call (every frame)
-                ScriptHookDotNetHasExpectedMembers = false;
-
-                bool isIncluded = !string.IsNullOrEmpty(used.Location)
-                    && string.Equals(System.IO.Path.GetFullPath(used.Location), System.IO.Path.GetFullPath(includedPath), StringComparison.OrdinalIgnoreCase);
-
-                // The member the Manager's content cache needs, looked up by reflection so a mismatch can't throw here
-                PropertyInfo typeProperty = used.GetType("GTA.base.Object", false)?.GetProperty("Type", BindingFlags.Public | BindingFlags.Instance);
-                bool hasExpectedMembers = typeProperty != null && typeProperty.PropertyType.FullName == "GTA.HandleType";
-                ScriptHookDotNetHasExpectedMembers = hasExpectedMembers;
-
-                if (!isIncluded || !hasExpectedMembers)
-                {
-                    Logger.LogErrorEx("[SHDNManager] IV-SDK .NET is not using its own ScriptHookDotNet.dll ({0}) but {1}{2}. " +
-                        "Remove or rename that file (often an old ScriptHookDotNet.dll in the GTA IV folder) so IV-SDK .NET uses the one in IVSDKDotNet\\bin. " +
-                        "Until then ScriptHookDotNet scripts and the content cache can fail with MissingMethodException.",
-                        includedPath, usedPath, hasExpectedMembers ? "" : ", which lacks members IV-SDK .NET needs (GTA.base.Object.Type)");
-
-                    if (!hasExpectedMembers)
-                        Logger.LogError("[SHDNManager] The ScriptHookDotNet content cache is switched off for this session, so it does not fail every frame. ScriptHookDotNet scripts may not work until the right ScriptHookDotNet.dll is used.");
-                }
+                LogScriptHookDotNetBinding(used, includedPath);
             }
             catch (Exception ex)
             {
-                Logger.LogWarningEx("[SHDNManager] Could not check which ScriptHookDotNet.dll is used. Details: {0}", ex);
+                Logger.LogWarningEx("[SHDNManager] Could not find out which ScriptHookDotNet.dll is used. Details: {0}", ex);
+            }
+
+            if (!IsScriptHookDotNetUsable)
+            {
+                // The other ScriptHookDotNet may run the scripts itself. They must not be constructed a second time.
+                Logger.LogErrorEx("[SHDNManager] IV-SDK .NET does not run ScriptHookDotNet scripts in this session, because the ScriptHookDotNet.dll in use lacks members it needs (GTA.base.Object.Type). " +
+                    "If that is what you want, set LoadScriptHookDotNetScripts=false in IVSDKDotNet\\config.ini to get rid of this message.");
+            }
+        }
+        private static void LogScriptHookDotNetBinding(Assembly used, string includedPath)
+        {
+            bool hasFile = !string.IsNullOrEmpty(used.Location);
+            string usedPath = hasFile ? used.Location : "(no file)";
+            string fileVersion = hasFile ? System.Diagnostics.FileVersionInfo.GetVersionInfo(used.Location).FileVersion : "?";
+
+            Logger.LogEx("[SHDNManager] ScriptHookDotNet used by IV-SDK .NET: {0} (file version {1}) from {2}", used.FullName, fileVersion, usedPath);
+
+            foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (loaded != used && loaded.GetName().Name == "ScriptHookDotNet")
+                    Logger.LogWarningEx("[SHDNManager] Another ScriptHookDotNet is also loaded: {0} from {1}", loaded.FullName, string.IsNullOrEmpty(loaded.Location) ? "(no file)" : loaded.Location);
+            }
+
+            if (!hasFile || !string.Equals(System.IO.Path.GetFullPath(used.Location), System.IO.Path.GetFullPath(includedPath), StringComparison.OrdinalIgnoreCase))
+            {
+                Logger.LogErrorEx("[SHDNManager] IV-SDK .NET is not using its own ScriptHookDotNet.dll ({0}) but {1}. " +
+                    "Remove or rename that file (often an old ScriptHookDotNet.dll in the GTA IV folder) so IV-SDK .NET uses the one in IVSDKDotNet\\bin. " +
+                    "Until then ScriptHookDotNet scripts can fail with MissingMethodException.", includedPath, usedPath);
             }
         }
 

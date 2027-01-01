@@ -9,8 +9,8 @@ using IVSDKDotNet;
 using IVSDKDotNet.Enums;
 
 using Manager.Classes;
+using Manager.Classes.ConsoleCommands;
 using Manager.Managers;
-using Manager.UI.ConsoleCommands;
 
 namespace Manager.UI
 {
@@ -20,11 +20,7 @@ namespace Manager.UI
         #region Variables
         private const string SuggestionsPopupId = "ivsdkdotnetConsoleSuggestionsPopup";
 
-        /// <summary>The commands of the Manager itself. Empty after the shutdown, which a script can still outlive for a moment.</summary>
-        internal static LocalConsoleCommand[] LocalCommands { get; private set; } = Array.Empty<LocalConsoleCommand>();
-
         private static string[] localCommandNames = Array.Empty<string>();
-        private static string lastConsoleCommand;
 
         // Suggestions Popup
         private static bool popupOpen;
@@ -42,27 +38,17 @@ namespace Manager.UI
         private static bool canScrollToEnd;
         #endregion
 
-        #region Delegates and Events
-        // Delegates
-        public delegate void ConsoleCommandDelegate(string command, string[] args);
-
-        // Events
-        public static event ConsoleCommandDelegate OnConsoleCommand;
-        #endregion
-
         #region Methods
         public static void Init()
         {
             input = string.Empty;
 
-            LocalCommands = LocalConsoleCommand.FindIn(typeof(DefaultCommands));
-            localCommandNames = LocalCommands.SelectMany(x => x.Names).ToArray();
+            localCommandNames = ConsoleCommandManager.LocalCommands.SelectMany(x => x.Names).ToArray();
         }
         public static void Shutdown()
         {
             Close();
 
-            LocalCommands = Array.Empty<LocalConsoleCommand>();
             localCommandNames = Array.Empty<string>();
         }
 
@@ -87,11 +73,6 @@ namespace Manager.UI
         public static void Clear()
         {
             Logger.ClearLogItems();
-        }
-
-        public static void ResetLastConsoleCommand()
-        {
-            lastConsoleCommand = null;
         }
 
         private static void DoSuggestionsPopup(Vector2 popupPos)
@@ -153,7 +134,7 @@ namespace Manager.UI
 
                 // Show the description of the command when hovering over this item
                 if (ImGuiIV.IsItemHovered())
-                    ImGuiIV.SetTooltip(ImText.ForFormatted(GetLocalConsoleCommand(names[i]).Description));
+                    ImGuiIV.SetTooltip(ImText.ForFormatted(ConsoleCommandManager.GetLocalCommand(names[i]).Description));
 
             }
 
@@ -161,7 +142,7 @@ namespace Manager.UI
         }
         private static bool ShowSuggestedCommandsOfCommand(string command, string arg0) // Returns true if the popup should be closed
         {
-            LocalConsoleCommand localConsoleCommand = GetLocalConsoleCommand(command);
+            LocalConsoleCommand localConsoleCommand = ConsoleCommandManager.GetLocalCommand(command);
 
             if (localConsoleCommand == null)
                 return true;
@@ -173,7 +154,7 @@ namespace Manager.UI
             switch (localConsoleCommand.DynamicSuggestions)
             {
                 case DynamicConsoleCommandSuggestions.ActiveScripts:
-                    suggestions = ScriptManager.GetEntryPointNameOfActiveScripts();
+                    suggestions = ScriptManager.GetEntryPointNamesOfActiveScripts();
                     break;
                 case DynamicConsoleCommandSuggestions.ConsoleCommands:
                     suggestions = localCommandNames;
@@ -244,91 +225,17 @@ namespace Manager.UI
             return input.Substring(0, argStart) + suggestion;
         }
 
-        public static bool ExecuteCommand(string input)
-        {
-            if (string.IsNullOrWhiteSpace(input))
-                return false;
-
-            // Trimmed, because leading spaces would make the command name empty
-            string[] args = Regex.Split(input.Trim(), @"\s+");
-            string command = args[0].ToLowerInvariant();
-
-            lastConsoleCommand = command;
-
-            // Skip first console command argument (which is the command name and we do not care about that we want the actual arguments)
-            args = args.Skip(1).ToArray();
-
-            // Raise event and let subscribers know. Commands run inside the console's ImGui window (or from a script):
-            // an exception must not escape from here, it would leave the ImGui frame half built.
-            try
-            {
-                OnConsoleCommand?.Invoke(command, args);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogErrorEx("[ConsoleUI] A handler of the console command '{0}' threw an exception. Details: {1}", command, ex);
-            }
-
-            // Check if this is a local command
-            LocalConsoleCommand localCommand = GetLocalConsoleCommand(command);
-
-            if (localCommand != null)
-            {
-                // Check if command can be executed
-                if (localCommand.RequiresInGame && IVPlayerInfo.FindThePlayerPed() == UIntPtr.Zero)
-                {
-                    Logger.LogWarning("Cannot execute this command when not in-game yet.");
-                    return false;
-                }
-                if (args.Length < localCommand.RequiredArgumentsCount)
-                {
-                    Logger.LogWarningEx("Cannot execute this command because it requires {0} argument(s) and you only passed in {1}.", localCommand.RequiredArgumentsCount, args.Length);
-                    return false;
-                }
-
-                // Execute local command
-                try
-                {
-                    localCommand.Invoke(args);
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogErrorEx("[ConsoleUI] The console command '{0}' failed. Details: {1}", command, ex);
-                }
-                return true;
-            }
-
-            if (ScriptManager.ExecuteConsoleCommand(command, args))
-                return true;
-
-            Logger.LogDebugEx("There is no command with the name '{0}'.", command);
-            return false;
-        }
-        public static string GetLastConsoleCommand()
-        {
-            return lastConsoleCommand;
-        }
-
-        internal static LocalConsoleCommand GetLocalConsoleCommand(string command)
-        {
-            return LocalCommands.FirstOrDefault(x => x.Names.Contains(command));
-        }
-        private static Color GetColorFromConsoleLogStyle(int alpha, eConsoleLogStyle style)
+        private static Color GetColorFromConsoleLogStyle(eConsoleLogStyle style)
         {
             switch (style)
             {
-                case eConsoleLogStyle.Default:
-                    {
-                        if (ImGuiStyleReset.GetConfiguredTheme() == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole)
-                            return Color.FromArgb(alpha, 0, 0, 0);
-                        else
-                            return Color.FromArgb(alpha, 255, 255, 255);
-                    }
-                case eConsoleLogStyle.Debug: return Color.FromArgb(alpha, 134, 56, 255);
-                case eConsoleLogStyle.Warning: return Color.FromArgb(alpha, 214, 207, 0);
-                case eConsoleLogStyle.Error: return Color.FromArgb(alpha, 205, 0, 0);
+                case eConsoleLogStyle.Debug: return Color.FromArgb(134, 56, 255);
+                case eConsoleLogStyle.Warning: return Color.FromArgb(214, 207, 0);
+                case eConsoleLogStyle.Error: return Color.FromArgb(205, 0, 0);
             }
-            return Color.FromArgb(alpha, 255, 255, 255);
+
+            bool isBackgroundLight = ImGuiStyleReset.GetConfiguredTheme() == ImGuiTheme.Light && !Config.UseCustomThemeForManagerAndConsole;
+            return isBackgroundLight ? Color.Black : Color.White;
         }
         #endregion
 
@@ -346,7 +253,7 @@ namespace Manager.UI
                         continue;
 
                     // Add item to ListBox with the right color
-                    ImGuiIV.PushStyleColor(eImGuiCol.Text, GetColorFromConsoleLogStyle(255, item.Style));
+                    ImGuiIV.PushStyleColor(eImGuiCol.Text, GetColorFromConsoleLogStyle(item.Style));
                     ImGuiIV.TextUnformatted(ImText.ForUnformatted(item.ToString()));
                     ImGuiIV.PopStyleColor();
                 }
@@ -414,10 +321,8 @@ namespace Manager.UI
             if (!IsConsoleOpen)
                 return;
 
-            // Get the main ImGui Viewport
             ImGuiIV_Viewport vp = ImGuiIV.MainViewport;
 
-            // Begin the IV-SDK .NET Console Window
             ImGuiIV.Begin("IV-SDK .NET Console", ref IsConsoleOpen, eImGuiWindowFlags.NoCollapse);
             
             if (vp.IsValid)
@@ -436,7 +341,7 @@ namespace Manager.UI
                 if (!string.IsNullOrWhiteSpace(input))
                 {
                     Logger.Log(input, true);
-                    ExecuteCommand(input);
+                    ConsoleCommandManager.Execute(input);
                 }
 
                 input = string.Empty;

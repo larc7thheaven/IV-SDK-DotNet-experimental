@@ -1,5 +1,5 @@
 using System.Linq;
-using Manager.UI.ConsoleCommands;
+using Manager.Classes.ConsoleCommands;
 using Xunit;
 
 namespace Manager.Tests

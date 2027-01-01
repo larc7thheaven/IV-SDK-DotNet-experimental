@@ -1,4 +1,4 @@
-﻿namespace Manager.UI.ConsoleCommands
+﻿namespace Manager.Classes.ConsoleCommands
 {
     public enum DynamicConsoleCommandSuggestions
     {

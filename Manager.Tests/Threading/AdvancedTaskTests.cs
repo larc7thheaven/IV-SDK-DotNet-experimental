@@ -25,7 +25,7 @@ namespace Manager.Tests
 
         private static AdvancedTask NewTask(Action<Exception> faultHandler = null)
         {
-            return new AdvancedTask(Guid.NewGuid(), Guid.NewGuid(), TaskUseCase.Custom, 10, faultHandler);
+            return new AdvancedTask(Guid.NewGuid(), Guid.NewGuid(), 10, faultHandler);
         }
 
         [Fact]
@@ -50,7 +50,7 @@ namespace Manager.Tests
         [InlineData(-500)]
         public void TimerInterval_IsAtLeastOne(int interval)
         {
-            using (AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.NewGuid(), TaskUseCase.Custom, interval, null))
+            using (AdvancedTask task = new AdvancedTask(Guid.NewGuid(), Guid.NewGuid(), interval, null))
             {
                 Assert.Equal(1, task.TimerInterval);
             }

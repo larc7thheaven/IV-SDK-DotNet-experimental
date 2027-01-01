@@ -47,7 +47,7 @@ namespace Manager.Tests
         {
             Assert.Equal(new[] { "main.asi" }, NamesIn(Folder.Main));
             Assert.Equal(new[] { "plugin.asi" }, NamesIn(Folder.Plugins));
-            Assert.Equal(new[] { "Old.net.dll", "Source.cs" }, NamesIn(Folder.Scripts));
+            Assert.Equal(new[] { "Old.net.dll" }, NamesIn(Folder.Scripts));
             Assert.Equal(new[] { "Library.dll" }, NamesIn(Folder.IVSDKDotNet_Bin));
             Assert.Equal(new[] { "Mod.ivsdk.dll" }, NamesIn(Folder.IVSDKDotNet_Scripts));
             Assert.Empty(NamesIn(Folder.Update)); // does not exist
@@ -57,7 +57,7 @@ namespace Manager.Tests
         public void Folders_CanBeCombined()
         {
             Assert.Equal(new[] { "main.asi", "plugin.asi" }, NamesIn(Folder.Main | Folder.Plugins));
-            Assert.Equal(6, NamesIn(Folder.Any).Length);
+            Assert.Equal(5, NamesIn(Folder.Any).Length);
         }
 
         [Fact]

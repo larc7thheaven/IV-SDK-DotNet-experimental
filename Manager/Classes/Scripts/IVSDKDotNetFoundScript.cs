@@ -48,11 +48,8 @@ namespace Manager.Classes.Scripts
         #region Raisers
         public override void RaiseInitialized()
         {
-            if (!initEventCalled)
-            {
-                TheScript.RaiseInitialized();
-                initEventCalled = true;
-            }
+            TheScript.RaiseInitialized();
+            initEventCalled = true; // see IsReady
         }
         public override void RaiseUninitialize()
         {
@@ -196,6 +193,9 @@ namespace Manager.Classes.Scripts
                     script.Settings.Load();
                 }
 
+                if (Config != null && Config.ForceNoAbort)
+                    script.ForceNoAbort = true;
+
                 string resourceFolderPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
                 if (Directory.Exists(resourceFolderPath))
                 {
@@ -271,13 +271,10 @@ namespace Manager.Classes.Scripts
             return base.IsReady() && initEventCalled;
         }
 
-        public override bool CanBeAborted(AbortReason reason, bool forceAbort)
+        public override bool CanBeAborted(bool forceAbort)
         {
             // Not constructed (or already disposed): nothing refuses
-            if (forceAbort || !Classes.Config.AllowScriptsToForceNoAbort || TheScript == null || !TheScript.ForceNoAbort)
-                return true;
-
-            return reason == AbortReason.Manual;
+            return forceAbort || !Classes.Config.AllowScriptsToForceNoAbort || TheScript == null || !TheScript.ForceNoAbort;
         }
         #endregion
 

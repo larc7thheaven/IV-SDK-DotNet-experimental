@@ -4,7 +4,7 @@ using IVSDKDotNet;
 
 using Manager.Managers;
 
-namespace Manager.Classes
+namespace Manager.Classes.Scripts
 {
     /// <summary>
     /// Releases the Direct3D9 textures of scripts that ended.

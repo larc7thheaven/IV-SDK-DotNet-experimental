@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Diagnostics;
-using System.IO;
-using System.Reflection;
+using System.Net;
 using System.Windows.Forms;
 
 using IVSDKDotNet;
@@ -49,74 +47,16 @@ namespace Manager
         private bool wasLoadingMessageShown;
         private bool allowDrawing;
         private bool isFirstFrame = true;
-        private int shdnProcessErrorCount;
+        private readonly PerFrameErrorLog shdnProcessErrors = new PerFrameErrorLog();
         private bool wasFocusPauseLogged;
-        private volatile bool wasUnknownMainThreadLogged;
         private readonly PhoneNumberWatcher phoneNumberWatcher = new PhoneNumberWatcher();
         private readonly FrameEventHold frameEventHold = new FrameEventHold(PlayerPedHandle.Get, PlayerPedHandle.Exists);
-        #endregion
-
-        #region Events
-
-        // Assembly
-        private Assembly CurrentDomain_AssemblyResolve(object sender, ResolveEventArgs args)
-        {
-            AssemblyName assemblyName = new AssemblyName(args.Name);
-
-            if (assemblyName.Name.EndsWith(".resources", StringComparison.Ordinal))
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Was searching for a resources file with the name {0}. Skipping.", assemblyName.Name);
-                return null;
-            }
-
-            string assemblyFileName = string.Concat(assemblyName.Name, ".dll");
-
-            Helper.WriteToDebugOutput(Priority.Default, "Trying to resolve dependency {0} ({1}) for assembly {2}", assemblyName.Name, assemblyFileName, args.RequestingAssembly == null ? "UNKNOWN" : args.RequestingAssembly.FullName);
-
-            string assemblyFullPath = FileCacheManager.GetFullPathOfCachedFile(assemblyFileName);
-
-            if (File.Exists(assemblyFullPath))
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Found dependency {0} in the file cache! FullPath: {1}", assemblyFileName, assemblyFullPath);
-                return Assembly.UnsafeLoadFrom(assemblyFullPath);
-            }
-            else
-            {
-                Helper.WriteToDebugOutput(Priority.Default, "Could not find required dependency {0}! Game might crash!", assemblyFileName, assemblyFullPath);
-                Logger.LogErrorEx("Could not find required dependency {0}! Game might crash!", assemblyFileName);
-            }
-
-            return null;
-        }
-
-        // UpdateChecker
-        private void UpdateChecker_VersionCheckFailed(Exception e)
-        {
-            UserNotices.Notify(NotificationType.Error, 5d, "An error occured while checking for IV-SDK .NET updates", "Check the IV-SDK .NET console for more details.", "UPDATE_CHECK_FAILED");
-            Logger.LogErrorEx("Error while checking for updates. Details: {0}", e);
-        }
-        private void UpdateChecker_VersionCheckCompleted(UpdateChecker.VersionCheckInfo result)
-        {
-            if (result.NewVersionAvailable)
-            {
-                UserNotices.Notify(NotificationType.Default, 7d, "New IV-SDK .NET update available!", string.Format("Version {0} of IV-SDK .NET is available to download.", result.NewVersion), "NEW_UPDATE_AVAILABLE");
-                Logger.LogEx("Version {0} of IV-SDK .NET is available!", result.NewVersion);
-            }
-            else
-            {
-                Logger.Log("There is currently no new IV-SDK .NET update available.");
-
-                if (!result.IsSilentCheck)
-                    UserNotices.Notify(NotificationType.Default, 7d, "No new IV-SDK .NET update available", "There is currently no new IV-SDK .NET update available.", "NO_NEW_UPDATE_AVAILABLE");
-            }
-        }
-
         #endregion
 
         #region Constructor
         public Main()
         {
-            AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
+            AppDomain.CurrentDomain.AssemblyResolve += DependencyResolver.Resolve;
 
             // Before everything else: the plugins load right after this constructor and need the settings
             Config.ApplySettings(CLR.CLRBridge.Settings);
@@ -124,8 +64,8 @@ namespace Manager
             // UI
             NotificationUI.Init();
 
+            ConsoleCommandManager.Init(typeof(DefaultCommands), () => IVPlayerInfo.FindThePlayerPed() != UIntPtr.Zero);
             ConsoleUI.Init();
-            ConsoleUI.OnConsoleCommand += Console_OnConsoleCommand;
 
             UserNotices.NotificationRequested += NotificationUI.Show;
             UserNotices.PromptRequested += popups.Add;
@@ -170,10 +110,10 @@ namespace Manager
             ThreadManager.TryRegisterThread(drawThread, "IV-SDK .NET Draw Thread");
             drawThread.Launch();
 
-            // Other
+            // The update check and the supporters list. .NET may default to older protocols, which their hosts refuse.
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             updateChecker = new UpdateChecker(CLR.CLRBridge.Version.ToString(), "https://www.dropbox.com/s/smaz6ij8dkzd7nh/version.txt?dl=1");
-            updateChecker.VersionCheckFailed +=     UpdateChecker_VersionCheckFailed;
-            updateChecker.VersionCheckCompleted +=  UpdateChecker_VersionCheckCompleted;
+            UpdateNotices.ShowResultsOf(updateChecker);
 
             GameState.Init();
 
@@ -227,13 +167,11 @@ namespace Manager
             // SHDNManager.CheckScriptHookDotNetBinding) must not skip the rest of this tick: plugins and scripts below.
             try
             {
-                SHDNManager.Process(GameState.PlayerPedHandle, GameState.PlayerVehicleHandle);
+                SHDNManager.Process(GameState.PlayerPedHandle, GameState.PlayerVehicleHandle, id => ScriptManager.GetFoundScript(id) != null);
             }
             catch (Exception ex)
             {
-                shdnProcessErrorCount++;
-                if (shdnProcessErrorCount <= 5 || shdnProcessErrorCount % 600 == 0)
-                    Logger.LogErrorEx("[Manager] ScriptHookDotNet processing failed (occurrence {0}); the other scripts keep running. Details: {1}", shdnProcessErrorCount, ex);
+                shdnProcessErrors.Log("[Manager] ScriptHookDotNet processing failed, the other scripts keep running", ex);
             }
 
             AnniversaryEvents.Process(GameState.PlayerPedHandle);
@@ -402,11 +340,6 @@ namespace Manager
 
             ScriptManager.RaiseKeyUp(sender, e);
         }
-
-        private void Console_OnConsoleCommand(string command, string[] args)
-        {
-            ScriptManager.RaiseOnConsoleCommand(command, args);
-        }
         #endregion
 
         #region Overrides
@@ -414,15 +347,9 @@ namespace Manager
         #region Manager Stuff
         public override void InitializationFinished(SettingsFile settings)
         {
-            // Late initialize SHDN stuff
+            // Before the first script is loaded: it decides if ScriptHookDotNet scripts are
             SHDNManager.LoadIncludedScriptHookDotNetAssembly();
-            if (!SHDNManager.ScriptHookDotNetHasExpectedMembers)
-            {
-                // Another ScriptHookDotNet (e.g. the standalone one) is in use and runs the ScriptHookDotNet scripts itself.
-                // The scripts IV-SDK .NET already found must not be constructed a second time against it.
-                ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager);
-                Logger.LogWarning("[Manager] IV-SDK .NET does not run ScriptHookDotNet scripts this session because another ScriptHookDotNet is in use. Set LoadScriptHookDotNetScripts=false in IVSDKDotNet\\config.ini to keep it that way without these messages.");
-            }
+
             // Start the API server (does nothing unless API.AllowConnections is set)
             connectionManager.Start(false);
 
@@ -444,7 +371,8 @@ namespace Manager
 
             RunShutdownStep(connectionManager.Dispose);
             RunShutdownStep(() => ScriptManager.AbortScripts(null, AbortReason.Manager, forceAbort: true));
-            RunShutdownStep(() => PluginManager.UnloadPlugins(AbortReason.Manager, false));
+            RunShutdownStep(() => PluginManager.UnloadPlugins(AbortReason.Manager, false, forceUnload: true));
+            RunShutdownStep(ConsoleCommandManager.Shutdown);
             RunShutdownStep(ConsoleUI.Shutdown);
             RunShutdownStep(NotificationUI.Shutdown);
             RunShutdownStep(() =>
@@ -461,7 +389,7 @@ namespace Manager
             });
             RunShutdownStep(DelayedActionManager.Shutdown);
             // The resolver looks assemblies up in the file cache, which is gone after this
-            AppDomain.CurrentDomain.AssemblyResolve -= CurrentDomain_AssemblyResolve;
+            AppDomain.CurrentDomain.AssemblyResolve -= DependencyResolver.Resolve;
             RunShutdownStep(FileCacheManager.Shutdown);
             RunShutdownStep(MinHookManager.Shutdown);
             RunShutdownStep(ScriptManager.Shutdown);
@@ -620,16 +548,16 @@ namespace Manager
         }
         public override bool ExecuteConsoleCommand(string name)
         {
-            return ConsoleUI.ExecuteCommand(name);
+            return ConsoleCommandManager.Execute(name);
         }
 
         public override string GetLastConsoleCommand()
         {
-            return ConsoleUI.GetLastConsoleCommand();
+            return ConsoleCommandManager.LastCommand;
         }
         public override void ResetLastConsoleCommand()
         {
-            ConsoleUI.ResetLastConsoleCommand();
+            ConsoleCommandManager.ResetLastCommand();
         }
         #endregion
 
@@ -702,34 +630,8 @@ namespace Manager
         // If the current thread is already the main thread, the native will get invoked directly
         public override void DispatchNativeCall(uint hash, UIntPtr contextPointer)
         {
-            // Without the main thread's TLS context the native cannot be invoked from any thread
-            if (!ThreadManager.IsMainThreadKnown())
-            {
-                if (!wasUnknownMainThreadLogged)
-                {
-                    wasUnknownMainThreadLogged = true;
-                    Logger.LogWarningEx("[Manager] The native 0x{0:X} was not called, because the main thread of the game is not known before the first frame (only logged once).", hash);
-                }
-
-                Helper.BreakInDebugger();
-                return;
-            }
-
-            if (ThreadManager.IsCurrentThreadTheMainThread())
-            {
-                IVNativeInvoke.Invoke(hash, contextPointer, ThreadManager.GetCurrentThreadID());
-            }
-            else
-            {
-                // Store the thread id this native function was called from before we change tls context
-                int callerThreadId = ThreadManager.GetCurrentThreadID();
-
-                // Invoke the native with tls context of main thread
-                ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() =>
-                {
-                    IVNativeInvoke.Invoke(hash, contextPointer, callerThreadId);
-                });
-            }
+            int callerThreadId = ThreadManager.GetCurrentThreadID();
+            ThreadManager.TryRunWithMainThreadContext(() => IVNativeInvoke.Invoke(hash, contextPointer, callerThreadId));
         }
 
         /// <returns>The managed ID of the game's main thread, or -1 while it is not known yet.</returns>

@@ -1,8 +1,7 @@
 ﻿namespace Manager
 {
     /// <summary>
-    /// Why a script or plugin is aborted. It also decides what ForceNoAbort refuses: such a script only gives in to <see cref="Manual"/>, such a
-    /// plugin only to <see cref="Manager"/>.
+    /// Why a script or plugin is aborted. Only for the log: what ForceNoAbort refuses is decided by the forceAbort and forceUnload arguments.
     /// </summary>
     public enum AbortReason
     {
@@ -11,7 +10,7 @@
         /// </summary>
         API,
         /// <summary>
-        /// The user chose this one script or plugin in the manager window.
+        /// The user aborted it in the manager window.
         /// </summary>
         Manual,
 
@@ -20,7 +19,7 @@
         /// </summary>
         Script,
         /// <summary>
-        /// The manager aborted it: a reload, an error, the shutdown, or a button that aborts all scripts.
+        /// The manager aborted it: a reload, an error or the shutdown.
         /// </summary>
         Manager,
         /// <summary>

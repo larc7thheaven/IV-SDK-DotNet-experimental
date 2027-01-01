@@ -9,5 +9,8 @@
         public static void BreakInDebugger()
         {
         }
+        public static void CollectAbortedObjects()
+        {
+        }
     }
 }

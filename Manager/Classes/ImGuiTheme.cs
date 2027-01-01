@@ -1,4 +1,4 @@
-﻿namespace Manager.UI
+﻿namespace Manager.Classes
 {
     /// <summary>The values of the ImGuiStyle setting.</summary>
     internal enum ImGuiTheme

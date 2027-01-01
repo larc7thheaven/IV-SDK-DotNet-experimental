@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -38,13 +37,17 @@ namespace Manager.Managers
         }
         public static void LoadSHDNScripts()
         {
-            if (AreSHDNScriptsAllowed())
-                LoadScriptsFrom(Folder.Scripts, ScriptType.ScriptHookDotNet, "ScriptHookDotNet");
+            if (!AreSHDNScriptsAllowed())
+                return;
+
+            InitSHDNManagers();
+            LoadScriptsFrom(Folder.Scripts, ScriptType.ScriptHookDotNet, "ScriptHookDotNet");
         }
         /// <summary>Replaces the active scripts of <paramref name="type"/> with the ones in <paramref name="folder"/>.</summary>
         private static void LoadScriptsFrom(Folder folder, ScriptType type, string typeName)
         {
             ScriptManager.ThrowIfNotInitialized(nameof(LoadScriptsFrom));
+            FileCacheManager.ThrowIfNotInitialized(nameof(LoadScriptsFrom));
 
             Helper.WriteToDebugOutput(Priority.Default, "- About to load {0} scripts... -", typeName);
 
@@ -61,7 +64,7 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Checks if ScriptHookDotNet scripts may be loaded, tells the user when something else prevents it, and prepares the managers they need.
+        /// Checks if ScriptHookDotNet scripts may be loaded, and tells the user when something else prevents it.
         /// </summary>
         private static bool AreSHDNScriptsAllowed()
         {
@@ -75,13 +78,14 @@ namespace Manager.Managers
                 Logger.LogDebug("Not loading ScriptHookDotNet scripts because LoadScriptHookDotNetScripts is turned off.");
                 return false;
             }
-            if (!SHDNManager.ScriptHookDotNetHasExpectedMembers)
-                return false; // another ScriptHookDotNet is in use (logged by SHDNManager); it runs these scripts itself
 
-            // The setting can be turned on while the game runs
+            return SHDNManager.IsScriptHookDotNetUsable; // SHDNManager logged why when it is not
+        }
+        /// <summary>Called before each load of ScriptHookDotNet scripts, because the setting that allows them can be turned on while the game runs.</summary>
+        private static void InitSHDNManagers()
+        {
             SHDNManager.Init();
             SHDNContentCacheManager.Init();
-            return true;
         }
 
         /// <summary>
@@ -128,8 +132,13 @@ namespace Manager.Managers
                 Logger.LogWarningEx("Not loading script '{0}' because it is already loaded.", scriptFileInfo.FileName);
                 return false;
             }
-            if (scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet && !AreSHDNScriptsAllowed())
-                return false;
+            if (scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet)
+            {
+                if (!AreSHDNScriptsAllowed())
+                    return false;
+
+                InitSHDNManagers();
+            }
 
             try
             {
@@ -141,14 +150,8 @@ namespace Manager.Managers
                     ? RegisterScriptsFromSHDNAssembly(scriptFileInfo, assembly)
                     : RegisterScriptFromIVSDKDotNetAssembly(scriptFileInfo, assembly);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (AssemblyLoadErrors.Handle("script", scriptFileInfo.FileName, ex))
             {
-                AssemblyLoadErrors.Log("script", scriptFileInfo.FileName, ex);
-
-#if DEBUG
-                if (Debugger.IsAttached)
-                    throw;
-#endif
                 return false;
             }
         }

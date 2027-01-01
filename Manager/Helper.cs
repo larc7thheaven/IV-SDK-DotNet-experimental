@@ -30,6 +30,16 @@ namespace Manager
         #endregion
 
         #region Functions
+        /// <summary>
+        /// Frees what aborted scripts and plugins left behind. They are gone for good here, so their finalizers run now
+        /// and not in the middle of a later frame.
+        /// </summary>
+        public static void CollectAbortedObjects()
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
         public static byte[] GetByteArray(Stream input)
         {
             using (MemoryStream ms = new MemoryStream())

@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 
 using IVSDKDotNet;
-using Manager.Classes;
+using Manager.Classes.Scripts;
 using Manager.Managers;
 using Xunit;
 

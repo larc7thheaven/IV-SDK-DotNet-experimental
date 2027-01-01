@@ -66,8 +66,6 @@ namespace Manager.Classes.Downloads
             try
             {
                 silentCheck = silent;
-                // Add TLS 1.2 (.NET Framework 4.7.2 may default to older protocols) without removing what the process already allows
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 webClient.DownloadStringAsync(new Uri(versionDownloadURL));
             }
             catch (Exception ex)

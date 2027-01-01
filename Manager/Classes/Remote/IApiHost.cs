@@ -11,7 +11,7 @@ namespace Manager.Classes.Remote
         Failed
     }
 
-    /// <summary>What API requests can do with the scripts and the game. Permissions are checked before any of this is called.</summary>
+    /// <summary>What API requests can do with the scripts and the game. Nothing in here checks a permission: that is done for each request in the table of the <see cref="RemoteConnectionManager"/>.</summary>
     internal interface IApiHost
     {
         void ReloadScripts();

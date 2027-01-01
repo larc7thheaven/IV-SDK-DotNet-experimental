@@ -69,6 +69,27 @@ namespace Manager.Classes.Remote
         }
 
         /// <summary>
+        /// Converts the JSON numbers in <paramref name="arguments"/> to the <paramref name="types"/> a native expects. What cannot be converted
+        /// stays as it is, and so does null, which stands for an out parameter.
+        /// </summary>
+        public static void ConvertNumbers(object[] arguments, Type[] types)
+        {
+            if (types == null)
+                return;
+
+            for (int i = 0; i < types.Length && i < arguments.Length; i++)
+            {
+                if (arguments[i] == null || arguments[i].GetType() == types[i])
+                    continue;
+
+                if (TryConvertNumber(arguments[i], types[i], out object converted))
+                    arguments[i] = converted;
+                else
+                    Logger.LogDebugEx("Could not convert {0} to {1}!", arguments[i].GetType(), types[i]);
+            }
+        }
+
+        /// <summary>
         /// Serializes <paramref name="error"/>, or a plain exception with its type and as much of its message as fits when it is too large
         /// (a stack trace usually is). Clients read it as an exception either way.
         /// </summary>

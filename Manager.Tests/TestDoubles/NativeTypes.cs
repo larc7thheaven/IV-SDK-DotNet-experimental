@@ -75,6 +75,6 @@ namespace IVSDKDotNet.Native
         /// <summary>What the native does.</summary>
         public static Action<uint, IVNativeContext> Native;
 
-        public static void Invoke(uint hash, IVNativeContext context) => Native(hash, context);
+        public static void Invoke(uint hash, IVNativeContext context, int callingThreadId) => Native(hash, context);
     }
 }

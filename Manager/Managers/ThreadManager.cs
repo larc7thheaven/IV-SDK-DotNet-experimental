@@ -27,6 +27,7 @@ namespace Manager.Managers
 
         private static ConcurrentQueue<Action> mainThreadActionQueue;
         private static ConcurrentQueue<Action> scriptControlQueue;
+        private static volatile bool wasUnknownMainThreadLogged;
         #endregion
 
         #region Methods
@@ -85,7 +86,7 @@ namespace Manager.Managers
                 return;
 
             // Process the main thread queue
-            DrainActionQueue(mainThreadActionQueue, "main");
+            DrainActionQueue(mainThreadActionQueue, "main thread");
 
             // Process threads
             DateTime dtNow = DateTime.UtcNow;
@@ -128,10 +129,10 @@ namespace Manager.Managers
         /// example to retry next frame) run on the next call, so the loop always ends. An action that throws is logged
         /// and does not stop the others or reach the game.
         /// </summary>
-        private static void DrainActionQueue(ConcurrentQueue<Action> queue, string threadName)
+        private static void DrainActionQueue(ConcurrentQueue<Action> queue, string queueName)
         {
             queue.DrainPending(a => a?.Invoke(),
-                ex => Logger.LogErrorEx("[ThreadManager] An action queued for the {0} thread threw an exception and was skipped: {1}", threadName, ex));
+                ex => Logger.LogErrorEx("[ThreadManager] An action in the {0} queue threw an exception and was skipped: {1}", queueName, ex));
         }
 
         /// <summary>
@@ -152,7 +153,7 @@ namespace Manager.Managers
             if (!wasInitialized)
                 return;
 
-            DrainActionQueue(scriptControlQueue, "main");
+            DrainActionQueue(scriptControlQueue, "script control");
         }
 
         /// <summary>
@@ -205,19 +206,32 @@ namespace Manager.Managers
 
         // - - - TLS CONTEXT STUFF - - -
         /// <summary>
-        /// Stores the current thread's tls context, sets it to the one of the main thread, then invokes <paramref name="a"/> and finally restores the saved tls.
+        /// Runs <paramref name="a"/>, which calls a native, with the TLS context of the main thread: natives only work with that one.
+        /// The calling thread gets its own context back afterwards.
         /// </summary>
-        /// <param name="a">The action to execute on the context of the main thread.</param>
-        public static void SetCurrentThreadTlsContextToMainThreadContextAndExecute(Action a)
+        /// <returns>
+        /// False when <paramref name="a"/> did not run, because the main thread is not known before the first ProcessPad. That is logged once.
+        /// </returns>
+        public static bool TryRunWithMainThreadContext(Action a)
         {
-            if (!wasInitialized)
-                return;
-            if (a == null)
-                return;
+            if (IsCurrentThreadTheMainThread())
+            {
+                a();
+                return true;
+            }
 
             ThreadData mainThreadData = GetGameThreadData(GameThread.MainThread);
             if (mainThreadData == null)
-                throw new InvalidOperationException("Cannot run on the main thread's TLS context before the main thread is known (it is stored on the first ProcessPad).");
+            {
+                if (!wasUnknownMainThreadLogged)
+                {
+                    wasUnknownMainThreadLogged = true;
+                    Logger.LogWarning("[ThreadManager] A native was not called, because the main thread of the game is not known before the first frame (only logged once).");
+                }
+
+                Helper.BreakInDebugger();
+                return false;
+            }
 
             UIntPtr ctx = TlsHelper.GetTlsContext();
 
@@ -231,6 +245,8 @@ namespace Manager.Managers
             {
                 TlsHelper.SetTlsContext(ctx);
             }
+
+            return true;
         }
 
         /// <summary>
@@ -272,11 +288,8 @@ namespace Manager.Managers
 
             int currentThreadId = GetCurrentThreadID();
 
-            if (temporaryThreadTlsContextStorage.TryGetValue(currentThreadId, out UIntPtr ctx))
-            {
+            if (temporaryThreadTlsContextStorage.TryRemove(currentThreadId, out UIntPtr ctx))
                 TlsHelper.SetTlsContext(ctx);
-                temporaryThreadTlsContextStorage.TryRemove(currentThreadId, out ctx);
-            }
         }
 
         #endregion
@@ -375,35 +388,21 @@ namespace Manager.Managers
         /// <returns>False if there is no thread with this ID.</returns>
         public static bool WaitInThread(int threadId, int milliseconds)
         {
-            if (!wasInitialized)
-                return false;
-            if (threadId < 0)
+            if (!TryGetThread(threadId, out NetThread thread))
                 return false;
 
-            if (threads.TryGetValue(threadId, out NetThread thread))
-            {
-                thread.Wait(milliseconds);
-                return true;
-            }
-
-            return false;
+            thread.Wait(milliseconds);
+            return true;
         }
 
         /// <returns>False if there is no thread with this ID.</returns>
         public static bool TryShutdownThread(int threadId)
         {
-            if (!wasInitialized)
-                return false;
-            if (threadId < 0)
+            if (!TryGetThread(threadId, out NetThread thread))
                 return false;
 
-            if (threads.TryGetValue(threadId, out NetThread thread))
-            {
-                thread.TryShutdown();
-                return true;
-            }
-
-            return false;
+            thread.TryShutdown();
+            return true;
         }
 
         #endregion

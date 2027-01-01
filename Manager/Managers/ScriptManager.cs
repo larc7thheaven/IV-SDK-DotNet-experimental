@@ -12,7 +12,6 @@ using IVSDKDotNet;
 using Manager.Classes;
 using Manager.Classes.Scripts;
 using Manager.ScriptHookDotNet;
-using Manager.UI;
 
 namespace Manager.Managers
 {
@@ -109,7 +108,7 @@ namespace Manager.Managers
         }
 
         /// <summary>
-        /// Aborts every active script of <paramref name="onlyType"/> (null: of any type) that allows it for <paramref name="reason"/>,
+        /// Aborts every active script of <paramref name="onlyType"/> (null: of any type) that allows it,
         /// and removes exactly those from the active list.
         /// </summary>
         /// <param name="forceAbort">Also aborts scripts that set ForceNoAbort.</param>
@@ -132,7 +131,7 @@ namespace Manager.Managers
             lock (abortLock)
             {
                 FoundScript[] toAbort = activeScripts.Snapshot
-                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(reason, forceAbort))
+                    .Where(x => (onlyType == null || x.ScriptType == onlyType) && x.CanBeAborted(forceAbort))
                     .ToArray();
                 HashSet<FoundScript> aborted = new HashSet<FoundScript>();
 
@@ -160,10 +159,7 @@ namespace Manager.Managers
 
             Helper.WriteToDebugOutput(Priority.High, "- - - Finished aborting scripts. - - -");
 
-            // Force garbage collection
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
+            Helper.CollectAbortedObjects();
         }
         public static void HandleScriptException(FoundScript target, string eventErrorOccuredIn, Exception ex, bool exceptionWithinCtor = false)
         {
@@ -180,14 +176,13 @@ namespace Manager.Managers
 
             ScriptType scriptType = target.ScriptType;
 
-            string notificationMsg = string.Format("[{0}] An error occured in {1} {2}. More details in console.", scriptType, scriptName, eventErrorOccuredIn);
-
-            if (exceptionWithinCtor)
-                notificationMsg = string.Format("[{0}] An error occured while constructing script {1}! More details in console.", scriptType, scriptName);
+            string notificationMsg = exceptionWithinCtor
+                ? string.Format("[{0}] An error occured while constructing script {1}! More details in console.", scriptType, scriptName)
+                : string.Format("[{0}] An error occured in {1} {2}. More details in console.", scriptType, scriptName, eventErrorOccuredIn);
 
             UserNotices.Notify(NotificationType.Error, 8d, notificationMsg, ex.Message, string.Concat("ERROR_IN_SCRIPT_", scriptName), possibleSolution);
 
-            if (!exceptionWithinCtor)
+            if (!exceptionWithinCtor) // those were logged by FoundScript.HandleConstructionException
             {
                 Logger.LogErrorEx("Exception caught in '{0}' event of {1} script '{2}'. Error details available below. The script will now abort.", eventErrorOccuredIn, scriptType, scriptName);
 
@@ -247,16 +242,10 @@ namespace Manager.Managers
         /// </summary>
         public static FoundScript[] GetActiveScriptsSnapshot()
         {
-            if (!wasInitialized)
-                return new FoundScript[0];
-
             return activeScripts.Snapshot;
         }
         public static int GetActiveScriptsCount()
         {
-            if (!wasInitialized)
-                return 0;
-
             return activeScripts.Snapshot.Length;
         }
 
@@ -272,7 +261,8 @@ namespace Manager.Managers
 
             return activeScripts.Snapshot.All(x => x.CanScriptConstructInstantly() || x.WasConstructed());
         }
-        public static bool GetConstructedScriptsCount(out int constructedScripts, out int scriptsToConstruct)
+        /// <returns>False while the manager is not initialized.</returns>
+        public static bool TryGetConstructionProgress(out int constructedScripts, out int scriptsToConstruct)
         {
             if (!wasInitialized)
             {
@@ -290,32 +280,20 @@ namespace Manager.Managers
 
         public static Script[] GetIVSDKDotNetScripts()
         {
-            if (!wasInitialized)
-                return Array.Empty<Script>();
-
             // Scripts that are not constructed (yet) have no script object
             return activeScripts.Snapshot.Where(x => x.IsIVSDKDotNetScript).Select(x => x.GetScriptAs<Script>()).Where(x => x != null).ToArray();
         }
         public static GTA.Script[] GetScriptHookDotNetScripts()
         {
-            if (!wasInitialized)
-                return Array.Empty<GTA.Script>();
-
             return activeScripts.Snapshot.Where(x => x.IsScriptHookDotNetScript).Select(x => x.GetScriptAs<GTA.Script>()).Where(x => x != null).ToArray();
         }
 
         public static Script GetIVSDKDotNetScript(Guid id)
         {
-            if (!wasInitialized)
-                return null;
-
             return GetIVSDKDotNetScripts().Where(x => x.ID == id).FirstOrDefault();
         }
         public static Script GetIVSDKDotNetScript(string name)
         {
-            if (!wasInitialized)
-                return null;
-
             FoundScript foundScript = GetFoundScript(name);
 
             // GetFoundScript also finds ScriptHookDotNet scripts, which are no IV-SDK .NET Script
@@ -325,18 +303,14 @@ namespace Manager.Managers
             return foundScript.GetScriptAs<Script>();
         }
 
-        public static string[] GetEntryPointNameOfActiveScripts()
+        public static string[] GetEntryPointNamesOfActiveScripts()
         {
-            if (!wasInitialized)
-                return Array.Empty<string>();
-
             return activeScripts.Snapshot.Where(x => x.WasConstructed()).Select(x => x.GetEntryPointName()).ToArray();
         }
 
+        /// <returns>The script, or null when no active script has this ID.</returns>
         public static FoundScript GetFoundScript(Guid id)
         {
-            if (!wasInitialized)
-                return null;
             // Every script that is not constructed (yet) reports Guid.Empty as its ID
             if (id == Guid.Empty)
                 return null;
@@ -404,10 +378,9 @@ namespace Manager.Managers
             TextureCleanup.ReleaseLater(textures, "no particular script");
         }
 
+        /// <returns>The script, or null when no active script has this name.</returns>
         public static FoundScript GetFoundScript(string name)
         {
-            if (!wasInitialized)
-                return null;
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
@@ -548,22 +521,10 @@ namespace Manager.Managers
                 HandleScriptException(fs, eventName, ex);
             }
         }
-        /// <summary>
-        /// Like <see cref="RaiseOnAll"/>, but ScriptHookDotNet scripts get the event queued on their own script thread,
-        /// while IV-SDK .NET scripts (when included) get it right away.
-        /// </summary>
-        private static void RaiseInputEventOnAll(string eventName, Action<FoundScript> raise, bool includeIVSDKDotNetScripts)
+        /// <summary>Like <see cref="RaiseOnAll"/>, but on the thread each script gets input on (see <see cref="FoundScript.DeliverInputEvent"/>).</summary>
+        private static void RaiseInputEventOnAll(string eventName, Action<FoundScript> raise)
         {
-            if (!wasInitialized)
-                return;
-
-            ForEachActive(fs =>
-            {
-                if (fs.IsScriptHookDotNetScript)
-                    fs.QueueOnThreadDispatcher(() => RaiseOn(fs, eventName, raise));
-                else if (includeIVSDKDotNetScripts)
-                    RaiseOn(fs, eventName, raise);
-            });
+            ForEachActive(fs => fs.DeliverInputEvent(() => RaiseOn(fs, eventName, raise)));
         }
 
         public static void RaiseTick()
@@ -621,16 +582,16 @@ namespace Manager.Managers
 
         public static void RaiseKeyDown(object sender, KeyEventArgs e)
         {
-            RaiseInputEventOnAll("KeyDown", fs => fs.RaiseKeyDown(sender, e), includeIVSDKDotNetScripts: true);
+            RaiseInputEventOnAll("KeyDown", fs => fs.RaiseKeyDown(sender, e));
         }
         public static void RaiseKeyUp(object sender, KeyEventArgs e)
         {
-            RaiseInputEventOnAll("KeyUp", fs => fs.RaiseKeyUp(sender, e), includeIVSDKDotNetScripts: true);
+            RaiseInputEventOnAll("KeyUp", fs => fs.RaiseKeyUp(sender, e));
         }
         public static void RaiseOnConsoleCommand(string command, string[] args)
         {
             // IV-SDK .NET scripts only get the commands they registered, see ExecuteConsoleCommand
-            RaiseInputEventOnAll("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args), includeIVSDKDotNetScripts: false);
+            RaiseInputEventOnAll("OnConsoleCommand", fs => fs.RaiseOnConsoleCommand(command, args));
         }
         public static void RaiseBoundPhoneNumberAction(string currentNumberInput)
         {

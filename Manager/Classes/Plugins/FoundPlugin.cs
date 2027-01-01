@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Threading;
 
 using IVSDKDotNet;
@@ -12,7 +14,6 @@ namespace Manager.Classes.Plugins
     internal class FoundPlugin
     {
         #region Variables and Properties
-        // Script stuff
         public string FileName;
         public string FullPath;
         public bool HasOnFirstD3D9FrameEventBeenRaised;
@@ -20,16 +21,13 @@ namespace Manager.Classes.Plugins
         public Assembly TheAssembly;
         public ManagerPlugin ThePluginInstance;
 
-        // Types
         public Type EntryPoint;
 
-        // Other
         public volatile bool Running;
 
-        // 1 once an abort of this plugin started; a second (concurrent or later) abort then does nothing
+        // 1 once an unload of this plugin started; a second (concurrent or later) unload then does nothing
         private int unloadStarted;
 
-        // Properties
         public Guid ID
         {
             get
@@ -56,17 +54,7 @@ namespace Manager.Classes.Plugins
         #endregion
 
         #region Raisers
-        // Called by PluginManager.RaiseOn, which checks that the plugin is ready
-        public void RaiseUninitialize()
-        {
-            ThePluginInstance?.RaiseUninitialize();
-        }
-
-        public void RaiseTick() => ThePluginInstance.RaiseTick();
-        public void RaiseGameLoad() => ThePluginInstance.RaiseGameLoad();
-        public void RaiseGameLoadPriority() => ThePluginInstance.RaiseGameLoadPriority();
-        public void RaiseMountDevice() => ThePluginInstance.RaiseMountDevice();
-
+        // The other events have nothing to add: PluginManager raises them on ThePluginInstance
         public void RaiseOnImGuiGlobalRendering(IntPtr devicePtr, ImGuiIV_DrawingContext ctx)
         {
             // Raise on first D3D9 frame event
@@ -79,31 +67,17 @@ namespace Manager.Classes.Plugins
 
             ThePluginInstance.RaiseOnImGuiGlobalRendering(devicePtr, ctx);
         }
-        public void RaiseOnImGuiManagerRendering(IntPtr devicePtr) => ThePluginInstance.RaiseOnImGuiManagerRendering(devicePtr);
-
-        public void RaiseOnShutdown() => ThePluginInstance.RaiseOnShutdown(this, EventArgs.Empty);
-
-        public void RaiseOnScriptAbort(Guid scriptID) => ThePluginInstance.RaiseOnScriptAbort(scriptID);
-        public void RaiseOnScriptLoad(Guid scriptID) => ThePluginInstance.RaiseOnScriptLoad(scriptID);
-
-        public void RaiseOnBeforeScriptsAbort(Guid[] scriptIDs) => ThePluginInstance.RaiseOnBeforeScriptsAbort(scriptIDs);
-        public void RaiseOnAfterScriptsAbort() => ThePluginInstance.RaiseOnAfterScriptsAbort();
-
-        /// <param name="senderPlugin">The plugin that sent the command, or null when a script sent it.</param>
-        public bool RaisePluginCommandReceived(FoundPlugin senderPlugin, string command, object[] args, out object result)
-        {
-            result = ThePluginInstance.RaisePluginCommandReceived(senderPlugin?.ThePluginInstance, args, command);
-            return true;
-        }
         #endregion
 
         #region Methods
         /// <returns>False when the plugin refuses this unload (see <see cref="CanBeUnloaded"/>) and keeps running; otherwise true.</returns>
-        public bool Unload(AbortReason reason, bool showMessage, bool forceAbort = false)
+        /// <param name="forceUnload">Also unloads a plugin that set ForceNoAbort.</param>
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
+        public bool Unload(AbortReason reason, bool showMessage, bool forceUnload = false)
         {
             string pluginName = GetEntryPointName() ?? FileName;
 
-            if (!CanBeUnloaded(reason, forceAbort))
+            if (!CanBeUnloaded(forceUnload))
             {
                 Logger.LogDebugEx("Plugin {0} will not be unloaded as it is set to ForceNoAbort.", pluginName);
                 return false;
@@ -113,14 +87,14 @@ namespace Manager.Classes.Plugins
             if (Interlocked.Exchange(ref unloadStarted, 1) != 0)
                 return true;
 
-            // Disable the functionality to raise any script events (Except for the Uninitialize event)
+            // No other event reaches the plugin from here on
             Stop();
 
             // Raise Uninitialize event. The plugin's own code: if it throws, the unload still has to finish
             // (and must not stop other plugins from unloading or reach the game)
             try
             {
-                RaiseUninitialize();
+                ThePluginInstance.RaiseUninitialize();
             }
             catch (Exception ex)
             {
@@ -159,11 +133,6 @@ namespace Manager.Classes.Plugins
             Running = false;
         }
 
-        /// <summary>Gets if an unload of this plugin started (it may still be running on another thread).</summary>
-        public bool WasUnloadStarted()
-        {
-            return Volatile.Read(ref unloadStarted) != 0;
-        }
         /// <summary>The entry point's full name, or null once the plugin was unloaded.</summary>
         public string GetEntryPointName()
         {
@@ -172,10 +141,7 @@ namespace Manager.Classes.Plugins
         #endregion
 
         #region Functions
-        /// <summary>
-        /// Gets if the <see cref="ManagerPlugin"/> is ready so their events can be executed.
-        /// </summary>
-        /// <returns>True if the <see cref="ManagerPlugin"/> is ready. Otherwise false.</returns>
+        /// <summary>Gets if the plugin gets events: it does until a fault or an unload stops it.</summary>
         public bool IsReady()
         {
             return Running;
@@ -184,14 +150,13 @@ namespace Manager.Classes.Plugins
         /// <summary>See <see cref="ManagerPlugin.AllowReceiveCommandsFromScripts"/>.</summary>
         public bool AllowsCommandsFromScripts => ThePluginInstance?.AllowReceiveCommandsFromScripts ?? false;
 
-        public bool CanBeUnloaded(AbortReason reason, bool forceAbort)
+        public bool CanBeUnloaded(bool forceUnload)
         {
             // Never created, or already unloaded: nothing refuses
             if (ThePluginInstance == null)
                 return true;
 
-            // Only the manager itself may unload a ForceNoAbort plugin
-            return forceAbort || !ThePluginInstance.ForceNoAbort || reason == AbortReason.Manager;
+            return forceUnload || !ThePluginInstance.ForceNoAbort;
         }
         #endregion
     }

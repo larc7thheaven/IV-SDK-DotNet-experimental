@@ -12,7 +12,7 @@ namespace Manager.Managers
         // Several patterns are separated by '|'
         private const string DependencyFilter = "*.dll";
         private const string GeneralFilter = "*.asi|*.dll";
-        private const string ScriptsFilter = "*.ivsdk.dll|*.net.dll|*.cs|*.vb";
+        private const string ScriptsFilter = "*.ivsdk.dll|*.net.dll";
         private const string AsiFilter = "*.asi";
 
         private const Folder WatchedFolders = Folder.Main | Folder.Scripts | Folder.IVSDKDotNet_Scripts;
@@ -99,6 +99,13 @@ namespace Manager.Managers
                 folder.Watcher?.Dispose();
 
             folders = Array.Empty<CachedFolder>();
+        }
+
+        /// <summary>Loading scripts calls this: without it a wrong boot order in Main would only show as no scripts being found.</summary>
+        public static void ThrowIfNotInitialized(string caller)
+        {
+            if (!wasInitialized)
+                throw new InvalidOperationException(caller + " needs the FileCacheManager, which was not initialized yet or already shut down.");
         }
 
         private static void StartWatching(CachedFolder folder)

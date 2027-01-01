@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,7 +35,6 @@ namespace Manager.Classes.Tasks
 
         public Guid ID { get; }
         public Guid OwnerID { get; }
-        public TaskUseCase UseCase { get; }
 
         /// <summary>
         /// Receives exceptions thrown by the task's function, a timer tick or the continue-with action.
@@ -56,11 +57,10 @@ namespace Manager.Classes.Tasks
         #endregion
 
         #region Constructor
-        public AdvancedTask(Guid id, Guid ownerId, TaskUseCase useCase, int timerInterval = 100, Action<Exception> faultHandler = null)
+        public AdvancedTask(Guid id, Guid ownerId, int timerInterval = 100, Action<Exception> faultHandler = null)
         {
             ID = id;
             OwnerID = ownerId;
-            UseCase = useCase;
             TimerInterval = timerInterval;
             FaultHandler = faultHandler;
         }
@@ -103,6 +103,23 @@ namespace Manager.Classes.Tasks
             }
 
             Logger.LogErrorEx("Task {0} of {1} failed. Details: {2}", ID, OwnerID, ex);
+        }
+
+        /// <summary>Runs code of the script that owns this task. An exception goes to <see cref="ReportFault"/>.</summary>
+        /// <returns>False if it threw.</returns>
+        [HandleProcessCorruptedStateExceptions, SecurityCritical] // catches AccessViolationException too: see ScriptManager.RaiseOn
+        public bool TryRun(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ReportFault(ex);
+                return false;
+            }
         }
 
         public bool RequestCancellation()
@@ -150,22 +167,11 @@ namespace Manager.Classes.Tasks
             if (IsDisposed || task != null)
                 return false;
 
-            task = Task.Factory.StartNew(func, cancellation.Token, options, TaskScheduler.Default).ContinueWith(t =>
-            {
-                if (t.IsFaulted)
-                    ReportFault(t.Exception.InnerException);
+            object result = null;
+            bool succeeded = false; // stays false when it is cancelled before it runs
 
-                bool succeeded = t.Status == TaskStatus.RanToCompletion;
-                try
-                {
-                    continueWithAction?.Invoke(new TaskData(this, succeeded ? t.Result : null, succeeded));
-                }
-                catch (Exception ex)
-                {
-                    // Without this the exception would only fault the continuation task, which nobody observes
-                    ReportFault(ex);
-                }
-            }, TaskScheduler.Default);
+            task = Task.Factory.StartNew(() => { succeeded = TryRun(() => result = func()); }, cancellation.Token, options, TaskScheduler.Default)
+                .ContinueWith(_ => { TryRun(() => continueWithAction?.Invoke(new TaskData(this, result, succeeded))); }, TaskScheduler.Default);
 
             return true;
         }
@@ -174,19 +180,12 @@ namespace Manager.Classes.Tasks
         /// <summary>The function of a timer: runs <paramref name="action"/> every <see cref="TimerInterval"/> milliseconds until the task is cancelled.</summary>
         public void RunTimer(Action action)
         {
-            try
+            while (!IsCancellationRequested())
             {
-                while (!IsCancellationRequested())
-                {
-                    if (!PauseTimer)
-                        action?.Invoke();
+                if (!PauseTimer)
+                    action?.Invoke();
 
-                    Wait(TimerInterval);
-                }
-            }
-            catch (Exception ex)
-            {
-                ReportFault(ex);
+                Wait(TimerInterval);
             }
         }
 

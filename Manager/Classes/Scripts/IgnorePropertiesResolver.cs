@@ -4,7 +4,7 @@ using System.Reflection;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
-namespace Manager.Classes
+namespace Manager.Classes.Scripts
 {
     /// <summary>Leaves the properties with the given names out when an object is serialized.</summary>
     internal sealed class IgnorePropertiesResolver : DefaultContractResolver

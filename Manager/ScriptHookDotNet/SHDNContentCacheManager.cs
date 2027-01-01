@@ -7,6 +7,7 @@ using GTA;
 using GTAObject = GTA.Object;
 using bObject = GTA.@base.Object;
 
+using Manager.Classes;
 using Manager.Extensions;
 
 namespace Manager.ScriptHookDotNet
@@ -112,13 +113,10 @@ namespace Manager.ScriptHookDotNet
 #endif
         }
 
-        private static int processErrorCount;
+        private static readonly PerFrameErrorLog processErrors = new PerFrameErrorLog();
         private static void LogProcessError(string what, Exception ex)
         {
-            // Rate limited: this runs every frame
-            processErrorCount++;
-            if (processErrorCount <= 5 || processErrorCount % 600 == 0)
-                Logger.LogErrorEx("[SHDNContentCacheManager] Error #{0} while {1}. Details: {2}", processErrorCount, what, ex);
+            processErrors.Log("[SHDNContentCacheManager] An error occured while " + what, ex);
         }
 
         public static void ForceRemoveAll()
@@ -150,18 +148,10 @@ namespace Manager.ScriptHookDotNet
         {
             if (!wasInitialized)
                 return;
-            if (obj == null)
-                return;
-
-            // Convert object to a GTA.@base.Object
-            bObject ent = obj as bObject;
-            if (ent == null)
+            if (!(obj is bObject ent))
                 return;
 
             long lookupKey = MakeKey((int)ent.Type, ent.UID);
-
-            if (cachedEntities.ContainsKey(lookupKey))
-                return;
 
             if (cachedEntities.TryAdd(lookupKey, new CachedEntity(ownerScript, ent)))
                 Helper.WriteToDebugOutput(Priority.Default, "Added {0} (Handle: {1}, UniqueHandle: {2}) to cache!", ent.Type, ent.UID, lookupKey);
@@ -190,12 +180,7 @@ namespace Manager.ScriptHookDotNet
         {
             if (!wasInitialized)
                 return;
-            if (obj == null)
-                return;
-
-            // Convert object to a GTA.@base.Object
-            bObject ent = obj as bObject;
-            if (ent == null)
+            if (!(obj is bObject ent))
                 return;
 
             // The type is known here, so remove exactly this entity
@@ -217,15 +202,7 @@ namespace Manager.ScriptHookDotNet
         {
             if (!wasInitialized)
                 return;
-            if (obj == null)
-                return;
-
-            // Convert object to a GTA.Player
-            Player player = obj as Player;
-            if (player == null)
-                return;
-
-            if (cachedPlayers.ContainsKey(player.ID))
+            if (!(obj is Player player))
                 return;
 
             if (cachedPlayers.TryAdd(player.ID, player))
@@ -245,12 +222,7 @@ namespace Manager.ScriptHookDotNet
         {
             if (!wasInitialized)
                 return;
-            if (obj == null)
-                return;
-
-            // Convert object to a GTA.Player
-            Player player = obj as Player;
-            if (player == null)
+            if (!(obj is Player player))
                 return;
 
             RemovePlayer(player.ID);

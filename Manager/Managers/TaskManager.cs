@@ -29,14 +29,14 @@ namespace Manager.Managers
         /// <returns>The ID of the task, or <see cref="Guid.Empty"/> if it could not be started.</returns>
         public static Guid StartTask(Guid ownerId, Func<object> funcToExecute, Action<object> continueWithAction, Action<Exception> faultHandler = null)
         {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, TaskUseCase.Custom, faultHandler: faultHandler);
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, faultHandler: faultHandler);
             return StartTrackedTask(task, TaskCreationOptions.None, funcToExecute, continueWithAction);
         }
         /// <summary>Starts a timer that runs <paramref name="actionToExecute"/> every <paramref name="interval"/> milliseconds until it is cancelled.</summary>
         /// <inheritdoc cref="StartTask"/>
         public static Guid StartTimer(Guid ownerId, int interval, Action actionToExecute, Action<Exception> faultHandler = null)
         {
-            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, TaskUseCase.Timer, interval, faultHandler);
+            AdvancedTask task = new AdvancedTask(Guid.NewGuid(), ownerId, interval, faultHandler);
             return StartTrackedTask(task, TaskCreationOptions.LongRunning, () =>
             {
                 task.RunTimer(actionToExecute);
@@ -53,16 +53,7 @@ namespace Manager.Managers
             bool started = task.Start(options, work, (TaskData args) =>
             {
                 if (args.Succeeded && onCompleted != null)
-                {
-                    try
-                    {
-                        onCompleted(args.CustomData);
-                    }
-                    catch (Exception ex)
-                    {
-                        args.Source.ReportFault(ex);
-                    }
-                }
+                    task.TryRun(() => onCompleted(args.CustomData));
 
                 DelayedActionManager.StartDelayedAction(
                     string.Format("Getting rid of task {0} from {1}.", task.ID, task.OwnerID == Guid.Empty ? "the Manager" : "script " + task.OwnerID),

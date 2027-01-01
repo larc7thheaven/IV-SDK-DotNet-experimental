@@ -14,7 +14,7 @@ using Manager.ScriptHookDotNet;
 namespace Manager.Classes.Scripts
 {
     /// <summary>
-    /// A ScriptHookDotNet script (<see cref="GTA.Script"/>). Runs on its own <see cref="Threading.ScriptThread"/>, which constructs it once in-game;
+    /// A ScriptHookDotNet script (<see cref="GTA.Script"/>). Runs on its own <see cref="ScriptThread"/>, which constructs it once in-game;
     /// the script's constructor then hands the instance back through <see cref="LateInitialize"/>.
     /// </summary>
     public class SHDNFoundScript : FoundScript
@@ -43,6 +43,8 @@ namespace Manager.Classes.Scripts
         }
 
         #region Raisers
+        public override void DeliverInputEvent(Action raise) => QueueOnThreadDispatcher(raise);
+
         public override void RaiseTick()
         {
             if (Natives.IS_PAUSE_MENU_ACTIVE())
@@ -121,8 +123,10 @@ namespace Manager.Classes.Scripts
             {
                 Host.HandleScriptFault(this, "PerFrameDrawing", ex, false);
             }
-
-            SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);
+            finally
+            {
+                SHDNManager.SetCurrentScript(GTA.ScriptEvent.PerFrameDrawing, null);
+            }
         }
         #endregion
 
@@ -132,7 +136,7 @@ namespace Manager.Classes.Scripts
             if (ThreadID != -1)
                 return;
 
-            Threading.ScriptThread thread = new Threading.ScriptThread(this);
+            ScriptThread thread = new ScriptThread(this);
 
             if (!ThreadManager.TryRegisterThread(thread, TheFileInfo.FileName))
                 return;

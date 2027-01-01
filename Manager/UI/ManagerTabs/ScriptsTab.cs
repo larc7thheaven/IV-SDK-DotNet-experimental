@@ -112,7 +112,7 @@ namespace Manager.UI.ManagerTabs
                 ThreadManager.QueueScriptControl(() =>
                 {
                     if (!fs.RemovedFromManager) // clicked twice, or it stopped meanwhile
-                        ScriptManager.AbortScript(fs, AbortReason.Manual, false, true);
+                        ScriptManager.AbortScript(fs, AbortReason.Manual, false, forceAbort: true);
                 });
             }
 
@@ -127,7 +127,7 @@ namespace Manager.UI.ManagerTabs
                     string fullPath = fs.TheFileInfo.FullPath;
                     string actualName = fs.GetEntryPointName() ?? fs.TheFileInfo.FileName;
 
-                    if (!ScriptManager.AbortScript(fs, AbortReason.Manual, true))
+                    if (!ScriptManager.AbortScript(fs, AbortReason.Manual, true, forceAbort: true))
                         Logger.LogWarningEx("Failed to abort script '{0}'!", actualName);
                     else if (!ScriptLoader.LoadAssembly(fullPath))
                         Logger.LogWarningEx("Failed to reload script '{0}'!", actualName);
@@ -236,7 +236,7 @@ namespace Manager.UI.ManagerTabs
 
             if (ImGuiIV.Button("Abort all Scripts", new Vector2(150f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manager));
+                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(null, AbortReason.Manual));
             }
 
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
@@ -245,13 +245,13 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.SameLine(0, 3 * ImGuiIV.GetStyle().ItemSpacing.X);
             if (ImGuiIV.Button("Abort all IV-SDK .NET Scripts", new Vector2(250f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manager));
+                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.IVSDKDotNet, AbortReason.Manual));
             }
 
             ImGuiIV.SameLine();
             if (ImGuiIV.Button("Abort all ScriptHookDotNet Scripts", new Vector2(290f, 0f)))
             {
-                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manager));
+                ThreadManager.QueueScriptControl(() => ScriptManager.AbortScripts(ScriptType.ScriptHookDotNet, AbortReason.Manual));
             }
 
             ImGuiIV.SeparatorEx(eImGuiSeparatorFlags.Horizontal);

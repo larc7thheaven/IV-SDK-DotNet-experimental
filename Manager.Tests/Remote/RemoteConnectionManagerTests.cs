@@ -127,7 +127,7 @@ namespace Manager.Tests
             string name = "NATIVE_" + Guid.NewGuid().ToString("N");
 
             for (int i = 0; i < 3; i++)
-                Ask(RemoteMessageID.Game_CallNativeRequest, RemoteMessageID.Game_CallNativeResponse, x => x.AddString("{\"Name\":\"" + name + "\",\"Arguments\":[1]}"));
+                AskNative(name);
 
             Assert.Single(Logger.Messages, x => x.StartsWith("INFO ", StringComparison.Ordinal) && x.Contains(name));
         }
@@ -164,14 +164,22 @@ namespace Manager.Tests
             Config.AllowRemoteNativeFunctionCalls = false;
             Config.AllowRemoteSessionInfo = false;
 
-            Assert.False(Ask(RemoteMessageID.Manager_ReloadScriptsRequest, RemoteMessageID.Manager_ReloadScriptsResponse).GetBool());
+            AssertFailure(AskReload(), 0, false);
             AssertFailure(AskLoad(), 0, false);
             AssertFailure(AskAbort(), 0, false);
             AssertFailure(AskCommand(), 0, false);
-            Assert.False(Ask(RemoteMessageID.Game_CallNativeRequest, RemoteMessageID.Game_CallNativeResponse, x => x.AddString("{\"Name\":\"A\"}")).GetBool());
+            AssertFailure(AskNative(), 0, false);
             Assert.Contains("\"ServerName\":null", Ask(RemoteMessageID.Game_GetSessionInfoRequest, RemoteMessageID.Game_GetSessionInfoResponse).GetString());
 
             Assert.Equal(0, host.Calls);
+        }
+
+        [Fact]
+        public void NewAccessKey_DoesNotConcernApplicationsOnThisMachine()
+        {
+            Config.RemoteAccessKey = "new";
+
+            Assert.Equal(3, Ask(RemoteMessageID.Manager_GetActiveScriptsCountRequest, RemoteMessageID.Manager_GetActiveScriptsCountResponse).GetInt());
         }
 
         [Fact]
@@ -197,6 +205,15 @@ namespace Manager.Tests
         #endregion
 
         #region Failures
+        [Fact]
+        public void ReloadAndNativeThatThrow_AnswerWithTheReason()
+        {
+            host.Fails = true;
+
+            AssertFailure(AskReload(), 1, true);
+            AssertFailure(AskNative(), 1, true);
+        }
+
         [Theory]
         [InlineData(RemoteMessageID.Manager_ReloadScriptsRequest, RemoteMessageID.Manager_ReloadScriptsResponse)]
         [InlineData(RemoteMessageID.Manager_LoadScriptRequest, RemoteMessageID.Manager_LoadScriptResponse)]
@@ -217,6 +234,8 @@ namespace Manager.Tests
         #endregion
 
         #region Helpers
+        private Message AskReload() => Ask(RemoteMessageID.Manager_ReloadScriptsRequest, RemoteMessageID.Manager_ReloadScriptsResponse);
+        private Message AskNative(string name = "A") => Ask(RemoteMessageID.Game_CallNativeRequest, RemoteMessageID.Game_CallNativeResponse, x => x.AddString("{\"Name\":\"" + name + "\",\"Arguments\":[1]}"));
         private Message AskLoad() => Ask(RemoteMessageID.Manager_LoadScriptRequest, RemoteMessageID.Manager_LoadScriptResponse, x => x.AddString("Test.ivsdk.dll"));
         private Message AskAbort() => Ask(RemoteMessageID.Manager_AbortScriptRequest, RemoteMessageID.Manager_AbortScriptResponse, x => x.AddString("Test"));
         private Message AskCommand() => Ask(RemoteMessageID.Manager_SendScriptCommandRequest, RemoteMessageID.Manager_SendScriptCommandResponse, x => x.AddString("Test").AddString("ping"));

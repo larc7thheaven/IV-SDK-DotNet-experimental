@@ -67,21 +67,25 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Classes\Tasks\AdvancedTask.cs" />
-    <Compile Include="UI\ConsoleCommands\LocalCommandDescAttribute.cs" />
-    <Compile Include="UI\ConsoleCommands\LocalCommandNameAttribute.cs" />
-    <Compile Include="UI\ConsoleCommands\LocalCommandOptionsAttribute.cs" />
-    <Compile Include="UI\ConsoleCommands\LocalCommandSuggestionsAttribute.cs" />
-    <Compile Include="UI\ImPopup.cs" />
-    <Compile Include="UI\ImText.cs" />
-    <Compile Include="UI\HotkeyParser.cs" />
-    <Compile Include="UI\KeyChecker.cs" />
+    <Compile Include="Classes\ConsoleCommands\LocalCommandDescAttribute.cs" />
+    <Compile Include="Classes\ConsoleCommands\LocalCommandNameAttribute.cs" />
+    <Compile Include="Classes\ConsoleCommands\LocalCommandOptionsAttribute.cs" />
+    <Compile Include="Classes\ConsoleCommands\LocalCommandSuggestionsAttribute.cs" />
+    <Compile Include="UI\ImGuiHelpers\ImPopup.cs" />
+    <Compile Include="UI\ImGuiHelpers\ImText.cs" />
+    <Compile Include="UI\Input\HotkeyParser.cs" />
+    <Compile Include="UI\Input\KeyChecker.cs" />
+    <Compile Include="Managers\ConsoleCommandManager.cs" />
+    <Compile Include="Classes\PerFrameErrorLog.cs" />
+    <Compile Include="Classes\DependencyResolver.cs" />
+    <Compile Include="UI\UpdateNotices.cs" />
     <Compile Include="Classes\Config.cs" />
     <Compile Include="Classes\Game\GameState.cs" />
-    <Compile Include="UI\ImGuiTheme.cs" />
+    <Compile Include="Classes\ImGuiTheme.cs" />
     <Compile Include="UI\ScriptLoadingScreen.cs" />
     <Compile Include="UI\PopupQueue.cs" />
     <Compile Include="Classes\Game\PhoneNumberWatcher.cs" />
-    <Compile Include="Classes\ScriptJson.cs" />
+    <Compile Include="Classes\Scripts\ScriptJson.cs" />
     <Compile Include="Classes\Tasks\DelayedAction.cs" />
     <Compile Include="Classes\Plugins\FoundPlugin.cs" />
     <Compile Include="Classes\Scripts\FoundScript.cs" />
@@ -98,7 +102,7 @@
     <Compile Include="Classes\Remote\RunningScriptInfo.cs" />
     <Compile Include="Classes\Scripts\ScriptDependencyInfo.cs" />
     <Compile Include="Classes\Scripts\ScriptConfig.cs" />
-    <Compile Include="UI\ConsoleCommands\LocalConsoleCommand.cs" />
+    <Compile Include="Classes\ConsoleCommands\LocalConsoleCommand.cs" />
     <Compile Include="Classes\Scripts\ScriptFileInfo.cs" />
     <Compile Include="Classes\Threading\GenericThread.cs" />
     <Compile Include="Classes\Threading\ThreadData.cs" />
@@ -119,7 +123,7 @@
     </Compile>
     <Compile Include="Classes\Threading\Dispatcher.cs" />
     <Compile Include="Classes\Threading\NetThread.cs" />
-    <Compile Include="Classes\Threading\ScriptThread.cs" />
+    <Compile Include="Classes\Scripts\ScriptThread.cs" />
     <Compile Include="UI\ManagerUI.cs" />
     <Compile Include="UI\ScriptFieldEditor.cs" />
     <Compile Include="UI\ConsoleUI.cs" />
@@ -127,8 +131,8 @@
     <Compile Include="Classes\Game\AnniversaryEvents.cs" />
     <Compile Include="Classes\AssemblyLoadErrors.cs" />
     <Compile Include="Classes\Game\FrameEventHold.cs" />
-    <Compile Include="Classes\IgnorePropertiesResolver.cs" />
-    <Compile Include="UI\ImGuiStyleReset.cs" />
+    <Compile Include="Classes\Scripts\IgnorePropertiesResolver.cs" />
+    <Compile Include="Classes\ImGuiStyleReset.cs" />
     <Compile Include="Classes\Game\PlayerPedHandle.cs" />
     <Compile Include="Classes\Remote\ApiAccess.cs" />
     <Compile Include="Classes\Remote\IVGameMode.cs" />
@@ -137,7 +141,6 @@
     <Compile Include="Classes\Scripts\ScriptType.cs" />
     <Compile Include="Classes\SnapshotList.cs" />
     <Compile Include="Classes\Downloads\SupportersDownload.cs" />
-    <Compile Include="Classes\Tasks\TaskUseCase.cs" />
     <Compile Include="Classes\Threading\GameThread.cs" />
     <Compile Include="Extensions\ProcessExtensions.cs" />
     <Compile Include="Managers\Folder.cs" />
@@ -149,9 +152,9 @@
     <Compile Include="ScriptHookDotNet\CachedEntity.cs" />
     <Compile Include="ScriptHookDotNet\SHDNContentCacheManager.cs" />
     <Compile Include="ScriptHookDotNet\SHDNManager.cs" />
-    <Compile Include="UI\ClipboardText.cs" />
+    <Compile Include="UI\ImGuiHelpers\ClipboardText.cs" />
     <Compile Include="UI\ConsoleCommands\DefaultCommands.cs" />
-    <Compile Include="UI\ConsoleCommands\DynamicConsoleCommandSuggestions.cs" />
+    <Compile Include="Classes\ConsoleCommands\DynamicConsoleCommandSuggestions.cs" />
     <Compile Include="UI\ManagerTabs\AboutTab.cs" />
     <Compile Include="UI\ManagerTabs\DebugTab.cs" />
     <Compile Include="UI\ManagerTabs\LoadTimeText.cs" />
@@ -161,7 +164,7 @@
     <Compile Include="UI\PublicFieldsWindow.cs" />
     <Compile Include="UI\StartupNotices.cs" />
     <Compile Include="Helper.cs" />
-    <Compile Include="VersionHelper.cs" />
+    <Compile Include="Classes\VersionHelper.cs" />
     <Compile Include="UI\WebPagePrompt.cs" />
     <Compile Include="Main.cs" />
     <Compile Include="UI\NotificationUI.cs" />
@@ -192,9 +195,9 @@
     <Compile Include="Riptide\Utils\Helper.cs" />
     <Compile Include="Riptide\Utils\PriorityQueue.cs" />
     <Compile Include="Riptide\Utils\RiptideLogger.cs" />
-    <Compile Include="Classes\TextureCleanup.cs" />
+    <Compile Include="Classes\Scripts\TextureCleanup.cs" />
     <Compile Include="Classes\Downloads\UpdateChecker.cs" />
-    <Compile Include="UI\UIStyles.cs" />
+    <Compile Include="UI\ImGuiHelpers\UIStyles.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Riptide\version.txt" />

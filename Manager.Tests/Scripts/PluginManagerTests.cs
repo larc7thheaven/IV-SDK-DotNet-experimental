@@ -29,7 +29,7 @@ namespace Manager.Tests
         }
         public void Dispose()
         {
-            PluginManager.UnloadPlugins(AbortReason.Manager, false);
+            PluginManager.UnloadPlugins(AbortReason.Manager, false, forceUnload: true);
             PluginManager.Shutdown();
             Config.AllowPluginLoading = oldAllowPluginLoading;
             CLR.CLRBridge.IVSDKDotNetPluginsPath = oldFolder;
@@ -111,6 +111,21 @@ namespace Manager.Tests
         }
         #endregion
 
+        #region Loading
+        [Fact]
+        public void PluginFolderThatCannotBeUsed_IsLogged()
+        {
+            string file = Path.Combine(folder, "file");
+            File.WriteAllText(file, string.Empty);
+            CLR.CLRBridge.IVSDKDotNetPluginsPath = file;
+
+            PluginManager.LoadPlugins();
+
+            Assert.True(Logger.Contains("No plugins are loaded, because the folder " + file));
+            Assert.Equal(0, PluginManager.GetActivePluginsCount());
+        }
+        #endregion
+
         #region Unloading
         [Fact]
         public void ForceNoAbort_OnlyLetsTheManagerUnloadThePlugin()
@@ -123,7 +138,7 @@ namespace Manager.Tests
             Assert.True(plugin.IsReady());
             Assert.Same(plugin, PluginManager.GetFoundPlugin(plugin.ID));
 
-            PluginManager.UnloadPlugins(AbortReason.Manager, true);
+            PluginManager.UnloadPlugins(AbortReason.Manager, true, forceUnload: true);
             Assert.False(plugin.IsReady());
             Assert.Equal(0, PluginManager.GetActivePluginsCount());
         }

@@ -100,7 +100,7 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.CheckBox("Disable Key Events", ref Config.DisableKeyEvents);
             ImGuiIV.CheckBox("Allow Write To Debug Output", ref Config.AllowWriteToDebugOutput);
             ImGuiIV.TextUnformatted("Console Log Items: {0}", Logger.GetLogItems().Count);
-            ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleUI.GetLastConsoleCommand());
+            ImGuiIV.TextUnformatted("Last Console Command: {0}", ConsoleCommandManager.LastCommand);
 
             // Lists
             ImGuiIV.Spacing();
@@ -171,11 +171,8 @@ namespace Manager.UI.ManagerTabs
                 // Filter
                 if (showCachedEntitiesWithOwnerOnly && cachedEntity.OwnerScriptID == Guid.Empty)
                     continue;
-                if (shownCachedEntityType != 0)
-                {
-                    if ((int)cachedEntity.TheEntity.Type != shownCachedEntityType)
-                        continue;
-                }
+                if (shownCachedEntityType != 0 && (int)cachedEntity.TheEntity.Type != shownCachedEntityType)
+                    continue;
 
                 if (ImGuiIV.TreeNode(string.Format("Cached Entity {0} (Type: {1})", cachedEntity.TheEntity.UID, cachedEntity.TheEntity.Type)))
                 {

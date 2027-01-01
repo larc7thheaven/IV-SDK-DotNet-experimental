@@ -38,10 +38,10 @@ namespace Manager.Tests
                 TlsHelper.SetTlsContext(OtherContext);
                 Assert.False(ThreadManager.IsCurrentThreadTheMainThread());
 
-                ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() => inside = TlsHelper.GetTlsContext());
+                Assert.True(ThreadManager.TryRunWithMainThreadContext(() => inside = TlsHelper.GetTlsContext()));
                 after = TlsHelper.GetTlsContext();
 
-                Assert.Throws<InvalidOperationException>(() => ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() => throw new InvalidOperationException("native")));
+                Assert.Throws<InvalidOperationException>(() => ThreadManager.TryRunWithMainThreadContext(() => throw new InvalidOperationException("native")));
                 afterError = TlsHelper.GetTlsContext();
             });
 
@@ -76,7 +76,7 @@ namespace Manager.Tests
         public void MainThread_KeepsItsIdAndGetsANewContext()
         {
             Assert.False(ThreadManager.IsMainThreadKnown());
-            Assert.Throws<InvalidOperationException>(() => ThreadManager.SetCurrentThreadTlsContextToMainThreadContextAndExecute(() => { }));
+            Assert.False(ThreadManager.TryRunWithMainThreadContext(() => throw new InvalidOperationException("must not run")));
 
             BecomeMainThread();
             Assert.True(ThreadManager.IsMainThreadKnown());
