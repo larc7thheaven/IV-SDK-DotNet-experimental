@@ -595,6 +595,9 @@
     <ClInclude Include="Scripting\Helper.h">
       <Filter>Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="Scripting\PhoneNumberText.h">
+      <Filter>Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="Hooks\NativeHooks.h">
       <Filter>Hooks</Filter>
     </ClInclude>

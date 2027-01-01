@@ -18,10 +18,12 @@ The addresses were obtained by binary-diffing the 1.0.8.0 exe against the 1.2.0.
 * Every value was then cross-checked with independent methods: callee/size similarity, reference-shape audits,
   an instruction-level second opinion for globals, and globals touched by hash-identified native handlers.
 * The method was validated by porting 1.0.8.0 → 1.0.7.0 and comparing with `1070.ini`: 491/495 identical, and the
-  4 differences are errors in `1070.ini` itself (e.g. `CRestart.bFadeInAfterNextDeath` holds the 1080 value).
+  4 differences were errors in `1070.ini` itself. Two of them are proven by the addresses right next to them, which all lie
+  the same distance from their 1.0.8.0 counterparts, and are corrected: `CRestart.bFadeInAfterNextDeath` (held the 1080 value)
+  and `CGarages.bCamShouldBeOutside` (held the address of `CReplay.Mode`).
 
 Of the 495 entries, 418 passed all automated checks, 31 were flagged and then confirmed by manual review, and
-46 were resolved or corrected manually (justification for each is in `CE_PORT_REPORT.md` of the port deliverables).
+46 were resolved or corrected manually.
 
 ### 2. Class layouts (compile-time)
 Complete Edition changed three classes that IV-SDK maps directly:

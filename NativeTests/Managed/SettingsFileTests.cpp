@@ -1,27 +1,9 @@
-// Tests the INI reader and writer that scripts and the Manager use. From this folder:
-//   cl /clr /std:c++17 /I . SettingsFileTests.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp
+// The INI reader and writer that scripts and the Manager use
 #include "pch.h"
+#include "Check.h"
 #include "..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.h"
 
 using namespace IVSDKDotNet;
-
-public ref class Check abstract sealed
-{
-public:
-	static int Failures = 0;
-
-	static void AreEqual(Object^ expected, Object^ actual, int line)
-	{
-		if (Object::Equals(expected, actual))
-			return;
-
-		Failures++;
-		Console::WriteLine("FAILED line {0}: expected <{1}>, got <{2}>", line, expected, actual);
-	}
-};
-#define ARE_EQUAL(expected, actual) Check::AreEqual(expected, actual, __LINE__)
-#define IS_TRUE(actual) Check::AreEqual(true, actual, __LINE__)
-#define IS_FALSE(actual) Check::AreEqual(false, actual, __LINE__)
 
 static SettingsFile^ LoadText(String^ path, String^ text)
 {
@@ -172,11 +154,8 @@ static void TestSections(String^ path)
 	IS_FALSE(settings->DoesKeyExist("A", "Key"));
 }
 
-int main()
+void RunSettingsFileTests()
 {
-	// A country with decimal commas. Files have to look the same everywhere.
-	System::Threading::Thread::CurrentThread->CurrentCulture = System::Globalization::CultureInfo::GetCultureInfo("de-DE");
-
 	String^ path = Path::GetTempFileName();
 	TestReading(path);
 	TestDuplicates(path);
@@ -184,11 +163,4 @@ int main()
 	TestTypes(path);
 	TestSections(path);
 	TestFilesThatCannotBeUsed(path); // deletes the file
-
-	if (Check::Failures == 0)
-		Console::WriteLine("All SettingsFile checks passed");
-	else
-		Console::WriteLine("{0} checks failed", Check::Failures);
-
-	return Check::Failures ? 1 : 0;
 }

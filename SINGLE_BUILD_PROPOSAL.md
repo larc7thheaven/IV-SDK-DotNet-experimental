@@ -74,7 +74,7 @@ Same idea (choose the offset at runtime), with two differences:
 ```cpp
 namespace plugin
 {
-    // `inline` = one shared variable per module. Today gameVer is `static` in a header,
+    // `inline` = one shared variable per module. gameVer already is; it was `static` in a header,
     // so every .cpp file gets its own copy; that would be a bug once layouts depend on it.
     inline eGameVersion gameVer = VERSION_NONE;
     inline bool gIsCE = false;   // set once at startup, before any game object is touched
@@ -240,7 +240,7 @@ Notes:
 
 ## Suggested order of work
 
-1. Add `gIsCE`, the shift functions and `IVSDK_FIELD` to `IVSDK.h`; make `gameVer` `inline`.
+1. Add `gIsCE`, the shift functions and `IVSDK_FIELD` to `IVSDK.h` (`gameVer` is `inline` already).
 2. Convert `PedWeapons`, then `CPed`, `CVehicle` and `CPlayerInfo`, using the 86 existing
    `IVSDK_CE` spots as the checklist.
 3. Fix the few wrapper lines that take a member's address.

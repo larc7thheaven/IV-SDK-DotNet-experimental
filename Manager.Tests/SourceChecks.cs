@@ -71,6 +71,73 @@ namespace Manager.Tests
             AssertNoLineMatches(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h").Where(x => x.Contains("/ImGui")), @"^(?!\s*//).*(marshal_context|marshal_as<)");
         }
 
+        #region Addresses
+        private const string AddressFolder = "IVSDKDotNet/Memory Offset Config Files/IVSDK/";
+
+        private static Dictionary<string, string> ReadAddresses(string version)
+        {
+            Dictionary<string, string> addresses = new Dictionary<string, string>();
+            string section = null;
+
+            foreach (string line in File.ReadAllLines(Path.Combine(Root, AddressFolder + version + ".ini")).Select(x => x.Trim()))
+            {
+                if (line.StartsWith("[", StringComparison.Ordinal))
+                    section = line.Trim('[', ']');
+                else if (line.Contains("=") && !line.StartsWith(";", StringComparison.Ordinal))
+                    addresses.Add(section + "." + line.Split('=')[0].Trim(), line.Split('=')[1].Trim());
+            }
+
+            return addresses;
+        }
+
+        /// <summary>The game closes when the code asks for an address that is not in the file of the running version, often only once it is needed.</summary>
+        [Theory]
+        [InlineData("1070")]
+        [InlineData("1080")]
+        [InlineData("12059")]
+        public void EveryAddressTheCodeAsksForIsInTheFile(string version)
+        {
+            Dictionary<string, string> addresses = ReadAddresses(version);
+            Regex usage = new Regex("AddressSetter::\\w+(?:<[^;()]*>)?\\(\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"");
+
+            string[] wanted = SourceFiles("IVSDK", ".cpp", ".h").Concat(SourceFiles("IVSDKDotNetWrapper", ".cpp", ".h"))
+                .SelectMany(x => usage.Matches(File.ReadAllText(Root + x)).Cast<Match>())
+                .Select(x => x.Groups[1].Value + "." + x.Groups[2].Value)
+                .Where(x => version == "12059" || x != "CFrontEnd.ToggleWaypointObject") // the code only asks for it on the Complete Edition
+                .Distinct()
+                .ToArray();
+
+            Assert.True(wanted.Length > 400, "Only found " + wanted.Length);
+            Assert.Empty(wanted.Where(x => !addresses.ContainsKey(x)));
+        }
+
+        /// <summary>
+        /// Variables that lie close together moved by the same distance from one version to the other. An address that did not, while the ones
+        /// before and after it did, was copied from the wrong place.
+        /// </summary>
+        [Fact]
+        public void NoAddressLeavesItsNeighbours()
+        {
+            Dictionary<string, string> old = ReadAddresses("1070");
+            var addresses = ReadAddresses("1080")
+                .Where(x => x.Value.StartsWith("0x", StringComparison.Ordinal) && old[x.Key].StartsWith("0x", StringComparison.Ordinal))
+                .Select(x => new { x.Key, Address = Convert.ToInt64(x.Value, 16), Moved = Convert.ToInt64(x.Value, 16) - Convert.ToInt64(old[x.Key], 16) })
+                .OrderBy(x => x.Address)
+                .ToArray();
+
+            List<string> wrong = new List<string>();
+            for (int i = 1; i < addresses.Length - 1; i++)
+            {
+                var before = addresses[i - 1];
+                var after = addresses[i + 1];
+                if (before.Moved == after.Moved && addresses[i].Moved != before.Moved && after.Address - before.Address < 0x4000)
+                    wrong.Add(addresses[i].Key);
+            }
+
+            Assert.Empty(wrong);
+        }
+        #endregion
+
         [Fact]
         public void NoCommentedOutCode()
         {

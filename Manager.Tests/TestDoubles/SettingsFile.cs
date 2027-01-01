@@ -9,6 +9,11 @@ namespace IVSDKDotNet
         public readonly Dictionary<string, string> Values = new Dictionary<string, string>();
         public bool CanSave = true;
 
+        public SettingsFile() { }
+        public SettingsFile(string filePath) { }
+
+        public bool Load() => true;
+
         private readonly HashSet<string> sections = new HashSet<string>();
 
         public bool AddSection(string section) => sections.Add(section);

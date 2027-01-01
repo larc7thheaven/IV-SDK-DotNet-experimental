@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Manager.Tests
 {
+    [Collection("Managers")] // scripts and plugins of those tests raise notices, too
     public class UserNoticesTests
     {
         [Fact]

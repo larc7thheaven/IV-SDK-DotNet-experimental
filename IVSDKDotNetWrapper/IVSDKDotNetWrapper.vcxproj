@@ -158,6 +158,7 @@
     <ClInclude Include="enums.h" />
     <ClInclude Include="Scripting\EventArgs.h" />
     <ClInclude Include="Scripting\Helper.h" />
+    <ClInclude Include="Scripting\PhoneNumberText.h" />
     <ClInclude Include="ImGuiIV\ImGuiIV.h" />
     <ClInclude Include="ImGuiIV\ImGuiStuff.h" />
     <ClInclude Include="ImGui\imconfig.h" />

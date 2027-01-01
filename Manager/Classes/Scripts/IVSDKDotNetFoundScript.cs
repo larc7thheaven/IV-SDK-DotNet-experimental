@@ -186,7 +186,7 @@ namespace Manager.Classes.Scripts
                     return false;
                 }
 
-                string settingsFilePath = string.Format("{0}\\{1}.ini", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
+                string settingsFilePath = Path.Combine(CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension + ".ini");
                 if (File.Exists(settingsFilePath))
                 {
                     script.Settings = new SettingsFile(settingsFilePath);
@@ -196,7 +196,7 @@ namespace Manager.Classes.Scripts
                 if (Config != null && Config.ForceNoAbort)
                     script.ForceNoAbort = true;
 
-                string resourceFolderPath = string.Format("{0}\\{1}", CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
+                string resourceFolderPath = Path.Combine(CLR.CLRBridge.IVSDKDotNetScriptsPath, TheFileInfo.FileNameWithoutExtension);
                 if (Directory.Exists(resourceFolderPath))
                 {
                     script.ScriptResourceFolder = resourceFolderPath;

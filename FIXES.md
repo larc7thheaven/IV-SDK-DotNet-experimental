@@ -51,6 +51,8 @@ Features (GTA IV Complete Edition 1.2.0.59 support, tests, CI builds) and refact
   be ended by force, but that check never worked. Aborting a script while
   its constructor still ran left it running, too, and so did an abort in the moment the constructor ended.
 - **An error while scripts were constructed** left the game paused behind the loading screen.
+- **Two wrong addresses for 1.0.7.0:** `IVRestart.FadeInAfterNextDeath` and `IVGarages.CamShouldBeOutside` changed memory that
+  belongs to something else.
 - **Unknown addresses:** a game function or native that was not found was patched anyway. It is now logged and skipped,
   or the game closes with a message that names the missing entry.
 - **Null and range checks** for `RAGE.AtStringHash`, `MemoryAccess`, `Patterns`, `IVPopulation.RemovePed`,

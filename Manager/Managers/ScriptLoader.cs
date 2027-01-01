@@ -146,9 +146,7 @@ namespace Manager.Managers
                 using (FileStream fs = scriptFileInfo.OpenStream())
                     assembly = Assembly.Load(Helper.GetByteArray(fs)); // from memory, so the file can be replaced while the game runs
 
-                return scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet
-                    ? RegisterScriptsFromSHDNAssembly(scriptFileInfo, assembly)
-                    : RegisterScriptFromIVSDKDotNetAssembly(scriptFileInfo, assembly);
+                return RegisterScripts(scriptFileInfo, assembly);
             }
             catch (Exception ex) when (AssemblyLoadErrors.Handle("script", scriptFileInfo.FileName, ex))
             {
@@ -158,6 +156,14 @@ namespace Manager.Managers
         #endregion
 
         #region Registering
+        /// <summary>Adds the scripts of <paramref name="assembly"/> to the active ones. The caller handles an exception of a constructor.</summary>
+        /// <returns>False if it has none that can be loaded.</returns>
+        internal static bool RegisterScripts(ScriptFileInfo scriptFileInfo, Assembly assembly)
+        {
+            return scriptFileInfo.ScriptType == ScriptType.ScriptHookDotNet
+                ? RegisterScriptsFromSHDNAssembly(scriptFileInfo, assembly)
+                : RegisterScriptFromIVSDKDotNetAssembly(scriptFileInfo, assembly);
+        }
         private static bool RegisterScriptsFromSHDNAssembly(ScriptFileInfo scriptFileInfo, Assembly assembly)
         {
             Type[] entryPointTypes = assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(GTA.Script))).ToArray();

@@ -35,13 +35,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: _dxsdk
-          key: dxsdk-jun2010-x86
+          key: dxsdk-jun2010-x86-checked
 
       - name: Download DirectX SDK (June 2010)
         if: steps.dxsdk-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           curl.exe -L --fail -o DXSDK_Jun10.exe "https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe"
+          "SHA256 of the SDK: " + (Get-FileHash DXSDK_Jun10.exe -Algorithm SHA256).Hash.ToLower()
           7z x DXSDK_Jun10.exe DXSDK/Include -o_dxsdk -y | Out-Null
           7z x DXSDK_Jun10.exe DXSDK/Lib/x86 -o_dxsdk -y | Out-Null
           if (-not (Test-Path _dxsdk/DXSDK/Include/d3dx9.h)) { 7z l DXSDK_Jun10.exe | Select-String "d3dx9.h"; throw "d3dx9.h not found in SDK archive" }
@@ -98,7 +99,8 @@ jobs:
         if: matrix.target == 'CompleteEdition-1.2.0.59'
         run: dotnet test Manager.Tests/Manager.Tests.csproj -c Release --nologo
 
-      # Runs the text label code with real hooks, in a 32-bit program like the game
+      # Runs wrapper code without the game: the text labels with real hooks, in a 32-bit program like the game, and the
+      # managed code for settings files, hook handlers and phone numbers
       - name: Native tests
         if: matrix.target == 'CompleteEdition-1.2.0.59'
         shell: cmd
@@ -107,9 +109,9 @@ jobs:
           for /f "delims=" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath') do call "%%i\VC\Auxiliary\Build\vcvars32.bat" || exit /b 1
           cl /nologo /W4 /O2 /MD /EHsc /std:c++17 /I ..\IVSDKDotNetWrapper\Hooks /I ..\IVSDKDotNetWrapper\Internal TextOverridesTests.cpp ..\IVSDKDotNetWrapper\Internal\TextOverrides.cpp ..\IVSDKDotNetWrapper\Hooks\libMinHook.x86_REL.lib || exit /b 1
           TextOverridesTests.exe || exit /b 1
-          cd SettingsFile
-          cl /nologo /clr /std:c++17 /I . SettingsFileTests.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp || exit /b 1
-          SettingsFileTests.exe
+          cd Managed
+          cl /nologo /clr /std:c++17 /I . /Fe:ManagedTests.exe *.cpp ..\..\IVSDKDotNetWrapper\Scripting\SettingsFile.cpp || exit /b 1
+          ManagedTests.exe
 
       - name: Check assembly identities
         shell: powershell   # Windows PowerShell 5.1 (.NET Framework) for ReflectionOnlyLoadFrom
@@ -128,6 +130,9 @@ jobs:
           Copy-Item Release/IVSDKDotNet.asi, Release/IVSDKDotNetWrapper.dll out -Force
           Copy-Item Release/IVSDKDotNetWrapper.xml out -Force -ErrorAction SilentlyContinue
           Copy-Item Manager/bin/x86/Release/IVSDKDotNet.Manager.dll out/IVSDKDotNet -Force
+          # The version the Manager was built with, which a package update can make newer than the one of the base release
+          if (-not (Test-Path out/IVSDKDotNet/bin/Newtonsoft.Json.dll)) { throw "The base release has its Newtonsoft.Json.dll somewhere else now" }
+          Copy-Item Manager/bin/x86/Release/Newtonsoft.Json.dll out/IVSDKDotNet/bin -Force
           Copy-Item "IVSDKDotNet/Memory Offset Config Files/IVSDK/*.ini" out/IVSDK -Force
           Copy-Item Documentation/CompleteEdition.md out
           New-Item -ItemType Directory out/pdb | Out-Null
