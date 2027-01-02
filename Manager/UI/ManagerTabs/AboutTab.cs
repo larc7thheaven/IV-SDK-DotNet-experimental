@@ -53,7 +53,7 @@ namespace Manager.UI.ManagerTabs
             ImGuiIV.Image(logo, new Vector2(140f, 140f));
 
             ImGuiIV.SameLine();
-            ImGuiIV.BeginChild("child3", new Vector2(500f, 140f), eImGuiChildFlags.AlwaysUseWindowPadding, eImGuiWindowFlags.NoSavedSettings);
+            ImGuiIV.BeginChild("child3", new Vector2(500f, 190f), eImGuiChildFlags.AlwaysUseWindowPadding, eImGuiWindowFlags.NoSavedSettings);
             {
 #if DEBUG
                 ImGuiIV.TextUnformatted("IV-SDK .NET DEBUG Version {0}", CLR.CLRBridge.Version);
@@ -64,6 +64,7 @@ namespace Manager.UI.ManagerTabs
 #endif
 
                 ImGuiIV.TextUnformatted("Made by ItsClonkAndre");
+                ImGuiIV.TextUnformatted("Complete Edition port by larc7thheaven");
 
                 ImGuiIV.Spacing(5);
                 ImGuiIV.AlignTextToFramePadding();
@@ -77,6 +78,8 @@ namespace Manager.UI.ManagerTabs
 
                 ImGuiIV.SameLine();
                 WebPagePrompt.SmallLinkButton("gtaforums", new Uri("https://gtaforums.com/topic/986510-iv-sdk-net/"));
+
+                WebPagePrompt.LinkButton("Complete Edition port on GitHub", new Uri("https://github.com/larc7thheaven/IV-SDK-DotNet-experimental"));
 
                 WebPagePrompt.LinkButton("Check out cool projects made with IV-SDK .NET", new Uri("https://github.com/topics/iv-sdk-net"));
 
